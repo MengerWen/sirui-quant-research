@@ -1,0 +1,2443 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-10-29",
+  "repository": "https://github.com/MengerWen/sirui-quant-research.git",
+  "fixed_main": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+  "cleanup": {
+    "remote_deleted": [
+      {
+        "branch": "claude/hopeful-brown-h58ro7",
+        "sha": "07a82b5941a5e0672af0511627466cd0d4056a00"
+      },
+      {
+        "branch": "codex/candidate-zero-full-persist",
+        "sha": "3a62f3725805763f83741ef704f4a4b37b635919"
+      },
+      {
+        "branch": "codex/ml-contract-revision",
+        "sha": "b68effb0486b04f7ce26e4bd106be9edd7fbc610"
+      },
+      {
+        "branch": "codex/ml-no-rf-contract",
+        "sha": "acb95ca5d27383b67e341db8f1720abb15c79b73"
+      },
+      {
+        "branch": "codex/ml-no-rf-dag-closure",
+        "sha": "b3e7f34fb4efd3d4e6862946adba0386d828b38c"
+      },
+      {
+        "branch": "codex/ml-no-rf-formal-input-fix",
+        "sha": "6a7105078186447fdf3ad64165d0903ac4304acd"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T025915Z-6a710507",
+        "sha": "0098dce8ad9c4d22649168b10bf5ffd8a31e28ad"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T033055Z-0098dce8",
+        "sha": "a5e0c43766a9494be9fa66a2be81cb26400830e6"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T034225Z-a5e0c437",
+        "sha": "8295f48cfcc98e23389fba761467fa5648b7e77f"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T035210Z-8295f48c",
+        "sha": "1009780310d1c2df5b13facd443ecb2c035cb5a2"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T040015Z-10097803",
+        "sha": "3309cb6f090144d2d39094b5a7e641c233c6cb12"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T042005Z-3309cb6f",
+        "sha": "f94a7077b9afbc332eecd0b068e45557e3df6dae"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T051300Z-f94a7077",
+        "sha": "a8627add21877327d6eb2298c5745c78e2f4b018"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T053400Z-a8627add",
+        "sha": "5ee7d2c652415fd88e91d1020f0844bc5226450e"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T061800Z-5ee7d2c",
+        "sha": "6376b01b1b3618d63f0fb3307239c0960a8e80e6"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T064000Z-6376b01",
+        "sha": "3770155f85553d7df0b74e00720cc9d6619e0720"
+      },
+      {
+        "branch": "codex/ml-resource-calibration",
+        "sha": "c4cb821a39d181a277d908ebfd64e159963c6dce"
+      }
+    ],
+    "local_deleted": [
+      {
+        "branch": "codex/candidate-zero-full-persist",
+        "sha": "3a62f3725805763f83741ef704f4a4b37b635919"
+      },
+      {
+        "branch": "codex/ml-contract-revision",
+        "sha": "b68effb0486b04f7ce26e4bd106be9edd7fbc610"
+      },
+      {
+        "branch": "codex/ml-no-rf-contract",
+        "sha": "acb95ca5d27383b67e341db8f1720abb15c79b73"
+      },
+      {
+        "branch": "codex/ml-no-rf-dag-closure",
+        "sha": "b3e7f34fb4efd3d4e6862946adba0386d828b38c"
+      },
+      {
+        "branch": "codex/ml-no-rf-formal-input-fix",
+        "sha": "6a7105078186447fdf3ad64165d0903ac4304acd"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T025915Z-6a710507",
+        "sha": "0098dce8ad9c4d22649168b10bf5ffd8a31e28ad"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T033055Z-0098dce8",
+        "sha": "a5e0c43766a9494be9fa66a2be81cb26400830e6"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T034225Z-a5e0c437",
+        "sha": "8295f48cfcc98e23389fba761467fa5648b7e77f"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T035210Z-8295f48c",
+        "sha": "1009780310d1c2df5b13facd443ecb2c035cb5a2"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T040015Z-10097803",
+        "sha": "3309cb6f090144d2d39094b5a7e641c233c6cb12"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T042005Z-3309cb6f",
+        "sha": "f94a7077b9afbc332eecd0b068e45557e3df6dae"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T051300Z-f94a7077",
+        "sha": "a8627add21877327d6eb2298c5745c78e2f4b018"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T053400Z-a8627add",
+        "sha": "5ee7d2c652415fd88e91d1020f0844bc5226450e"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T061800Z-5ee7d2c",
+        "sha": "6376b01b1b3618d63f0fb3307239c0960a8e80e6"
+      },
+      {
+        "branch": "codex/ml-norf-autofix-20260817T064000Z-6376b01",
+        "sha": "3770155f85553d7df0b74e00720cc9d6619e0720"
+      },
+      {
+        "branch": "codex/ml-resource-calibration",
+        "sha": "c4cb821a39d181a277d908ebfd64e159963c6dce"
+      }
+    ],
+    "verification_time": "2026-10-29T11:11:27.2765752+08:00",
+    "raw_command_receipts": {
+      "remote_delete": {
+        "chunk_id": "dc9a50",
+        "wall_time_seconds": 5.3991425,
+        "exit_code": 0,
+        "original_token_count": 288,
+        "output": "To https://github.com/MengerWen/sirui-quant-research.git\n-\t:refs/heads/claude/hopeful-brown-h58ro7\t[deleted]\n-\t:refs/heads/codex/candidate-zero-full-persist\t[deleted]\n-\t:refs/heads/codex/ml-contract-revision\t[deleted]\n-\t:refs/heads/codex/ml-no-rf-contract\t[deleted]\n-\t:refs/heads/codex/ml-no-rf-dag-closure\t[deleted]\n-\t:refs/heads/codex/ml-no-rf-formal-input-fix\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T025915Z-6a710507\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T033055Z-0098dce8\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T034225Z-a5e0c437\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T035210Z-8295f48c\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T040015Z-10097803\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T042005Z-3309cb6f\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T051300Z-f94a7077\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T053400Z-a8627add\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T061800Z-5ee7d2c\t[deleted]\n-\t:refs/heads/codex/ml-norf-autofix-20260817T064000Z-6376b01\t[deleted]\n-\t:refs/heads/codex/ml-resource-calibration\t[deleted]\nDone\n"
+      },
+      "local_delete": {
+        "chunk_id": "5dfaa7",
+        "wall_time_seconds": 1.0399031,
+        "exit_code": 0,
+        "original_token_count": 287,
+        "output": "Deleted branch codex/candidate-zero-full-persist (was 3a62f372).\nDeleted branch codex/ml-contract-revision (was b68effb0).\nDeleted branch codex/ml-no-rf-contract (was acb95ca5).\nDeleted branch codex/ml-no-rf-dag-closure (was b3e7f34f).\nDeleted branch codex/ml-no-rf-formal-input-fix (was 6a710507).\nDeleted branch codex/ml-norf-autofix-20260817T025915Z-6a710507 (was 0098dce8).\nDeleted branch codex/ml-norf-autofix-20260817T033055Z-0098dce8 (was a5e0c437).\nDeleted branch codex/ml-norf-autofix-20260817T034225Z-a5e0c437 (was 8295f48c).\nDeleted branch codex/ml-norf-autofix-20260817T035210Z-8295f48c (was 10097803).\nDeleted branch codex/ml-norf-autofix-20260817T040015Z-10097803 (was 3309cb6f).\nDeleted branch codex/ml-norf-autofix-20260817T042005Z-3309cb6f (was f94a7077).\nDeleted branch codex/ml-norf-autofix-20260817T051300Z-f94a7077 (was a8627add).\nDeleted branch codex/ml-norf-autofix-20260817T053400Z-a8627add (was 5ee7d2c6).\nDeleted branch codex/ml-norf-autofix-20260817T061800Z-5ee7d2c (was 6376b01b).\nDeleted branch codex/ml-norf-autofix-20260817T064000Z-6376b01 (was 3770155f).\nDeleted branch codex/ml-resource-calibration (was c4cb821a).\n"
+      }
+    },
+    "remaining_remote_at_final_check": {
+      "codex/archive-open3m-derived-20260806": "e66e7460c898df910a77b8d305d9032021699594",
+      "codex/audit-memory-reduction-20260916": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+      "codex/complete-graph-memory-20260916": "b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+      "codex/integrate-open3m-derived-count": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+      "codex/old-factor-day-resources-20260916": "8b29ab5fcb57beac4214811934fe6c6e11c879f4",
+      "codex/open5m-calibration-resource-guard": "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+      "codex/open5m-merge-speed": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+      "codex/open5m-selected-200": "47e6df94d8353f15ec136713b72a67f4596558e2",
+      "codex/raw-bank-daily-audit-retention": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "main": "318d836cd380a64bb58031e8f3ac4af4e527a03f"
+    },
+    "remaining_local_after_cleanup": [
+      "codex/archive-open3m-derived-20260806 e66e7460c898df910a77b8d305d9032021699594",
+      "codex/formal-artifact-control-plane 6cb6a5182855b168690afaa3edc90c72653b3424",
+      "codex/formal-response-performance c3ccf18e2559d3c76a24e6f3b05db80de704b6bc",
+      "codex/integrate-open3m-derived-count faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+      "codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+      "codex/open5m-merge-speed d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+      "codex/open5m-selected-200 47e6df94d8353f15ec136713b72a67f4596558e2",
+      "codex/pair-candidates-columnar 079c3d9de073179f2d8b78c8ccb5104efed984be",
+      "codex/pre-rollback-5efe93f 5efe93f807bd8cf4e58c2d614a0804d0f6962c80",
+      "codex/raw-bank-daily-audit-retention 7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "main a372d86a0deb42444eb72a3705ed5cdc8074ad1e"
+    ]
+  },
+  "branch_reviews": [
+    {
+      "branch": "codex/archive-open3m-derived-20260806",
+      "sha": "e66e7460c898df910a77b8d305d9032021699594",
+      "merge_base": "6a9a06c58bba1a814358bf2ca518fb34c2acc2f3",
+      "ahead": 1,
+      "behind": 3453,
+      "exclusive_commits": [
+        "e66e7460c898df910a77b8d305d9032021699594"
+      ],
+      "ancestor_of": [],
+      "counts": {
+        "branch_only_path": 1,
+        "different_from_main": 4,
+        "identical_to_main": 6
+      },
+      "changed_path_count": 11
+    },
+    {
+      "branch": "codex/audit-memory-reduction-20260916",
+      "sha": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+      "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+      "ahead": 62,
+      "behind": 2281,
+      "exclusive_commits": [],
+      "ancestor_of": [
+        "codex/complete-graph-memory-20260916",
+        "codex/old-factor-day-resources-20260916",
+        "codex/raw-bank-daily-audit-retention"
+      ],
+      "counts": {
+        "different_from_main": 31,
+        "branch_only_path": 512
+      },
+      "changed_path_count": 543
+    },
+    {
+      "branch": "codex/complete-graph-memory-20260916",
+      "sha": "b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+      "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+      "ahead": 68,
+      "behind": 2281,
+      "exclusive_commits": [],
+      "ancestor_of": [
+        "codex/old-factor-day-resources-20260916",
+        "codex/raw-bank-daily-audit-retention"
+      ],
+      "counts": {
+        "different_from_main": 35,
+        "branch_only_path": 516
+      },
+      "changed_path_count": 551
+    },
+    {
+      "branch": "codex/integrate-open3m-derived-count",
+      "sha": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+      "merge_base": "f2bd015f7b72fb6162d4c113b6163c25827061f2",
+      "ahead": 1,
+      "behind": 3356,
+      "exclusive_commits": [
+        "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2"
+      ],
+      "ancestor_of": [],
+      "counts": {
+        "different_from_main": 5
+      },
+      "changed_path_count": 5
+    },
+    {
+      "branch": "codex/old-factor-day-resources-20260916",
+      "sha": "8b29ab5fcb57beac4214811934fe6c6e11c879f4",
+      "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+      "ahead": 75,
+      "behind": 2281,
+      "exclusive_commits": [],
+      "ancestor_of": [
+        "codex/raw-bank-daily-audit-retention"
+      ],
+      "counts": {
+        "different_from_main": 35,
+        "branch_only_path": 565
+      },
+      "changed_path_count": 600
+    },
+    {
+      "branch": "codex/open5m-calibration-resource-guard",
+      "sha": "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+      "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+      "ahead": 12,
+      "behind": 2557,
+      "exclusive_commits": [],
+      "ancestor_of": [
+        "codex/open5m-merge-speed"
+      ],
+      "counts": {
+        "different_from_main": 9
+      },
+      "changed_path_count": 9
+    },
+    {
+      "branch": "codex/open5m-merge-speed",
+      "sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+      "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+      "ahead": 20,
+      "behind": 2557,
+      "exclusive_commits": [
+        "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+        "40f864029e787b66270d1102aecb0caeff11a02a",
+        "4ce69280947cb7241a5c1c3204aee6a0c0f0ee31",
+        "e18dbf8e76fb1bc04960dd715d263a452b387b88",
+        "1f8be4c517aab8deebf7edd4f5760284d61af5f7",
+        "236345d12b827d5fc1faf6a1a7dfbafe3cf7607b",
+        "fe06d4e2a3cdbb7e68d917ea4d00308671a5a87b",
+        "43e160ae57ebbeb6c91b9e8c72b5abacebf768ca"
+      ],
+      "ancestor_of": [],
+      "counts": {
+        "different_from_main": 10,
+        "branch_only_path": 2
+      },
+      "changed_path_count": 12
+    },
+    {
+      "branch": "codex/open5m-selected-200",
+      "sha": "47e6df94d8353f15ec136713b72a67f4596558e2",
+      "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+      "ahead": 4,
+      "behind": 2557,
+      "exclusive_commits": [],
+      "ancestor_of": [
+        "codex/open5m-calibration-resource-guard",
+        "codex/open5m-merge-speed"
+      ],
+      "counts": {
+        "different_from_main": 5
+      },
+      "changed_path_count": 5
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "merge_base": "706cab7b60df55856a36444174f3bf166c75373c",
+      "ahead": 77,
+      "behind": 2278,
+      "exclusive_commits": [
+        "7cde26b8e664e3688a8513187050703fda7c1f8b",
+        "ea110c49617b430900c3657e100b9fb4229fcdef"
+      ],
+      "ancestor_of": [],
+      "counts": {
+        "different_from_main": 36,
+        "branch_only_path": 713
+      },
+      "changed_path_count": 749
+    }
+  ],
+  "retention": {
+    "independent_tips": [
+      "codex/archive-open3m-derived-20260806",
+      "codex/integrate-open3m-derived-count",
+      "codex/raw-bank-daily-audit-retention",
+      "codex/open5m-merge-speed"
+    ],
+    "redundant_names": [
+      "codex/audit-memory-reduction-20260916",
+      "codex/complete-graph-memory-20260916",
+      "codex/old-factor-day-resources-20260916",
+      "codex/open5m-calibration-resource-guard",
+      "codex/open5m-selected-200"
+    ],
+    "uncovered_commit_count_after_retaining_four": 0,
+    "action_on_nine": "reviewed_refs_retained"
+  },
+  "standards": {
+    "model_verification": {
+      "config_path": "C:/Users/19927/.codex/config.toml",
+      "config_observed": {
+        "model": "gpt-6.1-sol",
+        "model_reasoning_effort": "xhigh",
+        "review_model": "gpt-6.1-sol",
+        "default_subagent_model": "gpt-6.1-sol",
+        "default_subagent_reasoning_effort": "xhigh"
+      },
+      "formal_run": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T11-12-55-01a185a5-74a5-70b1-86b5-1e52b1767659.jsonl",
+      "formal_turn_contexts": [
+        {
+          "line": 10,
+          "model": "gpt-6.1-sol",
+          "effort": "xhigh",
+          "turn_id": "01a185a5-7517-75f3-9572-123289c6e7d6"
+        }
+      ],
+      "passed": true
+    },
+    "standards_sources": [
+      {
+        "path": "../AGENTS.md",
+        "rules": "成果保留、复用、提交、分支和最终态文档"
+      },
+      {
+        "path": "../AGENT.md",
+        "rules": "指向研究仓库正式操作指令"
+      },
+      {
+        "path": "AGENTS.md",
+        "rules": "复用评核、正确性和效率共同验收、测试约束"
+      },
+      {
+        "path": "AGENT.md",
+        "rules": "单日简单分页SQL、公共网关、16核128G、100G guard、清理及归档"
+      },
+      {
+        "path": "docs/agents/compute-efficiency.md",
+        "rules": "函数级复用、科学契约、公共预算、代表样本和端到端验收"
+      },
+      {
+        "path": "docs/agents/storage-lifecycle.md",
+        "rules": "明确消费者、预算、到期凭证、旧入口恢复与无损核对"
+      }
+    ],
+    "comparisons": [
+      {
+        "id": "open3m-core",
+        "conclusion": "archive分支的全订单/方向计数计算已在main；run_formal_panel已改用正式对象接口，聚合已有更新的边界与批量方向归约。无需恢复旧入口。",
+        "branch_refs": [
+          {
+            "revision": "e66e7460c898df910a77b8d305d9032021699594",
+            "path": "因子/algobench/src/algobench/all_order_count_comparison.py",
+            "symbol": "derive_all_order_count_panel",
+            "start": 118,
+            "end": 252
+          },
+          {
+            "revision": "e66e7460c898df910a77b8d305d9032021699594",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "derive_directional_count_panel",
+            "start": 133,
+            "end": 392
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/all_order_count_comparison.py",
+            "symbol": "derive_all_order_count_panel",
+            "start": 118,
+            "end": 252
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "derive_directional_count_panel",
+            "start": 133,
+            "end": 392
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_aggregation.py",
+            "symbol": "reduce_count_directional_matrix",
+            "start": 479,
+            "end": 551
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_formal_panel.py",
+            "symbol": "main",
+            "start": 516,
+            "end": 1001
+          }
+        ]
+      },
+      {
+        "id": "audit-stock-slices",
+        "conclusion": "audit-memory分支将整桶Pandas展开改为按股展开的目标已由main公共Arrow股票切片和canonical_table_frame覆盖；main仍先读完整Arrow组件，因此不等于具有后续分支的Parquet流式读能力。",
+        "branch_refs": [
+          {
+            "revision": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+            "path": "因子/algobench/src/algobench/formal_raw_bank_diagnostics.py",
+            "symbol": "_audit_stock_frames",
+            "start": 40,
+            "end": 54
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/arrow_stocks.py",
+            "symbol": "stock_tables",
+            "start": 22,
+            "end": 26
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_raw_bank_diagnostics.py",
+            "symbol": "_verify_order_audit_component",
+            "start": 127,
+            "end": 177
+          }
+        ]
+      },
+      {
+        "id": "bbo-node-codes",
+        "conclusion": "complete-graph分支的唯一节点轴排序和节点编码重用在main有同名实现；整数图存储压缩仍有差异，见C03。",
+        "branch_refs": [
+          {
+            "revision": "b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "_complete_graph_node_codes",
+            "start": 57,
+            "end": 72
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "_complete_graph_node_codes",
+            "start": 56,
+            "end": 71
+          }
+        ]
+      },
+      {
+        "id": "daily-resource-admission",
+        "conclusion": "main已通过共享CPU/字节准入和DayPipeline实现跨日有界调度，并可按输入行数准入；旧的整日期预扫描及冻结阈值策略不是现行公共入口。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_day_resources.py",
+            "symbol": "choose_day_workers",
+            "start": 41,
+            "end": 64
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_day_resources.py",
+            "symbol": "parent_compute_headroom_bytes",
+            "start": 89,
+            "end": 110
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "lv2_snapshot_workspace/src/snapshot/day_pipeline.py",
+            "symbol": "SharedCompute",
+            "start": 12,
+            "end": 155
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "lv2_snapshot_workspace/src/snapshot/day_pipeline.py",
+            "symbol": "DayPipeline",
+            "start": 166,
+            "end": 253
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "lv2_snapshot_workspace/src/snapshot/scheduler.py",
+            "symbol": "DailyScheduler._streaming_results",
+            "start": 1265,
+            "end": 1301
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "collection_scheduler_settings",
+            "start": 698,
+            "end": 720
+          }
+        ]
+      },
+      {
+        "id": "retention-contracts",
+        "conclusion": "main有内存完整校验后存摘要、已接受订单退役、已接受遥测摘要化和旧读取的明确退役状态；历史raw-bank通用DailyAuditRetention与满桶本地outbox迁移协议并未逐接口移入main，不能将旧收据视为main支持。历史自动清理不能整体恢复。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_audit_retention.py",
+            "symbol": "DailyAuditRetention",
+            "start": 192,
+            "end": 257
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_audit_retention.py",
+            "symbol": "retire_day",
+            "start": 921,
+            "end": 1015
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_audit_retention.py",
+            "symbol": "resolve_retention_manifest",
+            "start": 295,
+            "end": 312
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/historical_factor_retention.py",
+            "symbol": "compact_telemetry_document",
+            "start": 158,
+            "end": 263
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_order_audit_storage.py",
+            "symbol": "write_stock_order_audits",
+            "start": 40,
+            "end": 77
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_order_audit_retention.py",
+            "symbol": "released_day_matches",
+            "start": 150,
+            "end": 173
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_accepted_detail_retention.py",
+            "symbol": "summary_payload",
+            "start": 145,
+            "end": 155
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal/panel.py",
+            "symbol": "resolve_day_manifest",
+            "start": 2388,
+            "end": 2426
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal/panel.py",
+            "symbol": "_completed_day_matches",
+            "start": 3834,
+            "end": 3848
+          }
+        ]
+      },
+      {
+        "id": "selected-date-resume",
+        "conclusion": "显式复用兼容日包及断点身份核验已被main按科学代码/契约/谱系的兼容声明、已接受恢复凭证与对象发布读回替代；不应移植旧的仅按业务revision白名单放行逻辑。文件缓存释放已统一复用file_sha256。",
+        "branch_refs": [
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "scripts/run_open5m_selected_date_calibration.py",
+            "symbol": "validate_completed_day",
+            "start": 312,
+            "end": 357
+          },
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "scripts/run_open5m_selected_date_calibration.py",
+            "symbol": "validate_resume_inventory",
+            "start": 360,
+            "end": 399
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_selected_date_calibration.py",
+            "symbol": "_validate_completed_day",
+            "start": 250,
+            "end": 319
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_selected_date_calibration.py",
+            "symbol": "_accepted_resume",
+            "start": 322,
+            "end": 378
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "load_reusable_day_pack",
+            "start": 491,
+            "end": 524
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "_sha256_file",
+            "start": 340,
+            "end": 345
+          }
+        ]
+      },
+      {
+        "id": "quantile-merge",
+        "conclusion": "main以排序支持集的编译k路归并、72GiB数组准入和大输入的三遍流式分位数替代原归并算法；逐日一次多支持读取另限源数组16GiB。旧外存spool和workspace可配置能力仍不在main，见C05。",
+        "branch_refs": [
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "_merge_equal_external",
+            "start": 164,
+            "end": 253
+          },
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "scripts/build_open5m_selected_date_calibration_result.py",
+            "symbol": "_SupportSpool",
+            "start": 59,
+            "end": 135
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "_merge_sorted_runs",
+            "start": 188,
+            "end": 264
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "_merge_equal",
+            "start": 273,
+            "end": 314
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "equal_date_quantiles",
+            "start": 524,
+            "end": 564
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/build_open5m_selected_date_calibration_result.py",
+            "symbol": "_global_supports",
+            "start": 270,
+            "end": 304
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "C01",
+        "kind": "值得择迁的清理边界保护",
+        "priority": "高",
+        "branches": [
+          "codex/integrate-open3m-derived-count"
+        ],
+        "judgement": "main同脚本仍直接删除既有同名scratch目录；分支验证run_name、解析后的父目录和所有权marker，并使收尾删除失败可见。分支实现不是完整的符号链接/运行引用审计，但提供了main当前缺少的边界。",
+        "standard": "用户清理规则第2、3、6条；AGENT.md清理顺序与删除条件第1、5条。",
+        "branch_refs": [
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "_prepare_scratch",
+            "start": 528,
+            "end": 553
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "_remove_owned_scratch",
+            "start": 556,
+            "end": 560
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "_prepare_scratch",
+            "start": 528,
+            "end": 534
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "run_comparison",
+            "start": 70,
+            "end": 296,
+            "needle": "shutil.rmtree(run_scratch",
+            "matching_lines": [
+              294
+            ],
+            "quote": [
+              "    shutil.rmtree(run_scratch, ignore_errors=True)"
+            ]
+          }
+        ],
+        "migration": "将路径/归属校验融入现有脚本并按现行清理规范补充引用和链接检查；保持公共artifact_io写入入口。"
+      },
+      {
+        "id": "C02",
+        "kind": "值得择迁的输入契约与来源校验",
+        "priority": "中",
+        "branches": [
+          "codex/integrate-open3m-derived-count"
+        ],
+        "judgement": "分支额外拒绝inf、空/非count元数据，核对share与coverage比值以及各方向activity≤positive≤determinable≤window；main该独立比较脚本与计数模块未提供这些检查。分支还记录origin/dirty状态及registry和全部比较依赖哈希，main仅记录HEAD及两个代码哈希。",
+        "standard": "compute-efficiency.md开发前复用评核第1条、资源设计第6条；AGENT.md要求代码与参数身份可追溯。",
+        "branch_refs": [
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "derive_directional_count_panel",
+            "start": 133,
+            "end": 466
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "_assert_not_greater",
+            "start": 579,
+            "end": 594
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "_validate_factor_metadata",
+            "start": 542,
+            "end": 552
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/src/algobench/all_order_count_comparison.py",
+            "symbol": "_assert_close",
+            "start": 517,
+            "end": 532
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "_git_provenance",
+            "start": 615,
+            "end": 640
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "_provenance_hashes",
+            "start": 643,
+            "end": 659
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "derive_directional_count_panel",
+            "start": 133,
+            "end": 392
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+            "symbol": "_validate_factor_metadata",
+            "start": 468,
+            "end": 474
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/all_order_count_comparison.py",
+            "symbol": "_assert_close",
+            "start": 515,
+            "end": 529
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/compare_open3m_directional_count_factors.py",
+            "symbol": "run_comparison",
+            "start": 70,
+            "end": 296
+          }
+        ],
+        "test_evidence": [
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/tests/test_directional_count_comparison.py",
+            "symbol": "test_directional_derivation_rejects_infinite_and_impossible_counts",
+            "start": 113,
+            "end": 137
+          },
+          {
+            "revision": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+            "path": "因子/algobench/tests/test_directional_count_comparison.py",
+            "symbol": "test_directional_metadata_must_be_nonempty_count_records",
+            "start": 96,
+            "end": 103
+          }
+        ],
+        "migration": "保留当前数值容差和公共能力，只迁移额外校验及来源字段；本次未运行测试。"
+      },
+      {
+        "id": "C03",
+        "kind": "未被main替代的存储优化候选",
+        "priority": "中",
+        "branches": [
+          "codex/complete-graph-memory-20260916",
+          "codex/old-factor-day-resources-20260916",
+          "codex/raw-bank-daily-audit-retention"
+        ],
+        "judgement": "分支BboEdgeAccumulator通常将六个整数列压到int32视图、时间列维持int64，以6×int64连片存储；越界时整体拓宽到9×int64，slots为int32。main该类仍9×int64且slots为int64。唯一节点编码已存在main，不能把全部BBO改动都算作缺失。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "BboEdgeAccumulator.__init__",
+            "start": 439,
+            "end": 448
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "BboEdgeAccumulator._set_storage",
+            "start": 457,
+            "end": 467
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "BboEdgeAccumulator._ensure_width",
+            "start": 477,
+            "end": 490
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_bbo_interval.py",
+            "symbol": "BboIntervalAccumulator._complete_graph",
+            "start": 150,
+            "end": 169
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "BboEdgeAccumulator.__init__",
+            "start": 422,
+            "end": 430
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "_graph_function",
+            "start": 412,
+            "end": 416
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_bbo_interval.py",
+            "symbol": "BboIntervalAccumulator._complete_graph",
+            "start": 171,
+            "end": 197
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+            "symbol": "BboResponseCollector.__init__",
+            "start": 1452,
+            "end": 1498
+          }
+        ],
+        "test_evidence": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/tests/test_formal_bbo_matching.py",
+            "symbol": "test_complete_graph_storage_bounds_integer_memory_and_preserves_wide_keys",
+            "start": 555,
+            "end": 566
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/tests/test_formal_bbo_matching.py",
+            "symbol": "test_complete_graph_preserves_signed_integer_boundaries_across_batches",
+            "start": 569,
+            "end": 587
+          }
+        ],
+        "migration": "只作为新性能任务的候选；需同时适配现行native图API、indexed图合并及新的响应语义，重核精度和端到端资源收益，不能直接替换旧文件。"
+      },
+      {
+        "id": "C04",
+        "kind": "未被main替代的读入优化候选",
+        "priority": "中",
+        "branches": [
+          "codex/complete-graph-memory-20260916",
+          "codex/old-factor-day-resources-20260916",
+          "codex/raw-bank-daily-audit-retention"
+        ],
+        "judgement": "分支对股票连续的Parquet桶先扫描code，再用65536行批次只组装当前完整股票；交错桶回退。main按股转Pandas已优化，但_verify_order_audit_component仍将整个组件读成Arrow Table。大full/both审计组件仍可能受益；summary模式通常不走该大明细路径。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "因子/algobench/src/algobench/formal_raw_bank_diagnostics.py",
+            "symbol": "_audit_parquet_stock_frames",
+            "start": 57,
+            "end": 109
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_raw_bank_diagnostics.py",
+            "symbol": "_verify_order_audit_component",
+            "start": 127,
+            "end": 177
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_raw_bank_diagnostics.py",
+            "symbol": "verify_published_order_audits",
+            "start": 180,
+            "end": 289
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_order_audit_storage.py",
+            "symbol": "write_stock_order_audits",
+            "start": 40,
+            "end": 77
+          }
+        ],
+        "migration": "复用main的_stock_audit_tables与canonical_table_frame契约，保留字典编码、日期/身份和memory_summary逻辑指纹校验；本次没有重跑内存基准。"
+      },
+      {
+        "id": "C05",
+        "kind": "仅在新增大输入需求下考虑的历史能力",
+        "priority": "低/条件性",
+        "branches": [
+          "codex/open5m-calibration-resource-guard",
+          "codex/open5m-merge-speed"
+        ],
+        "judgement": "旧外存归并的独立workspace和进程私有memmap/支持集spool未在main同API保留；main有新的编译精确归约、流式分位和预算上限。因此不能说功能全无，也不能以同路径不同blob宣称旧实现更好。",
+        "branch_refs": [
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "_merge_equal_external",
+            "start": 164,
+            "end": 253
+          },
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "scripts/build_open5m_selected_date_calibration_result.py",
+            "symbol": "_SupportSpool",
+            "start": 59,
+            "end": 135
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "因子/algobench/src/algobench/formal_calibration_quantiles.py",
+            "symbol": "equal_date_quantiles",
+            "start": 524,
+            "end": 564
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/build_open5m_selected_date_calibration_result.py",
+            "symbol": "_global_supports",
+            "start": 270,
+            "end": 304
+          }
+        ],
+        "migration": "默认不迁旧算法；只有现行72GiB/16GiB准入实测阻塞既定工作且不能减输入时，按当前消费者、临时峰值及回收规范设计外存后备。"
+      },
+      {
+        "id": "C06",
+        "kind": "尚无等价接口的历史worker生命周期能力",
+        "priority": "低/条件性",
+        "branches": [
+          "codex/open5m-selected-200",
+          "codex/open5m-calibration-resource-guard",
+          "codex/open5m-merge-speed"
+        ],
+        "judgement": "旧CalibrationProcessPoolExecutor用multiprocessing.Pool及maxtasksperchild限制定标worker任务数。main改为标准ProcessPoolExecutor并有共享CPU/内存准入、预加载及新阶段划分；检查到的现行定标入口没有同样的任务数轮换接口。不能据此断言当前内存泄漏或应恢复旧池。",
+        "branch_refs": [
+          {
+            "revision": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "CalibrationProcessPoolExecutor",
+            "start": 501,
+            "end": 565
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "_run",
+            "start": 1100,
+            "end": 1379
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_real_data_calibration.py",
+            "symbol": "collection_scheduler_settings",
+            "start": 698,
+            "end": 720
+          }
+        ],
+        "migration": "保存为条件性候选；只有当前正式配置有长稳态RSS证据时再决定是否扩展公共executor，避免重复维护Future/Pool包装。"
+      },
+      {
+        "id": "S01",
+        "kind": "整体迁移会违反现行硬约束",
+        "priority": "阻止原样合并",
+        "branches": [
+          "codex/old-factor-day-resources-20260916",
+          "codex/raw-bank-daily-audit-retention"
+        ],
+        "judgement": "resource_counts.build_count_sql生成COUNT/GROUP BY/ORDER BY；count_rows_by_code直接subprocess调用mysql，不经现行QueryPlan.for_research/snapshot.io账户共享SQL网关。历史计数预扫描不能作为新计算入口恢复。",
+        "standard": "AGENT.md Doris查询：SQL只负责简单单日分页取数，过滤/排序/聚合在Python；后续L2统一公共网关。compute-efficiency.md共同方式第1、2、4条。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "lv2_snapshot_workspace/src/snapshot/resource_counts.py",
+            "symbol": "build_count_sql",
+            "start": 10,
+            "end": 14
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "lv2_snapshot_workspace/src/snapshot/resource_counts.py",
+            "symbol": "count_rows_by_code",
+            "start": 17,
+            "end": 41
+          }
+        ],
+        "main_refs": [],
+        "migration": "只保留历史资源统计/阈值证据；需要该策略时从现行有界页计数或已接受输入清单获取代理。此项评价未来迁移，不倒推历史违规。"
+      },
+      {
+        "id": "S02",
+        "kind": "整体迁移会违反现行硬约束",
+        "priority": "阻止原样合并",
+        "branches": [
+          "codex/audit-memory-reduction-20260916",
+          "codex/complete-graph-memory-20260916",
+          "codex/old-factor-day-resources-20260916",
+          "codex/raw-bank-daily-audit-retention"
+        ],
+        "judgement": "链末端run_guarded允许115GiB项目上限且父层只留5GiB；main要求至少20GiB父层余量，项目正文要求scope 100G。恢复旧guard会放宽现行约束。",
+        "standard": "AGENT.md资源及compute-efficiency.md共同方式第7、8条；用户不能因清理或兼容旧材料擅自改权限/策略。",
+        "branch_refs": [
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "scripts/run_guarded.py",
+            "needle": "PROJECT_MEMORY_MAX_BYTES = 115",
+            "matching_lines": [
+              25
+            ],
+            "quote": [
+              "PROJECT_MEMORY_MAX_BYTES = 115 * GIB"
+            ]
+          },
+          {
+            "revision": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+            "path": "scripts/run_guarded.py",
+            "symbol": "_preflight_parent",
+            "start": 773,
+            "end": 797
+          }
+        ],
+        "main_refs": [
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_guarded.py",
+            "symbol": "_preflight_parent",
+            "start": 800,
+            "end": 819
+          },
+          {
+            "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+            "path": "scripts/run_open5m_raw_bank.py",
+            "needle": "the 100 GiB guard remains authoritative",
+            "matching_lines": [
+              488
+            ],
+            "quote": [
+              "        help=\"Optional estimated working-set admission budget; the 100 GiB guard remains authoritative\")"
+            ]
+          }
+        ],
+        "migration": "不回迁guard和旧启动资源配置；独立迁移内存优化时保留当前上限。"
+      }
+    ],
+    "branches": [
+      {
+        "branch": "codex/archive-open3m-derived-20260806",
+        "sha": "e66e7460c898df910a77b8d305d9032021699594",
+        "merge_base": "6a9a06c58bba1a814358bf2ca518fb34c2acc2f3",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...e66e7460c898df910a77b8d305d9032021699594",
+        "comparison_nonempty": true,
+        "comparison_bytes": 123807,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..e66e7460c898df910a77b8d305d9032021699594 --oneline",
+        "judgement": "核心已覆盖；独有PROVENANCE说明按原始证据保留，代码无需回迁。",
+        "comparison_ids": [
+          "open3m-core"
+        ],
+        "finding_ids": [],
+        "contained_by": null,
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "不因本审查认定可删；功能/证据的保留与分支名可否清理由主助手按归档和后续授权分别决定。",
+        "file_inventory_counts": {
+          "branch_only_path": 1,
+          "different_from_main": 4,
+          "identical_to_main": 6
+        },
+        "ahead_vs_main": 1
+      },
+      {
+        "branch": "codex/audit-memory-reduction-20260916",
+        "sha": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+        "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+        "comparison_nonempty": true,
+        "comparison_bytes": 23721572,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..b00b10e5e82d8a243c9cde848fbb1de4a5dbefef --oneline",
+        "judgement": "主要按股展开目标已覆盖，历史性能/清理证据保存在后继中。",
+        "comparison_ids": [
+          "audit-stock-slices",
+          "retention-contracts"
+        ],
+        "finding_ids": [
+          "S02"
+        ],
+        "contained_by": {
+          "descendant_branch": "codex/raw-bank-daily-audit-retention",
+          "descendant_sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+          "verified": true
+        },
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "取得明确授权后可先清理此重复分支名；其全部提交由核实的后继tip覆盖，源码恢复另有已核验bundle。功能未合入main的判断不随删名改变。",
+        "file_inventory_counts": {
+          "different_from_main": 31,
+          "branch_only_path": 512
+        },
+        "ahead_vs_main": 62
+      },
+      {
+        "branch": "codex/complete-graph-memory-20260916",
+        "sha": "b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+        "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+        "comparison_nonempty": true,
+        "comparison_bytes": 23772637,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..b213bcfc69e2c363df66ff31b8c2a6486d65c870 --oneline",
+        "judgement": "存在整数图压缩和Parquet流式读候选；全部被后继分支包含。",
+        "comparison_ids": [
+          "audit-stock-slices",
+          "bbo-node-codes"
+        ],
+        "finding_ids": [
+          "C03",
+          "C04",
+          "S02"
+        ],
+        "contained_by": {
+          "descendant_branch": "codex/raw-bank-daily-audit-retention",
+          "descendant_sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+          "verified": true
+        },
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "取得明确授权后可先清理此重复分支名；其全部提交由核实的后继tip覆盖，源码恢复另有已核验bundle。功能未合入main的判断不随删名改变。",
+        "file_inventory_counts": {
+          "different_from_main": 35,
+          "branch_only_path": 516
+        },
+        "ahead_vs_main": 68
+      },
+      {
+        "branch": "codex/integrate-open3m-derived-count",
+        "sha": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+        "merge_base": "f2bd015f7b72fb6162d4c113b6163c25827061f2",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+        "comparison_nonempty": true,
+        "comparison_bytes": 94748,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2 --oneline",
+        "judgement": "保留供择迁的scratch安全、输入不变量、来源记录。",
+        "comparison_ids": [
+          "open3m-core"
+        ],
+        "finding_ids": [
+          "C01",
+          "C02"
+        ],
+        "contained_by": null,
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "不因本审查认定可删；功能/证据的保留与分支名可否清理由主助手按归档和后续授权分别决定。",
+        "file_inventory_counts": {
+          "different_from_main": 5
+        },
+        "ahead_vs_main": 1
+      },
+      {
+        "branch": "codex/old-factor-day-resources-20260916",
+        "sha": "8b29ab5fcb57beac4214811934fe6c6e11c879f4",
+        "merge_base": "dfba3c32ae597fb1aca04614dad62cc4c463f88b",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...8b29ab5fcb57beac4214811934fe6c6e11c879f4",
+        "comparison_nonempty": true,
+        "comparison_bytes": 25574068,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..8b29ab5fcb57beac4214811934fe6c6e11c879f4 --oneline",
+        "judgement": "资源策略与研究材料值得保留；不得原样恢复聚合SQL预扫描。",
+        "comparison_ids": [
+          "daily-resource-admission",
+          "retention-contracts"
+        ],
+        "finding_ids": [
+          "C03",
+          "C04",
+          "S01",
+          "S02"
+        ],
+        "contained_by": {
+          "descendant_branch": "codex/raw-bank-daily-audit-retention",
+          "descendant_sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+          "verified": true
+        },
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "取得明确授权后可先清理此重复分支名；其全部提交由核实的后继tip覆盖，源码恢复另有已核验bundle。功能未合入main的判断不随删名改变。",
+        "file_inventory_counts": {
+          "different_from_main": 35,
+          "branch_only_path": 565
+        },
+        "ahead_vs_main": 75
+      },
+      {
+        "branch": "codex/open5m-calibration-resource-guard",
+        "sha": "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+        "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+        "comparison_nonempty": true,
+        "comparison_bytes": 113299,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..e99a0acad4aaf46a3e9ae7c38d1654891465bdd6 --oneline",
+        "judgement": "旧重股门与外存归并多数目标已有新路径；条件性能力由merge-speed包含。",
+        "comparison_ids": [
+          "selected-date-resume",
+          "quantile-merge"
+        ],
+        "finding_ids": [
+          "C05",
+          "C06"
+        ],
+        "contained_by": {
+          "descendant_branch": "codex/open5m-merge-speed",
+          "descendant_sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+          "verified": true
+        },
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "取得明确授权后可先清理此重复分支名；其全部提交由核实的后继tip覆盖，源码恢复另有已核验bundle。功能未合入main的判断不随删名改变。",
+        "file_inventory_counts": {
+          "different_from_main": 9
+        },
+        "ahead_vs_main": 12
+      },
+      {
+        "branch": "codex/open5m-merge-speed",
+        "sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+        "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+        "comparison_nonempty": true,
+        "comparison_bytes": 141881,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..d66bd4a71dc813354cf1e5c73fe9eb170558be60 --oneline",
+        "judgement": "保留历史外存/worker轮换和性能证据；无充分依据回迁旧实现。",
+        "comparison_ids": [
+          "selected-date-resume",
+          "quantile-merge"
+        ],
+        "finding_ids": [
+          "C05",
+          "C06"
+        ],
+        "contained_by": null,
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "不因本审查认定可删；功能/证据的保留与分支名可否清理由主助手按归档和后续授权分别决定。",
+        "file_inventory_counts": {
+          "different_from_main": 10,
+          "branch_only_path": 2
+        },
+        "ahead_vs_main": 20
+      },
+      {
+        "branch": "codex/open5m-selected-200",
+        "sha": "47e6df94d8353f15ec136713b72a67f4596558e2",
+        "merge_base": "d4ab0ca83b2280d45af9f250b89a72e4b45e64b0",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...47e6df94d8353f15ec136713b72a67f4596558e2",
+        "comparison_nonempty": true,
+        "comparison_bytes": 24074,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..47e6df94d8353f15ec136713b72a67f4596558e2 --oneline",
+        "judgement": "兼容日包/缓存释放已有现行替代；任务数轮换作为条件性历史能力。",
+        "comparison_ids": [
+          "selected-date-resume"
+        ],
+        "finding_ids": [
+          "C06"
+        ],
+        "contained_by": {
+          "descendant_branch": "codex/open5m-merge-speed",
+          "descendant_sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+          "verified": true
+        },
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "取得明确授权后可先清理此重复分支名；其全部提交由核实的后继tip覆盖，源码恢复另有已核验bundle。功能未合入main的判断不随删名改变。",
+        "file_inventory_counts": {
+          "different_from_main": 5
+        },
+        "ahead_vs_main": 4
+      },
+      {
+        "branch": "codex/raw-bank-daily-audit-retention",
+        "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+        "merge_base": "706cab7b60df55856a36444174f3bf166c75373c",
+        "comparison_command": "git diff a372d86a0deb42444eb72a3705ed5cdc8074ad1e...7cde26b8e664e3688a8513187050703fda7c1f8b",
+        "comparison_nonempty": true,
+        "comparison_bytes": 37839065,
+        "commit_command": "git log a372d86a0deb42444eb72a3705ed5cdc8074ad1e..7cde26b8e664e3688a8513187050703fda7c1f8b --oneline",
+        "judgement": "保留整链研究/清理证据与有价值的压缩、流式读实现；通用旧retention协议并非当前收据接口。",
+        "comparison_ids": [
+          "audit-stock-slices",
+          "bbo-node-codes",
+          "daily-resource-admission",
+          "retention-contracts"
+        ],
+        "finding_ids": [
+          "C03",
+          "C04",
+          "S01",
+          "S02"
+        ],
+        "contained_by": null,
+        "branch_ref_decision": "本次保留；未执行删除",
+        "future_ref_cleanup": "不因本审查认定可删；功能/证据的保留与分支名可否清理由主助手按归档和后续授权分别决定。",
+        "file_inventory_counts": {
+          "different_from_main": 36,
+          "branch_only_path": 713
+        },
+        "ahead_vs_main": 77
+      }
+    ],
+    "branch_name_cleanup": {
+      "redundant_names": [
+        "codex/audit-memory-reduction-20260916",
+        "codex/complete-graph-memory-20260916",
+        "codex/old-factor-day-resources-20260916",
+        "codex/open5m-calibration-resource-guard",
+        "codex/open5m-selected-200"
+      ],
+      "count": 5,
+      "reason": "已用merge-base --is-ancestor逐项确认。5个名字没有相对两条链末端独有的提交；保留后继tip及其已核验bundle可保存源码和分支内证据。",
+      "archive_evidence": "server-archive-verification.json由主助手完成服务器现场核验；本子代理未重复访问服务器，也不将bundle恢复能力写成当前main功能。",
+      "execution": "本次未删除9分支中的任何分支。"
+    },
+    "unconfirmed": [
+      "未运行当前或历史测试、未重放性能基准，故仅认定实现差异和候选价值，不宣称当前提速、节省内存或科学结果通过验收。",
+      "未逐一审计749个变化路径中的全部历史报告/JSON/图片/数据证据；原始报告和规格覆盖由Spec轴负责。",
+      "旧generic retention/outbox收据与main窄范围退役机制不存在已验证兼容关系；未对旧材料执行读取、恢复或清理。",
+      "旧外存算法与当前编译/流式归约的性能优劣、worker轮换对现行正式路径是否必要，均待明确需求和有界实测。",
+      "5个可合并清理的分支名仅在包含关系和现有后继/归档持续可读的前提下冗余；本次授权只读，不实施清理。"
+    ]
+  },
+  "spec": {
+    "model_audit": {
+      "config": "C:/Users/19927/.codex/config.toml",
+      "configured_model": "gpt-6.1-sol",
+      "configured_effort": "xhigh",
+      "run_record": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T11-13-17-01a185a5-c8dd-7cc1-afc6-a63c552b100c.jsonl",
+      "run_model": "gpt-6.1-sol",
+      "run_effort": "xhigh",
+      "verified_before_and_at_completion": true
+    },
+    "spec_identification": {
+      "commit_issue_references": [
+        {
+          "branch": "codex/archive-open3m-derived-20260806",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/audit-memory-reduction-20260916",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/complete-graph-memory-20260916",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/integrate-open3m-derived-count",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/old-factor-day-resources-20260916",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/open5m-calibration-resource-guard",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/open5m-merge-speed",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/open5m-selected-200",
+          "issue_references": []
+        },
+        {
+          "branch": "codex/raw-bank-daily-audit-retention",
+          "issue_references": []
+        }
+      ],
+      "method": "提交无可用Issue引用时，读取分支Git树中的PLAN/decisions/reports/PROVENANCE及固定main对应规格。没有因为缺Issue编号向用户提问。",
+      "scope_boundary": "历史文件里的执行指令只作规格/运行证据，不执行。未启动测试、Doris、训练、业务计算或新的模型调用。"
+    },
+    "spec_findings": [
+      {
+        "id": "S1",
+        "axis": "Spec",
+        "category": "a_missing_or_partial",
+        "title": "Open3m精确计算血缘尚未进入main索引",
+        "spec_quote": "This branch preserves the exact dirty source state found in the server worktree used for the Open3m derived count studies. It is a historical/reproducibility archive, not a branch that should be merged into `main` wholesale.",
+        "source": {
+          "sha": "e66e7460c898df910a77b8d305d9032021699594",
+          "path": "PROVENANCE/open3m-derived-20260806/README.md",
+          "line": 3
+        },
+        "evidence": "README十文件SHA经本次读取Git blob重算全部一致；README和两份精确源码blob未见于main全部历史；wenjie bundle当前覆盖e66e7460，代码历史已可靠归档。七个原formal-results直接链接现均不存在，结果迁移位置未核实，不能称数据已删除或可完整重跑。",
+        "recommendation": "保留该分支本轮状态与归档；以后在main加入归档/结果迁移索引即可，不整支合入临时panel旁路和服务器启动脚本。"
+      },
+      {
+        "id": "S2",
+        "axis": "Spec",
+        "category": "a_missing_or_partial",
+        "title": "integrate-open3m有main未保留的输入合同和scratch保护",
+        "spec_quote": "For each factor the final per-order score mass is split by the original new-order side only after all direct/pair/chain evidence has been capped at one score per order.",
+        "source": {
+          "sha": "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2",
+          "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+          "line": 3
+        },
+        "evidence": "分支derive_directional_count_panel:192/225/292校验非负有限计数、activity≤positive≤determinable≤window及比例身份；_validate_factor_metadata:542拒空/非count；driver _prepare_scratch:528校验归属marker和路径边界、_provenance_hashes:643记录5项源码配置。固定main缺少这些校验/保护；导出因子公式基本对应并不能证明分支全部价值被替代。",
+        "recommendation": "后续单独评审并迁移仍适用的合同/清理/血缘保护；本轮不执行代码修改或删除。"
+      },
+      {
+        "id": "S3",
+        "axis": "Spec",
+        "category": "a_missing_or_partial",
+        "title": "Open5m200日合并成果的活跃main证据不完整",
+        "spec_quote": "200 个原始日包保持原位，不重新计算股票日，不扩大日期清单，不改变九参数的采样、归一化、ties 合并、精确分位数或分组回退定义。",
+        "source": {
+          "sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+          "path": "reports/2026-09/2026-09-05-open5m-selected-merge-performance.md",
+          "line": 3
+        },
+        "evidence": "分支报告保存同8日日包67.595→14.182秒及逐字节哈希；200日lambda42.best_R595.971秒/510917717支持点。main无性能报告及benchmark入口；main完成报告保留200/200及主要数值，但缺来源162/36/2日、覆盖矩阵和最终bundle/manifest/SHA256SUMS-final身份。",
+        "recommendation": "保存两份详细报告和对应benchmark历史源码，不将后续新定参任务的单日/六核测试称为此200日精确合并的完整替代。"
+      },
+      {
+        "id": "S4",
+        "axis": "Spec",
+        "category": "a_missing_or_partial",
+        "title": "raw-bank包含独立研究、验收和清理凭据，不能统一当中间日志",
+        "spec_quote": "本文件保留实施合同、验收边界和人工接续规则。",
+        "source": {
+          "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+          "path": "PLAN/2026-09-14-old-factor-storage-cleanup-and-production-retention-handoff.md",
+          "line": 7
+        },
+        "evidence": "43份PLAN/decision/report Markdown的原blob均未在main历史找到；研究/性能/601日评价及历史清理回执具独特用途，逐份见report_inventory。数百支持文件中也有逐日identity、完整审计证明、evaluate.py/verify_frozen_daily_outputs.py等复现源码，不能按log/cache名称排除。wenjie有效bundle完整覆盖该tip，已有代码历史备份。",
+        "recommendation": "从末端7cde26b8选择紧凑研究结论、数据/运行身份、复现器与必要回执纳入活跃文档，原始大日志留归档。09-18旧330列审计须标明main09-21后续修正。"
+      },
+      {
+        "id": "S5",
+        "axis": "Spec",
+        "category": "a_missing_or_partial",
+        "title": "601日数据通过不等于原生产完整验收已通过",
+        "spec_quote": "每次业务正确、完整universe、guard退出0、OOM/watchdog0，且business≤300秒。",
+        "source": {
+          "sha": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+          "path": "PLAN/2026-09-07-old-factor-bank-implementation-and-300s-gate.md",
+          "line": 186
+        },
+        "evidence": "7cde26b8的09-17完成报告:3/12/20明确原生产退出124、no_progress_watchdog，data_acceptance_passed=true，production_guard_passed=false，完整acceptance_passed=false；独立核对28.06秒不是因子计算性能门。601日完整数据和报告值得保存，但不能把该历史任务写成全项完成。",
+        "recommendation": "保留原失败和独立数据验收记录；本轮不重启历史计算，不以现代版本的新任务验收追认旧生产通过。"
+      }
+    ],
+    "scope_creep_findings": [],
+    "wrong_implementation_findings": [],
+    "historical_report_discrepancies": [
+      {
+        "path": "reports/2026-09/2026-09-05-open5m-selected-200-calibration-completion.md",
+        "main_lines": [
+          54,
+          55
+        ],
+        "description": "固定main把4.217e10 bytes写为42.18GiB，并把约56.68GB写为GiB；分支详细报告给出42184593408 bytes=39.287GiB、56677683200 bytes=52.785GiB。是迁移详细证据可修复的单位/指标口径，不是本轮已修代码。"
+      }
+    ],
+    "raw_bank_report_evidence_classification": {
+      "changed_file_count": 749,
+      "branch_only_path_count": 713,
+      "markdown_deliverable_count": 43,
+      "branch_only_python_count_including_tests": 59,
+      "retain_active_minimum": "研究结论、严格结果身份、完整数据/资源/失败边界和可复现入口。历史清理对象身份及删除收据支持既有操作审计。",
+      "can_remain_in_archive": "逐轮原始日志、阶段旧交接、冗余快照和大型原始inventory；保留可定位归档，不将其直接当当前状态。",
+      "migration_caution": "不恢复已被当前规约替代的115GiB guard、数据库聚合计数或历史运行参数。报告迁移不授权重新计算。"
+    },
+    "open3m_ten_source_hash_verification": [
+      {
+        "path": "scripts/run_formal_panel.py",
+        "expected_sha256": "f7b4fed068a30d8907f9b3160a06b3338c52ce1daace11e376a9509389bf510e",
+        "actual_sha256": "f7b4fed068a30d8907f9b3160a06b3338c52ce1daace11e376a9509389bf510e",
+        "match": true,
+        "blob": "513407f829bb397fe8de0905c2967a054a37433b",
+        "exact_blob_in_main_history": false
+      },
+      {
+        "path": "因子/algobench/src/algobench/formal_aggregation.py",
+        "expected_sha256": "ddfa4a88a8267c421065413013793a852037e87d92b3f294152ab3972f4dc00e",
+        "actual_sha256": "ddfa4a88a8267c421065413013793a852037e87d92b3f294152ab3972f4dc00e",
+        "match": true,
+        "blob": "73813ca9085e75c50f3f5071df6801c3a863fac4",
+        "exact_blob_in_main_history": false
+      },
+      {
+        "path": "因子/algobench/tests/test_formal_aggregation.py",
+        "expected_sha256": "1f171096c6e0515c78090c398057869e530f9e300747c566ef27314f7fd308f6",
+        "actual_sha256": "1f171096c6e0515c78090c398057869e530f9e300747c566ef27314f7fd308f6",
+        "match": true,
+        "blob": "f3aa0ac289a35c8e11fd88c8bf5bdb4426b27311",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "scripts/compare_open3m_directional_count_factors.py",
+        "expected_sha256": "06ae80f3732e4b06d5c90b04a198412dc9d74ad2fd7d94e6eea7737c40f598b4",
+        "actual_sha256": "06ae80f3732e4b06d5c90b04a198412dc9d74ad2fd7d94e6eea7737c40f598b4",
+        "match": true,
+        "blob": "a6a16cae52d9e3291426c9ebeb49e7130d0ef81c",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "scripts/run_open3m_directional_cutoff_comparison.sh",
+        "expected_sha256": "d11b8b2056bf3de01484fceb7e729c9dd9c951069ec170da314679f67608a471",
+        "actual_sha256": "d11b8b2056bf3de01484fceb7e729c9dd9c951069ec170da314679f67608a471",
+        "match": true,
+        "blob": "0b9c9fe0bbee1b4145438fd675b37d27e862df6d",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "scripts/run_open3m_directional_server_task.sh",
+        "expected_sha256": "674554e9d6043e1168d47d4f87d157d2bf53ba1d662f160cb940049346bfb6db",
+        "actual_sha256": "674554e9d6043e1168d47d4f87d157d2bf53ba1d662f160cb940049346bfb6db",
+        "match": true,
+        "blob": "a60ad3e5f3f8277c13469a82a1171024aea44500",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "因子/algobench/src/algobench/all_order_count_comparison.py",
+        "expected_sha256": "ee221b2f68caee61c5a33a38ba9ef62c144e9e6f647f0567303beac7f0e8286e",
+        "actual_sha256": "ee221b2f68caee61c5a33a38ba9ef62c144e9e6f647f0567303beac7f0e8286e",
+        "match": true,
+        "blob": "e71089aeb2603a5781b6196ad24667314d68fd66",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "因子/algobench/src/algobench/directional_count_comparison.py",
+        "expected_sha256": "37f260b96ae31cbac6f0df1d72a7a05c9d07f8554a02286d8cc1c0a869e5eec6",
+        "actual_sha256": "37f260b96ae31cbac6f0df1d72a7a05c9d07f8554a02286d8cc1c0a869e5eec6",
+        "match": true,
+        "blob": "8020b6714a2136c351bdd06c763dd492be5850da",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "因子/algobench/src/algobench/interday_count_comparison.py",
+        "expected_sha256": "1d0e5175a6f08ab7c04f4cb5e49317b3871e8029749ca1fb1ecf98c5daa8c4bf",
+        "actual_sha256": "1d0e5175a6f08ab7c04f4cb5e49317b3871e8029749ca1fb1ecf98c5daa8c4bf",
+        "match": true,
+        "blob": "75c0ab41082119be2014037096f5b0a4b33d5c60",
+        "exact_blob_in_main_history": true
+      },
+      {
+        "path": "因子/algobench/tests/test_directional_count_comparison.py",
+        "expected_sha256": "eb53efa38c8f53108c88a42c911a58b18821a6ca46dfc1d58852dff259eb3ce9",
+        "actual_sha256": "eb53efa38c8f53108c88a42c911a58b18821a6ca46dfc1d58852dff259eb3ce9",
+        "match": true,
+        "blob": "4d4227a1d63a426b66c800ee52be6bc8588e040d",
+        "exact_blob_in_main_history": true
+      }
+    ],
+    "main_counterparts": [
+      {
+        "path": "reports/2026-09/2026-09-05-open5m-selected-200-calibration-completion.md",
+        "relationship": "同一次200日九参数结果的较简版本，保留核心参数及完成数，不含完整分支证据。"
+      },
+      {
+        "path": "reports/2026-09/2026-09-21-end-to-end-leakage-audit.md",
+        "relationship": "后续328列模型与记账修正，RankIC0.023099/Sharpe7.0485；不能把09-18旧330列诊断当最新结论。"
+      },
+      {
+        "path": "reports/2026-09/2026-09-29-wenjie-local-disk-review.md",
+        "relationship": "明确rawbank-evaluation-20260917-r01曾保留非labels.zip内容，但这是09-29历史记录，不证明10-29服务器结果状态。"
+      },
+      {
+        "path": "reports/2026-10/2026-10-16-server-storage-retrospective.md",
+        "relationship": "后续清理生命周期总结；没有包含09-14两批87.376/147.394GB原始回执，不能替代这些历史凭证。"
+      },
+      {
+        "path": "PLAN/2026-08-04-51个count因子机器学习与结构诊断实施计划.md",
+        "lines": [
+          290,
+          1873
+        ],
+        "relationship": "仍指向原Open3m src归档路径；当前该旧路径已不存在，应定位已验证code-archives，而非宣称归档源码遗失。"
+      }
+    ]
+  },
+  "research_report_inventory": [
+    {
+      "branch": "codex/open5m-merge-speed",
+      "sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+      "path": "reports/2026-09/2026-09-05-open5m-selected-200-calibration-completion.md",
+      "blob": "6cbd5af81ca83e0dbb98c4b85842d896b7994878",
+      "line_count": 115,
+      "category": "性能和正确性证据",
+      "summary": "e18dbf8e完成200/200日九组定标、572264股票日、4027108137事件；记录16类支持覆盖、来源版本162/36/2日、最终bundle及832文件清单哈希。main同路径为较简版，结论一致但证据与单位不完整。",
+      "main_current_same_path": true,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/open5m-merge-speed",
+      "sha": "d66bd4a71dc813354cf1e5c73fe9eb170558be60",
+      "path": "reports/2026-09/2026-09-05-open5m-selected-merge-performance.md",
+      "blob": "74a209efc3f0dd1fa745ba047bb8b226849cc06f",
+      "line_count": 67,
+      "category": "性能和正确性证据",
+      "summary": "同8日日包lambda42：含核验清理67.595→14.182秒，支持字节哈希相同；全200日595.971秒/510917717支持点/52.7GiB，原版无全量对照，不外推全量倍数。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "PLAN/2026-09-14-old-factor-8core-tmp-s3fs-replan.md",
+      "blob": "c4292c6bffebffa5e0a574ca85bb605530188415",
+      "line_count": 77,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "历史8核与tmp/S3FS恢复合同，顶部明确已由持久化16×1替代；有阶段复现价值，不能作当前启动方案。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "PLAN/2026-09-14-old-factor-storage-cleanup-and-production-retention-handoff.md",
+      "blob": "686e5d4d0c9d947ba8ecb13bcb612b014be0fd9c",
+      "line_count": 364,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "将用户保留规则转成迁移/删除/验收/接续合同；保持因子公式R19/日期/精度不变，完成日期复用。历史状态不能覆盖当前现场。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "PLAN/2026-09-15-fixed-sixteen-worker-production.md",
+      "blob": "66271393c6c7b57572cf83a2545119db03692e67",
+      "line_count": 37,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "历史16核16进程×1原生线程、回调预留0方案；保留110GB/swap0/派发保护。后续按日资源与当前100G合同优先。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "PLAN/2026-09-16-fixed16-memory-recovery.md",
+      "blob": "8b537e9c9c274d7aed2476f0bea5b8773171be7c",
+      "line_count": 49,
+      "category": "性能和正确性证据",
+      "summary": "历史115GiB配额、父层余量及489已完成日复用计划；不应直接回迁旧配额。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "decisions/2026-09-16-compact-bbo-storage-resume.md",
+      "blob": "e92b109b16d98754f3d518404b1d2d8de0666068",
+      "line_count": 13,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "完整BBO六个整数列可int32两两打包，时间/序号int64，越界整体拓宽；float64/候选/匹配目标/同分顺序不变，流式审计保留全部校验。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "decisions/2026-09-16-guard-memory-quota.md",
+      "blob": "85cedcde49b89c4d1fc3f4e1b4a168de0e70c81f",
+      "line_count": 9,
+      "category": "性能和正确性证据",
+      "summary": "历史115GiB硬上限与父层5GiB余量决策；历史记录按原上限验收，不能追溯美化。当前100G规则已替代其未来执行效力。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "decisions/2026-09-16-old-factor-daily-concurrency.md",
+      "blob": "71f715b34bb3b3e359f1f9e10bc0b58d5b4aef0a",
+      "line_count": 19,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "保持冻结601日/288列，按输入压力选16/8/4/2/1进程，资源阈值不改变图和数学精度；历史SQL聚合取数合同不符合当前原始分页规则，不直接部署。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-13-old-factor-storage-failure-analysis.md",
+      "blob": "7320e49efb70d1eec33328b5c7a07a6161129f07",
+      "line_count": 103,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "219日生产因桶配额拒写中断；记录实际错误、旧版对照及按日校验释放的恢复边界，不能仅凭状态文件判断进程。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-depth-proportional-sizing-feasibility.md",
+      "blob": "d0bc48206aa6403d6c82eade0edcf50ab8e1e3aa",
+      "line_count": 228,
+      "category": "研究与结论",
+      "summary": "现有depth-match主要覆盖比例约1；建议研究稳定的一般盘口比例及数量上下限。仅完成资料和代码审查，未做真实预检或收益检验。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-historical-factor-cleanup-completion.md",
+      "blob": "4de23dd3e3f8d8ee5a7874f262dc3d49a3ba31b9",
+      "line_count": 47,
+      "category": "性能和正确性证据",
+      "summary": "A至D及补充批次完成；5284数据对象确认不可见，净释放87375617075字节；保留项回读校验通过，是历史删除凭证。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-historical-factor-cleanup-plan.md",
+      "blob": "39f802923b4d4a30931b530b666e28407edc4614",
+      "line_count": 116,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "划分3m165、5m495、ML/校准各类结果消费者及删除先决条件；raw-bank新批次排除在范围外。后续完成报告取代待执行状态，保留合同和对象身份。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-historical-factor-storage-audit.md",
+      "blob": "8cb14be0646402083041f4b01d2675d6146e5cd5",
+      "line_count": 188,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "60前缀54536对象合计115688939137字节；辨别正式源面板、共享依赖与可删重复数据，不能按版本日期整目录删除。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-historical-factor-storage-evidence/2026-09-14-evidence-index.md",
+      "blob": "033f7731d686b3d4d6d37bf0ff53775c415c12cf",
+      "line_count": 35,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "紧凑证据索引与来源/校验说明，需随所属审计或清理报告保存；不是可单独执行的当前规约。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-pause-and-resource-storage-replan.md",
+      "blob": "59ea3dd13c51c25215f807c16c775f5b131d393d",
+      "line_count": 36,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "记录在2024-04-08日边界按用户要求暂停、68份v2及后续恢复依据；是历史暂停证据，不能当当前运行状态。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-result-retention-analysis.md",
+      "blob": "ca7840d88d9861d629afea9211a3b0352a7d5dd7",
+      "line_count": 121,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "长期保留因子矩阵、标签、建模辅助变量、来源质量记录；逐订单/匹配边/调度流水不应随601日永久累积。列明219日现状及下游读取责任。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-s3fs-resume.md",
+      "blob": "a41af7735ee17e6c30adf13aeacdc13afd200553",
+      "line_count": 87,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "按迁移、发布、资源比较、清理、验收、生产验证的顺序恢复；完成219日清理并给出对象回读和16核实施证据，历史队列状态已被后续交付取代。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-storage-audit.md",
+      "blob": "dce11ff60b6066c6898a78682f089af9f783b97c",
+      "line_count": 151,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "old-factor-bank104目录38401对象约149.85GB，当前生产约141.96GB；精简须同步修改恢复/验收消费者，是存储增长来源与依赖审计。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-storage-cleanup-handoff.md",
+      "blob": "e3aa29d830be271f4ae31343d38195ef9863ec38",
+      "line_count": 187,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "封存断点一：真实日canary与后台清理已启动，但桶仍拒写、新收据publication_pending；不得宣称已发布或自动恢复生产。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-old-factor-storage-cleanup-quota-recovery-handoff.md",
+      "blob": "995ce52119d9fa7c1527be5a6dfe9703c7bde327",
+      "line_count": 117,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "区别整盘空闲与wenjie个人ext4配额；48/219日后本地outbox写入失败，释放无引用安装后探针通过并续算，S3发布当时仍pending。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-wenjie-ext4-retention-review.md",
+      "blob": "c4ce304d1756841bab03205ad9b6345cc2962495",
+      "line_count": 94,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "以ext4实际分配块和配额逐项审阅，已用7539638272字节、余量约2.700GB；仅审阅，不能当已删除。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-wenjie-large-file-retention-review-evidence/README.md",
+      "blob": "a2d27aefbba53bfaafad210a6a691b229d20cb01",
+      "line_count": 17,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "紧凑证据索引与来源/校验说明，需随所属审计或清理报告保存；不是可单独执行的当前规约。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-wenjie-large-file-retention-review.md",
+      "blob": "c4a86c9be93640132201d8a1fc27e13b1cec3bc4",
+      "line_count": 138,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "157841非目录对象321602074401字节；清理候选约282.15GB属于容量基数，部分需解除依赖，不能当已释放；指定批次有后续回执。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-wenjie-selected-storage-cleanup-result-evidence/README.md",
+      "blob": "35736e101bccbc3f8c53fdd5aa47546d1e0f17b0",
+      "line_count": 15,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "紧凑证据索引与来源/校验说明，需随所属审计或清理报告保存；不是可单独执行的当前规约。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-wenjie-selected-storage-cleanup-result.md",
+      "blob": "ff5135b1f5c17603241d18b4407c5b598feb0af7",
+      "line_count": 45,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "C01-C06/C11-C14删除23832非目录对象147393888935字节，计划残留0；保留C07-C10生产数据与C15环境，是另一批独立清理凭证。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-剩余任务量下单因子可行性与预检设计.md",
+      "blob": "c3a44073a09ef95de1f723b9cb49ecd9f5a5c0a1",
+      "line_count": 235,
+      "category": "研究与结论",
+      "summary": "建议独立预检q_next≈q_current-r×实际成交量；区分稳定递减序列与成交反馈、串行候选链与母单不可观测性。没有覆盖率或收益有效性实测。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-剩余任务量下单机制一手资料核验.md",
+      "blob": "45bce73bb75faba2f8e6cabf454c24f1cb8c2919",
+      "line_count": 70,
+      "category": "研究与结论",
+      "summary": "迅投VolumeType=11/VolumeRate及券商托管手册支持按剩余任务量比例下单；文档不能证明市场频率或相邻订单同属一任务。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-14-成交完成门控可行性与预检因子构建研判.md",
+      "blob": "b3e9369148646c892efcdfcbadd8adcb0c12e468",
+      "line_count": 199,
+      "category": "研究与结论",
+      "summary": "建议与F40比较纯全成对后续释放的额外解释力；区分成交耗时/提交时钟/全成后延迟，防止G=D+L恒等式和事后配对形成循环证据。仅方案。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-15-fixed-sixteen-worker-production-acceptance.md",
+      "blob": "651948d0d0ef98c90cbf059cabd17fd66f56d50f",
+      "line_count": 63,
+      "category": "性能和正确性证据",
+      "summary": "16×1计算池、异步回调预留0的配置与线上并发验收通过；后续489/601日触及内存上限，配置验收不能替代全期稳定性。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-15-lightgbm-cpu-opencl-cuda-training-differences.md",
+      "blob": "5ff5692f8a9f9e2dbe2e5219a789c6549cd4bde5",
+      "line_count": 177,
+      "category": "研究与结论",
+      "summary": "CPU/OpenCL/CUDA数值路径不同；项目CUDA RankIC0.006065与CPU0.012216同时改变后端与量化开关，不能归因为单一因素，也不能按已看测试期选更高模型。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-15-old-factor-cleanup-acceptance.md",
+      "blob": "062dc75c399202f04021dabf18307649b2d61e5a",
+      "line_count": 49,
+      "category": "性能和正确性证据",
+      "summary": "219日v2留存迁移/完整审计/保护文件复核通过；382个尚未生产日正确跳过；可以进入恢复门禁，不代表601日已算完。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-15-old-factor-production-resume-handoff.md",
+      "blob": "78ad23daf8454250d18b4e22542f56b64234ccc4",
+      "line_count": 86,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "219日保护面板逻辑哈希及留存收据闭合后16核恢复；封存时250/601日完整提交。历史阶段记录，当前生产状态须以现场为准。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-15-wenjie-storage-inspection.md",
+      "blob": "0f0722bc94b94f95ad14d88b405003f09355a21b",
+      "line_count": 66,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "完整遍历47,876,868,459字节与后台记账89.5024GiB按不同时间/口径分开；约44.9136GiB差额原因未证实，不能将遍历替代配额记账。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-complete-bbo-memory-optimization.md",
+      "blob": "dcfc1d6f7d3ba825a97eebd65ca254e13b3520c5",
+      "line_count": 54,
+      "category": "性能和正确性证据",
+      "summary": "b213bcfc对b00b10e5同真实输入三轮：RSS中位4.018→3.344GiB，图保留与匹配8.008→6.668秒；完整图/匹配/支持逐值一致。限定输入，不是全期门禁。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-fixed16-production-memory-stop.md",
+      "blob": "cc7bdf743a493dc72be86e7529f85398f23beed5",
+      "line_count": 44,
+      "category": "性能和正确性证据",
+      "summary": "00fb79be生产489/601日触及110GB硬上限；guard4、内部137、scope清空；保留失败实情及恢复基线，不能报告全期验收通过。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-global-memory-quota-and-growth-diagnosis.md",
+      "blob": "0d0f692a385ffa729a499c31ab7ec12888ee89c1",
+      "line_count": 43,
+      "category": "性能和正确性证据",
+      "summary": "历史115GiB/父层5GiB余量及16×1预启动边界完成回归；配额边界与内存增长修复分别验收。当前100G规约优先，旧115GiB不应直接部署。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-heavy-three-computation.md",
+      "blob": "394acdd8687004e65502d8bfb8db6bc1e26ceefb",
+      "line_count": 49,
+      "category": "性能和正确性证据",
+      "summary": "2026-01-13/15/23三重度日8核完成，8624股票任务、8648面板行，493/601日；非连续日期不得按最新日期截断剩余日历。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-normal-dates-codex-handoff.md",
+      "blob": "54fd30372a17f711065b6d5411a5424cd2dff6d4",
+      "line_count": 30,
+      "category": "历史存储/恢复合同与回执",
+      "summary": "其余108日的历史恢复门禁；要求三日验收、锁可用、冻结身份和回读交接均通过。后续601日完成报告取代未启动状态，不执行文中的启动动作。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-old-factor-day-resource-policy.md",
+      "blob": "78b24a56af929ae1f6c62faa3d865c5f289e0496",
+      "line_count": 54,
+      "category": "性能和正确性证据",
+      "summary": "111日扫描333次计数查询，368.01秒/347.68MiB；108日16进程、3重度日8进程，行数×20000字节与512MiB/进程加权预约。仅历史资源合同，当前SQL规则优先。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-16-order-audit-memory-optimization.md",
+      "blob": "c36dd7c34b654af35eebeae66a25c128d24431f6",
+      "line_count": 48,
+      "category": "性能和正确性证据",
+      "summary": "85595182同输入审计：压力桶RSS4.875→2.908GiB，小桶1.222→0.660GiB，耗时15.502→15.302秒和2.022→1.981秒；计数/分布哈希一致。未验全日长期并发峰值。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-17-old-factor-full-history-completion.md",
+      "blob": "5a9160b7028bcef8be377399fc47f95674b3f93e",
+      "line_count": 45,
+      "category": "性能和正确性证据",
+      "summary": "601/601日、1719612股票日、284正式+4诊断列数据核对通过；原生产收尾watchdog124，独立核对guard0；data_acceptance=true而完整production_acceptance=false，未通过冷启动300秒门。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-17-old-factor-full-history-details.md",
+      "blob": "98e3829e2c56d32d219f6ae691287e71e208e872",
+      "line_count": 21,
+      "category": "研究与结论",
+      "summary": "601日288列全样本统计及1730880组日检查完成，含OLS/原值精确分位数/44区间与全范围密度。145.248秒，聚合SHA04f984...；发布已记录但报告未额外宣称S3回读。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-17-old-factor-full-history-evaluation.md",
+      "blob": "3c3c98b03fb0340ae3e2aa592d81f4a50dd59a04",
+      "line_count": 13,
+      "category": "研究与结论",
+      "summary": "601日1719612股票日、1710977有效收益标签；44区间、10/40组及100箱。卖f100 RankIC-0.026405/NWt-6.646/G10-G1+0.971bp，26正式列无有效IC日；样本内毛收益，不是成本后样本外。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    },
+    {
+      "branch": "codex/raw-bank-daily-audit-retention",
+      "sha": "7cde26b8e664e3688a8513187050703fda7c1f8b",
+      "path": "reports/2026-09/2026-09-18-rankic-sharpe-audit.md",
+      "blob": "9862da44fa84e8bfec60328a083244d15e29166a",
+      "line_count": 95,
+      "category": "研究与结论",
+      "summary": "对旧330列CPU模型176测试日复算RankIC0.02203995/多空Sharpe7.300545；指出敞口分母、分组比例、交易可执行性风险。main09-21已排除f97并修正两处记账、Sharpe7.0485，本报告只保留历史诊断与收据。",
+      "main_current_same_path": false,
+      "exact_blob_in_main_history": false
+    }
+  ],
+  "history_archives": {
+    "verified_at_utc": "2026-10-29T03:17:49.490Z",
+    "bundles": [
+      {
+        "account": "wenjie",
+        "bundle": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-10-08/wenjie-history/history.bundle",
+        "bytes": 86533777,
+        "sha256": "e3bf34ae368851794071db43a7f30a55fe4dd02f168c8a3dba322b7cc3c2f673",
+        "manifest_sha256": "e3bf34ae368851794071db43a7f30a55fe4dd02f168c8a3dba322b7cc3c2f673",
+        "hash_matches": true,
+        "list_heads_exit": 0,
+        "verify_exit": 0,
+        "verify_output": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-10-08/wenjie-history/history.bundle is okay\n",
+        "expected_head_coverage": {
+          "e66e7460c898df910a77b8d305d9032021699594": true,
+          "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef": true,
+          "b213bcfc69e2c363df66ff31b8c2a6486d65c870": true,
+          "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2": true,
+          "8b29ab5fcb57beac4214811934fe6c6e11c879f4": true,
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6": true,
+          "d66bd4a71dc813354cf1e5c73fe9eb170558be60": true,
+          "47e6df94d8353f15ec136713b72a67f4596558e2": true,
+          "7cde26b8e664e3688a8513187050703fda7c1f8b": true
+        },
+        "refs": [
+          "07bd687dce065c28626140448729d5af9a5b2e4b refs/heads/codex/ml-norf-performance-v2",
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6 refs/heads/codex/open5m-calibration-resource-guard",
+          "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21 refs/heads/main",
+          "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21 refs/remotes/origin/HEAD",
+          "e66e7460c898df910a77b8d305d9032021699594 refs/remotes/origin/codex/archive-open3m-derived-20260806",
+          "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef refs/remotes/origin/codex/audit-memory-reduction-20260916",
+          "3a62f3725805763f83741ef704f4a4b37b635919 refs/remotes/origin/codex/candidate-zero-full-persist",
+          "b213bcfc69e2c363df66ff31b8c2a6486d65c870 refs/remotes/origin/codex/complete-graph-memory-20260916",
+          "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2 refs/remotes/origin/codex/integrate-open3m-derived-count",
+          "b68effb0486b04f7ce26e4bd106be9edd7fbc610 refs/remotes/origin/codex/ml-contract-revision",
+          "acb95ca5d27383b67e341db8f1720abb15c79b73 refs/remotes/origin/codex/ml-no-rf-contract",
+          "b3e7f34fb4efd3d4e6862946adba0386d828b38c refs/remotes/origin/codex/ml-no-rf-dag-closure",
+          "6a7105078186447fdf3ad64165d0903ac4304acd refs/remotes/origin/codex/ml-no-rf-formal-input-fix",
+          "0098dce8ad9c4d22649168b10bf5ffd8a31e28ad refs/remotes/origin/codex/ml-norf-autofix-20260817T025915Z-6a710507",
+          "a5e0c43766a9494be9fa66a2be81cb26400830e6 refs/remotes/origin/codex/ml-norf-autofix-20260817T033055Z-0098dce8",
+          "8295f48cfcc98e23389fba761467fa5648b7e77f refs/remotes/origin/codex/ml-norf-autofix-20260817T034225Z-a5e0c437",
+          "1009780310d1c2df5b13facd443ecb2c035cb5a2 refs/remotes/origin/codex/ml-norf-autofix-20260817T035210Z-8295f48c",
+          "3309cb6f090144d2d39094b5a7e641c233c6cb12 refs/remotes/origin/codex/ml-norf-autofix-20260817T040015Z-10097803",
+          "f94a7077b9afbc332eecd0b068e45557e3df6dae refs/remotes/origin/codex/ml-norf-autofix-20260817T042005Z-3309cb6f",
+          "a8627add21877327d6eb2298c5745c78e2f4b018 refs/remotes/origin/codex/ml-norf-autofix-20260817T051300Z-f94a7077",
+          "5ee7d2c652415fd88e91d1020f0844bc5226450e refs/remotes/origin/codex/ml-norf-autofix-20260817T053400Z-a8627add",
+          "6376b01b1b3618d63f0fb3307239c0960a8e80e6 refs/remotes/origin/codex/ml-norf-autofix-20260817T061800Z-5ee7d2c",
+          "3770155f85553d7df0b74e00720cc9d6619e0720 refs/remotes/origin/codex/ml-norf-autofix-20260817T064000Z-6376b01",
+          "c4cb821a39d181a277d908ebfd64e159963c6dce refs/remotes/origin/codex/ml-resource-calibration",
+          "8b29ab5fcb57beac4214811934fe6c6e11c879f4 refs/remotes/origin/codex/old-factor-day-resources-20260916",
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6 refs/remotes/origin/codex/open5m-calibration-resource-guard",
+          "d66bd4a71dc813354cf1e5c73fe9eb170558be60 refs/remotes/origin/codex/open5m-merge-speed",
+          "47e6df94d8353f15ec136713b72a67f4596558e2 refs/remotes/origin/codex/open5m-selected-200",
+          "7cde26b8e664e3688a8513187050703fda7c1f8b refs/remotes/origin/codex/raw-bank-daily-audit-retention",
+          "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21 refs/remotes/origin/main",
+          "ee03dc6fb03b6884ecd00b51a8fcfb2f191fee86 refs/stash",
+          "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21 HEAD",
+          "e18dbf8e76fb1bc04960dd715d263a452b387b88 worktrees/sirui-quant-research-merge-handles/HEAD",
+          "e66e7460c898df910a77b8d305d9032021699594 worktrees/sirui-quant-research-archive-open3m-derived-20260806/HEAD",
+          "c67c5524523d54b89fb6fadfca1af92a786d4013 worktrees/sirui-raw-bank-production-c67c5524/HEAD",
+          "00fb79be38cd68adb6abfbae1335d045583a0653 worktrees/sirui-fixed16-validation-2aa206cc/HEAD",
+          "ca315d1d80336ccea271d078f7aae24e6ded0f41 worktrees/sirui-complete-graph-memory-20260916/HEAD",
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6 worktrees/sirui-quant-research-calibration-d4ab0ca/HEAD",
+          "a9ee3e7f06b58a264b033ae50d2fb3efe04f2ae1 worktrees/sirui-portfolio-reference-a9ee3e7/HEAD",
+          "845baf320a21a0fecffa191d2e8dc3864a28e2e2 worktrees/sirui-quant-research-perf-v2/HEAD",
+          "161e7a8cf1f78ce0e91b304db7c49d4c35b52fc1 worktrees/sirui-audit-memory-20260916/HEAD",
+          "fe06d4e2a3cdbb7e68d917ea4d00308671a5a87b worktrees/sirui-quant-research-merge-speed/HEAD",
+          "2c5cc452098ca51ebe758eaf2d7205392ae91419 worktrees/sirui-raw-bank-production-2c5cc452/HEAD",
+          "cfbae68aba5186db13e853941369c3c5f72d1790 worktrees/sirui-optimization-cfbae68a/HEAD"
+        ],
+        "prior_restored_heads": [
+          "e18dbf8e76fb1bc04960dd715d263a452b387b88",
+          "e66e7460c898df910a77b8d305d9032021699594",
+          "c67c5524523d54b89fb6fadfca1af92a786d4013",
+          "00fb79be38cd68adb6abfbae1335d045583a0653",
+          "ca315d1d80336ccea271d078f7aae24e6ded0f41",
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+          "845baf320a21a0fecffa191d2e8dc3864a28e2e2",
+          "161e7a8cf1f78ce0e91b304db7c49d4c35b52fc1",
+          "fe06d4e2a3cdbb7e68d917ea4d00308671a5a87b",
+          "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+          "c60af4a172f1a76b1591eccdb2d21c53ea6dcf21",
+          "cfbae68aba5186db13e853941369c3c5f72d1790",
+          "a9ee3e7f06b58a264b033ae50d2fb3efe04f2ae1"
+        ],
+        "prior_tree_match": true,
+        "elapsed_seconds": 1.0817706882953644
+      },
+      {
+        "account": "wangly",
+        "bundle": "/home/wangly/hdd-store/outputs/sirui/code-archives/2026-10-08/wangly-history/history.bundle",
+        "bytes": 87037023,
+        "sha256": "a2462ebcbd65098d57b38f1807bde5d400580d51a5f877223377a3badc1f0fc6",
+        "manifest_sha256": "a2462ebcbd65098d57b38f1807bde5d400580d51a5f877223377a3badc1f0fc6",
+        "hash_matches": true,
+        "list_heads_exit": 0,
+        "verify_exit": 0,
+        "verify_output": "/home/wangly/hdd-store/outputs/sirui/code-archives/2026-10-08/wangly-history/history.bundle is okay\n",
+        "expected_head_coverage": {
+          "e66e7460c898df910a77b8d305d9032021699594": false,
+          "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef": false,
+          "b213bcfc69e2c363df66ff31b8c2a6486d65c870": false,
+          "faabf24b5c76a4bb2b90f3f9897d29c6a9294dc2": false,
+          "8b29ab5fcb57beac4214811934fe6c6e11c879f4": false,
+          "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6": false,
+          "d66bd4a71dc813354cf1e5c73fe9eb170558be60": false,
+          "47e6df94d8353f15ec136713b72a67f4596558e2": false,
+          "7cde26b8e664e3688a8513187050703fda7c1f8b": true
+        },
+        "refs": [
+          "706cab7b60df55856a36444174f3bf166c75373c refs/heads/main",
+          "706cab7b60df55856a36444174f3bf166c75373c refs/remotes/origin/HEAD",
+          "706cab7b60df55856a36444174f3bf166c75373c refs/remotes/origin/main",
+          "7cde26b8e664e3688a8513187050703fda7c1f8b HEAD"
+        ],
+        "prior_restored_heads": [
+          "7cde26b8e664e3688a8513187050703fda7c1f8b"
+        ],
+        "prior_tree_match": true,
+        "elapsed_seconds": 1.4556406177580357
+      }
+    ],
+    "source_archive_inventories": [
+      [
+        {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/code-archives/2026-10-08",
+          "exists": true,
+          "is_symlink": false,
+          "children": [
+            {
+              "name": "01-sirui-quant-research-merge-handles",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "02-sirui-quant-research-archive-open3m-derived-20260806",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "03-sirui-raw-bank-production-c67c5524",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "04-sirui-fixed16-validation-2aa206cc",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "05-sirui-complete-graph-memory-20260916",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "06-sirui-quant-research-calibration-d4ab0ca",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "07-sirui-quant-research-perf-v2",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "08-sirui-audit-memory-20260916",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "09-sirui-quant-research-merge-speed",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "10-sirui-raw-bank-production-2c5cc452",
+              "size": 4096,
+              "is_dir": true
+            },
+            {
+              "name": "wenjie-history",
+              "size": 4096,
+              "is_dir": true
+            }
+          ]
+        },
+        {
+          "path": "/home/wenjie/src/sirui-quant-research-archive-open3m-derived-20260806",
+          "exists": false,
+          "is_symlink": false
+        }
+      ],
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/code-archives/2026-10-08",
+        "children": [
+          {
+            "name": "wangly-history",
+            "size": 4096,
+            "is_dir": true
+          },
+          {
+            "name": "wangly-runtime-7cde26b8e664",
+            "size": 4096,
+            "is_dir": true
+          }
+        ]
+      }
+    ],
+    "limits": "本次重算Git bundle文件SHA-256、核对refs并执行bundle verify；旧恢复检出凭证来自归档manifest，本次未重新恢复检出；原结果数据的现存位置未全面核验。"
+  },
+  "model_verification": {
+    "config_model": "gpt-6.1-sol",
+    "config_effort": "xhigh",
+    "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T11-05-01-01a1859e-38b2-7810-87b0-99b7f8c24bc1.jsonl",
+    "contexts": [
+      {
+        "timestamp": "2026-10-29T03:05:15.917Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-29T03:08:11.775Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    ]
+  },
+  "concurrent_main_check": {
+    "head": "318d836cd380a64bb58031e8f3ac4af4e527a03f",
+    "changed_reviewed_paths": [],
+    "independent_tip_commit_coverage_passed": true
+  },
+  "validation_scope": "静态源码、原规格与既有结果证据审查；没有启动测试、性能基准、历史重算、训练、部署或服务器同步。",
+  "review_detail_sha256": {
+    "standards-review.json": "79d42515103987b84968e6a756b185b4b218f56782050867d9f870a7fb2b32f2",
+    "spec-review.json": "0b39bd7dc56ad76b3405ddc3dd52e9126ddb6cd6b4a8799ca4e9aaf92bb6fc7b",
+    "review-inventory.json": "f2c671b69df6f563e88c028b4cd9de6ce50ef55bd9b06e1fb86e44857670a9a1",
+    "blob-reachability.json": "fa44be6724cea6294c3d88ea982faa36ca75c8d834c6d2f23d61f999b72fe624",
+    "server-archive-verification.json": "64ac5862a9dad15989517408d1b5a9cccdf7de026d9a6405b9b6cc97335608d7"
+  }
+}
