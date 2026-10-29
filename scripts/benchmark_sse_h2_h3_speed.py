@@ -27,13 +27,16 @@ OUTPUT=Path('/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027')
 HOT=Path('/tmp/wenjie-sse-h2-h3-speed-20261027')
 
 
-def persist(name, value):
+def persist(name, value, *, retain_control=True):
     local=CONTROL/name
     durable_json(local,value)
     publication=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
     publication.upload(local,OUTPUT/name)
     if publication.readback_sha256(OUTPUT/name)!=sha(local):
         raise ValueError('speed evidence readback differs')
+    # Workload projection still reads its control input; completed diagnostics use S3.
+    if not retain_control:
+        local.unlink()
     return value
 
 

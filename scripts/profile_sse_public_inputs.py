@@ -260,7 +260,7 @@ def main():
             'single_stock_input_revision_comparison_excluded_from_speed_projection' if args.reference_revision else
             'single_stock_collector_call_attribution_excluded_from_speed_projection' if args.collectors else
             'single_stock_input_call_attribution_excluded_from_speed_projection')))
-    persist(args.label+'.json',result)
+    persist(args.label+'.json',result,retain_control=False)
     print(json.dumps(dict(stocks=len(output),content_sha256=result['content_sha256'])),flush=True)
 
 

@@ -195,7 +195,7 @@ def main():
         native_identity=native_identity,pair_options=asdict(settings),f40_execution=asdict(execution),
         rows=output,raw_doris_queries=0,formal_601_days_started=False,
         purpose='interleaved_unprofiled_same_input_F40_component_selection'))
-    persist(args.label+'.json',result)
+    persist(args.label+'.json',result,retain_control=False)
 
 
 if __name__=='__main__':

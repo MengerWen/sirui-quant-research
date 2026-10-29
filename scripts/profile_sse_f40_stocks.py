@@ -131,7 +131,7 @@ def main():
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
-    persist(args.label+'.json',result)
+    persist(args.label+'.json',result,retain_control=False)
     print(json.dumps(dict(stocks=len(selected),seconds=seconds,cpu_seconds=cpu,content_sha256=result['content_sha256'])),flush=True)
 
 
