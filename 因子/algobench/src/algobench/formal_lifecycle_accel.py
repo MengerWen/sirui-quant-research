@@ -278,6 +278,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         columns=reference.FORMAL_LIFECYCLE_COLUMNS)
     result.attrs.update(reference._empty_formal_lifecycle(window_spec).attrs)
     if _column_hashes is not None:
+        from .formal_exactness import constant_string_column_hashes, empty_sequence_column_hashes
         from .formal_lifecycle_identity import lifecycle_child_hashes
         _column_hashes.update(lifecycle_child_hashes(selected=selected, ids=ids, side=side,
             seq=seq, timestamp_ns=events.ts.to_numpy(dtype="datetime64[ns]").view(np.int64),
@@ -285,4 +286,7 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
             trade_pos=trade_pos, cancel_pos=cancel_pos, bid=bid, ask=ask, owner=owner,
             before=before, after=after, reasons=reasons, aggressors=aggressors,
             vendor_trade=vendor_trade, vendor_cancel=vendor_cancel, reason_names=_REASONS))
+        _column_hashes.update(date=constant_string_column_hashes(day.date().isoformat(), len(selected)),
+            code=constant_string_column_hashes(code, len(selected)),
+            anomaly_reasons=empty_sequence_column_hashes(len(selected)))
     return result

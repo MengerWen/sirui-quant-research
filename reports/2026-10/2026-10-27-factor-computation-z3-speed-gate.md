@@ -149,6 +149,8 @@ F40 被动成交输入投影在干净 main / `b80df0e3787f7d5ded95c7c5a8c7a3c17f
 
 F40 轮关闭日志 r07 已完成完整 S3 回读、四成员恢复、身份复核及独立条件删除，原路径均确认缺失。归档 **233,577 字节**，SHA `b6c4f9a16a4540a07d56a148c7575c508fd5d3c851459b29fb65b5e3957c7c5f`；释放逻辑 **2,231,084**、实际分配 **2,240,512 字节**。释放后 CONTROL **61,420,127**、HOT **449,067,670 字节**，系统盘可用 **2,671,570,944 字节**，要求 **1,079,430,561 字节**（含 1 GiB 余量）。按最近三日实测体积，联合轮控制新增上限为 5 MiB，仍遵守 CONTROL 64 MiB 与 HOT 8 GiB 总上限；结果、CPU 采样、剖析、失败记录和参照未删除。[归档与恢复凭证](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r07-manifest.json)、[释放及后核验](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r07-release.json)。
 
+生命周期构造常量身份候选复用已有字符串常量哈希，只补空序列的同协议广播。clean_lifecycle 在构造日期、代码和全空异常列时交付其 v1 哈希，身份端仍核对原 dtype、空值及全部投影；不跨帧缓存。完整 41 列身份组件计入三份常量哈希的生成成本，三档 CPU 中位数 **0.515625→0.437500 / 0.546875→0.468750 / 0.437500→0.328125 秒**，完整及稀疏投影均相同。本机 **123 项**通过；Linux 完整账本构造配对组件、原生账本差分与三日外推待执行，局部结果尚未签收为全期收益。按用户要求，本项完成后暂停，不启动后续分配器候选。[本机组件](2026-10-27-szse-speed-gate-evidence/lifecycle-constant-identity-component-r02.json)、[本机检查](2026-10-27-szse-speed-gate-evidence/lifecycle-constant-identity-unit-r01.json)。
+
 ## 版本、输入与执行边界
 
 本轮 `speed-sz1-sz7-r09` 使用 wangly/main `d67d7fcb0b31f16102dd55d16299d5f35362185e`、资源 [v5](../../因子/algobench/configs/szse_model328_resources_speed_v5.json)，资源文件 SHA `3dba7fc3a43fc58d931a50a29d777e5249148a94c84d0cc9debb7e7b80316ff8`。固定 16 核、guard 100G、swap 0；16 个计算 worker、4 个解析线程、内部线程 1、80 GiB 共享流式预算、两日在途和最多四个未签收来源日；解析、发布、审计与签收共用 SharedCompute。发布 16、审计 12，流式目标 512 MiB、64 桶，热暂存上限 8 GiB。资源开关启用整股矩阵、内存审计摘要、主/深度共享回放和逐日来源 CPU；配对引擎、股内配对分片关闭。重股按 L1 工作量动态排序，覆盖历史日期优先项，不按日期固定执行规则。

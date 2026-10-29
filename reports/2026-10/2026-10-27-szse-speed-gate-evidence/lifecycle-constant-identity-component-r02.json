@@ -1,0 +1,139 @@
+{
+  "component": "complete lifecycle v1 identity with constructor constants",
+  "cases": [
+    {
+      "rows": 1024,
+      "repeats": 128,
+      "timings": [
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.515625,
+          "wall_seconds": 0.508077599995886
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.421875,
+          "wall_seconds": 0.43034069999703206
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.4375,
+          "wall_seconds": 0.43757569999434054
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.515625,
+          "wall_seconds": 0.5094440000102622
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.765625,
+          "wall_seconds": 0.7851243000040995
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.671875,
+          "wall_seconds": 0.6848080999916419
+        }
+      ],
+      "median_cpu": {
+        "generic": 0.515625,
+        "constructed": 0.4375
+      },
+      "all_identities_equal": true
+    },
+    {
+      "rows": 8192,
+      "repeats": 32,
+      "timings": [
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.546875,
+          "wall_seconds": 0.5407483000017237
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.484375,
+          "wall_seconds": 0.48344389999692794
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.46875,
+          "wall_seconds": 0.4757536999968579
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.5625,
+          "wall_seconds": 0.561342600005446
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.484375,
+          "wall_seconds": 0.4832819000002928
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.4375,
+          "wall_seconds": 0.42986599999130704
+        }
+      ],
+      "median_cpu": {
+        "generic": 0.546875,
+        "constructed": 0.46875
+      },
+      "all_identities_equal": true
+    },
+    {
+      "rows": 32775,
+      "repeats": 8,
+      "timings": [
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.4375,
+          "wall_seconds": 0.43724239998846315
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.34375,
+          "wall_seconds": 0.3550071000063326
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.328125,
+          "wall_seconds": 0.3363303000078304
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.46875,
+          "wall_seconds": 0.46966239999164827
+        },
+        {
+          "mode": "generic",
+          "cpu_seconds": 0.4375,
+          "wall_seconds": 0.4365432999911718
+        },
+        {
+          "mode": "constructed",
+          "cpu_seconds": 0.28125,
+          "wall_seconds": 0.2720531000086339
+        }
+      ],
+      "median_cpu": {
+        "generic": 0.4375,
+        "constructed": 0.328125
+      },
+      "all_identities_equal": true
+    }
+  ],
+  "scope": "Complete 41-column identity with existing child hashes and constructor constant-hash costs; synthetic local component, not complete ledger production timing.",
+  "files": [
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "sha256": "4b1686fbd009ef3581b51f32c19c6574663bc075150f0f594b411c0e8e837103"
+    },
+    {
+      "path": "\u56e0\u5b50/algobench/src/algobench/formal_lifecycle_accel.py",
+      "sha256": "ca8ce10f100ced7a2b4fcba1906b0b6e6e03a5630a9a86adab6d6d44bf91f3dc"
+    }
+  ]
+}

@@ -37,7 +37,7 @@ def test_owned_child_hashes_match_every_canonical_cell_and_full_ledger(seed, var
     hashes = {}
     actual = clean_lifecycle(_formal_lifecycle_events(windows), prestate, windows.window_spec, _column_hashes=hashes)
     assert actual is not None
-    assert set(hashes) == {"trade_events", "cancel_events"}
+    assert set(hashes) == {"trade_events", "cancel_events", "date", "code", "anomaly_reasons"}
     expected = build_formal_lifecycle(windows, event_prestate=prestate, accelerated=False)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     assert actual.attrs == expected.attrs
@@ -72,7 +72,7 @@ def test_bounded_encoder_preserves_generic_identity_when_cell_exceeds_buffer(mon
     monkeypatch.setattr(native, "_MAX_CELL_BUFFER_BYTES", 1)
     hashes = {}
     actual = build_formal_lifecycle(windows, event_prestate=prestate, _column_hashes=hashes)
-    assert hashes == {}
+    assert set(hashes) == {"date", "code", "anomaly_reasons"}
     pd.testing.assert_frame_equal(actual, reference, check_exact=True)
     assert frame_exactness_identities(actual, {"full": tuple(actual.columns)}, _column_hashes=hashes)["full"] == frame_exactness_identity(reference)
 
@@ -84,6 +84,6 @@ def test_shared_replay_binds_hashes_to_the_returned_ledger(mode):
     hashes = {}
     result = build_formal_event_replay(windows, mode=mode, _lifecycle_column_hashes=hashes)
     if mode != "legacy":
-        assert set(hashes) == {"trade_events", "cancel_events"}
+        assert set(hashes) == {"trade_events", "cancel_events", "date", "code", "anomaly_reasons"}
     actual = frame_exactness_identities(result.lifecycle, {"full": tuple(result.lifecycle.columns)}, _column_hashes=hashes)["full"]
     assert actual == frame_exactness_identity(result.lifecycle)

@@ -257,6 +257,14 @@ def constant_string_column_hashes(value: str, rows: int) -> np.ndarray:
     return np.broadcast_to(scalar, (rows,))
 
 
+def empty_sequence_column_hashes(rows: int) -> np.ndarray:
+    """Broadcast the v1 hash for a column constructed from empty sequences."""
+    if type(rows) is not int or rows < 0:
+        raise ValueError("empty sequence hashes require a nonnegative integer row count")
+    scalar = hash_array(np.asarray([_canonical_empty_sequence()], dtype=object))
+    return np.broadcast_to(scalar, (rows,))
+
+
 def dictionary_string_column_hashes(values, codes: np.ndarray) -> np.ndarray:
     """Hash a string column constructed from an owned dictionary and integer codes."""
     values = tuple(values)

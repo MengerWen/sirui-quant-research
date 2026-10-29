@@ -1,0 +1,29 @@
+{
+  "runner": {
+    "started_at": "2026-10-29T05:50:40.531401+00:00",
+    "command": [
+      "D:\\miniconda\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "因子/algobench/tests/test_empty_sequence_column_hashes.py",
+      "因子/algobench/tests/test_formal_exactness.py",
+      "-q",
+      "--tb=short",
+      "-o",
+      "tmp_path_retention_policy=failed",
+      "--basetemp",
+      "D:\\MG\\_szse_lifecycle_constant_r01"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 120.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 65020,
+    "exit_code": 0,
+    "wall_seconds": 11.468999999997322
+  },
+  "stdout": "{\"console_isolated\": true, \"console_pids\": [65020], \"pid\": 65020, \"console_signal_audit\": true}\n........................................................................ [ 58%]\n...................................................                      [100%]\n123 passed in 9.45s\n"
+}
