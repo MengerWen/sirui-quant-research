@@ -33,6 +33,8 @@ class SSEEventOrderLibrary:
         self.library.sse_event_order.restype=ct.c_int
 
     def order(self,channels,sequences):
+        if len(channels)!=len(sequences):
+            raise ValueError('event channel and sequence lengths differ')
         arrays=[np.require(value,dtype=np.int64,requirements=['C','ALIGNED']) for value in (channels,sequences)]
         positions=np.empty(len(channels),dtype=np.int64)
         status=self.library.sse_event_order(len(positions),*(ct.c_void_p(a.ctypes.data) for a in (*arrays,positions)))

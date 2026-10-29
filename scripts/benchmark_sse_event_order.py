@@ -1,5 +1,6 @@
 """Compare complete stable event sorting on real third-round SSE stock inputs."""
 import argparse
+import gc
 import gzip
 import hashlib
 import json
@@ -20,7 +21,7 @@ from snapshot import events
 from snapshot.event_order import event_order_execution
 
 
-def compare_sort(frame,provider,sorter):
+def _compare_sort(frame,provider,sorter):
     reference=None
     records=[]
     for repeat in range(6):
@@ -34,6 +35,18 @@ def compare_sort(frame,provider,sorter):
             records.append(dict(repeat=repeat,mode=mode,timing=dict(cpu_seconds=elapsed)))
     return reference,dict(input_rows=len(frame),scientific_identity=frame_bit_identity(reference),
         measurements=records,summary=summary(records),comparisons=12,bitwise_passed=True)
+
+
+def compare_sort(frame,provider,sorter):
+    enabled=gc.isenabled()
+    gc.disable()
+    try:
+        result,record=_compare_sort(frame,provider,sorter)
+        record['gc_policy']='stock_worker_disabled_during_work_generation0_on_exit'
+        return result,record
+    finally:
+        gc.collect(0)
+        if enabled:gc.enable()
 
 
 def main():
