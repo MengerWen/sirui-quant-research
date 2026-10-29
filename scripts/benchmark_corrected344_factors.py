@@ -4,7 +4,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
-from functools import partial
 import json
 import math
 import os
@@ -210,12 +209,12 @@ def benchmark_sources(args, identity, manifest, store, complete_source):
             overlap_days=1)
         try:
             item = next(days)
-            yield item.args
         finally:
             days.close()
             history = store.read_json(Path('production_days') / args.date / 'resource_history.json', optional=True)
             if history is not None:
                 store.write_json('resource_history.json', history)
+        yield item.args
     else:
         adapters = source_adapters(args, identity, manifest)
         try:
@@ -257,10 +256,8 @@ def run(args):
     with benchmark_sources(args, identity, manifest, store, complete_source) as day_args:
         from release_model328_order_audits import finalize_accepted_day
         phase = business_clock()
-        finalize = (partial(finalize_accepted_day, shared_worker_runtime=True)
-            if identity['resource_configs'].get('shared_compute_budget', False) else finalize_accepted_day)
         completed = store.accept_completed_day(merge_day(day_args)(args.date, args.attempt, store),
-            started=started, fresh_sources=True, finalize=finalize)
+            started=started, fresh_sources=True, finalize=finalize_accepted_day)
         phases.append(dict(source="merge_acceptance_release", wall_seconds=business_clock() - phase))
         store.write_json("BENCHMARK_BUSINESS_RESULT.json", dict(status="accepted", date=args.date,
             columns=344, identity=identity, phase_wall_seconds=phases,
