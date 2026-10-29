@@ -140,8 +140,10 @@ def normalize_industry(raw, *, codes: list[str], day: str, classification_date: 
                        mode: str) -> pd.DataFrame:
     keys = pd.DataFrame(dict(code=[c.split(".")[0] for c in codes])).assign(date=day)
     if raw is None or raw.empty:
-        return keys.assign(industry=None, industry_name=None, classification_date=classification_date, mode="missing")
+        return keys.assign(industry=None, industry_name=None, provider_industry_code=None,
+                           classification_date=classification_date, mode="missing")
     frame = raw.reset_index()
+    frame = frame.rename(columns={"first_industry_code": "index_code", "first_industry_name": "index_name"})
     if not {"order_book_id", "index_code", "index_name"}.issubset(frame):
         raise ValueError("unexpected Shenwan level-one fields")
     frame["code"] = frame["order_book_id"].astype(str).str.split(".").str[0]
@@ -153,6 +155,8 @@ def normalize_industry(raw, *, codes: list[str], day: str, classification_date: 
     result = keys.merge(frame[["code", "industry", "industry_name"]], on="code", how="left", validate="one_to_one")
     result["classification_date"], result["mode"] = classification_date, mode
     result.loc[result["industry"].isna(), "mode"] = "missing"
+    result["provider_industry_code"] = result["industry"]
+    result["industry"] = result["industry_name"]
     return result
 
 
@@ -167,7 +171,7 @@ def download_industries(*, panel: pd.DataFrame, root: Path, revision: str,
     root.mkdir(parents=True, exist_ok=True)
     dates = sorted(panel["date"].unique())
     all_codes = sorted({to_rq_code(c) for c in panel["code"]})
-    identity = dict(schema="rqdata-shenwan-level1-v1", signal_sha256=signal_sha256,
+    identity = dict(schema="rqdata-shenwan-level1-v2", canonical_key="industry_name", signal_sha256=signal_sha256,
                     codes_sha256=canonical_hash(all_codes), dates_sha256=canonical_hash(dates))
     codes_path = root / "codes.json"
     if codes_path.exists() and json.loads(codes_path.read_text()) != all_codes:
@@ -204,13 +208,13 @@ def download_industries(*, panel: pd.DataFrame, root: Path, revision: str,
             raise QuotaWait("industry batch exceeds remaining quota")
         started = now().isoformat()
         cpu, wall = time.process_time(), time.perf_counter()
-        event = dict(method="shenwan_instrument_industry", parameters=dict(order_book_ids_file="codes.json",
+        event = dict(method="get_instrument_industry", parameters=dict(order_book_ids_file="codes.json",
             order_book_ids_sha256=canonical_hash(codes), order_book_ids_count=len(codes),
             order_book_ids_slice=[offset, offset+len(codes)],
-            date=date, level=1, expect_df=True, market="cn"), started_at=started, before=before, revision=revision)
+            date=date, source="sws", level=1, market="cn"), started_at=started, before=before, revision=revision)
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
-                raw = client.shenwan_instrument_industry(codes, date=date, level=1, expect_df=True, market="cn")
+                raw = client.get_instrument_industry(codes, date=date, source="sws", level=1, market="cn")
         except Exception as exc:
             event.update(status="failed", error_type=type(exc).__name__)
             raise IndustryRequestFailed(type(exc).__name__) from None
@@ -276,3 +280,86 @@ def download_industries(*, panel: pd.DataFrame, root: Path, revision: str,
         raise RuntimeError("RQData industry socket pacing was not exercised")
     durable_json(manifest_path, cleaned(manifest))
     return manifest
+
+
+def complete_industry_coverage(*, root, revision, is_trading_day, client=None):
+    """复用日级分类，以名称统一供应商代码，并补齐历史分类缺失。"""
+    root = Path(root)
+    path = root / "manifest.json"
+    m = json.loads(path.read_text())
+    if m.get("canonical_key") == "industry_name" and m.get("complete"):
+        return m
+    window = lambda: assert_industry_download_window(datetime.now(ZoneInfo("Asia/Shanghai")), is_trading_day=is_trading_day)
+    window()
+    budget = SocketBudget(window=window)
+    client = client if client is not None else _load_paced_client(budget)
+    codes = json.loads((root / "codes.json").read_text())
+    indices = {code: i for i, code in enumerate(codes)}
+    if "reconciliation" not in m:
+        m["reconciliation"] = dict(prior_manifest_sha256=_sha256_file(path), source_files=m["files"].copy(),
+            network_control=m["network_control"], revision=revision, filled_historical=0, filled_latest=0,
+            preserved_classifications=0)
+    m.update(complete=False, revision=revision)
+    r = m["reconciliation"]
+    def fetch(selected, date):
+        frames = []
+        for offset in range(0, len(selected), 256):
+            batch = selected[offset:offset+256]
+            window()
+            before = dict(client.user.get_quota())
+            if quota_remaining(before) < max(65536, len(batch)*512):
+                raise QuotaWait("industry completion exceeds remaining quota")
+            stamp = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+            raw = client.get_instrument_industry(batch, source="sws", level=1, date=date, market="cn")
+            after = dict(client.user.get_quota())
+            m["requests"].append(dict(method="get_instrument_industry", parameters=dict(order_book_ids_file="codes.json",
+                order_book_ids_indices=[indices[c] for c in batch], date=date, source="sws", level=1, market="cn"),
+                started_at=stamp, before=before, after=after, status="complete", rows=0 if raw is None else len(raw),
+                revision=revision, quota_bytes_delta=int(after["bytes_used"])-int(before["bytes_used"])))
+            if raw is not None:
+                frames.append(raw)
+        return pd.concat(frames) if frames else None
+    for i, item in enumerate(m["files"]):
+        shard = root / item["path"]
+        if _sha256_file(shard) != item["sha256"]:
+            raise ValueError("industry completion source checksum mismatch")
+        if item.get("canonical_key") == "industry_name":
+            continue
+        frame = pd.read_parquet(shard)
+        old_names = frame.loc[frame.industry.notna(), ["code", "industry_name"]].copy()
+        frame["provider_industry_code"] = frame["industry"]
+        frame["industry"] = frame["industry_name"]
+        missing_codes = frame.loc[frame.industry.isna(), "code"].tolist()
+        if missing_codes:
+            rq = [c + ".XSHE" for c in missing_codes]
+            raw = fetch(rq, item["date"])
+            fixed = normalize_industry(raw, codes=rq, day=item["date"], classification_date=item["date"], mode="historical")
+            absent = fixed.industry.isna()
+            if absent.any():
+                latest_date = datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
+                latest_rq = (fixed.loc[absent, "code"] + ".XSHE").tolist()
+                latest_raw = fetch(latest_rq, latest_date)
+                latest = normalize_industry(latest_raw, codes=latest_rq, day=item["date"], classification_date=latest_date, mode="latest").set_index("code")
+                for col in ("industry", "industry_name", "provider_industry_code", "classification_date", "mode"):
+                    fixed.loc[absent, col] = fixed.loc[absent, "code"].map(latest[col])
+            fixed = fixed.set_index("code")
+            mask = frame.code.isin(missing_codes)
+            for col in ("industry", "industry_name", "provider_industry_code", "classification_date", "mode"):
+                frame.loc[mask, col] = frame.loc[mask, "code"].map(fixed[col])
+            r["filled_historical"] += int(fixed["mode"].eq("historical").sum())
+            r["filled_latest"] += int(fixed["mode"].eq("latest").sum())
+        pd.testing.assert_frame_equal(old_names.reset_index(drop=True),
+            frame.loc[frame.code.isin(old_names.code), ["code", "industry_name"]].reset_index(drop=True))
+        r["preserved_classifications"] += len(old_names)
+        _atomic_write_parquet(frame, shard, compression="zstd")
+        pd.testing.assert_frame_equal(frame, pd.read_parquet(shard))
+        m["files"][i] = {**item, "canonical_key": "industry_name", "bytes": shard.stat().st_size,
+            "sha256": _sha256_file(shard), "mode_counts": frame["mode"].value_counts().to_dict()}
+        m["completion_network_control"] = budget.snapshot()
+        durable_json(path, cleaned(m))
+        print(json.dumps(dict(date=item["date"], remaining_missing=int(frame.industry.isna().sum()))), flush=True)
+    m.update(complete=True, schema="rqdata-shenwan-level1-v2", canonical_key="industry_name",
+             total_bytes=sum(x["bytes"] for x in m["files"]))
+    m["completion_network_control"] = budget.snapshot()
+    durable_json(path, cleaned(m))
+    return m

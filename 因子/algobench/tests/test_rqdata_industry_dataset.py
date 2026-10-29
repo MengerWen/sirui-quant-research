@@ -20,7 +20,7 @@ def test_normalization_preserves_missing_and_rejects_duplicate_keys():
     codes = ["000001.XSHE", "300001.XSHE"]
     result = normalize_industry(raw(codes[:1]), codes=codes, day="2025-10-09",
                                 classification_date="2025-10-09", mode="historical")
-    assert result["industry"].iloc[0] == "801010"
+    assert result["industry"].iloc[0] == "agriculture"
     assert result["mode"].tolist() == ["historical", "missing"]
     with pytest.raises(ValueError, match="duplicate"):
         normalize_industry(pd.concat([raw(codes[:1])] * 2), codes=codes,
@@ -38,13 +38,13 @@ def test_historical_download_quota_parameters_checksums_and_resume(tmp_path):
         return raw(ids)
 
     client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
-                             shenwan_instrument_industry=fetch)
+                             get_instrument_industry=fetch)
     args = dict(panel=panel, root=tmp_path, revision="a" * 40, signal_sha256="signal",
                 is_trading_day=lambda _: False, client=client, version="test")
     manifest = download_industries(**args)
     assert manifest["complete"]
     assert len(calls) == len(manifest["requests"]) == 2
-    assert calls[0][1] == dict(date=days[0], level=1, expect_df=True, market="cn")
+    assert calls[0][1] == dict(date=days[0], source="sws", level=1, market="cn")
     assert all(item["mode_counts"] == dict(historical=2) for item in manifest["files"])
     assert manifest["requests"][0]["parameters"]["order_book_ids_file"] == "codes.json"
     assert json.loads((tmp_path / "codes.json").read_text()) == calls[0][0]
@@ -64,7 +64,7 @@ def test_historical_unavailable_falls_back_to_latest_with_explicit_mode(tmp_path
         return raw(ids)
 
     client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
-                             shenwan_instrument_industry=fetch)
+                             get_instrument_industry=fetch)
     result = download_industries(panel=panel, root=tmp_path, revision="a" * 40,
         signal_sha256="signal", is_trading_day=lambda _: False, client=client, version="test")
     assert result["files"][0]["historical_error"] == "PermissionError"
@@ -117,7 +117,7 @@ def test_small_batches_keep_exact_reconstructable_api_parameters(tmp_path):
         calls.append(ids)
         return raw(ids)
     client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
-                             shenwan_instrument_industry=fetch)
+                             get_instrument_industry=fetch)
     result = download_industries(panel=panel, root=tmp_path, revision="a" * 40,
         signal_sha256="signal", is_trading_day=lambda _: False, client=client, version="test", batch_size=2)
     assert list(map(len, calls)) == [2, 2, 1]
@@ -169,3 +169,35 @@ def test_socket_file_reader_consumes_paced_receive_budget():
     finally:
         paced.close()
         left.close()
+
+
+def test_completion_preserves_classified_names_and_only_fetches_missing(tmp_path):
+    from algobench.anchors.rqdata_industry_dataset import complete_industry_coverage
+    from algobench.anchors.rqdata_fetch import _sha256_file
+    day = "2025-10-09"
+    frame = pd.DataFrame(dict(date=day, code=["000001", "001221"], industry=["480000", None],
+        industry_name=["bank", None], classification_date=day, mode=["historical", "missing"]))
+    folder = tmp_path / "days"
+    folder.mkdir()
+    shard = folder / (day + ".parquet")
+    frame.to_parquet(shard, index=False)
+    (tmp_path / "codes.json").write_text(json.dumps(["000001.XSHE", "001221.XSHE"]))
+    m = dict(complete=True, files=[dict(path="days/"+shard.name, date=day, rows=2,
+        bytes=shard.stat().st_size, sha256=_sha256_file(shard))], requests=[], network_control={})
+    (tmp_path / "manifest.json").write_text(json.dumps(m))
+    calls = []
+    def fetch(ids, **kwargs):
+        calls.append(ids)
+        return pd.DataFrame(dict(first_industry_code=["801140.INDX"], first_industry_name=["light"]),
+            index=pd.Index(ids, name="order_book_id"))
+    client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
+                             get_instrument_industry=fetch)
+    result = complete_industry_coverage(root=tmp_path, revision="a"*40, is_trading_day=lambda _:False, client=client)
+    assert calls == [["001221.XSHE"]]
+    assert result["complete"] and result["canonical_key"] == "industry_name"
+    assert result["reconciliation"]["preserved_classifications"] == 1
+    assert result["reconciliation"]["filled_historical"] == 1
+    actual = pd.read_parquet(shard)
+    assert actual["industry"].tolist() == ["bank", "light"]
+    complete_industry_coverage(root=tmp_path, revision="a"*40, is_trading_day=lambda _:False, client=client)
+    assert len(calls) == 1
