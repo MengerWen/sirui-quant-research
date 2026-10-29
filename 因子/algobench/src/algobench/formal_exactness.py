@@ -46,7 +46,7 @@ def frame_input_identities(frame: pd.DataFrame) -> dict[str, dict]:
         label = str(column).encode('utf-8')
         values.update(label + b'\0' + str(frame[column].dtype).encode('utf-8') + b'\0')
         values.update(hashes[column][positions].tobytes())
-        nulls.update(label + b'\0' + np.packbits(frame[column].isna().to_numpy(dtype=np.uint8)[positions], bitorder='little').tobytes())
+        nulls.update(label + b'\0' + np.packbits(_column_null_mask(frame[column])[positions], bitorder='little').tobytes())
     multiset = dict(schema_version='formal-input-row-multiset-v1', rows=len(frame),
         columns=ordered['columns'], dtypes=ordered['dtypes'], values_sha256=values.hexdigest(),
         null_mask_sha256=nulls.hexdigest())
@@ -122,7 +122,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
                     left, right = np.searchsorted(positions, (start, start + len(hashes)))
                     values_digest.update(hashes[positions[left:right] - start].tobytes())
             del hashes
-        nulls = series.isna().to_numpy(dtype=np.uint8, copy=False)
+        nulls = _column_null_mask(series)
         for _, null_digest, _, _, positions in targets:
             selected_nulls = nulls if positions is None else nulls[positions]
             null_digest.update(label.encode("utf-8") + b"\0"
@@ -135,6 +135,10 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         "values_sha256": values_digest.hexdigest(),
         "null_mask_sha256": null_digest.hexdigest(),
     } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
+
+
+def _column_null_mask(series: pd.Series) -> np.ndarray:
+    return np.asarray(pd.isna(series._values), dtype=np.uint8)
 
 
 def canonical_table_frame(table, *, arrow_int64_lists=False, arrow_strings=False, use_threads=True):
