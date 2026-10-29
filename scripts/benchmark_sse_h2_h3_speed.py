@@ -604,6 +604,7 @@ def project_f40_cycles(probe,source_timing,*,full_days=601,dispatch_cycles=False
     repetitions=probe['repetitions']
     if (concurrency not in (3,6) or repetitions!=concurrency or len(probe['dates'])!=3 or len(set(probe['dates']))!=3
             or probe['input_cache_bytes']!=0 or probe['pair_native_enabled']
+            or probe.get('component_only',False)
             or probe['component_workers']!=1
             or not probe['borrow_sides'] or not probe['passed']
             or len(probe['checks'])!=12*repetitions or not all(row['passed'] for row in probe['checks'])):
@@ -614,13 +615,19 @@ def project_f40_cycles(probe,source_timing,*,full_days=601,dispatch_cycles=False
         raise ValueError('F40 cycle scientific comparison coverage differs')
     stages={}
     for stage in ('episode','anchor','cost','match_1'):
+        actual_concurrency=probe.get('stage_day_concurrency',{}).get(stage,concurrency)
+        if (actual_concurrency not in (1,3,6) or actual_concurrency>concurrency
+                or stage!='anchor' and actual_concurrency!=concurrency):
+            raise ValueError('F40 stage concurrency differs from its measured schedule')
         measured=probe['stages'][stage]
+        if measured.get('day_concurrency',actual_concurrency)!=actual_concurrency:
+            raise ValueError('F40 stage measured concurrency differs')
         jobs=measured['jobs']
         if set(jobs)!={str(cycle)+'/'+day for cycle in range(repetitions) for day in probe['dates']}:
             raise ValueError('F40 cycle coverage differs')
         ordered=sorted(jobs.values(),key=lambda row:row['compute_started_active_seconds'])
-        steady=(complete_dispatch_cycles(measured['samples'],ordered,inflight=concurrency) if dispatch_cycles else
-            steady_effective_cores(measured['samples'],ordered[concurrency-1:2*concurrency+1],inflight=concurrency))
+        steady=(complete_dispatch_cycles(measured['samples'],ordered,inflight=actual_concurrency) if dispatch_cycles else
+            steady_effective_cores(measured['samples'],ordered[actual_concurrency-1:2*actual_concurrency+1],inflight=actual_concurrency))
         times=np.array([row['active_seconds'] for row in measured['samples']],float)
         cpus=np.array([row['cpu_seconds'] for row in measured['samples']],float)
         start=min(row['compute_started_active_seconds'] for row in ordered)
@@ -772,9 +779,11 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         cycle_guard,cycle_guard_sha=publication.read_json(args.f40_cycle_guard,with_sha256=True)
         command=cycle_guard['business_command_timing']['command']
         configured_cycles=int(command[command.index('--day-concurrency')+1]) if '--day-concurrency' in command else 3
+        configured_anchor=int(command[command.index('--anchor-concurrency')+1]) if '--anchor-concurrency' in command else configured_cycles
         reuse=f40_cycle_reuse_proof(publication,root,result,probe)
         if (configured_cycles!=probe['day_concurrency']
-                or schedule['days']!=probe['day_concurrency'] or schedule['anchor_days']!=probe['day_concurrency']
+                or probe.get('stage_day_concurrency',{}).get('anchor',configured_cycles)!=configured_anchor
+                or schedule['days']!=probe['day_concurrency'] or schedule['anchor_days']!=configured_anchor
                 or schedule.get('prepared_use_dictionary',True)!=probe.get('prepared_use_dictionary',True)
                 or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=probe['revision']
                 or cycle_guard['cpu_quota']!='1600%' or cycle_guard['memory_max']!='100G'

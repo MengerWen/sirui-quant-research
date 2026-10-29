@@ -49,7 +49,11 @@ def main():
     parser.add_argument('--source',required=True)
     parser.add_argument('--label',required=True)
     parser.add_argument('--day-concurrency',type=int,choices=(3,6),default=3)
+    parser.add_argument('--anchor-concurrency',type=int,choices=(1,3,6))
+    parser.add_argument('--only-anchor',action='store_true')
     args=parser.parse_args()
+    if args.anchor_concurrency is not None and args.anchor_concurrency>args.day_concurrency:
+        parser.error('anchor concurrency must fit the day budget')
     if any(not re.fullmatch('[a-z0-9-]{1,64}',value) for value in (args.source,args.label)):
         parser.error('source and label must be bounded task names')
     if subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()!=args.expected_revision:
@@ -66,6 +70,8 @@ def main():
     if identity.get('pair_native_execution') is not None:
         raise ValueError('cycle probe requires Python matching')
     prepared_dictionary=identity['f40_date_schedule'].get('prepared_use_dictionary',True)
+    configured={stage:args.day_concurrency for stage in ('episode','anchor','cost','match_1')}
+    configured['anchor']=args.anchor_concurrency or args.day_concurrency
     stages=check_signed(pub.read_json(source_root/'f40/f40_stages.json'))
     sources=_load_sources(source_root,complete['dates'],complete['revision'])
     hot=HOT/args.label
@@ -81,10 +87,11 @@ def main():
         local=Path(directory)
         for specification in stages['stages']:
             stage=specification['stage']
+            if args.only_anchor and stage!='anchor':continue
             expected={day:reference(pub,source_root,stage,day,local) for day in complete['dates']}
             parameters=StructuralCalibrationParameters(**specification['input_parameters'])
-            concurrency=args.day_concurrency
-            jobs=[(str(cycle)+'/'+day,(cycle,day,*sources[day])) for cycle in range(concurrency) for day in complete['dates']]
+            concurrency=configured[stage]
+            jobs=[(str(cycle)+'/'+day,(cycle,day,*sources[day])) for cycle in range(args.day_concurrency) for day in complete['dates']]
             boundaries={};outputs={};startup={}
             before=sample()
             with PhaseSampler() as sampler, _matching_pool(stage_workers(stage,16,concurrency),1,
@@ -104,6 +111,7 @@ def main():
             after=sample()
             samples=[before,*sampler.samples,after]
             measurements[stage]=dict(jobs=boundaries,samples=samples,startup=startup,
+                day_concurrency=concurrency,
                 wall_seconds=after['active_seconds']-before['active_seconds'],
                 cpu_seconds=after['cpu_seconds']-before['cpu_seconds'])
             for key,(combined,receipt) in outputs.items():
@@ -119,9 +127,10 @@ def main():
         source_stages_sha256=stages['content_sha256'],dates=complete['dates'],repetitions=args.day_concurrency,
         resources=resources,input_cache_bytes=0,prepared_use_dictionary=prepared_dictionary,
         cache_policy='all_archive_misses_conservative_for_full_period',
-        pair_native_enabled=False,day_concurrency=args.day_concurrency,component_workers=1,borrow_sides=True,
+        pair_native_enabled=False,day_concurrency=args.day_concurrency,stage_day_concurrency=configured,
+        component_only=args.only_anchor,component_workers=1,borrow_sides=True,
         raw_doris_queries=0,formal_601_days_started=False,stages=measurements,checks=checks,
-        passed=len(checks)==12*args.day_concurrency and all(row['passed'] for row in checks))
+        passed=len(checks)==(3 if args.only_anchor else 12)*args.day_concurrency and all(row['passed'] for row in checks))
     capacity.f40_inventory_pending=True
     capacity.capacity(completed=3)
     capacity.publish('result.json',signed(result))

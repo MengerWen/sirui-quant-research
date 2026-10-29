@@ -50,6 +50,28 @@ def test_handoff_idle_inside_a_complete_cycle_reduces_effective_cores():
     assert result['forecast_wall_seconds']>492.
 
 
+def test_anchor_period_uses_its_actual_date_slots_and_all_complete_interior_cycles():
+    probe,timing=evidence()
+    probe['stage_day_concurrency']=dict.fromkeys(STAGES,3)
+    probe['stage_day_concurrency']['anchor']=1
+    probe['stages']['anchor']['day_concurrency']=1
+    result=project_f40_cycles(probe,timing,full_days=30,dispatch_cycles=True)
+    anchor=result['stages']['anchor']['steady']
+    assert anchor['configured_inflight_days']==1
+    assert anchor['excluded_fill_jobs']==anchor['excluded_drain_jobs']==1
+    assert len(anchor['cycles'])==7 and anchor['effective_cores']==8.
+    assert result['stages']['match_1']['steady']['configured_inflight_days']==3
+    assert result['stages']['anchor']['full_period_work_cpu_seconds']==640.
+    probe['stages']['anchor']['day_concurrency']=3
+    with pytest.raises(ValueError,match='measured concurrency'):project_f40_cycles(probe,timing)
+
+
+def test_anchor_only_component_cannot_release_the_full_period_speed_gate():
+    probe,timing=evidence()
+    probe['component_only']=True
+    with pytest.raises(ValueError,match='complete cold-cache'):project_f40_cycles(probe,timing)
+
+
 def test_six_inflight_uses_six_complete_central_cycles_and_eighteen_cold_jobs():
     probe,timing=evidence()
     probe.update(day_concurrency=6,repetitions=6)

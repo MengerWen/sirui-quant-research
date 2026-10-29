@@ -862,3 +862,9 @@ F40 六股、每档三次对照共 54 项回读通过。全部字典的写/读 C
 完整帧、dtype、窗口分区与 source owner 检查已通过；相关本机检查 77 项通过、9 项因缺少 Numba 跳过。共享输入最小回归 7 项通过；`test_act_pruning_preserves_zero_price_move_with_positive_activity` 的既有夹具未提供 `theta_marketability_ticks`，在未改动的 `public_response_profiles` 中失败，其 AST 与 `4eb4dc42` 均为 `83e3519dba40557726320038e41fdff21bfc54ca61e7e058bd09ae7c7aa0c2ff`，不算本候选的通过项。服务器签收仍待指定版本检查。
 
 单股组件先预热，再按原通用入口/认证块入口交错三轮，并单独采集候选 cProfile；同一原始输入只取一次，所有轮次核对支持、两种 BBO 变体、完整 F40 科学列和 lineage。计时只用于选择候选，最终仍以三日逐位和 R4 周期判断。
+
+### F40 anchor 的独立在途配置
+
+`r11-raw6-r01` 的 anchor 完整周期仅 10.0838 核，match 为 15.2029 核。函数级评核：生产接口已用 `f40_anchor_concurrency` 单独控制 anchor；`stage_workers` 为每个准备线程留一核，六日在途因此使用十个计算进程。组件候选保持原四阶段依赖、参数与求解入口，只对照 anchor 一日在途及十五个计算进程，其他阶段继续六日在途。
+
+连续入口复用 `_bounded_days`、`_matching_pool`、`_day_stage` 和原逐位比较，仍用三日派生事实重复六轮。`--only-anchor` 是有界组件诊断，18 项比较和真实周期结果不能放行全期门；正式放行仍须全部 72 项。全期投影按每个阶段实际的在途日数排除填充和排空，并将 probe、guard 命令、来源配置和每阶段测量字段绑定。原三/六日证据缺省按原同档配置读取，历史记录不改写；CPU 工作量仍取冷周期与来源三日外推的较大者。
