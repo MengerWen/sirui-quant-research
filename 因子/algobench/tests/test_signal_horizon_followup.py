@@ -103,6 +103,8 @@ def test_half_summary_t_values_and_full_period_m1_thresholds():
         for group in ("1", "2", "3"):
             stock_rows.append(metrics.assign(grouping="C1", group=group,
                                              A=(i + 1 + int(group)) * .0001))
+        stock_rows.append(metrics.assign(grouping="C2", group="growth", A=0.))
+        stock_rows.append(metrics.assign(grouping="C2", group="main", A=.0001 if i < 2 else -.0002))
     stock, daily, state = pd.concat(stock_rows), pd.concat(day_rows), pd.DataFrame(states)
     summary, differences = n2_tables(stock, daily, state)
     cell = summary.loc[summary["period"].eq(HALVES[0]) & summary["grouping"].eq("C1") &
@@ -113,6 +115,7 @@ def test_half_summary_t_values_and_full_period_m1_thresholds():
     assert cell["days"] == 2
     assert summary.loc[summary["grouping"].eq("M1"), "group"].unique().tolist() == ["1", "3"]
     assert differences.loc[differences["grouping"].eq("C1"), "sign_relation"].eq("same").all()
+    assert differences.loc[differences["grouping"].eq("C2"), "sign_relation"].eq("different").all()
     assert differences.loc[differences["grouping"].eq("C1"), "half1_difference_bp"].to_numpy() == pytest.approx(np.full(8, 2.))
     stock_summary = summarize_daily(stock, keys=("grouping", "group", "exit", "minutes", "q"))
     m1 = summary.loc[summary["period"].eq("full") & summary["grouping"].eq("M1")].rename(columns={"grouping": "state"})

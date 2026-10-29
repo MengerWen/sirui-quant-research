@@ -19,7 +19,7 @@ from algobench.durable_control import durable_json
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("phase", choices=("n2", "n1a", "n1b", "checks"))
+    p.add_argument("phase", choices=("n2", "n1a", "n1b", "industry", "checks"))
     p.add_argument("--source", type=Path, required=True)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--revision", required=True)
@@ -31,7 +31,16 @@ def main(argv=None):
         p.error("revision must equal executing checkout HEAD")
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    if args.phase == "n2":
+    if args.phase == "industry":
+        from algobench.anchors.rqdata_industry_dataset import download_industries
+        from algobench.signal_horizon_study import read_signal, SIGNAL_SHA
+        from sirui_trading_window import is_trading_day
+        if args.signal is None or args.industry_root is None:
+            p.error("industry requires signal and industry-root")
+        result = download_industries(panel=read_signal(args.signal), root=args.industry_root,
+            revision=args.revision, signal_sha256=SIGNAL_SHA, is_trading_day=is_trading_day)
+        result = {k: v for k, v in result.items() if k not in {"files", "requests"}}
+    elif args.phase == "n2":
         result = run_n2(source=args.source, output=args.output, revision=args.revision)
     elif args.phase == "checks":
         import pandas as pd

@@ -224,10 +224,13 @@ def run_n1(*, signal: Path, root: Path, source: Path, output: Path, revision: st
         manifest = json.loads((industry_root / "manifest.json").read_text(encoding="utf-8"))
         if not manifest["complete"] or manifest["signal_sha256"] != identity["signal_sha256"]:
             raise ValueError("industry dataset incomplete or signal identity mismatch")
-        shard = industry_root / manifest["file"]["path"]
-        if _sha256_file(shard) != manifest["file"]["sha256"]:
-            raise ValueError("industry checksum mismatch")
-        industry = pd.read_parquet(shard)
+        pieces = []
+        for item in manifest["files"]:
+            shard = industry_root / item["path"]
+            if _sha256_file(shard) != item["sha256"]:
+                raise ValueError("industry checksum mismatch")
+            pieces.append(pd.read_parquet(shard))
+        industry = pd.concat(pieces, ignore_index=True)
         if industry.duplicated(["date", "code"]).any():
             raise ValueError("duplicate industry keys")
         categories = tuple(sorted(industry["industry"].dropna().unique()))
