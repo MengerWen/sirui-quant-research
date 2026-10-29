@@ -64,7 +64,7 @@ def main():
         native_trade_payload_manifest=str(args.trade_payload_manifest) if args.trade_payload_manifest else None,
         native_trade_execution_minimum_events=9857,native_trade_aggressive_minimum_orders=5000,
         native_event_identity_manifest=str(args.event_identity_manifest) if args.event_identity_manifest else None,
-        native_event_identity_minimum_groups=154302,native_object_numeric_sequence_minimum_rows=30864)
+        native_event_identity_minimum_groups=15433,native_object_numeric_sequence_minimum_rows=7148)
     ledger=ResourceLedger(str(args.hot/'ledger'),16,80*1024**3)
     payload=dict(revision=revision,date=args.date,code=args.code,build=native.identity,
         components=records,raw_data_persisted=False,boundary_flips=[])

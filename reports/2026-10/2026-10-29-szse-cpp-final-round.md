@@ -325,3 +325,12 @@ R4 其余项：极端历史日 3.748355、普通历史尾部 4.532683、周期�
 均同输入交替五轮、各预热一次，输出身份逐位一致，边界翻转 0。数值序列样本为实际 `trigger_order_ids`，参照完整组件包含 Python 准备和既有 Numba 编码；独立边界诊断中编译循环仅占 13.31% / 14.02%，准备占 86.69% / 85.98%，满足优先处理准备开销的条件。[元组 000629](2026-10-29-szse-cpp-final-round-evidence/event-identity-stock-000629-r01.json)、[元组 300164](2026-10-29-szse-cpp-final-round-evidence/event-identity-stock-300164-r01.json)、[序列 000629](2026-10-29-szse-cpp-final-round-evidence/sequence-exactness-stock-000629-r01.json)、[序列 300164](2026-10-29-szse-cpp-final-round-evidence/sequence-exactness-stock-300164-r01.json)。
 
 v15 先按已确认规模启用：事件身份至少 154,302 组；数值序列至少 30,864 行，且首个单元格为以 Python int/float 开头的非空 list/tuple。既有 int64 ndarray 专用路径优先，字符串和其他对象保持原入口；C++ 泛型编码仍按原规则回退不支持的对象。000629 元组的短组件将用每轮多次独立调用核对波动，不把首次中位差当作已签收收益。已核对本地、GitHub、wangly 和实际组件执行版本；接入后的组合完整股票待验收。
+
+
+## 中小规模分流补验
+
+执行 `f79fcaa2`：000629 事件元组改为每轮五次独立调用，交替五轮、逐次计时与验身份。Python / C++ 每次 CPU 中位数 **0.021253353 / 0.000542770 秒**，Python 轮间极差 0.007813847 秒、C++ 0.000022024 秒，中位差超过两侧极差，全部 50 次输出身份一致。[完整补测](2026-10-29-szse-cpp-final-round-evidence/event-identity-stock-000629-r02.json)。
+
+300076 数值序列使用实际 7,148 行 trigger_order_ids，完整 Python / C++ CPU 中位数 **0.001301905 / 0.000411386 秒**，两侧极差分别 0.000058849 / 0.000023259 秒。独立诊断原编译循环占 13.04%，其余准备占 86.96%。所有哈希字节一致、边界翻转 0。[中位样本](2026-10-29-szse-cpp-final-round-evidence/sequence-exactness-stock-300076-r01.json)。
+
+v16 据此将事件元组分流扩大到至少 15,433 组、数值序列扩大到至少 7,148 行；更小输入继续使用参照。这里只调整有相同输出的执行后端范围，不改科学规则。本地、GitHub、wangly 与实际补测版本均已核对；下一步在接入版本做组合完整股票检查，并继续寻找下一项可改变全期外推的组件。
