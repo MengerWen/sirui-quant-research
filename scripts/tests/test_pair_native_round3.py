@@ -48,8 +48,13 @@ def test_uninstrumented_total_uses_interleaved_complete_single_streams(monkeypat
     monkeypatch.setattr(measurement, 'stream_bit_identity', lambda result: dict(winner='same'))
     monkeypatch.setattr(measurement, 'compare_contexts', lambda *args: dict(passed=True))
     args = SimpleNamespace(hot=tmp_path, code='300076', repetitions=3, no_profile=True)
-    result = measurement.evaluate_context(dict(lifecycle=None, prestate=None, kwargs=dict(sinks=(object(),))),
+    prepared = SimpleNamespace(
+        orders=np.rec.array([(1,)], dtype=[('submit_ts_ns', '<i8')]),
+        cancels=np.rec.array([(2,)], dtype=[('cancel_ts_ns', '<i8')]))
+    result = measurement.evaluate_context(dict(lifecycle=None, prestate=None,
+        kwargs=dict(sinks=(object(),), prepared_inputs=prepared, max_wall_seconds=3.)),
         PairNativeExecution(enabled=True, build_manifest='explicit', production_algorithms=True), args)
+    assert result['contract']['stock_workload_upper_bound'] == 1
     assert [value[:2] for value in calls] == [(False, False), (True, False)]*3
     assert len({id(value[2][0]) for value in calls}) == 6
     assert len(result['runs']) == 6
