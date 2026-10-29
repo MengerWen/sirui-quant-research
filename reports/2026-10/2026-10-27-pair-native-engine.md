@@ -605,3 +605,20 @@ H3 所有实际 C++ 调用共1.259743秒，原生诊断总配对15.198765秒；�
 600584 原文及三份规范 guard 已由 `6f1f81c19252c42c2675bc25629793852baea6a6` / main 合入 `d1f549ac1491194d0d5fc2aaf6cc4a092f3aa8ac` 提交、推送。第三轮 guard 的 Git 字节规则由 `06e67b1c0d2e3df756c03b2b89f8b9b9486ccf1d` / `ba187eda0ce33252a740266e26b326aa85c59663` 固定；已核对本机及 Git blob 的600584 guard均与公司规范 SHA相同，不让Windows换行转换改变原始凭证。
 
 F40 的输入借用点是 `_SharedArtifactBuild` 向正式 pair producer 交接处，此时保留最终可观测性投影后的完整 canonical frame；退出构造器后该 frame 仍用于同次内存对照。配对 sink 的绑定上下文尚未包含完整 canonical frame，不能用它替代 F40 规范事件。首次 `sse-f40-r01` 只通过三个 Linux 测量合同检查，在603322事实准备时因缺规范事件列失败，尚未产生F40计时；同一命令后续的600584未执行。规范失败 guard 为 `pair-r3-sse-f40-r01_20261029T023935Z_2cabceb7a592484db01dca424c86744b.json`，输出与日志在本任务 `/tmp` 中保留。交接入口已修正，四个 Windows 检查通过，包含投影 frame 在构造器清空后继续有效及异常退出后恢复 hook；代码待本项提交、推送与服务器同步，随后继续用新编号测量。
+
+### 数学内核对齐与 F40 实测
+
+F40 交接修正 `4307d34c` 已经 main 的 `c3e5753d5bc9be4dfec828aadc90c3a7f4f3e121` 合入、推送并同步到两台本任务临时检出。wenjie 在该版本通过四个测量入口检查，完成603322、600584的四阶段 F40 对照；全部支持表、离散输出、重复字节与独立诊断检查通过。下表为剔除首遍后的 CPU 中位数，秒。
+
+| 股票 | episode Python / 原生 | anchor Python / 原生 | cost Python / 原生 | match Python / 原生 |
+|---|---:|---:|---:|---:|
+| 603322 | 0.001591 / 0.001602 | 0.006119 / 0.006122 | 0.006955 / 0.007058 | 0.019922 / 0.020047 |
+| 600584 | 0.036128 / 0.036436 | 0.110090 / 0.110515 | 1.138839 / 1.120988 | 9.382078 / 8.023698 |
+
+600584 cost 和 match 的差值均大于两侧保留遍范围宽度之和；603322各阶段未证实收益。原文为 [603322 F40](2026-10-27-pair-native-engine-evidence/round3-wenjie-603322-f40-r02.json.gz) 与 [600584 F40](2026-10-27-pair-native-engine-evidence/round3-wenjie-600584-f40-r02.json.gz)。规范 guard 为 `pair-r3-sse-f40-r02_20261029T030150Z_cbc42c4965464a16b7d2c3bfffe4301f.json`。这些阶段独立于配对 CPU，不将 F40 收益计入 R8 的配对条件。
+
+wangly 的300076首项 `r01` 在取数前因稀疏检出缺少正式参数的 kernel601经验凭证而退出。补齐两个已跟踪凭证目录后，冻结参数的轻量 preflight 通过，未改参数、门槛或科学代码；`r02` 在 `c3e5753d` 完成六遍与独立诊断。836条最终候选的批边界、计数和重复字节一致；Python / 原生无插桩 CPU 中位数为0.060103 / 0.063036秒，没有可测收益。BBO有3行选择差异，浮点相对误差约3.5e-16，尚未通过本轮离散验收。原文 [300076 r02](2026-10-27-pair-native-engine-evidence/round3-wangly-300076-r02.json.gz) 如实保留，未标为通过。
+
+函数级复用核对继续以 `PairReducerSink._score_view_signature_arrays` 和 `_evaluate_candidate_gates_numpy` 为准：前者按 sequence 投影、按相同分量键缓存、对权重1跳过 power，并对有效行批量计算；后者对可观测数量和特殊价格分别压缩后执行 log/exp。标量 `score_candidate/gate_one` 的标准库数学函数不能保证与 NumPy 批量内核逐位相同，因此对齐模式新增批量接口，采用相同投影顺序、分量缓存、有效行选择及操作次序，直接借用冻结 NumPy 2.4.6 的 float64 ufunc loop。C++负责批内索引、缓存、算术和输出；exp/log/sqrt/power使用与Python相同的已编译数学内核。绑定验证 capsule ABI、dtype及无需GIL，并将 capsule 保持到调用结束；版本或接口不符即拒绝，不静默回退。实际预算包括三个double临时向量和两个索引向量，不切生产批次。本项属于必做对齐，不计入优化停止次数。
+
+Windows 已通过四项检查，包括直接调用四个 ufunc loop 与 NumPy 的65537行逐位对照；57项需要Linux显式构建，未在Windows执行。新增 Linux 检查覆盖空批、单行、向量尾部、大批、三个序列投影、分量缓存、权重、有效行和门槛字段的逐位结果。本项源码尚待提交推送后的Linux构建和真实重测；现有实测仍对应各原文登记的旧构建，不能当成本项通过证明。

@@ -2121,7 +2121,8 @@ class PairReducerSink:
     def consume_view(self, view: PairCandidateBatchView) -> None:
         settings = current_pair_native_execution()
         if settings.enabled and self.plan.signatures:
-            tile_rows = settings.maximum_workspace_bytes // score_workspace_bytes(1, len(self.plan.signatures))
+            tile_rows = settings.maximum_workspace_bytes // score_workspace_bytes(1, len(self.plan.signatures),
+                production_algorithms=settings.production_algorithms)
             if tile_rows < 1:
                 raise MemoryError("native pair score cannot fit one row in the configured workspace")
             if view.num_rows > tile_rows:
