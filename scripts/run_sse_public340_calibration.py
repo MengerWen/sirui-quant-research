@@ -170,14 +170,43 @@ def batch_identity_worker(table):
 
 class StockExecutor:
     def __init__(self,pool,ledger):
+        self.original_pool=pool
+        self.ledger=ledger
+        self.pool_options=dict(max_workers=getattr(pool,'_max_workers',16),
+            mp_context=getattr(pool,'_mp_context',None) or multiprocessing.get_context(),
+            initializer=getattr(pool,'_initializer',None),initargs=getattr(pool,'_initargs',()))
+        self.memory_pool_recycles=0
+        self.recycled_without_progress=False
+        self.bind_pool(pool)
+
+    def bind_pool(self,pool):
         from snapshot.day_pipeline import SharedCompute
-        self.shared=SharedCompute(pool,workers=16,memory_bytes=64*1024**3,resource_ledger=ledger)
+        self.shared=SharedCompute(pool,workers=16,memory_bytes=64*1024**3,resource_ledger=self.ledger)
         self.pool=pool
+
+    @contextmanager
+    def borrow_pool(self):
+        try:
+            yield self
+        finally:
+            if self.pool is not self.original_pool:
+                self.pool.shutdown(wait=True)
+
+    def recycle_idle_workers(self):
+        if self.recycled_without_progress or self.shared.active:
+            return False
+        # 空闲子进程仍可保留分配器页；父进程已保存完成结果。
+        self.pool.shutdown(wait=True)
+        self.bind_pool(ProcessPoolExecutor(**self.pool_options))
+        self.recycled_without_progress=True
+        self.memory_pool_recycles+=1
+        return True
 
     def submit(self,function,*args,**kwargs):
         while True:
             future=self.shared.try_submit(4*1024**3,function,*args,**kwargs)
             if future is not None:
+                self.recycled_without_progress=False
                 return future
             self.shared.wait_change()
 

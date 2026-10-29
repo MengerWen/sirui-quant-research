@@ -80,8 +80,12 @@ def pool_run(function, tasks, *, budget, consume=None, max_workers=16, executor=
     if not tasks:
         return [], dict(wall_seconds=0., cpu_seconds=0., average_effective_cores=0., tasks=0, throughput=0.)
     pending_at_budget = []
-    manager = nullcontext(executor) if executor is not None else ProcessPoolExecutor(
-        max_workers=min(max_workers,len(tasks)), mp_context=multiprocessing.get_context('fork'))
+    memory_wait_seconds = 0.
+    if executor is None:
+        manager = ProcessPoolExecutor(max_workers=min(max_workers,len(tasks)),
+            mp_context=multiprocessing.get_context('fork'))
+    else:
+        manager = executor.borrow_pool() if hasattr(executor,'borrow_pool') else nullcontext(executor)
     with manager as pool:
         futures = {}
         future_tasks = {}
@@ -118,8 +122,14 @@ def pool_run(function, tasks, *, budget, consume=None, max_workers=16, executor=
             if not futures:
                 shared = getattr(pool, 'shared', None)
                 ledger = getattr(shared, 'resource_ledger', None)
-                if ledger is not None and ledger.snapshot()['active_slots']:
+                if ledger is not None:
+                    memory_wait_started = active_monotonic()
+                    if not ledger.snapshot()['active_slots']:
+                        recycle = getattr(pool,'recycle_idle_workers',None)
+                        if recycle is not None:
+                            recycle()
                     time.sleep(.05)
+                    memory_wait_seconds += active_monotonic()-memory_wait_started
                     continue
                 raise MemoryError('scope exceeds admission after reclaim')
             done, _ = wait(futures, timeout=min(10,max(.001,budget-(active_monotonic()-start))), return_when=FIRST_COMPLETED)
@@ -139,6 +149,8 @@ def pool_run(function, tasks, *, budget, consume=None, max_workers=16, executor=
     wall, cpu = after['wall']-before['wall'], after['cpu_seconds']-before['cpu_seconds']
     return records, dict(wall_seconds=wall, cpu_seconds=cpu, average_effective_cores=cpu/wall,
         memory_peak_bytes=after['memory_peak_bytes'], tasks=len(tasks),
+        memory_admission_wait_seconds=memory_wait_seconds,
+        memory_pool_recycles=getattr(executor,'memory_pool_recycles',0),
         completed_tasks=len(tasks)-len(pending_at_budget), budget_incomplete=len(pending_at_budget),
         throughput=(len(tasks)-len(pending_at_budget))/wall)
 
