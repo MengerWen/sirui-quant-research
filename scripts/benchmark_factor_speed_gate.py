@@ -71,22 +71,24 @@ def prepare(a):
     selection_args.resource_config = Path(seed['resource_config']['path'])
     current_selection(selection_args, seed,
         expected_business_code=reference_business_code(a, a.baseline_definition))
-    validate_speed_dates(a.dates, runtime['kernel_calibration']['dates'])
+    queue = speed_execution_dates(a.dates, getattr(a, 'warmup_dates', ()), runtime['kernel_calibration']['dates'])
+    if getattr(a, 'warmup_dates', ()) and a.baseline_definition is None:
+        raise ValueError('warmup dates require the accepted representative-date baseline')
     resources = json.loads(a.resource_config.read_text())
     resource_settings(resources)
     cfg = load_config(seed['config']['path'])
-    universe = load_formal_universe(cfg, a.dates)
-    quotes = load_cached_quote_tick_validations(universe, a.dates,
+    universe = load_formal_universe(cfg, queue)
+    quotes = load_cached_quote_tick_validations(universe, queue,
         root=seed['quote_tick_validation_root'], window_token='win_0930_0935')
     preflight = deepcopy(seed)
     preflight.update(revision=a.expected_revision, resource_config=file_identity(a.resource_config),
-        stock_keys_sha256={day: content_hash(sorted(universe.loc[universe.date.astype(str).eq(day), 'code'].astype(str))) for day in a.dates})
+        stock_keys_sha256={day: content_hash(sorted(universe.loc[universe.date.astype(str).eq(day), 'code'].astype(str))) for day in queue})
     preflight.pop('content_sha256')
     preflight['content_sha256'] = content_hash(preflight)
     path = CONTROL / (a.attempt + '-inputs.json')
     atomic_write_json(path, preflight)
     definition = dict(schema_version='factor-speed-bounded-run-v1', revision=a.expected_revision,
-        dates=a.dates, overlap_days=a.overlap_days, attempt=a.attempt,
+        dates=queue, overlap_days=a.overlap_days, attempt=a.attempt,
         input_preflight=file_identity(path), resource_config=file_identity(a.resource_config),
         complete_process_sample=file_identity(a.complete_process_sample),
         expected_sample_sha256=a.expected_sample_sha256, seed_preflight=file_identity(a.seed_preflight),
@@ -96,9 +98,11 @@ def prepare(a):
         storage=checkpoint())
     if a.baseline_definition is not None:
         definition['baseline_definition'] = file_identity(a.baseline_definition)
+    if getattr(a, 'warmup_dates', ()):
+        definition.update(comparison_dates=list(a.dates), warmup_dates=list(a.warmup_dates))
     definition['content_sha256'] = content_hash(definition)
     atomic_write_json(CONTROL / (a.attempt + '-definition.json'), definition)
-    print(json.dumps(dict(definition=str(CONTROL / (a.attempt + '-definition.json')), dates=a.dates)))
+    print(json.dumps(dict(definition=str(CONTROL / (a.attempt + '-definition.json')), dates=queue)))
 
 
 def validate_speed_dates(dates, calendar):
@@ -106,6 +110,24 @@ def validate_speed_dates(dates, calendar):
             or dates != sorted(dates) or '2026-03-19' not in dates or '2024-12-30' in dates
             or not set(dates) <= set(calendar)):
         raise ValueError('speed gate requires a bounded stratified queue including Z3-D and excluding the extreme day')
+
+
+def speed_execution_dates(representatives, warmup, calendar):
+    validate_speed_dates(representatives, calendar)
+    if not warmup:
+        return list(representatives)
+    if (len(representatives) != 3 or len(warmup) != 3 or len(set(warmup)) != 3
+            or set(warmup) & set(representatives) or not set(warmup) <= set(calendar)
+            or '2024-12-30' in warmup):
+        raise ValueError('warmup requires three distinct additional non-extreme calendar dates')
+    return sorted([*representatives, *warmup])
+
+
+def comparison_dates(definition):
+    selected = definition.get('comparison_dates', definition['dates'])
+    if not selected or not set(selected) <= set(definition['dates']):
+        raise ValueError('comparison dates must belong to the execution queue')
+    return selected
 
 
 def load_definition(path):
@@ -142,7 +164,7 @@ def run(a):
         complete_process_sample=Path(d['complete_process_sample']['path']),
         expected_sample_sha256=d['expected_sample_sha256'],
         object_publication_prefix=d['object_publication_prefix'], object_publication_mount=Path(d['object_publication_mount']))
-    selected_args.dates = d['dates']
+    selected_args.dates = comparison_dates(d)
     bound_baseline = d.get('baseline_definition')
     if bool(bound_baseline) != bool(a.baseline_definition) or (bound_baseline
             and bound_baseline != file_identity(a.baseline_definition)):
@@ -166,6 +188,8 @@ def run(a):
             replay_parameter_binding=binding), business_code=business_code_identity(ROOT, resources),
         selected_trial=selection['complete_process_sample'], overlap_days=d['overlap_days'],
         input_preflight_content_sha256=preflight['content_sha256'])
+    if d.get('warmup_dates'):
+        identity.update(comparison_dates=comparison_dates(d), warmup_dates=d['warmup_dates'])
     store = ReceiptStore(work.output_root, work.hot_root, identity, manifest, publisher=object_publication_settings(work))
     store.root.mkdir(parents=True, exist_ok=False)
     store.write_json('run_identity.json', identity)
@@ -181,7 +205,7 @@ def run(a):
             with lock:
                 samples.append(dict(clock=business_clock(), cpu_seconds=counters()['cpu_seconds'], active_dates=sorted(active)))
     def source(store_, adapters, day, name, attempt):
-        if name == SOURCES[0]:
+        if name == SOURCES[0] and day in comparison_dates(d):
             # Full persisted tables remain available for independent bit comparison.
             (store_.root / 'old256/runs' / day / attempt).mkdir(parents=True, exist_ok=True)
             store_.write_json(Path('old256/runs')/day/attempt/'KEEP_ORDER_AUDITS.json',
@@ -194,7 +218,7 @@ def run(a):
         or resources.get('production_pair_sharding', {}).get('enabled', False))
     if a.baseline_definition:
         baseline = load_definition(a.baseline_definition)
-        if baseline['dates'] != d['dates'] or baseline['output_root'] == d['output_root']:
+        if comparison_dates(baseline) != comparison_dates(d) or baseline['output_root'] == d['output_root']:
             raise ValueError('candidate baseline queue or output differs')
         from run_corrected344_factor_production import register_attempts
         attempts = register_attempts(store, CONTROL, work.attempt, fresh=True)
@@ -202,7 +226,7 @@ def run(a):
         tick, comparison_seconds = business_clock(), 0.
         depth_execution = shared_depth_execution(store_, day) if resources.get('share_depth_replay', False) else None
         comparison_thread_cpu_seconds = 0.
-        if a.baseline_definition:
+        if a.baseline_definition and day in comparison_dates(d):
             proof_path = CONTROL / (d['attempt']+'-'+day+'-comparison.json')
             comparison_cpu_started = time.thread_time()
             compare(argparse.Namespace(baseline_definition=a.baseline_definition,
@@ -355,7 +379,7 @@ def compare(a):
     from algobench.formal_exactness import frame_exactness_identity
     from compare_production_pair_stock import frame_bit_comparison, table_bit_comparison
     definitions = [load_definition(path) for path in (a.baseline_definition, a.candidate_definition)]
-    if definitions[0]['dates'] != definitions[1]['dates']:
+    if comparison_dates(definitions[0]) != comparison_dates(definitions[1]):
         raise ValueError('speed comparison queues differ')
     publication = ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly')
     stores = []
@@ -364,8 +388,8 @@ def compare(a):
         stores.append(ReceiptStore(Path(d['output_root']), Path(d['hot_root']), identity,
             load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication))
     rows = []
-    dates = [a.date] if a.date is not None else definitions[0]['dates']
-    if not set(dates) <= set(definitions[0]['dates']):
+    dates = [a.date] if a.date is not None else comparison_dates(definitions[0])
+    if not set(dates) <= set(comparison_dates(definitions[0])):
         raise ValueError('comparison date is outside the accepted speed queue')
     for day in dates:
         panels, science, buckets, audit_verifications = [], [], [], []
@@ -443,6 +467,7 @@ def main():
     for name in ('expected-revision', 'expected-sample-sha256', 'attempt', 'object-publication-prefix'):
         prep.add_argument('--'+name, required=True)
     prep.add_argument('--dates', nargs='+', required=True)
+    prep.add_argument('--warmup-dates', nargs='+', default=[])
     prep.add_argument('--overlap-days', type=int, choices=(1, 2, 3), default=1)
     prep.add_argument('--baseline-definition', type=Path)
     business = sub.add_parser('run')

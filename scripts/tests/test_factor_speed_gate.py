@@ -7,6 +7,23 @@ from benchmark_factor_speed_gate import canonical_science, canonical_derived_tab
 from compare_production_pair_stock import table_bit_comparison
 
 
+def test_warmup_queue_keeps_the_same_three_representatives_and_excludes_the_extreme_day():
+    from benchmark_factor_speed_gate import speed_execution_dates, comparison_dates
+    representatives = ['2024-03-20', '2026-03-19', '2026-06-15']
+    warmup = ['2024-03-19', '2026-03-18', '2026-06-12']
+    queue = sorted(representatives + warmup)
+    assert speed_execution_dates(representatives, [], queue) == representatives
+    assert speed_execution_dates(representatives, warmup, queue) == queue
+    assert comparison_dates({'dates': queue, 'comparison_dates': representatives}) == representatives
+    assert comparison_dates({'dates': representatives}) == representatives
+    for invalid in (warmup[:2], [warmup[0]] * 3, [representatives[0], *warmup[1:]],
+                    ['2024-12-30', *warmup[1:]], ['2023-12-29', *warmup[1:]]):
+        with pytest.raises(ValueError, match='warmup requires'):
+            speed_execution_dates(representatives, invalid, [*queue, '2024-12-30'])
+    with pytest.raises(ValueError, match='comparison dates'):
+        comparison_dates({'dates': representatives, 'comparison_dates': warmup})
+
+
 def test_enabled_shared_replay_must_execute_in_the_real_depth_records():
     from types import SimpleNamespace
     from benchmark_factor_speed_gate import shared_depth_execution

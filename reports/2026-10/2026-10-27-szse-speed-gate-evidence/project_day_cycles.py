@@ -9,14 +9,15 @@ from pathlib import Path
 from project_overlap_wall_clock import project_overlap
 
 
-def day_cycles(measured, dates):
-    """取相邻两日首次准入之间的完整周期，排除首日填充与末日排空。"""
+def day_cycles(measured, dates, *, overlap_days=2):
+    """取相邻准入的完整周期，排除在途窗口填充和末期排空。"""
     starts = {}
     for sample in measured['samples']:
         for day in sample['active_dates']:
             starts.setdefault(day, sample)
     cycles = []
-    for day, following in zip(dates[1:-1], dates[2:]):
+    initial = max(1, overlap_days - 1)
+    for day, following in zip(dates[initial:-1], dates[initial + 1:]):
         left, right = starts[day], starts[following]
         wall = right['clock'] - left['clock']
         cpu = right['cpu_seconds'] - left['cpu_seconds']
@@ -26,7 +27,7 @@ def day_cycles(measured, dates):
             start_clock=left['clock'], end_clock=right['clock'],
             wall_seconds=wall, cpu_seconds=cpu, effective_cores=cpu / wall))
     if not cycles:
-        raise ValueError('至少需要三个日期以排除填充与排空')
+        raise ValueError('日期不足以排除在途窗口的填充与排空')
     return cycles
 
 
@@ -41,7 +42,8 @@ def main():
     meta = json.loads((evidence / 'baseline-metadata.json').read_text(encoding='utf-8'))
     history = json.loads((root / '2026-10-26-production-pair-sharding-evidence/r05-longtail.json').read_text(encoding='utf-8'))
     workload = json.loads((root / '2026-10-26-production-pair-sharding-evidence/full601-workload.json').read_text(encoding='utf-8'))
-    cycles = day_cycles(d['result'], d['definition']['dates'])
+    cycles = day_cycles(d['result'], d['definition']['dates'],
+        overlap_days=d['definition']['overlap_days'])
     result = project_overlap(d, meta, history, workload, attempt=args.attempt,
         evidence=evidence, cycle_windows=cycles)
     result['sources'].append(dict(path=str(Path(__file__)), sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()))

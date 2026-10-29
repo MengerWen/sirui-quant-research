@@ -10,7 +10,15 @@ import numpy as np
 
 def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_windows=None):
     measured = d['result']
-    chosen = d['definition']['dates']
+    queue = d['definition']['dates']
+    chosen = d['definition'].get('comparison_dates', queue)
+    records_by_date = {row['date']: row for row in d['days']}
+    all_worker_cpu = []
+    for day in queue:
+        cpu = records_by_date[day]['worker_cpu']
+        if cpu['schema_version'] != 'factor-source-worker-cpu-v1' or cpu['date'] != day:
+            raise ValueError('per-date CPU evidence differs')
+        all_worker_cpu.append(cpu['process_cpu_seconds'])
     by_date = {row['date']: row for row in workload['rows']}
     stratum = lambda size: int(np.searchsorted([18*1024**2, 24*1024**2], size, side='right'))
     extreme_day = '2024-12-30'
@@ -23,7 +31,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
         weight = total/by_date[day]['bytes']
         weights.append(weight)
         full_weights.append(sum(row['bytes'] for row in workload['rows'] if stratum(row['bytes']) == slot)/by_date[day]['bytes'])
-        record = next(row for row in d['days'] if row['date'] == day)
+        record = records_by_date[day]
         cpu = record['worker_cpu']
         if cpu['schema_version'] != 'factor-source-worker-cpu-v1' or cpu['date'] != day:
             raise ValueError('per-date CPU evidence differs')
@@ -33,7 +41,8 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
             workers_used=cpu['workers_used'], new_worker_starts=cpu['new_worker_starts'],
             allocator_reclaim_attempts=cpu['allocator_reclaim_attempts'], allocator_reclaims=cpu['allocator_reclaims']))
     worker_cpu = np.array([row['worker_cpu_seconds'] for row in dates])
-    residual = measured['cpu_seconds']-float(worker_cpu.sum())
+    attributed_cpu = float(np.asarray(all_worker_cpu).sum())
+    residual = measured['cpu_seconds']-attributed_cpu
     comparison_cpu = sum(row.get('comparison_thread_cpu_seconds', 0.) for row in measured['finalizations'].values())
     if residual < -1. or comparison_cpu > residual+1.:
         raise ValueError('CPU accounting is inconsistent with the guarded scope')
@@ -42,7 +51,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
     weighted_workers = float(np.dot(weights, worker_cpu))
     # The point model allocates otherwise unassigned CPU in proportion to observed
     # consumer work. The upper model puts all of it in the largest proxy weight.
-    share = worker_cpu/worker_cpu.sum()
+    share = worker_cpu/attributed_cpu
     ordinary_cpu = weighted_workers + production_residual*float(np.dot(weights, share))
     ordinary_upper = weighted_workers + production_residual*max(weights)
     ordinary_lower = weighted_workers + production_residual*min(weights)
@@ -67,21 +76,22 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
         tails.append(dict(stratum=slot, observed_days=len(records), idle_excess_seconds=excess, workload_multiplier=multiplier))
     cold_path = evidence/'speed-baseline-r02-readback.json'
     cold_days = {row['date']:row for row in json.loads(cold_path.read_text(encoding='utf-8'))['days']}
-    observed_query_cost = [sum(row['elapsed_seconds'] for row in day['query_numeric']) for day in d['days']]
+    observed_query_cost = [sum(row['elapsed_seconds'] for row in records_by_date[day]['query_numeric']) for day in chosen]
     cold_query_cost = [sum(row['elapsed_seconds'] for row in cold_days[day]['query_numeric']) for day in chosen]
     query_cost = list(np.maximum(observed_query_cost, cold_query_cost))
     query_cost[chosen.index('2026-03-19')] = max(query_cost[chosen.index('2026-03-19')],
         sum(row['elapsed_seconds'] for row in meta['first_p75_extraction']['query']))
     query_seconds = float(np.dot(full_weights, query_cost))
-    serial_seconds = float(np.dot(full_weights, [day['timing_seconds']['day_callback']
-        + measured['finalizations'][day['date']].get('release_seconds', 0.) for day in d['days']]))
+    serial_seconds = float(np.dot(full_weights, [records_by_date[day]['timing_seconds']['day_callback']
+        + measured['finalizations'][day].get('release_seconds', 0.) for day in chosen]))
     # Canonical completion intervals include source waits, merge/readback and QA.
     # Their weighted wall is a conservative serial-service bound, not date CPU.
     previous, completion_intervals = measured['started'], []
-    for day, row in zip(chosen, measured['completed'], strict=True):
+    for day, row in zip(queue, measured['completed'], strict=True):
         if row['date'] != day or row['clock'] < previous:
             raise ValueError('canonical completion clocks differ')
-        completion_intervals.append(row['clock']-previous)
+        if day in chosen:
+            completion_intervals.append(row['clock']-previous)
         previous = row['clock']
     serial_upper = float(np.dot(full_weights, completion_intervals))
     pipeline = max(ordinary_cpu/cores, query_seconds/2, serial_seconds)
@@ -114,7 +124,8 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
         days=dates, measured=dict(wall_seconds=measured['wall_seconds'], cpu_seconds=measured['cpu_seconds'],
             effective_cores=measured['effective_cores'], full_inflight_steady_seconds=steady_wall,
             full_inflight_steady_cores=cores, scope_peak_bytes=d['guard']['scope_memory_peak_bytes']),
-        cpu_accounting=dict(attributed_consumer_cpu_seconds=float(worker_cpu.sum()), residual_scope_cpu_seconds=residual,
+        cpu_accounting=dict(attributed_consumer_cpu_seconds=attributed_cpu,
+            representative_consumer_cpu_seconds=float(worker_cpu.sum()), residual_scope_cpu_seconds=residual,
             comparison_thread_cpu_seconds=comparison_cpu, comparison_cpu_is_lower_bound=True,
             remaining_residual_cpu_seconds=production_residual, ordinary_cpu_interval_seconds=[ordinary_lower, ordinary_upper],
             allocation='point proportional to consumer CPU; upper assigns all unassigned CPU to the largest stratum weight',
@@ -139,6 +150,12 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
             extreme_day_not_recomputed=True, old_serial_tail_retained_without_claiming_overlap_savings=True,
             summary_only_dates='598 dates retain summaries; observed sample-day detail cost is conservatively transferred to all strata'),
         sources=[dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest()) for path in source_paths])
+    if queue != chosen:
+        result.update(measurement_dates=queue, representative_dates=chosen,
+            warmup_dates=d['definition']['warmup_dates'])
+        result['cpu_accounting']['allocation'] = (
+            'scope residual excludes all measured dates; point allocation uses all-date consumer CPU shares '
+            'and extrapolates representative shares only; upper assigns all residual to the largest representative weight')
     if cycle_windows is not None:
         result['schema_version'] = 'szse-full601-day-cycle-speed-forecast-v3'
         result['measured'].pop('full_inflight_steady_seconds')
@@ -147,4 +164,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
             day_cycle_effective_cores=cores, day_cycles=cycle_windows,
             cycle_boundary='相邻来源日首次准入采样；排除首日填充与末日排空，包含周期内全部交接等待',
             cycle_boundary_uncertainty='采用相同采样定义；边界分辨率受归档采样实际间隔限制')
+        if slots > 2:
+            result['measured']['cycle_boundary'] = (
+                f'相邻来源日首次准入采样；排除前{slots-1}个准入周期的填充与末期排空，包含全部交接等待')
     return result
