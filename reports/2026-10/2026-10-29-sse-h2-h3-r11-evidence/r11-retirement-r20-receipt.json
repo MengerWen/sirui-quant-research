@@ -1,0 +1,1559 @@
+{
+  "plan_sha256": "304e3e7de0ef8b2b231d32bf44959d9e0768b131dfcb637e40e62bc365fa2e8a",
+  "started_utc": "2026-10-29T03:34:30.257812+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55788239,
+      "sha256": "2407560560592c3361c7ff0fd6660887ad37580a05a128ff81a136fb539b4ae5",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79643547,
+      "sha256": "2968561aff840e93b4390406ad7aa6fc76f5ac532b7f17b71f0d46d7bc5e89d0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108497206,
+      "sha256": "d828da15fb532bc598b14d985b7af42bba15cf7cd1a77da65aff412dd5c4b0a2",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55790689,
+      "sha256": "10e816fdfb2baceb1275e1260d3e395aad40ef882f5baf9fff3c7d6b420c42b5",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79660117,
+      "sha256": "3c44f8f66e60ddce4c9103c9bafac89f019659dc67b616fd295a2f0fc3699b45",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108498814,
+      "sha256": "30fcc8c3ba1aa0c3907a9ce928e690438dadc89ff72c6fede9c75d2e971ffab9",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "995765cb1179cdad7bbc89def2e19c171f02facecf59d4e7d70700ca7bb36a1b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "48e05d6b592b40d63da35b13ff7cb2f9a35fb54f383c1a01f0c1275ba1df1d54",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "3e73daf220e00b080a9644952370126bf26502324e245b2db7f00a9e32e24769",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "c5e04fa138e06a55df63b5831ecf4e963cc15035205c3de059c258a610705f81",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "dc626f628496e31e7680d6c890cd8e3997fce64edab6f1b2d3329ba75ec176f6",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "1ff404a517fe00a716ed7a38c16109fdcb6183b85b777b18e990e5d131c91729",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "425f82b31e03424686e72904a9a53119f474eac899794c16c4c71eafdb7921e8",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "0ff7ec89c865893a4c5d2d501914c3ba76e612887a7f6d6b0434f624fc5c4cc2",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "e51cbdf00ed1016a97670ee9c46ddc9301efa60b022344fc5c5b27081d4a61ca",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "a102d1f83450a2b0f44157e4dc10712f8470130193f2575dd5336399782294ee",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "ed2d634d0cbfded821e81438d09ea82a2322bdd4183256e84aeee03f1994f266",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "1b400362450a9624a19ae3f3e602a9bccd4c01c54e050c2ddf97d562571aed65",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481484,
+      "sha256": "173f8fa55a03723ab66097292e173e171ba0ee36601bd673034de7980ecfbdf0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483867,
+      "sha256": "af9ec50f8e97945d75440d7f783c4f936e288a70c1e07a47b9ae2cd0ae8f20b9",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 491952,
+      "sha256": "788adcf5f60137abd80b6aa9b15f7be73988b52ad795c5bf045b8cac9c3445a6",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 494673,
+      "sha256": "c8e564e19c42edcba83c5c0c76c899e43b90b1caebd07350317f0e64175581d6",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 498003,
+      "sha256": "2edc536cae23fd87cfaef7836af136f4db7219bb226cf1bf58714319a41f3e2a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 506680,
+      "sha256": "5e6818b36802732a3831b01d3483401642bc76950a319de71b92dc9ca04c0f61",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385385,
+      "sha256": "def642e78c6352a58493840a2d491151a62832e57ccb364819d5dac7d7a13fc8",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387262,
+      "sha256": "750497d3f822ff628f9c4c335c07f91fd18015efb8309dbe2bd7e31bd5b752b1",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393714,
+      "sha256": "e8dde427bf8c73710e6aee9357f8022c2e7e9340fcafcd13139f2bc1a28f4c8b",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303346,
+      "sha256": "5a7c474dd6d449fa9a16033a78bccdc19f52e59f7299512b236fe353c08e9070",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771801,
+      "sha256": "d489a7b36138329e00a583d9206f4ac6c36d22a574be584f7081f5a595f2f285",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602847,
+      "sha256": "6c7afc2dfe406177f2850e206bea3b5eaa92c3945f8b93303e7f3ce15cdb0fb4",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 476956,
+      "sha256": "7a645de089b66cc4b2327d04bf82e56f3cb04b4d5c157baf75213b83de13cb29",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 479337,
+      "sha256": "1959269f8cfb20041af1c34a70bd57bd17415800378e86223ccfd84239368eb6",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 487322,
+      "sha256": "745485f4f0cc1dece4f944a15d12f78acb07db346a419c8a7601b2755a24e53e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 490115,
+      "sha256": "4d543c5404342de4a9a8d56c20c869febc5a4ad54cea6a01fe5311d44e197815",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 493508,
+      "sha256": "6f89e1eccecc33c1d1874c51d6d75a755428e24a290eda11b873dd7e0110e920",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 502116,
+      "sha256": "3bbcf345629a7d6020c8ea987919e8d6ef2481a9435906fb238ffa4ac4294b91",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 380919,
+      "sha256": "42a836f61a323357f2e2071a585ecca50eda7085f6715326c0cdfddbe2a77b11",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 382811,
+      "sha256": "9f703088158fd99754339b4d9a50a5183f01729dfb7926a91dd8f12742fe9c13",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 389179,
+      "sha256": "d5f3a15b4981ab0b3435f1d593f5b973518d0ff91e3e05f83a485b18460bd13d",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20298789,
+      "sha256": "cd3737421f5a489517c8b5f12b244ce2551db596bdf418f91aa86e8106ea6063",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24767250,
+      "sha256": "91f013d94bb9684a4b7f04edc3ce7aea36e4082741f7d7f2161b727f897c105a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28598206,
+      "sha256": "7c7fd3331b17dd7bf23cb1f4d972efb4fb2e9e82820c9c282a9b4d7bd2683a24",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481449,
+      "sha256": "93cf083005d8c4e9f388a61255fc8bdcba00c5dde7f9167f464fcf9cf2e65dc5",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483909,
+      "sha256": "94f5607861e02dd3295735bd89d9ac0c5d9e7b1e552a47c9c9765b6da8576ced",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 491963,
+      "sha256": "128c135bee61e0a80c7a42593862233252a2565aa5b76928bd13bff9a9356e68",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 494693,
+      "sha256": "68cfddce8757d390f460b66ed5bae02afa9ae08a61594b79e44eaf3a04e64c17",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 498097,
+      "sha256": "45f559a9c6fb0a279ea2216587a08d473d4ff8cff8c87d8cfb7e1dd8370f4013",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 506770,
+      "sha256": "e6926dbb8f17a3bb68a08a88928249c2fc92c27b3c358ec482c9e65593c73e21",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385351,
+      "sha256": "24993d63835158ca67c273e273b37d174567d3053da91d9514a254d7a1e0eaad",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387381,
+      "sha256": "809b7210b42f167d54361aea7ff0cdfa7479465cdc15df7f4d555b16f3eeb299",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393786,
+      "sha256": "e9d436351d46cddf2e7cf9a2c8bc3458d9515106bc4b5eac6902cf995eb8af3e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303361,
+      "sha256": "cc92015edd17ee8083199992f6c70bd64faff4267350626ae1e5af4edfae8697",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771816,
+      "sha256": "2592df190ce4e91a75758b7d287ac073b2db240f7f2f3d17b606fbcbe6aceabb",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602857,
+      "sha256": "b07fa05f85e07c330451ebfe94f7e9d03666cdf16eeb85af2bf30f22d6050b9d",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481507,
+      "sha256": "24796c0cbb3002bad6b4a57528de87f617eac65b24b26774de0306dbcc300d0e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483919,
+      "sha256": "d097729a5a8cd0a161e3987cb50a34c1756787872be22c139bea22e58885f1c9",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 491967,
+      "sha256": "8d5e71a0d36f2cb25114bbec6b56954f8e18673f78d9970ff4c324043d8c5b6c",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 494703,
+      "sha256": "22f05fc63cf6862bb1195178ef73b7092490f734bf0c2c654af940ce24de40e2",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 498097,
+      "sha256": "57589a1339bc7ffd1e1cca4c929f051864568355c43a23583d3143188882a163",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 506783,
+      "sha256": "20da57d020f1edc056b73a1fc583e50fc0ee25d4308a87f18f9245a924c187ce",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385458,
+      "sha256": "739984457b70530882d1ebb93327811122dd6d84aee7ba2f39401abc4a4b6bb5",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387342,
+      "sha256": "0f9b05a5c57f50d8c01821fcfbe2f18521376aa830aa202c86b0522fdb75ca97",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393787,
+      "sha256": "32dc47d4cd944b841359223ac15954116bc86cb24525d7a7e8e14642dcfecdd5",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303419,
+      "sha256": "dcb040645974222092aaa1643020fc8c551919f7dfa3bc3a437b1393c5f78d6c",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771842,
+      "sha256": "b1da5b00cfda90ef164720765e76a46ce9265ab9ab9680c7429ae6170433eac8",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602892,
+      "sha256": "c418ea032bbe34db0437fa239f9f1dbe1e382cbcfa6e1cad45a11bab6f0dba42",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-six-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded same-task scientific payload after the current three-date 18-check comparison; canonical reference and current full science retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02-comparison.json",
+        "lost_capability": "Intermediate archive recovery and old detailed support/audit byte replay; canonical Python reference and current verified source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 2794427651,
+  "completed_utc": "2026-10-29T03:43:01.792668+00:00",
+  "retained_verified_utc": "2026-10-29T03:43:12.800794+00:00"
+}
