@@ -24,6 +24,8 @@ CORRECTED344_CONTROL_FILES = frozenset({
     'scripts/_storage_reads.py',
     'scripts/run_open5m_kernel_campaign.py',
     'scripts/run_corrected344_factor_production.py',
+    'scripts/release_model328_order_audits.py',
+    'scripts/compact_accepted_day_details.py',
     'scripts/run_corrected344_factor_production.sh',
     'scripts/build_szse_model328_performance_gate.py',
     '因子/algobench/src/algobench/formal_factor_continuation.py',
@@ -44,6 +46,9 @@ def validate_corrected344_continuation(original,execution,*,read_receipt):
         if len(mapped) != len(code['files']):
             raise ValueError('corrected344 continuation code paths are duplicated')
         files.append(mapped)
+    backend = lambda identity: {k:v for k,v in identity['business_code'].items() if k not in ('files','sha256')}
+    if backend(original) != backend(execution):
+        raise ValueError('corrected344 continuation backend identity differs')
     before,after = files
     changed = {name for name in before.keys()|after.keys() if before.get(name) != after.get(name)}
     if not changed <= CORRECTED344_CONTROL_FILES:

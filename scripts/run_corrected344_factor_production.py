@@ -35,7 +35,7 @@ from algobench.ml.artifacts import sha256_file
 from benchmark_corrected344_factors import verify_preflight_files
 from cleanup_wangly_s3 import Objects
 from _storage_reads import storage_read
-from algobench.formal_factor_continuation import validate_corrected344_continuation
+from algobench.formal_factor_continuation import validate_corrected344_continuation, CORRECTED344_CONTROL_FILES
 from build_szse_model328_performance_gate import read_reference
 from run_szse_model328_factor_benchmark import complete_current_source
 from release_model328_order_audits import finalize_accepted_day, probe_write
@@ -205,7 +205,7 @@ def selected_code_compatibility(args, source, target, sample_sha256):
     changed = sorted(name for name in original.keys() | current.keys() if original.get(name) != current.get(name))
     backend = lambda code: {k: v for k, v in code.items() if k not in ('files', 'sha256')}
     if (len(original) != len(source['files']) or len(current) != len(target['files'])
-            or changed != ['scripts/run_corrected344_factor_production.py']
+            or not changed or not set(changed) <= CORRECTED344_CONTROL_FILES
             or backend(source) != backend(target)
             or evidence.get('schema_version') != 'corrected344-control-entry-compatibility-v1'
             or evidence.get('source_sample_sha256') != sample_sha256
@@ -332,7 +332,12 @@ def prepare(args):
     if current:
         if not current_production_bank(args.output_root):
             raise ValueError('v3 production root must match its approved UTC task namespace')
-        require_empty_bank(Objects(timeout=20), args.output_root)
+        if getattr(args, 'resume_existing', False):
+            original = publisher.read_json(args.output_root/'run_identity.json')
+            if original.get('schema_version') != 'corrected-344-production-run-v1':
+                raise ValueError('continuation requires an accepted production bank identity')
+        else:
+            require_empty_bank(Objects(timeout=20), args.output_root)
         preflight['local_storage_admission'] = local_storage_checkpoint(args)
         preflight.update(production_method='v3',registered_source_gap_dates=held,held_source_gap_dates={},
                          overlap_days=getattr(args, 'overlap_days', 1))
@@ -471,11 +476,101 @@ def reconcile_signed_inventory(objects,store,day,expected,attempts):
         raise ValueError('accepted object identity differs at full reconciliation: '+day)
 
 
+def stage_detail_inventory(store, day):
+    """在替换已签收明细前逐字保存原容量清单，供迁移校验。"""
+    from algobench.formal_order_audit_storage import resolve_order_audit_storage
+    from algobench.formal_accepted_detail_retention import category, record as detail_record
+    if (not current_production_bank(store.root) or resolve_order_audit_storage(
+            store.identity['resource_configs'].get('order_audit_storage', 'full'), day) != 'summary'):
+        return
+    base = Path('production_days')/day
+    record = store.read_json(base/'inventory.json', optional=True)
+    if record is None or store.read_json(base/'inventory-before-detail-summary.json', optional=True) is not None:
+        return
+    details = []
+    for row in record['artifacts']:
+        path = '/home/wangly/hdd-store/'+row['key']
+        try: category(path)
+        except ValueError: continue
+        details.append(path)
+    if details and all(detail_record(path) is not None for path in details):
+        return
+    objects = Objects(timeout=20)
+    paths = {Path('/home/wangly/hdd-store')/row['key'] for row in record['artifacts']}
+    actual = measure_registered_files(objects, store.root, paths, set(), {}, identities=True)
+    if actual != record['artifacts']:
+        raise ValueError('detail migration requires the original accepted inventory identities')
+    original_path = store.root/base/'inventory.json'
+    _, digest = store.publisher.read_json(original_path, with_sha256=True)
+    local = store.hot_root/base/'inventory-before-detail-summary.json'
+    local.parent.mkdir(parents=True, exist_ok=True)
+    store.publisher.stage_verified(original_path, local, expected_sha256=digest, maximum_bytes=4*1024**2)
+    from algobench.artifact_io import publish_file
+    published = publish_file(local, store.root/base/local.name, object_publication=store.publisher,
+        prepare_parent=False)
+    if published != digest:
+        raise ValueError('original inventory preservation changed its bytes')
+
+
+def detail_inventory_migration(objects, store, day, original, updated):
+    """仅允许有原验收哈希凭证的清单、遥测摘要替换。"""
+    from algobench.formal_accepted_detail_retention import record as detail_record
+    base = Path('production_days')/day
+    preserved = store.publisher.read_json(store.root/base/'inventory-before-detail-summary.json',
+        optional=True, with_sha256=True)
+    if preserved is None:
+        raise ValueError('registered artifact inventory changed after acceptance')
+    saved, digest = preserved
+    if saved != original:
+        raise ValueError('registered artifact inventory changed after acceptance')
+    metadata = lambda value: {k:v for k,v in value.items() if k not in ('artifacts', 'optional_absent')}
+    if metadata(original) != metadata(updated):
+        raise ValueError('detail inventory migration changed source or execution identity')
+    before = {row['key']:row for row in original['artifacts']}
+    after = {row['key']:row for row in updated['artifacts']}
+    evidence_keys = {(store.root/base/name).relative_to('/home/wangly/hdd-store').as_posix()
+        for name in ('inventory-before-detail-summary.json', 'detail-inventory-migration.json')}
+    if (before.keys()-after.keys() or after.keys()-before.keys()-evidence_keys
+            or not (set(original.get('optional_absent', ())) ^ set(updated.get('optional_absent', ()))) <= evidence_keys):
+        raise ValueError('detail inventory migration changed artifact coverage')
+    changes = []
+    for key, previous in before.items():
+        current = after[key]
+        if previous == current:
+            continue
+        path = '/home/wangly/hdd-store/'+key
+        certificate = detail_record(path)
+        if (certificate is None or certificate.get('storage') != 's3'
+                or previous['bytes'] != certificate['original_bytes']
+                or current['bytes'] != certificate['summary_bytes']
+                or storage_read(objects.hash, objects.head(key)) != certificate['summary_sha256']):
+            raise ValueError('detail inventory migration lacks an exact accepted replacement certificate')
+        changes.append(certificate)
+    if sorted(row['category'] for row in changes) != ['manifest', 'telemetry']:
+        raise ValueError('detail inventory migration requires exactly two accepted metadata replacements')
+    proof = dict(schema_version='corrected344-detail-inventory-migration-v1', date=day,
+        run_identity_sha256=store.identity_hash, original_inventory_sha256=digest,
+        original_artifacts_sha256=content_hash(original['artifacts']),
+        current_artifacts_sha256=content_hash([row for row in updated['artifacts'] if row['key'] not in evidence_keys]),
+        certificates=changes)
+    proof['content_sha256'] = content_hash(proof)
+    old = store.read_json(base/'detail-inventory-migration.json', optional=True)
+    if old is not None and old != proof:
+        raise ValueError('detail inventory migration proof changed')
+    if old is None:
+        store.write_json(base/'detail-inventory-migration.json', proof)
+
+
 def registered_day_inventory(objects,store,day,attempts):
     relative=Path('production_days')/day/'inventory.json'
     record=store.read_json(relative,optional=True)
     identities=record is None or record.get('schema_version')=='corrected344-registered-artifact-inventory-v2'
     paths,optional,expected=registered_day_paths(store,day,attempts)
+    if store.read_json(Path('production_days')/day/'inventory-before-detail-summary.json', optional=True) is not None:
+        evidence_paths = {store.root/'production_days'/day/name for name in
+            ('inventory-before-detail-summary.json', 'detail-inventory-migration.json')}
+        paths.update(evidence_paths)
+        optional.update(evidence_paths)
     if identities:
         original_attempts=attempts if record is None else record['registered_attempts']
         states=attempt_state_paths(store,day,original_attempts)
@@ -494,8 +589,15 @@ def registered_day_inventory(objects,store,day,attempts):
             for path in optional if path.relative_to('/home/wangly/hdd-store').as_posix() not in present)
     if record is not None:
         if record!=value:
-            raise ValueError('registered artifact inventory changed after acceptance')
-        digest=store.publisher.read_json(store.root/relative,with_sha256=True)[1] if identities else None
+            detail_inventory_migration(objects,store,day,record,value)
+            rows=measure_registered_files(objects,store.root,paths,optional,expected,identities=identities)
+            value['artifacts']=rows
+            present={row['key'] for row in rows}
+            value['optional_absent']=sorted(path.relative_to('/home/wangly/hdd-store').as_posix()
+                for path in optional if path.relative_to('/home/wangly/hdd-store').as_posix() not in present)
+            digest=store.write_json(relative,value)
+        else:
+            digest=store.publisher.read_json(store.root/relative,with_sha256=True)[1] if identities else None
     else:
         digest=store.write_json(relative,value)
     own=measure_registered_files(objects,store.root,{store.root/relative},set(),{},identities=identities)
@@ -565,8 +667,8 @@ def run(args):
         require_empty_bank(Objects(timeout=20), store.root)
     store.root.mkdir(parents=True, exist_ok=True)
     if original is not None and original != identity:
-        if current:
-            raise ValueError('v3 continuation requires the exact accepted execution identity')
+        if current and not getattr(args, 'resume_existing', False):
+            raise ValueError('v3 continuation requires explicit accepted-receipt reuse')
         validate_corrected344_continuation(original,identity,read_receipt=read_reference)
         store = ReceiptStore(args.output_root,args.hot_root,original,manifest,publisher=publisher)
         store.write_json(Path('attempts')/args.attempt/'execution_identity.json',dict(
@@ -596,7 +698,7 @@ def run(args):
         with progress_lock:
             progress.update(fields)
             settle_progress_inventory(progress, daily_bytes=sum(row['bytes'] for row in inventories.values()),
-                baseline=baseline, completed=len(inventories), total=len(preflight['dates']))
+                baseline=baseline if progress['status']=='running' else None, completed=len(inventories), total=len(preflight['dates']))
             durable_json(args.state_root/"progress.json", progress)
             store.write_json("production_progress.json", progress)
     def admit(day):
@@ -632,6 +734,7 @@ def run(args):
                 progress['local_storage'] = local_storage_checkpoint(args)
             update(current_date=day, phase="source_acceptance", storage=budget)
             existing = work.existing if work is not None else store.load(day, "model328")
+            stage_detail_inventory(store, day)
             finalize = partial(finalize_accepted_day, shared_worker_runtime=True) if work is not None else finalize_accepted_day
             if existing is None:
                 if work is not None:
@@ -733,6 +836,7 @@ def main():
     parser.add_argument("action",choices=("prepare","run"))
     for name in ("input-preflight","accepted-preflight","state-root","resource-config","output-root","scratch-root","hot-root"):
         parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument('--resume-existing', action='store_true')
     parser.add_argument('--account-baseline', type=Path)
     parser.add_argument('--selected-execution-compatibility', type=Path)
     parser.add_argument("--expected-revision",required=True)

@@ -109,7 +109,7 @@ def test_inventory_record_is_immutable_and_its_bytes_are_included(monkeypatch):
     class Store:
         identity_hash='identity';record=None;writes=0
         def receipt_hash(self,*a):return 'source-sha'
-        def read_json(self,*a,**k):return self.record
+        def read_json(self,path,**k):return self.record if str(path).endswith("inventory.json") else None
         def write_json(self,path,value):
             self.record=copy.deepcopy(value);self.writes+=1
             return m.content_hash(value)
@@ -260,7 +260,8 @@ def test_progress_accounts_for_its_final_serialized_bytes():
     assert progress['global_inventory']['artifacts'][-1]['bytes']==len(canonical_json_bytes(progress))+1
 
 
-def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_path,monkeypatch):
+@pytest.mark.parametrize('fail_forecast', [False, True])
+def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_path,monkeypatch,fail_forecast):
     import json
     from types import SimpleNamespace
     from algobench import formal_production_audit
@@ -303,6 +304,18 @@ def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_p
     monkeypatch.setattr(m,'finalize_accepted_day',lambda store,day:calls.append(('finalize',day)))
     monkeypatch.setattr(m,'registered_day_inventory',lambda objects,store,day,attempts:dict(bytes=7,objects=2))
     monkeypatch.setattr(m,'global_inventory',lambda *a:dict(bytes=3,objects=1))
+    if fail_forecast:
+        original_capacity=m.capacity
+        def limited(account, **kwargs):
+            if kwargs.get('completed')==2:
+                raise ValueError('retained forecast exceeds sixty GB')
+            return original_capacity(account,**kwargs)
+        monkeypatch.setattr(m,'capacity',limited)
+        with pytest.raises(ValueError,match='forecast exceeds'):
+            m.run(args)
+        result=saved['production_progress.json']
+        assert result['status']=='failed' and result['error']=='retained forecast exceeds sixty GB'
+        return
     assert m.run(args)==0
     result=saved['production_progress.json']
     assert result['status']=='complete' and result['accepted_dates']==days and result['retained_bytes']==17
@@ -451,3 +464,40 @@ def test_control_entry_compatibility_rejects_scientific_or_unbound_changes(tmp_p
     else: args = SimpleNamespace()
     with pytest.raises(ValueError):
         m.selected_code_compatibility(args, original, target, digest)
+
+
+@pytest.mark.parametrize('fault', [None, 'factor', 'source', 'missing', 'unbound', 'payload'])
+def test_detail_inventory_migration_preserves_original_sources_and_factor_bytes(monkeypatch, fault):
+    from types import SimpleNamespace
+    from algobench import formal_accepted_detail_retention as policy
+    root=Path(m.PRODUCTION_BANK);day='2024-01-02';prefix=root.relative_to('/home/wangly/hdd-store').as_posix()+'/'
+    rows=[dict(key=prefix+name,bytes=100,etag='original') for name in ('manifest','telemetry','factor')]
+    original=dict(schema_version='corrected344-registered-artifact-inventory-v2',date=day,
+        run_identity_sha256='identity',source_receipts={'old':'frozen'},artifacts=copy.deepcopy(rows),
+        registered_attempts=['r01'],optional_absent=[])
+    updated=copy.deepcopy(original)
+    certificates={}
+    for row,kind in zip(updated['artifacts'][:2], ('manifest','telemetry')):
+        row.update(bytes=10,etag='summary')
+        certificates['/home/wangly/hdd-store/'+row['key']]=dict(category=kind,storage='s3',original_bytes=100,
+            summary_bytes=10,summary_sha256='summary-sha')
+    saved={}
+    store=SimpleNamespace(root=root,identity_hash='identity',
+        publisher=SimpleNamespace(read_json=lambda *a,**k:(original,'original-file-sha')),
+        read_json=lambda *a,**k:None,write_json=lambda path,value:saved.update({str(path):value}))
+    client=SimpleNamespace(head=lambda key:{'key':key},hash=lambda identity:'summary-sha')
+    monkeypatch.setattr(policy,'record',lambda path:certificates.get(path))
+    if fault=='factor':updated['artifacts'][-1]['etag']='changed'
+    elif fault=='source':updated['source_receipts']={}
+    elif fault=='missing':updated['artifacts'].pop()
+    elif fault=='unbound':certificates.clear()
+    elif fault=='payload':client.hash=lambda identity:'tampered'
+    if fault:
+        with pytest.raises(ValueError):m.detail_inventory_migration(client,store,day,original,updated)
+        assert not saved
+    else:
+        m.detail_inventory_migration(client,store,day,original,updated)
+        proof=next(iter(saved.values()))
+        assert proof['original_inventory_sha256']=='original-file-sha'
+        assert proof['current_artifacts_sha256']==m.content_hash(updated['artifacts'])
+        assert original['artifacts'][-1]==updated['artifacts'][-1]
