@@ -1,0 +1,21 @@
+{
+  "complete": true,
+  "plan_sha256": "ed1482cd4cd20f7a39cf9296fce46d78668109f35f245fa09cd0a808d110f07f",
+  "completed_at": "2026-10-29T02:53:38.3383423Z",
+  "ordinary_powershell_remove": true,
+  "checks": [
+    {
+      "path": "D:\\MG\\.tmp\\sse-f40-plain-r03",
+      "absent": true
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-prepared-plain-r01",
+      "absent": true
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-f40-reader-r01",
+      "absent": true
+    }
+  ],
+  "removed_bytes": 708875.0
+}

@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T02:44:56.794411+00:00",
+  "created_utc": "2026-10-29T02:55:23.028904+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -28,6 +28,11 @@
       "path": "cold-read-ledger-20261029-0815.json",
       "bytes": 563,
       "sha256": "422264b4fd2f70ad63c1ff64fd955325f92d6fefa460772d77a3f584c71a6c4c"
+    },
+    {
+      "path": "cold-read-ledger-20261029-parser-one.json",
+      "bytes": 611,
+      "sha256": "5f4294433250e5c70d5de9d461fb885c2d555f61543cc11e32b4f09db9574cc4"
     },
     {
       "path": "cold-read-ledger-current.json",
@@ -1140,6 +1145,16 @@
       "sha256": "f5117c000645433407f9471e0790446c0669d23fecf763c336c74a1bc43d09db"
     },
     {
+      "path": "r11-local-pytest-retirement-plan.json",
+      "bytes": 1678,
+      "sha256": "ed1482cd4cd20f7a39cf9296fce46d78668109f35f245fa09cd0a808d110f07f"
+    },
+    {
+      "path": "r11-local-pytest-retirement-receipt.json",
+      "bytes": 519,
+      "sha256": "70e0b749149073c5417b16ab721e7393cfd4fc0532c52e0bdf65c9c000b0ee31"
+    },
+    {
       "path": "r11-normalize-stock-r01-guard.json",
       "bytes": 6381,
       "sha256": "5b70fbd66ebb90341f827b2355e0fa8c29eb5c15314da1d275fd8ee3e06f07d2"
@@ -1203,6 +1218,26 @@
       "path": "r11-page-workload-model.json",
       "bytes": 276333,
       "sha256": "4f96d9567f05a2b84aa8551cea79f5c32619e8999c785a0c80dc29eb9ded9e40"
+    },
+    {
+      "path": "r11-parser-one-cold-r01-guard.json",
+      "bytes": 6956,
+      "sha256": "97fe7dd44d9275efd3298c9cc4857e760f7f845ee509343390038d11f40c16b4"
+    },
+    {
+      "path": "r11-parser-one-cold-r01.log.txt",
+      "bytes": 668726,
+      "sha256": "5d6d67b438b98ede38f07c148f4fba3233435c2aae9e6ee89b109b6561e46762"
+    },
+    {
+      "path": "r11-parser-slots-test-r01-guard.json",
+      "bytes": 6597,
+      "sha256": "7a0deeb749339302a791237e64794f3b74a86690fe421e7f99d9debb551adf3a"
+    },
+    {
+      "path": "r11-parser-slots-test-r01.log.txt",
+      "bytes": 2928,
+      "sha256": "1dcc42fdf88a8431eb310f4616f4127cc119dcdbe5a2248ffd4300dc69176989"
     },
     {
       "path": "r11-parser-slots-unit-r01.json.json",
@@ -1740,6 +1775,16 @@
       "sha256": "72f98053e539845aff2979bb499bd94ba4b61172fe2fd09c033cd349bff7b77b"
     },
     {
+      "path": "r11-retirement-apply-r19b-guard.json",
+      "bytes": 5953,
+      "sha256": "e7a066992d93af09fcfe69881ebe248573dfb5b998269af14258b913c2999d5c"
+    },
+    {
+      "path": "r11-retirement-apply-r19b.log.txt",
+      "bytes": 10871,
+      "sha256": "4ca1e78d047bf07ca18c080f20da73d2405119f2660fcaefaf30542ceec6f5ed"
+    },
+    {
       "path": "r11-retirement-prepare-r03-guard.json",
       "bytes": 6108,
       "sha256": "51f2bf8bed082c262c4994521f32049143cfa27d2180d3003c0f5970b16496ed"
@@ -2100,6 +2145,11 @@
       "sha256": "d5dfdd0316172103028d2e81b81906350ccb4fd6d4eaa33cb5e1e424172cf6ad"
     },
     {
+      "path": "r11-retirement-r19-receipt.json",
+      "bytes": 45013,
+      "sha256": "6304d938fdce486999326d8a63afea16d45e22b7232e7e0becdd9fb8e5446c27"
+    },
+    {
       "path": "r11-side-borrow-r01.json.gz",
       "bytes": 146065,
       "sha256": "4530105f75c3ccf357f64508c1d7502550302ac18e844332be2d397c63eb915e"
@@ -2255,6 +2305,16 @@
       "sha256": "288cc1a002d4c68b3bf6ac1798c1d2d669cf1506198d522292f4a83d439c3b97"
     },
     {
+      "path": "r11-validation-worktree-retirement-plan.json",
+      "bytes": 104817,
+      "sha256": "bcc553f76f2afc2552b93300d2978563bacad026d7c7ea3f6d12aa8cc4a60c3c"
+    },
+    {
+      "path": "r11-validation-worktree-retirement-receipt.json",
+      "bytes": 735,
+      "sha256": "c9dd01bd715f214856a48a73733e79c3209ed72f3b28b585bec9d2b3e37e4ebf"
+    },
+    {
       "path": "retirement-plan.json",
       "bytes": 54071,
       "sha256": "99d587d96cc3476975f149dab402a8cd72f053b4e901ebb6c7e79e4788ab8f3e"
@@ -2283,6 +2343,11 @@
       "path": "sql-grade-workload-r11-b100-3.json",
       "bytes": 17987,
       "sha256": "bc27a8949bbde6c5a7cb163667fb09a2e7db7c1b0ebd3d1c2fc2dc36d38f5d72"
+    },
+    {
+      "path": "sql-grade-workload-r11-parser-one-3.json",
+      "bytes": 18011,
+      "sha256": "195445a39b8c8c9aec985076e0632ba8e196aa9b33c45aa8d737738a634b5c59"
     },
     {
       "path": "sql-grade-workload-r11-shared-b100-current-3.json",

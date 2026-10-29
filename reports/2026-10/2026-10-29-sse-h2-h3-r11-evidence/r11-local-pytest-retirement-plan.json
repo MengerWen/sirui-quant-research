@@ -1,0 +1,68 @@
+[
+  {
+    "path": "D:\\MG\\.tmp\\sse-f40-plain-r03",
+    "purpose": "Synthetic F40 codec and archive verification; logs retained in the R11 evidence index",
+    "files": 157,
+    "bytes": 320666.0,
+    "examples": [
+      "000001.parquet",
+      "facts.tar",
+      "f40_source_validation.json",
+      "f40_sources.json",
+      "facts.tar",
+      "f40_sources.json",
+      "facts.tar",
+      "000001.parquet",
+      "facts.tar",
+      "facts.tar",
+      "f40_source_validation.json",
+      "f40_sources.json"
+    ],
+    "references": 0,
+    "links": 0
+  },
+  {
+    "path": "D:\\MG\\.tmp\\sse-prepared-plain-r01",
+    "purpose": "Synthetic F40 codec and archive verification; logs retained in the R11 evidence index",
+    "files": 167,
+    "bytes": 332479.0,
+    "examples": [
+      "000001.parquet",
+      "lock",
+      "state.json",
+      "lock",
+      "state.json",
+      "facts.tar",
+      "f40_source_validation.json",
+      "f40_sources.json",
+      "facts.tar",
+      "f40_sources.json",
+      "facts.tar",
+      "000001.parquet"
+    ],
+    "references": 0,
+    "links": 0
+  },
+  {
+    "path": "D:\\MG\\.tmp\\sse-f40-reader-r01",
+    "purpose": "Synthetic F40 codec and archive verification; logs retained in the R11 evidence index",
+    "files": 12,
+    "bytes": 55730.0,
+    "examples": [
+      "facts.tar",
+      "facts.tar",
+      "facts.tar",
+      "facts.tar",
+      "000001.parquet",
+      "000002.parquet",
+      "receipt.json",
+      "stock_audit.jsonl",
+      "supports.npz",
+      "receipt.json",
+      "stock_audit.jsonl",
+      "supports.npz"
+    ],
+    "references": 0,
+    "links": 0
+  }
+]

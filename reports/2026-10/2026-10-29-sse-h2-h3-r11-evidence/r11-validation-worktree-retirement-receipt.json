@@ -1,0 +1,11 @@
+{
+  "complete": true,
+  "root": "/tmp/wenjie-sse-r11-verify-20261029",
+  "plan_sha256": "bcc553f76f2afc2552b93300d2978563bacad026d7c7ea3f6d12aa8cc4a60c3c",
+  "completed_utc": "2026-10-29T02:53:26.289206+00:00",
+  "removed_ignored_files": 390,
+  "removed_ignored_bytes": 17295406,
+  "primary_revision": "ee2cb8e3c8964b562ecb1f563653f8a19a662711",
+  "worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD ee2cb8e3c8964b562ecb1f563653f8a19a662711\nbranch refs/heads/main\n\nworktree /home/wenjie/src/sirui-sse60-20261025\nHEAD 785c5f94bc7598b5e9ea1692ebbc7de3d3370ea9\ndetached\n\nworktree /tmp/wenjie-pair-engine-r3-20261029\nHEAD c3e5753d5bc9be4dfec828aadc90c3a7f4f3e121\ndetached",
+  "ordinary_git_worktree_remove": true
+}
