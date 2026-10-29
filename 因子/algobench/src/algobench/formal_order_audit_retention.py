@@ -84,6 +84,8 @@ def validate_release_record(record):
 
 
 def require_order_audits(bucket_root, *, publisher=None):
+    from .formal_trial_retention import require_bucket
+    require_bucket(bucket_root)
     if release_record(bucket_root, publisher=publisher) is not None:
         raise OrderAuditReleasedError("该日订单明细已在完整验收后释放；逐订单研究或重新深度验收须在新运行目录重新计算")
 

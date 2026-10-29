@@ -170,6 +170,8 @@ class ObjectPublication:
     @publication_operation
     def stage_verified(self, path, destination, *, expected_sha256, maximum_bytes):
         """Read a bounded immutable object once and verify its local bytes."""
+        from .formal_trial_retention import require_full_artifact
+        require_full_artifact(path)
         destination = Path(destination)
         if destination.exists() or maximum_bytes <= 0:
             raise ValueError("object staging requires a new bounded destination")
@@ -214,6 +216,11 @@ class ObjectPublication:
     @publication_operation
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
+        from .formal_trial_retention import summary_payload
+        summary = summary_payload(path)
+        if summary is not None:
+            value = json.loads(gzip.decompress(summary))
+            return (value, hashlib.sha256(summary).hexdigest()) if with_sha256 else value
         compressed=Path(path).suffix=='.gz'
         if self.native_control_reads:
             return self._native_reader().read_json(path, optional=optional, with_sha256=with_sha256)

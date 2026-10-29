@@ -105,6 +105,10 @@ def _load(path, modified, size):
 
 
 def record(path):
+    from .formal_trial_retention import record as trial_record
+    trial = trial_record(path)
+    if trial is not None and trial["category"] == "telemetry":
+        return trial
     try:control = control_path(path)
     except ValueError:return None
     try:info = control.lstat()
@@ -143,6 +147,10 @@ def persist_payload(path, raw):
 
 
 def summary_payload(path):
+    from .formal_trial_retention import summary_payload as trial_summary
+    trial = trial_summary(path)
+    if trial is not None:
+        return trial
     value = record(path)
     if value is None or value.get("storage", "s3") != "ext4":return None
     target = payload_path(path);info = target.lstat()

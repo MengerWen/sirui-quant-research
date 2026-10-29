@@ -234,6 +234,9 @@ def resolve_artifact_components(
 ) -> Mapping[str, Path]:
     direct = object_publication is not None
     source = Path(os.path.abspath(Path(root).expanduser())) if direct else Path(root).expanduser().resolve()
+    from .formal_trial_retention import require_bucket, require_full_artifact
+    require_bucket(source)
+    require_full_artifact(source)
     if manifest_snapshot is not None and (not isinstance(manifest_snapshot, Mapping) or legacy_components is not None):
         raise ValueError("artifact manifest snapshot requires a mapping without legacy components")
     if manifest_snapshot is None and not direct and source.is_file():
