@@ -4,11 +4,10 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-import time
 
 import _bootstrap
 from benchmark_corrected344_factors import load_identity
-from run_factor_computation_z3 import checkpoint, configure_environment
+from run_factor_computation_z3 import checkpoint
 from run_corrected344_factor_production import counters
 from run_szse_model328_factor_benchmark import complete_current_source
 from release_model328_order_audits import finalize_accepted_day
@@ -24,6 +23,7 @@ def run(args):
         raise ValueError('boundary measurement requires an explicit diagnostic process')
     observe_scope_resources()
     manifest, identity = load_identity(args)
+    args.feature_manifest = Path(json.loads(args.input_preflight.read_text())['feature_manifest']['path'])
     for path in (args.output_root, args.hot_root):
         if path.exists():
             raise FileExistsError(path)
@@ -59,7 +59,6 @@ def main():
     for name in ('expected-revision', 'date', 'attempt', 'object-publication-prefix'):
         parser.add_argument('--'+name, required=True)
     args = parser.parse_args()
-    configure_environment()
     run(args)
 
 
