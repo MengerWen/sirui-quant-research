@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "rows": 3000,
+      "unused_columns": 51,
+      "copies": 64,
+      "measurements": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.5,
+          "wall_seconds": 0.5100456000072882,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.484375,
+          "wall_seconds": 0.4848467999981949,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.4375,
+          "wall_seconds": 0.43273069999122526,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.515625,
+          "wall_seconds": 0.5108108999993419,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.484375,
+          "wall_seconds": 0.4851517000060994,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.46875,
+          "wall_seconds": 0.47046850000333507,
+          "sha256": "d4681776d2a6ef1456e13767484309f27838f2f1b4f42887111522c15a381556"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.5,
+        "projected": 0.46875
+      }
+    },
+    {
+      "rows": 30000,
+      "unused_columns": 51,
+      "copies": 16,
+      "measurements": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.5,
+          "wall_seconds": 0.4998713999957545,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.390625,
+          "wall_seconds": 0.38954990000638645,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.453125,
+          "wall_seconds": 0.45063709998794366,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.53125,
+          "wall_seconds": 0.5315669999981765,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.515625,
+          "wall_seconds": 0.5314851000002818,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.390625,
+          "wall_seconds": 0.43076319999818224,
+          "sha256": "6297eecba9bb78352478cececbe7ab57bce639b4ce04a81a421225f27099d825"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.515625,
+        "projected": 0.390625
+      }
+    }
+  ],
+  "source_sha256": "67f6b8be166629822f0b5c64ec4d08d70e5a78dcd6e494570e847b97397512b9",
+  "verification": {
+    "local_pytest": "53 passed, 1 skipped in 4.40s",
+    "scope": "complete window-state consumer, all values, coverage and telemetry hash"
+  },
+  "measurement_driver_sha256": "ca99aabb9691f9ef4b11150f17debffd735ac78c9efe629ab46549c36c2731a7"
+}

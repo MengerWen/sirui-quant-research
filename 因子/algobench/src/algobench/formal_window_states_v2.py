@@ -25,6 +25,14 @@ WINDOW_STATE_IDS_V2 = (
 )
 
 
+def _window_event_inputs(frame: pd.DataFrame) -> pd.DataFrame:
+    columns = ("ts", "event_pos", "seq", "best_bid_tick_pre", "best_ask_tick_pre",
+        "best_bid_qty_pre", "best_ask_qty_pre", "bid_depth_topn_pre", "ask_depth_topn_pre",
+        "event_leg", "price_tick", "trade_price_tick", "trade_direction", "last_trade_direction_pre")
+    source = pd.DataFrame(frame, copy=False)
+    return source.loc[:, [name for name in columns if name in source]]
+
+
 def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float | None, bid_depth_scale: float | None, ask_depth_scale: float | None, raw_units_per_tick: float, trade_price_concentration: bool = True, state_ids=None, _temporal_quote_rows=None) -> WindowStateResult:
     if _temporal_quote_rows is None:
         from .replay_options import temporal_quote_frame
@@ -55,7 +63,7 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float | N
         if token in positions and math.isfinite(value):
             values[positions[token]], coverage[positions[token]] = value, True
 
-    rows = causal_quote_rows(event_prestate)
+    rows = causal_quote_rows(_window_event_inputs(event_prestate))
     from .visible_candidate_policy import active_policy
     visibility = active_policy()
     if visibility is not None and visibility.version == 2:
