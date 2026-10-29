@@ -101,7 +101,9 @@ F40 组件对照复用 `prepared_source` 的冻结参数与来源身份核对、
 
 三项差额均超过两侧重复波动，指派逐位一致，新增边界翻转为零。保留该组件，接入沪市 F40 的显式冻结构建路径 `--f40-assignment-build`；配对开关仍独立关闭。库 ABI、源码、编译器、冻结参数、动态库与许可证 SHA 纳入业务身份；R4 周期额外绑定相同库身份，禁止借用 Python 求解器的旧周期。Python 参照与未启用路径保留。构建直接复用共享 `build_pair_native.build` 的独立库参数。
 
-首份类型化库的 Linux 检查为 3 项通过，覆盖 int32/int64 的 38 个小图、并列与不可行图；生产 dispatch 与上下文恢复的新增检查待服务器执行。本机相关三组检查为 100 通过、2 缺少 Numba 失败、2 跳过；受影响的 F40 周期重用检查另有 10 项通过。一个 pytest 默认临时目录权限错误改用本任务独有 basetemp 后，该配置用例通过，未修改权限或清理他人临时目录。最终以指定服务器 SHA 的检查为准。
+首份类型化库的 Linux 检查为 3 项通过，覆盖 int32/int64 的 38 个小图、并列与不可行图。本机相关三组检查为 100 通过、2 缺少 Numba 失败、2 跳过；受影响的 F40 周期重用检查另有 10 项通过。一个 pytest 默认临时目录权限错误改用本任务独有 basetemp 后，该配置用例通过，未修改权限或清理他人临时目录。
+
+集成代码 `61a0f13c4da29e0257bc41695f852f48e4f88c6a` 在 wenjie **118 项全部通过**，包含原结构原语的另一市场最小等价、int32/int64 native 指派、生产 dispatch、上下文退出后恢复 Python，以及 F40 周期库身份拒绝混用。guard 退出为 0；详见 `assignment-build-and-checks-r01.json`。独立库 SHA 为 `4b681fe13e0839bdc3520f3f1efa0c82985567cb830b8480f8362a86480b3c4f`，四份构建文件共 29,747 字节已保存到同名输出根 `r12-assignment-build-r01/` 并逐文件回读 SHA。运行仍使用已核对的 `/tmp` 构建，持久副本用于恢复。
 
 证据分别为 `f40-aligned-components-r01.json`、`f40-typed-components-r01.json` 和 `r12-solver-only-r01.json`，均绑定原始结果与 guard SHA。现阶段没有新三日外推，不将组件降幅折算为已达标。
 
@@ -111,7 +113,7 @@ F40 组件对照复用 `prepared_source` 的冻结参数与来源身份核对、
 
 `r12-impact-boundary-r02` 两条 collector 路径的科学身份一致。600584 的 market impacts 为 0.375209 CPU 秒，其中公共状态检查 0.000252、队列稀释 0.031459、成交压力 0.010797、两种 rolling RMS 合计 0.003448；603322 总计 0.005429 秒。主要成本仍在该函数的 pandas 准备与 NumPy 编排，不据高调用次数推断校验循环是主因。该文件归深市线，本轮没有修改。诊断结果见 `r12-impact-boundary-r02.json`。
 
-稀疏匹配的 Python 参照为 `formal_sparse_assignment._rectangular_assignment`，已是 Numba；`rectangular_sparse_assignment` 完成 canonical CSR、有限非零代价等检查。现有 C++ `pair_sparse_assignment` 沿用相同 LAPJVsp 算法，但绑定 `sparse_assignment` 将原生 int32 CSR 复制为 int64，C++ 又扫描全部边作一次检查。候选方向是在独立 `native/calibration_assignment.cpp` 中沿用已对齐的求解循环和许可证，接受原 CSR 的 int32/int64；校验继续使用原 Python 入口，避免复制与重复边扫描。此处只改变调用边界和输入表示，不改最短增广路径、并列次序或浮点操作。组件对照将保留全部求解 CPU 及输入转换成本，逐位比较指派；未证实收益前不开生产路径。原配对源码不修改。
+稀疏匹配的 Python 参照为 `formal_sparse_assignment._rectangular_assignment`，已是 Numba；`rectangular_sparse_assignment` 完成 canonical CSR、有限非零代价等检查。现有 C++ `pair_sparse_assignment` 沿用相同 LAPJVsp 算法，但绑定 `sparse_assignment` 将原生 int32 CSR 复制为 int64，C++ 又扫描全部边作一次检查。候选方向是在独立 `native/calibration_assignment.cpp` 中沿用已对齐的求解循环和许可证，接受原 CSR 的 int32/int64；校验继续使用原 Python 入口，避免复制与重复边扫描。此处只改变调用边界和输入表示，不改最短增广路径、并列次序或浮点操作。组件对照保留全部求解 CPU 及输入转换成本，指派逐位一致，按上节结果接入。原配对源码不修改。
 
 ## 资源与产物
 
@@ -123,9 +125,14 @@ wenjie 开工系统盘配额读数为 6,708,080/10,000,000 KiB，保留至少 1 
 
 | 环节 | 状态 |
 |---|---|
-| 本机提交 | 日诊断 `669f856a`、F40 诊断 `d1c050ac` 均在 main；本节证据待提交 |
-| GitHub 推送 | 两项提交均已确认是 origin/main 的祖先 |
-| wenjie 同步 | 日诊断运行 669f856a；随后无业务引用时快进到 d1c050ac |
-| wenjie 运行 | 两遍日诊断及单日 F40 组件诊断已完成；尚无本轮移植结果或新速度门 |
+| 本机提交 | CPU 诊断、组件与集成均在 main；最新数值集成为 `61a0f13c` |
+| GitHub 推送 | wenjie 的新鲜 fetch 已确认 origin/main 包含 `61a0f13c`；共享 main 的后续提交不改写历史 |
+| wenjie 同步 | 当前正式检出为 `61a0f13c`，同步前通过完整运行引用检查 |
+| wenjie 运行 | CPU 分布、F40 组件逐位对照及 118 项集成检查完成；尚无新三日速度门，601 日未启动 |
 
-新增边界翻转：尚无移植结果，未进入验收。达到 12 小时后执行 SH7，随后停下汇报。
+新增边界翻转：上述 C++ 指派与 F40 组件均为零。后续继续 H2/H3 工作量交叉点、移植组件、三日 R4 和最终 SH7；当前尚未达到目标，不暂停。
+
+
+后续检查按比例原则缩为被改函数、对应实股与另一市场最小等价，不做线程数矩阵或额外全日采样。下一步先在第三轮股票上用同一生产工作量估计确定 H2/H3 分界，再累计其他有收益组件。F40 的 anchor 完整周期仅约 10.43 核，可评估已有三日在途、十三计算 worker 的配置；只有同一输入逐位一致且利用率证据支持时才采用调度调整。
+
+本轮热目录、诊断派生产物和一个本机 pytest 独有目录仍待按阶段复核清理；构建热副本供后续测量使用。未清理任何引擎线或其他任务目录。
