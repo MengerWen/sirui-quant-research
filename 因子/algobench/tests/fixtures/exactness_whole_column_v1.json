@@ -1,0 +1,954 @@
+{
+  "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+  "source_sha256": "850aae29bc1123573db19fa070fa5640254fac2195fcb053d9a85f1c8a63a32a",
+  "identities": {
+    "0:full": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "76dd16c61646514d2cb31492bd10aa59749c0d1f982b4682497ee5c2ee97f0e4",
+          "null_mask_sha256": "41e10c9774eee4302447c2534b6d7096f54d3f17857d9e8bc5281e2d16be57f3"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "1d8d900c78ee843c12397d1c235662cbb8e99431cab158dc268c28acf7aab090",
+          "null_mask_sha256": "4a3980b4b47ddd8efc0dd3a41fa11e6f72415fdcdc217567874f1ea33369cb92"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        }
+      }
+    },
+    "0:strided": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "76dd16c61646514d2cb31492bd10aa59749c0d1f982b4682497ee5c2ee97f0e4",
+          "null_mask_sha256": "41e10c9774eee4302447c2534b6d7096f54d3f17857d9e8bc5281e2d16be57f3"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "1d8d900c78ee843c12397d1c235662cbb8e99431cab158dc268c28acf7aab090",
+          "null_mask_sha256": "4a3980b4b47ddd8efc0dd3a41fa11e6f72415fdcdc217567874f1ea33369cb92"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 0,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "5e1e066cca0ff0220df7d84896906a59868bb9552fddc8d01ef158e66f76b548",
+          "null_mask_sha256": "c257e2c805bc8bfe2b89a6296826a6e487039e5388d2daed4fd4bc910e7ccd65"
+        }
+      }
+    },
+    "7:full": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 7,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "22ad9393c2204e888c2a710b6e1fab9d5228f690683e6e7211db6818e946ae44",
+          "null_mask_sha256": "1b26174c871e56aa3835acfffe0fb33a81f2b69456a29a475d6970270a932965"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 7,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "7147c0e5130ecefb06f1f3f7bfdf187ec0c2b03358fae9ae4e2374433a67a2c4",
+          "null_mask_sha256": "83b5494cc0b44912a63b142b4eaf0d30ddf19468ce2f3ad9dfff26fcf164357c"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 3,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "901035bb34d13f40f01548e144b794ccaeec5a216dff4afa2013455afd0a27e3",
+          "null_mask_sha256": "125c29b864b5d6309cbd8c9ea97123cff9eb8c8c40f2b3caa6fe14ad2bd6cddd"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 7,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "22ad9393c2204e888c2a710b6e1fab9d5228f690683e6e7211db6818e946ae44",
+          "null_mask_sha256": "1b26174c871e56aa3835acfffe0fb33a81f2b69456a29a475d6970270a932965"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 7,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "9c72c87e3eedd14ff9f7bf3992520397817ae4e22d88b7a9ca511bc89a913a7d",
+          "null_mask_sha256": "74fb79a5e968a001c02d5dd79d444dfd31905ac82cf1a848d0346a19b30c5034"
+        }
+      }
+    },
+    "7:strided": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 4,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "a52aed8ad19c7129718fe5f2e04ded6ef6ed59994a41c2e2784e59bd45b250c8",
+          "null_mask_sha256": "767780086aeb1b56b02931c224d9fa136f7277ffdbea61d525e4cfd038c7ca7c"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 4,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "6dbcde1af8a9cf45e248b21dae0d6c6844b2eaf38c8bd5827a92b85e616b4d8d",
+          "null_mask_sha256": "92bcd5f2592f1ef295da412cc8344086ab5a2b46fdb0b5b11303a676969ca5fb"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 2,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "263a0c8a0db9deafc51ee256b5b7fac79e89626175b70438a6c341a35a7c380a",
+          "null_mask_sha256": "89cc653092ac5332365d0b6e18307954f02199d682805f14b9e7a3e922fdba6e"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 4,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "a52aed8ad19c7129718fe5f2e04ded6ef6ed59994a41c2e2784e59bd45b250c8",
+          "null_mask_sha256": "767780086aeb1b56b02931c224d9fa136f7277ffdbea61d525e4cfd038c7ca7c"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 4,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "ab8f7397dd197e92c694c46cb5ce43398e9912110949efcc6cb58624d861b2cc",
+          "null_mask_sha256": "7b39cf03a0eab777ac1637cfd42c807a447c5943747f89096a4b3f5b36294dd3"
+        }
+      }
+    },
+    "32775:full": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 32775,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "2995975b9d0a58ad586db1a45372b333989cde935e9ea01ce89094b2ad7ed5c7",
+          "null_mask_sha256": "4f6c52d4452c88545f39f4aefe3555dd7e2bc08c2dad1437e1f8d294ee8b7dcb"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 32775,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "129ce9a83edf57e7cd8f975fabfd3f16ccd33294eeb80847ecaf8718eafeccd3",
+          "null_mask_sha256": "b278e15bc003e51a5ebbfdd65272834429c51285af46d9e6d7f06b4cd325b096"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 10925,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "a5ae979e21e6c951ca597468575c89def2df513cc2b1455a5d81c99ef8f078cc",
+          "null_mask_sha256": "4a9c5142403c8751f25260a74e329138b3e89aac4ccd721dd5779bbf5e6cce63"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 32775,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "2995975b9d0a58ad586db1a45372b333989cde935e9ea01ce89094b2ad7ed5c7",
+          "null_mask_sha256": "4f6c52d4452c88545f39f4aefe3555dd7e2bc08c2dad1437e1f8d294ee8b7dcb"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 32775,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "1abefc73c44c8bb9a7dce2450f5b34718fe1224e530c02f9766a245311b1cbfd",
+          "null_mask_sha256": "826be954c9b7b26ce72415d095f833979d81353e94d783aeeafb2c987da5ceba"
+        }
+      }
+    },
+    "32775:strided": {
+      "projections": {
+        "full": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 16388,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "b1359692a82e1e1381416d7390fb54c6c742c6db37e08c91b27fbdabe60de6e1",
+          "null_mask_sha256": "151f4965309eb085df5a4d7224d87c4121b2e7172793e3af35da46ecdaa9eb56"
+        },
+        "numeric": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 16388,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128"
+          },
+          "values_sha256": "3b13a06a1ac105d843609c08c3bba52788442e6c7ed4dd97bf920c1f6ca65afe",
+          "null_mask_sha256": "53e263972f809cdb362f738d41cde13ec011d37cde0a99b5191537e59765f476"
+        },
+        "sparse": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 5463,
+          "columns": [
+            "i8",
+            "f64",
+            "complex",
+            "nullable",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "f64": "float64",
+            "complex": "complex128",
+            "nullable": "Int64",
+            "text": "object"
+          },
+          "values_sha256": "c0384c08e4f27b077d890e8269d23720cde486aa63ba4395f8069cb83e6a1751",
+          "null_mask_sha256": "4947458b56c5b4d5baa6cbe074c49dc649a1e2e18c11ad1dbdfc2b3486437782"
+        }
+      },
+      "inputs": {
+        "ordered": {
+          "schema_version": "formal-exactness-identity-v1",
+          "rows": 16388,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "b1359692a82e1e1381416d7390fb54c6c742c6db37e08c91b27fbdabe60de6e1",
+          "null_mask_sha256": "151f4965309eb085df5a4d7224d87c4121b2e7172793e3af35da46ecdaa9eb56"
+        },
+        "multiset": {
+          "schema_version": "formal-input-row-multiset-v1",
+          "rows": 16388,
+          "columns": [
+            "i8",
+            "i64",
+            "u64",
+            "f64",
+            "f32",
+            "boolean",
+            "complex",
+            "time",
+            "duration",
+            "nullable",
+            "timezone",
+            "category",
+            "text"
+          ],
+          "dtypes": {
+            "i8": "int8",
+            "i64": "int64",
+            "u64": "uint64",
+            "f64": "float64",
+            "f32": "float32",
+            "boolean": "bool",
+            "complex": "complex128",
+            "time": "datetime64[ns]",
+            "duration": "timedelta64[ns]",
+            "nullable": "Int64",
+            "timezone": "datetime64[ns, Asia/Shanghai]",
+            "category": "category",
+            "text": "object"
+          },
+          "values_sha256": "8bc104d7c13f391edf71818f7d2ab7453093183992323009ded57e5de727af20",
+          "null_mask_sha256": "3cf6dd91acba3b42ba008dbb92d57cb05efc71f11d91a3d1a01030d0e765c7ec"
+        }
+      }
+    }
+  }
+}

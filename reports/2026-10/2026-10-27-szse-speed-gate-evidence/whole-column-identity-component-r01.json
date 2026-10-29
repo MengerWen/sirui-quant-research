@@ -1,0 +1,148 @@
+{
+  "cases": [
+    {
+      "rows": 1024,
+      "columns": 24,
+      "copies": 256,
+      "measurements": [
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.8125,
+          "wall_seconds": 0.8164293000008911,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.6875,
+          "wall_seconds": 0.6883684000058565,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.875,
+          "wall_seconds": 0.8945698000025004,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 1.21875,
+          "wall_seconds": 1.2252598999912152,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 1.171875,
+          "wall_seconds": 1.1927245999977458,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 1.078125,
+          "wall_seconds": 1.0664900000119815,
+          "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+        }
+      ],
+      "median_cpu": {
+        "wrapped": 1.171875,
+        "whole": 0.875
+      }
+    },
+    {
+      "rows": 8192,
+      "columns": 24,
+      "copies": 64,
+      "measurements": [
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.90625,
+          "wall_seconds": 0.9208432000014,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.90625,
+          "wall_seconds": 0.9140096000046469,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.890625,
+          "wall_seconds": 0.8811895999970147,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.921875,
+          "wall_seconds": 0.9464780999987852,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.96875,
+          "wall_seconds": 0.9563344000052894,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.84375,
+          "wall_seconds": 0.8487615000049118,
+          "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+        }
+      ],
+      "median_cpu": {
+        "wrapped": 0.921875,
+        "whole": 0.890625
+      }
+    },
+    {
+      "rows": 32775,
+      "columns": 24,
+      "copies": 16,
+      "measurements": [
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.765625,
+          "wall_seconds": 0.757046700004139,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.765625,
+          "wall_seconds": 0.7674255000019912,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.75,
+          "wall_seconds": 0.7530777999927523,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.765625,
+          "wall_seconds": 0.7721920000039972,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        },
+        {
+          "mode": "wrapped",
+          "cpu_seconds": 0.703125,
+          "wall_seconds": 0.6949290999909863,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        },
+        {
+          "mode": "whole",
+          "cpu_seconds": 0.734375,
+          "wall_seconds": 0.7581146000011358,
+          "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+        }
+      ],
+      "median_cpu": {
+        "wrapped": 0.765625,
+        "whole": 0.75
+      }
+    }
+  ],
+  "source_sha256": "f87296f2d72a1dcc87544ac8462a9af0f3f2489af05e0a743b7ff55b50ba10b7",
+  "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+  "reference_source_sha256": "850aae29bc1123573db19fa070fa5640254fac2195fcb053d9a85f1c8a63a32a"
+}

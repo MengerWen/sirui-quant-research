@@ -424,7 +424,7 @@ def test_shared_projection_hashes_match_independent_v1_frames(size, monkeypatch)
         return result
     monkeypatch.setattr(exactness, "_int64_array_column_hashes", observe_arrays)
     assert exactness.frame_exactness_identities(frame, projections) == expected
-    assert sum(length for _, length in normalized + native) == size*len(frame.columns)
+    assert sum(length for _, length in normalized + native) == size * 2
     assert all(length <= exactness._OBJECT_HASH_BLOCK_ROWS for _, length in native)
     for invalid in [("value", "date"), ("missing",), ("date", "date")]:
         with pytest.raises(ValueError, match="column order"):
@@ -452,7 +452,7 @@ def test_row_and_column_projection_preserves_independent_hashes_and_null_bits(si
         return original(series)
     monkeypatch.setattr(exactness, "_hashable_series", observed)
     assert exactness.frame_exactness_identities(frame, projections, row_positions=positions) == expected
-    assert sum(calls) == size * len(frame.columns)
+    assert sum(calls) == size
 
 
 @pytest.mark.parametrize("positions", [[-1], [3], [1, 1], [2, 1], [0.5], [[1]]])
