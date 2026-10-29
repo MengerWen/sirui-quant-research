@@ -1,46 +1,25 @@
 {
-  "schema": "sse-formal-execution-selection-v2",
-  "recommended_business_revision": null,
+  "schema": "sse-formal-execution-selection-v3",
+  "recommended_business_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "formal_selection_status": "selected_scientific_acceptance_passed",
   "historical_fastest_business_revision": "17e9a30313398c4799b308644e207b0b60343889",
   "historical_fastest_hours": 12.60971857752621,
-  "final_verified_hours": 12.625094099352383,
+  "final_verified_candidate_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "final_verified_candidate_hours": 12.625094099352383,
   "target_hours": 12,
   "speed_gate_passed": false,
-  "formal_601_days_started": false,
-  "formal_parameters": "Recompute kernels from all 601 dates before starting the structural pass. Do not use bounded timing-only parameters or the engineering kernel.",
-  "validated_identity_sha256": "6981cbc760d25ea99e36f61e53c1f15f5c647c2c0faa24b7a99f377270481ad4",
-  "native_builds": [
-    {
-      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-assignment-build-r01/BUILD.json",
-      "manifest_sha256": "4a6bf7fd7935ce4cb08d21e967f1b53ff8bf0d5611e4d44c5578efbcba1ecc94",
-      "library_sha256": "4b681fe13e0839bdc3520f3f1efa0c82985567cb830b8480f8362a86480b3c4f",
-      "bytes": 25968
-    },
-    {
-      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-build-r01/BUILD.json",
-      "manifest_sha256": "45fe579c7bee07451fce9bcd1d9f69e9ef54ed41f7f01a42b8c022af8479e669",
-      "library_sha256": "92a8738a996a0e15fa51f1eb276746c55f54385408fcad2b0753c57729ba4f2e",
-      "bytes": 22152
-    },
-    {
-      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-build-r01/BUILD.json",
-      "manifest_sha256": "2530868374e716e13e91f81d5da2bcb6c9b88119ce8ff7d42ebedb6e5b4909d8",
-      "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
-      "bytes": 279592
-    },
-    {
-      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-build-r01/BUILD.json",
-      "manifest_sha256": "2683812083f699da29b8c7cf19534611bded835b5e5ac0baa9647bf09da80539",
-      "library_sha256": "3122d4509c39d1dc05086b54bcf0ede1e243a70c6c245671cf44ebfaf9ed43b1",
-      "bytes": 59792
-    },
-    {
-      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-build-r01/BUILD.json",
-      "manifest_sha256": "0f9fd2925425087924d1f65ac9d69b0e598ccb41e73f2f66d607d92fa07d871e",
-      "library_sha256": "c2e3195cfab8cc65d03e83776db0d915b97757d16a9e5b60b3e8fb100001396f",
-      "bytes": 21328
-    }
-  ],
+  "formal_601_days_started_by_this_task": false,
+  "formal_launch_authorized_by_this_task": false,
+  "formal_parameters": "正式H2重新计算完整601日六核、归约并冻结后，再进入H3。三日测速与SH7使用的engineering-kernel不可作为正式冻结参数。",
+  "performance_reference_identity_sha256": "d41e9c13596dec60d9deb0c7cc84f3cd522b99f8032720807b737976076ac6f1",
+  "validated_scientific_code_sha256": "b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854",
+  "coordinator_scientific_sha256": "845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff",
+  "optional_native_component_builds": [],
+  "pair_execution": {
+    "h2": "python",
+    "h3": "python",
+    "native_execution": null
+  },
   "execution": {
     "f40_date_schedule": {
       "days": 6,
@@ -63,44 +42,82 @@
       "target": 1.0
     }
   },
-  "pair_dispatch": {
-    "minimum_workload_h2": 80000000,
-    "h3": "python",
-    "native_threads": 1,
-    "logical_partitions": 1,
-    "production_algorithms": true,
-    "policy": "因子/algobench/configs/sse_pair_dispatch_v1.json",
-    "policy_sha256": "f6bc86068279027add88d67898feef475556157dbeb22e2327296e1b63a83210"
-  },
+  "sql_limit": 3,
   "page_workload_model": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-page-workload-model.json",
+  "formal_entry": "scripts/run_sse_public340_calibration.py",
+  "formal_common_arguments": [
+    "--formal-run",
+    "--expected-revision",
+    "17e9a30313398c4799b308644e207b0b60343889",
+    "--workers",
+    "16",
+    "--overlap-days",
+    "6",
+    "--f40-prepared-plain",
+    "--parser-threads",
+    "1",
+    "--sql-limit",
+    "3",
+    "--batch-input-identities",
+    "--f40-day-concurrency",
+    "6",
+    "--f40-anchor-concurrency",
+    "6",
+    "--page-workload-model",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-page-workload-model.json",
+    "--page-workload-target",
+    "1.0",
+    "--f40-borrow-sides"
+  ],
+  "guard": {
+    "cpu_quota": "1600%",
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "lock_name": "heavy_task",
+    "trading_window": "freeze"
+  },
   "scientific_checks": {
-    "linux_tests": 333,
+    "historical_linux_tests": 171,
     "three_day_comparisons": 18,
     "day_cycle_comparisons": 36,
     "f40_cycle_comparisons": 72,
     "sh7_science": true,
+    "p75_stocks": 2296,
+    "all_physical_order_supports_compared": true,
+    "heavy_codes": [
+      "600584",
+      "600667",
+      "600206",
+      "600522",
+      "603986",
+      "600487",
+      "600707"
+    ],
+    "process_and_order_science_sha256": "4be6c057f308e0e1236bfe56aa769312dcdf4f1cf4812f0083ad72ddac8f09f5",
     "new_boundary_flips": 0
   },
-  "launch_requirements": [
-    "No formal revision is selected. This document must not be used to launch a job until selection and the selected-version acceptance requirements are resolved.",
-    "Use a new formal output/control/hot root and preserve existing references.",
-    "Use --formal-run without --timing-only, --dates or --engineering-kernel.",
-    "Keep the published revision and all five native library identities fixed.",
-    "Check current quota, other task budgets and trading-window guard before launch."
-  ],
-  "formal_selection_status": "pending",
-  "fully_verified_candidate_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
-  "candidate_configuration_for_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
-  "performance_reference_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "sh7_evidence": {
+    "index": "selected17-sh7-source-index.json",
+    "anchor_content_sha256": "a00beef4fac4035f71518424348b36f967726f23bdebe8a4988353f6db47203b",
+    "guard_exit_code": 0,
+    "guard_active_wall_seconds": 405.55367312021554,
+    "scope_cpu_seconds": 779.061501,
+    "scope_memory_peak_bytes": 10759753728,
+    "raw_persistent_files": 0
+  },
   "selection_evidence": {
     "historical_forecast_cpu_seconds": 595259.4480587019,
     "candidate_forecast_cpu_seconds": 608474.6759418637,
     "candidate_cpu_increase_percent": 2.220078644070256,
     "candidate_wall_increase_seconds": 55.35187857421988,
-    "whole_pipeline_advantage_demonstrated": false,
     "controlled_whole_pipeline_AB_repetitions": false,
-    "historical_reference_sh7_completed": false,
-    "candidate_sh7_completed": true,
-    "interpretation": "Component gains and completed candidate SH7 establish component performance and scientific acceptance. They do not establish whole-pipeline superiority. Lack of demonstrated regression is not a reason to prefer the candidate."
-  }
+    "interpretation": "选择已有完整测量成本较低且本次补齐科学验收的17e9a303。现有差额未建立统计显著性，不能保证正式墙钟恰为12.6097小时；组件收益与较晚提交均不足以证明f70803d2全流程更优。"
+  },
+  "launch_requirements": [
+    "先核对实际检出HEAD、工作区、导入路径和上述科学代码身份；服务器main仍可能是其他候选，不可只看目录名启动。",
+    "新正式output/control/hot根必须按AGENT.md独立准入；完整任务存储包络325GB，核对其他活动任务待写量、系统盘和故障余量。",
+    "正式命令需补齐独立--output、--control、--hot；禁止附加--timing-only、--dates或--engineering-kernel。",
+    "保持本配置与原始17e9a303源码，不混入后续候选的五类原生构建。",
+    "本次仅完成选版和有界SH7科学检查；正式启动由正式定参任务执行。"
+  ]
 }

@@ -1,0 +1,35 @@
+{
+  "schema_version": "sse-selected17-sh7-evidence-v1",
+  "revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "entries": [
+    {
+      "name": "anchor",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/selected17-sh7-r01/ANCHOR.json",
+      "bytes": 43307,
+      "sha256": "788521c06a5fad4289fee25c5d71872934d83967a4144adcbce391314f6022b0",
+      "local_file": "selected17-sh7-anchor.json"
+    },
+    {
+      "name": "run_identity",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/selected17-sh7-r01/run_identity.json",
+      "bytes": 51902,
+      "sha256": "099919a988c88989f8af2a2ac73cdfb4fc4d1ebed1766ccb7b59f8fa2ba51d9c",
+      "local_file": "selected17-sh7-run_identity.json"
+    },
+    {
+      "name": "admission",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/selected17-sh7-r01/admission.json",
+      "bytes": 3219,
+      "sha256": "7e26c161bd918a67df6c90357bac78baec7e8421a058f65cd5cc56ef87296204",
+      "local_file": "selected17-sh7-admission.json"
+    },
+    {
+      "name": "guard",
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-selected17-sh7-r01_20261029T153836Z_a729bbe575ac472ba6e15500ce30e0d9.json",
+      "bytes": 6723,
+      "sha256": "b67149cee91f6b01c57dea28ac42b1a4c6735b633c7e7b8a3122ed320c93dcbe",
+      "local_file": "selected17-sh7-guard.json"
+    }
+  ],
+  "readback": "native account object API; complete bytes with stable before/after identity"
+}
