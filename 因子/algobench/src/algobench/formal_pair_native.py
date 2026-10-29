@@ -44,8 +44,13 @@ class PairNativeExecution:
     logical_partitions: int = 0
     profile_components: bool = False
     production_algorithms: bool = False
+    minimum_stock_workload: int = 0
 
     def __post_init__(self):
+        if type(self.minimum_stock_workload) is not int or self.minimum_stock_workload < 0:
+            raise ValueError('native stock workload must be a nonnegative integer')
+        if self.minimum_stock_workload and not self.production_algorithms:
+            raise ValueError('stock workload routing requires the production algorithms')
         if type(self.production_algorithms) is not bool:
             raise ValueError('production algorithms requires a boolean switch')
         if self.production_algorithms and (self.fused_stock or self.threads != 1 or self.logical_partitions not in (0, 1)):

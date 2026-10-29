@@ -49,10 +49,11 @@ def collect_factor_days(args, identity, manifest, store, dates, *, admit, counte
             ledger = (ResourceLedger(str(args.hot_root/'pair-resource-ledger'/uuid.uuid4().hex),
                 settings.streaming_compute_workers_after_extraction, settings.streaming_memory_budget_bytes)
                 if shard_config.get('enabled', False) or native.enabled else None)
-            compute_type = NativeFactorCompute if native.enabled else SharedCompute
+            fused_native = native.enabled and native.fused_stock
+            compute_type = NativeFactorCompute if fused_native else SharedCompute
             shared = compute_type(executor, workers=settings.streaming_compute_workers_after_extraction,
                 memory_bytes=settings.streaming_memory_budget_bytes, resource_ledger=ledger,
-                **(dict(native_parent_bytes=parent_bytes) if native.enabled else {}))
+                **(dict(native_parent_bytes=parent_bytes) if fused_native else {}))
             pipeline = CanonicalFactorPipeline(max_days=overlap_days, admission=shared,
                 unsigned_backlog=identity['resource_configs'].get('source_unsigned_backlog_days', 2))
             def collect(day, tail):

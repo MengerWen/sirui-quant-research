@@ -14,6 +14,13 @@ def native_factor_settings(resources, *, ledger=None):
     if type(parent_bytes) is not int or parent_bytes < 0:
         raise ValueError('native factor parent memory must be a nonnegative integer')
     settings = PairNativeExecution(**config)
+    if settings.enabled and settings.production_algorithms:
+        if (not resources.get('shared_compute_budget',False)
+                or resources.get('pair_batch_workers',1) != 1
+                or resources.get('production_pair_sharding',{}).get('enabled',False)
+                or parent_bytes):
+            raise ValueError('production native pairs require one shared worker stream without fused parent reservations')
+        return replace(settings,ledger=ledger), 0
     if settings.enabled:
         if (not settings.fused_stock or not resources.get('shared_compute_budget', False)
                 or resources.get('pair_batch_workers', 1) != 1

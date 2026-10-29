@@ -2116,19 +2116,21 @@ class FormalFactorEngine:
                     event_prestate_observer=event_prestate_observer)
             if self._bound_stock_day != (str(resolved_date)[:10], str(resolved_code).zfill(6)):
                 raise ValueError("bound kernel identity differs from replay stock-day")
-        return _StockDayExecution(
-            engine=self,
-            events=events,
-            code=code,
-            date=date,
-            historical_baselines=historical_baselines,
-            pair_candidate_staging_path=pair_candidate_staging_path,
-            pair_candidate_sinks=pair_candidate_sinks,
-            source_projections_only=source_projections_only,
-            replay_plan=replay_plan,
-            factor_input=factor_input,
-            event_prestate_observer=event_prestate_observer,
-        ).run()
+        from .formal_pair_workload_routing import pair_stock_native_scope
+        with pair_stock_native_scope():
+            return _StockDayExecution(
+                engine=self,
+                events=events,
+                code=code,
+                date=date,
+                historical_baselines=historical_baselines,
+                pair_candidate_staging_path=pair_candidate_staging_path,
+                pair_candidate_sinks=pair_candidate_sinks,
+                source_projections_only=source_projections_only,
+                replay_plan=replay_plan,
+                factor_input=factor_input,
+                event_prestate_observer=event_prestate_observer,
+            ).run()
 
     def _static_skipped_stock_day_result(
         self,
@@ -3425,6 +3427,12 @@ class _SharedArtifactBuild:
 
             lifecycle = graph.get(Artifact.LIFECYCLE)
             event_prestate = graph.get(Artifact.PRESTATE)
+            from .formal_pair_workload_routing import route_stock_pairs
+            prepared_inputs, _ = route_stock_pairs(
+                lifecycle,
+                self.direct_pair_inputs if self.pair_direct_preparation else None,
+                self.candidate_gate_config.pair_horizon_nanoseconds / 1_000_000_000,
+            )
             from .formal_pair_reducers import PairReducerSink
 
             reduction_sinks = tuple(
@@ -3509,11 +3517,7 @@ class _SharedArtifactBuild:
                 full_enumeration_audit=self.full_pair_enumeration_audit,
                 candidate_batch_workers=self.pair_candidate_batch_workers,
                 candidate_batch_queue_depth=self.pair_candidate_batch_queue_depth,
-                prepared_inputs=(
-                    self.direct_pair_inputs
-                    if self.pair_direct_preparation
-                    else None
-                ),
+                prepared_inputs=prepared_inputs,
                 projected_columns=self.pair_candidate_projected_columns,
                 pair_candidate_replay=self.pair_candidate_replay,
             )
@@ -4032,6 +4036,11 @@ class _StockDayExecution:
 
     def _prepare_scorers(self):
         self.workspace = ScoringWorkspace(matrix_scoring=self.engine.config.stock_scoring_mode == 'matrix')
+        from .formal_pair_workload_routing import current_stock_pair_route
+        route = current_stock_pair_route()
+        if route is not None:
+            self.workspace.record_count('pair_stock_workload_upper_bound',route['workload'])
+            self.workspace.record_count('pair_native_heavy_selected_count',int(route['native_selected']))
         self.aggregation_context: AggregationContext | None = None
         self.capture_order_ids: np.ndarray | None = None
         self.capture_quality_mask: np.ndarray | None = None

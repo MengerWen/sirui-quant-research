@@ -404,6 +404,8 @@ def main():
     parser.add_argument('--reference-only',action='store_true')
     parser.add_argument('--profile-pair',action='store_true')
     parser.add_argument('--counterfactual',action='store_true')
+    parser.add_argument('--production-algorithms', action='store_true')
+    parser.add_argument('--minimum-stock-workload', type=int, default=0)
     args = parser.parse_args()
     if args.bounded_python and args.reference_only:
         raise ValueError('bounded comparison requires the full native run')
@@ -421,7 +423,9 @@ def main():
     heavy = args.code in ('001391','300059')
     ledger = ResourceLedger(str(args.hot/'compute-ledger'),16,(96 if heavy else 80)*1024**3)
     settings = PairNativeExecution(True,str(args.build_manifest),threads=args.threads,ledger=ledger,
-        fused_stock=True,maximum_workspace_bytes=(8192 if heavy else 512)*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
+        fused_stock=not args.production_algorithms, production_algorithms=args.production_algorithms,
+        minimum_stock_workload=args.minimum_stock_workload,
+        maximum_workspace_bytes=(8192 if heavy else 512)*1024**2,maximum_state_bytes=(80 if heavy else 64)*1024**3,
         partition_state_bytes=3*1024**3 if heavy else 0,
         partition_graph_bytes=(512 if args.code == '001391' else 128)*1024**2 if heavy else 0,
         root_state_bytes=32*1024**3 if heavy else 0,finalization_state_bytes=40*1024**3 if heavy else 0)
