@@ -1,5 +1,8 @@
 from pathlib import Path
 from types import SimpleNamespace
+from copy import deepcopy
+import hashlib
+import json
 import sys
 
 import pytest
@@ -46,6 +49,8 @@ def campaign_with_retained_dates(tmp_path, monkeypatch, retained_dates, unsigned
     campaign.capacity_registered = {}
     campaign.f40_inventory_pending = False
     campaign.h1_retained_bytes = 80_000_000
+    campaign.account_capacity_baseline = lambda account, root: (
+        169_000_000_000, dict(path='baseline', sha256='a' * 64))
     receipts = [dict(phase='kernel', date=day, artifacts={}) for day in dates[:5]]
     return campaign, receipts
 
@@ -64,3 +69,106 @@ def test_unsigned_retained_files_cannot_inflate_forecast_coverage(tmp_path, monk
     campaign, receipts = campaign_with_retained_dates(tmp_path, monkeypatch, 5, unsigned_dates=596)
     with pytest.raises(ValueError, match='five-date forecast exceeds envelope'):
         campaign.capacity(completed=5, receipts=receipts)
+
+
+@pytest.mark.parametrize('observed', [169_000_000_000, 269_000_000_000, 300_000_000_000])
+def test_full_run_envelope_includes_the_already_retained_output(tmp_path, monkeypatch, observed):
+    import cleanup_s3_retired_trials as storage
+    campaign, _ = campaign_with_retained_dates(tmp_path, monkeypatch, 601)
+    for row in campaign.capacity_objects:
+        row['key'] = row['key'].replace('/kernel/', '/structural/')
+        row['bytes'] = 166_388_000 if row['key'].endswith('supports.arrow') else 1_000
+    inventory = {row['key']: row for row in campaign.capacity_objects}
+    account = dict(size=observed, details=dict(quota=dict(quota=644_245_094_400)))
+    monkeypatch.setattr(storage, 'client', lambda name: SimpleNamespace(
+        account=lambda: account, head=lambda key: inventory[key]))
+    result = campaign.capacity(completed=5)
+    retained = sum(row['bytes'] for row in campaign.capacity_objects)
+    expected_used = max(observed, 169_000_000_000 + retained)
+    assert result['conservative_account_bytes'] == expected_used
+    assert result['conservative_peak_bytes'] == expected_used + 325_000_000_000 - retained + 72_000_000_000
+    assert result['conservative_peak_bytes'] < result['hard_quota_bytes']
+
+
+def test_account_peak_still_rejects_external_growth(tmp_path, monkeypatch):
+    import cleanup_s3_retired_trials as storage
+    campaign, _ = campaign_with_retained_dates(tmp_path, monkeypatch, 601)
+    inventory = {row['key']: row for row in campaign.capacity_objects}
+    monkeypatch.setattr(storage, 'client', lambda name: SimpleNamespace(
+        account=lambda: dict(size=500_000_000_000, details=dict(quota=dict(quota=644_245_094_400))),
+        head=lambda key: inventory[key]))
+    with pytest.raises(ValueError, match='capacity admission'):
+        campaign.capacity()
+
+
+def baseline_campaign(tmp_path, documents):
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(output=tmp_path/'output')
+    campaign.identity=dict(content_sha256='a'*64)
+
+    def digest(document):
+        return hashlib.sha256(json.dumps(document,sort_keys=True).encode()).hexdigest()
+
+    class Publication:
+        def read_json(self,path,*,optional=False,with_sha256=False):
+            document=deepcopy(documents.get(path.name))
+            if document is None:
+                assert optional
+                return None
+            return (document,digest(document)) if with_sha256 else document
+
+    def publish(name,document):
+        documents[name]=deepcopy(document)
+        return dict(path=str(campaign.a.output/name),sha256=digest(document))
+
+    campaign.pub=Publication()
+    campaign.publish=publish
+    return campaign
+
+
+def test_account_baseline_carries_original_admission_across_resumes(tmp_path):
+    documents={'admission.json':dict(account=dict(name='wenjie',size=169_000_000_000),
+                                   hard_quota_bytes=644_245_094_400)}
+    current=dict(size=250_000_000_000,details=dict(quota=dict(quota=644_245_094_400)))
+    campaign=baseline_campaign(tmp_path,documents)
+    baseline,reference=campaign.account_capacity_baseline(current,campaign.a.output)
+    assert baseline==169_000_000_000
+    changed_quota=dict(current,details=dict(quota=dict(quota=644_245_094_399)))
+    with pytest.raises(ValueError,match='baseline identity'):
+        campaign.account_capacity_baseline(changed_quota,campaign.a.output)
+    documents['admission.json']['account']['size']=300_000_000_000
+    resumed=baseline_campaign(tmp_path,documents)
+    assert resumed.account_capacity_baseline(current,resumed.a.output)==(baseline,reference)
+
+
+@pytest.mark.parametrize('change',[
+    dict(account='wangly'),dict(output_root='foreign'),dict(retained_root='foreign'),
+    dict(run_identity_sha256='b'*64),dict(quota_bytes=1),dict(baseline_bytes=-1),
+])
+def test_account_baseline_rejects_a_foreign_or_invalid_binding(tmp_path,change):
+    documents={}
+    current=dict(size=169_000_000_000,details=dict(quota=dict(quota=644_245_094_400)))
+    campaign=baseline_campaign(tmp_path,documents)
+    campaign.account_capacity_baseline(current,campaign.a.output)
+    prior=documents['ACCOUNT_CAPACITY_BASELINE.json']
+    documents['ACCOUNT_CAPACITY_BASELINE.json']=job.signed(
+        {key:value for key,value in prior.items() if key!='content_sha256'} | change)
+    resumed=baseline_campaign(tmp_path,documents)
+    with pytest.raises(ValueError,match='baseline identity'):
+        resumed.account_capacity_baseline(current,resumed.a.output)
+
+
+def test_account_baseline_detects_content_changes_and_a_missing_certificate(tmp_path):
+    documents={}
+    current=dict(size=169_000_000_000,details=dict(quota=dict(quota=644_245_094_400)))
+    campaign=baseline_campaign(tmp_path,documents)
+    _,reference=campaign.account_capacity_baseline(current,campaign.a.output)
+    documents['ACCOUNT_CAPACITY_BASELINE.json']['baseline_bytes']+=1
+    resumed=baseline_campaign(tmp_path,documents)
+    with pytest.raises(ValueError,match='changed'):
+        resumed.account_capacity_baseline(current,resumed.a.output)
+    documents.pop('ACCOUNT_CAPACITY_BASELINE.json')
+    documents['admission.json']=dict(account_baseline_reference=reference)
+    resumed=baseline_campaign(tmp_path,documents)
+    with pytest.raises(ValueError,match='certificate is missing'):
+        resumed.account_capacity_baseline(current,resumed.a.output)

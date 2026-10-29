@@ -979,12 +979,47 @@ class Calibration:
             result[phase]=dict(bytes=size,forecast_bytes=forecast,envelope_bytes=limit)
         return result
 
+    def account_capacity_baseline(self, account, retained_root):
+        path=self.a.output/'ACCOUNT_CAPACITY_BASELINE.json'
+        stored=self.pub.read_json(path,optional=True,with_sha256=True)
+        quota=account['details']['quota']['quota']
+        if stored is None:
+            prior=self.pub.read_json(self.a.output/'admission.json',optional=True,with_sha256=True)
+            baseline,source=account['size'],None
+            if prior is not None:
+                document,source=prior
+                if 'account_baseline_reference' in document:
+                    raise ValueError('SSE account baseline certificate is missing')
+                previous=document.get('account',{})
+                if previous.get('name')!='wenjie' or document.get('hard_quota_bytes')!=min(644_245_094_400,quota):
+                    raise ValueError('SSE source account admission identity differs')
+                baseline=previous['size']
+            if type(baseline) is not int or baseline<0:
+                raise ValueError('SSE account baseline bytes are invalid')
+            document=signed(dict(schema_version='sse-account-capacity-baseline-v1',account='wenjie',
+                baseline_bytes=baseline,quota_bytes=quota,output_root=str(self.a.output),
+                retained_root=str(retained_root),run_identity_sha256=self.identity['content_sha256'],
+                source_admission_sha256=source))
+            reference=self.publish('ACCOUNT_CAPACITY_BASELINE.json',document)
+        else:
+            document,digest=stored
+            reference=dict(path=str(path),sha256=digest)
+        check_signed(document)
+        if (document.get('schema_version')!='sse-account-capacity-baseline-v1'
+                or document.get('account')!='wenjie' or document.get('quota_bytes')!=quota
+                or document.get('output_root')!=str(self.a.output)
+                or document.get('retained_root')!=str(retained_root)
+                or document.get('run_identity_sha256')!=self.identity['content_sha256']
+                or type(document.get('baseline_bytes')) is not int or document['baseline_bytes']<0):
+            raise ValueError('SSE account baseline identity differs')
+        return document['baseline_bytes'],reference
+
     def capacity(self, *, completed=0, receipts=()):
         started=active_monotonic()
         cpu_started=time.process_time()
         from cleanup_s3_retired_trials import client
         from release_factor_computation_h0 import quota
-        from _open5m_t1_storage import local_bytes
+        from _open5m_t1_storage import local_bytes,account_peak
         from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
         objects = client('wenjie')
         account = objects.account()
@@ -994,6 +1029,7 @@ class Calibration:
         control_bytes, hot_bytes = local_bytes(control_root), local_bytes(hot_root)
         envelope = 20_000_000_000 if self.a.timing_only else 325_000_000_000
         retained_root=MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027' if self.a.timing_only else self.a.output
+        baseline,baseline_reference=self.account_capacity_baseline(account,retained_root)
         prefix = retained_root.relative_to(MOUNT).as_posix()+'/'
         current_prefix=self.a.output.relative_to(MOUNT).as_posix()+'/'
         phase_bytes=dict(kernel=0,structural=0)
@@ -1043,10 +1079,15 @@ class Calibration:
         control_limit = 64*1024**2 if self.a.timing_only else 300*1024**2
         future_control_budget=control_limit if self.a.timing_only else 900*1024**2
         required = SYSTEM_FREE_RESERVE_BYTES + max(0, future_control_budget-control_bytes)
-        peak = account['size']+known+envelope+8_000_000_000+64_000_000_000
+        projection=account_peak(account,baseline=baseline,task_bytes=known,envelope=envelope,
+            pending=8_000_000_000,reserve=64_000_000_000)
+        peak=projection['planned_peak_bytes']
         result = dict(account=account, known_write_bytes=known, objects=count, envelope_bytes=envelope,
             inventory_method='registered-object-head-v1',inventory_identity_sha256=content_hash(inventory),
             conservative_peak_bytes=peak, hard_quota_bytes=644_245_094_400,
+            conservative_account_bytes=projection['conservative_bytes'],account_baseline_bytes=baseline,
+            remaining_envelope_bytes=projection['remaining_envelope_bytes'],
+            account_baseline_reference=baseline_reference,
             system=system, control_bytes=control_bytes, hot_bytes=hot_bytes,
             control_limit_bytes=control_limit, required_system_free_bytes=required,
             completed=completed)
