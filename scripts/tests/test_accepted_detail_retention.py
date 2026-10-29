@@ -80,11 +80,11 @@ def test_put_request_signs_body_and_conditional_identity(monkeypatch):
     assert observed[0].get_header("X-amz-content-sha256")==hashlib.sha256(b"summary").hexdigest()
 
 
-@pytest.mark.parametrize("summary_only", [False, True])
+@pytest.mark.parametrize("audit_mode", ["full", "summary", "both"])
 @pytest.mark.parametrize("bank",[m.BANK,m.PRODUCTION_BANK,m.CURRENT_PRODUCTION_PREFIX+'20261026T103000Z/factor-bank/'])
 @pytest.mark.parametrize("crash_after_put",[False,True])
 @pytest.mark.parametrize("storage",["s3","ext4"])
-def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage,bank,summary_only):
+def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_path,monkeypatch,crash_after_put,storage,bank,audit_mode):
     monkeypatch.setattr(m,"BANK",bank)
     monkeypatch.setattr(os,"getgid",lambda:1007,raising=False)
     monkeypatch.setattr(Path,"home",classmethod(lambda cls:tmp_path))
@@ -139,20 +139,30 @@ def test_complete_day_replacement_preserves_values_and_resumes_after_put(tmp_pat
                 if crash_after_put and not self.crashed:self.crashed=True;raise RuntimeError("crash after durable PUT")
                 return BytesIO(b"")
             return BytesIO(contents[name])
-    if summary_only:
+    if audit_mode in ('summary', 'both'):
         from types import SimpleNamespace
         from algobench import formal_order_audit_storage as summary_policy
         monkeypatch.setattr(release_module, 'CleanupPublication', lambda *a: SimpleNamespace())
         bucket=json.loads(contents[manifest_path])
-        bucket['metadata']['entries']={'order_audit_summary':{'000001':dict(row_count=1,details='x'*20000)}}
+        entries = {} if audit_mode == 'summary' else bucket['metadata']['entries']
+        entries['order_audit_summary']={'000001':dict(row_count=1,details='x'*20000)}
+        bucket['metadata']['entries']=entries
         contents[manifest_path]=json.dumps(bucket).encode()
         original=copy.deepcopy(contents)
         release['retained']=[dict(path=path,sha256=hashlib.sha256(body).hexdigest()) for path,body in contents.items()]
-        release.update(schema_version='accepted-order-audit-summary-completion-v1',status='verified_summary_retained',
-            original_order_validation={'order_audit_storage':'summary'})
+        if audit_mode == 'summary':
+            release.update(schema_version='accepted-order-audit-summary-completion-v1',status='verified_summary_retained',
+                original_order_validation={'order_audit_storage':'summary'})
+        else:
+            release['original_full_order_validation']['order_audit_storage']='both'
+        progress['certificate_sha256']=m.content_hash({k:v for k,v in release.items() if k!='content_sha256'})
+        (state/'progress.json').write_text(json.dumps(progress))
         release['content_sha256']=m.content_hash({k:v for k,v in release.items() if k!='content_sha256'})
         monkeypatch.setattr(summary_policy,'summary_completion',lambda *a,**k:release)
-        monkeypatch.setattr(summary_policy,'accepted_summary_inventory',lambda *a,**k:{'000001':{}})
+        def checked_summary(bucket, audit, *, mode):
+            assert mode == audit_mode
+            return {'000001':{}}
+        monkeypatch.setattr(summary_policy,'accepted_summary_inventory',checked_summary)
     client=Client()
     if crash_after_put:
         with pytest.raises(RuntimeError):operation.compact_day(release,client,tmp_path/"scratch",check_references=False,storage=storage)

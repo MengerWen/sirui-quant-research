@@ -98,16 +98,21 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
             with opener(local,"rt",encoding="utf-8") as stream:value = json.load(stream)
             if kind == "telemetry" and (value.get("status") != "success" or value.get("date") != release["date"]):
                 raise ValueError("遥测日期或成功终态不同")
-            if kind == 'manifest' and summary_only:
+            audit = release['original_order_validation'] if summary_only else release['original_full_order_validation']
+            includes_summary = summary_only or audit.get('order_audit_storage') == 'both'
+            if kind == 'manifest' and includes_summary:
                 from algobench.formal_order_audit_storage import accepted_summary_inventory
-                accepted = accepted_summary_inventory(value, release['original_order_validation'], mode='summary')
-                if set(value['metadata']['entries']) != {'order_audit_summary'}:
-                    raise ValueError('摘要保留包含额外订单明细')
+                mode = 'summary' if summary_only else 'both'
+                accepted = accepted_summary_inventory(value, audit, mode=mode)
+                expected_kinds = {'order_audit_summary'} | (set() if summary_only else set(audit['row_counts']))
+                if set(value['metadata']['entries']) != expected_kinds:
+                    raise ValueError('摘要保留的审计种类不同')
             summary = policy.summarize(value,kind,original_sha256=row["sha256"])
             if kind == "manifest":
                 counts = {k:v["rows"] for k,v in summary["metadata"]["entries_summary"].items()}
-                expected = ({'order_audit_summary': len(accepted)} if summary_only else
-                            release["original_full_order_validation"]["row_counts"])
+                expected = {} if summary_only else dict(audit['row_counts'])
+                if includes_summary:
+                    expected['order_audit_summary'] = len(accepted)
                 if counts != expected:raise ValueError("日摘要科学计数不同")
             del value
             raw = (json.dumps(summary,ensure_ascii=False,separators=(",",":"))+"\n").encode()
