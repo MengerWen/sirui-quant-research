@@ -418,6 +418,18 @@ def _f40_passive_trade_frame_from_lifecycle(
     )
 
 
+def _f40_passive_inputs(lifecycle, canonical_events):
+    def project(frame, columns):
+        if not isinstance(frame, pd.DataFrame):
+            return frame
+        source = pd.DataFrame(frame, copy=False)
+        return source.loc[:, [name for name in columns if name in source]]
+    return (project(lifecycle, ("ord_type", "order_id", "submit_seq", "side",
+        "submit_price_tick", "pre_best_bid_tick", "pre_best_ask_tick")),
+        project(canonical_events, ("formal_view", "etype", "event_pos", "seq", "ts",
+            "qty", "price_tick", "order_id", "bid_id", "ask_id")))
+
+
 def _f40_passive_trade_frame(
     lifecycle: pd.DataFrame,
     canonical_events: pd.DataFrame,
@@ -446,6 +458,7 @@ def _f40_passive_trade_frame(
     missing = sorted(required_events.difference(canonical_events.columns))
     if missing:
         raise KeyError(f"canonical events missing f40 columns: {missing}")
+    lifecycle, canonical_events = _f40_passive_inputs(lifecycle, canonical_events)
     events = canonical_events.loc[
         ~canonical_events["formal_view"].astype(str).eq("future_forbidden")
     ]

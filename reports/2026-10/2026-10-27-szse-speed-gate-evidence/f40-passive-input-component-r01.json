@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "events": 7500,
+      "orders": 5000,
+      "copies": 16,
+      "canonical_columns": 20,
+      "lifecycle_columns": 43,
+      "measurements": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.265625,
+          "wall_seconds": 0.2690415999968536,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.25,
+          "wall_seconds": 0.25907170001300983,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.25,
+          "wall_seconds": 0.2497987000097055,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.28125,
+          "wall_seconds": 0.2816889999958221,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.328125,
+          "wall_seconds": 0.3352467999939108,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.359375,
+          "wall_seconds": 0.34749709999596234,
+          "sha256": "59245568f2f3e8849826346f4c7505d3bba41bbe5f392ccf760a0a2aa19565d4"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.28125,
+        "projected": 0.25
+      }
+    },
+    {
+      "events": 75000,
+      "orders": 50000,
+      "copies": 4,
+      "canonical_columns": 20,
+      "lifecycle_columns": 43,
+      "measurements": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.609375,
+          "wall_seconds": 0.6058322999888333,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.46875,
+          "wall_seconds": 0.48915139999007806,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.484375,
+          "wall_seconds": 0.4921260999981314,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.5625,
+          "wall_seconds": 0.550700699997833,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.546875,
+          "wall_seconds": 0.5513241999869933,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        },
+        {
+          "mode": "projected",
+          "cpu_seconds": 0.640625,
+          "wall_seconds": 0.6441693999950076,
+          "sha256": "a1c35680511a69651e09041cc56c6cf2ad33529086c25c8fe309cd3215384e54"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.5625,
+        "projected": 0.484375
+      }
+    }
+  ],
+  "source_sha256": "68e1944cfd96750e880b531571baf63579b64563ef09d67b0e104e321418ee92",
+  "driver_sha256": "97598eadc079f90ec35569a95328e1b9499f1aad6f8f20d978692459c865c1da",
+  "local_checks": {
+    "passed": 57,
+    "blocked": 2,
+    "blocked_reason": "本机未安装 Numba；两个既有 P03 检查留待 Linux 实际环境"
+  }
+}
