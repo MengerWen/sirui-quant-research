@@ -1,6 +1,8 @@
 """Typed native LAPJVsp for already validated calibration CSR graphs."""
 from __future__ import annotations
 import ctypes as ct
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import hashlib
 import json
@@ -9,6 +11,7 @@ import numpy as np
 from .formal_pair_native import FROZEN_FLAGS
 
 SOURCE=Path(__file__).resolve().parents[2]/'native/calibration_assignment.cpp'
+_ACTIVE=ContextVar('calibration_assignment_native',default=None)
 
 
 def sha(path):
@@ -65,3 +68,16 @@ class CalibrationAssignmentLibrary:
 @lru_cache(maxsize=2)
 def load_calibration_assignment(path):
     return CalibrationAssignmentLibrary(path)
+
+
+def current_calibration_assignment():
+    return _ACTIVE.get()
+
+
+@contextmanager
+def calibration_assignment_execution(path):
+    token=_ACTIVE.set(load_calibration_assignment(str(path)) if path is not None else None)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)

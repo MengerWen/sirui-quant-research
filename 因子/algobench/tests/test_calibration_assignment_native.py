@@ -36,3 +36,23 @@ def test_typed_csr_preserves_assignments_with_ties_sparse_axes_and_empty_rows(na
 def test_native_assignment_reports_infeasible_graph(native):
     with pytest.raises(ValueError,match='no full matching'):
         native.solve(np.array([0,1,2],np.int32),np.array([0,0],np.int32),np.ones(2),2,3)
+
+
+def test_shared_wrapper_uses_typed_assignment_and_restores_python_context(native,monkeypatch):
+    from algobench import formal_sparse_assignment as assignment
+    from algobench.formal_pair_native import current_pair_native_execution
+    from algobench.formal_calibration_assignment_native import (
+        calibration_assignment_execution,current_calibration_assignment,
+    )
+    graph=sparse.csr_matrix([[2.,1.,0.],[2.,3.,1.]])
+    expected=assignment.rectangular_sparse_assignment(graph,maximize=True)
+    def reference(*args):
+        raise AssertionError('Python reference selected')
+    monkeypatch.setattr(assignment,'_rectangular_assignment',reference)
+    with calibration_assignment_execution(os.environ['SIRUI_TEST_CALIBRATION_ASSIGNMENT_BUILD']):
+        assert not current_pair_native_execution().enabled
+        actual=assignment.rectangular_sparse_assignment(graph,maximize=True)
+        for left,right in zip(expected,actual):np.testing.assert_array_equal(left,right)
+    assert current_calibration_assignment() is None
+    with pytest.raises(AssertionError,match='Python reference selected'):
+        assignment.rectangular_sparse_assignment(graph,maximize=True)

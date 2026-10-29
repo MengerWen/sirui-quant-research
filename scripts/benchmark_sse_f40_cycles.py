@@ -16,6 +16,7 @@ from algobench.artifact_io import ObjectPublication
 from algobench.formal_calibration_quantiles import WeightedSupportRun
 from algobench.formal_factor_resources import observe_scope_resources
 from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+from algobench.formal_calibration_assignment_native import calibration_assignment_execution
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from benchmark_open5m_f40_resource_pipeline import compare_stage
 from benchmark_sse_h2_h3_speed import OUTPUT,CONTROL,HOT
@@ -69,6 +70,8 @@ def main():
     identity=check_signed(pub.read_json(source_root/'run_identity.json'))
     if identity.get('pair_native_execution') is not None:
         raise ValueError('cycle probe requires Python matching')
+    assignment=identity.get('f40_assignment_native')
+    assignment_build=assignment['build_manifest'] if assignment is not None else None
     prepared_dictionary=identity['f40_date_schedule'].get('prepared_use_dictionary',True)
     configured={stage:args.day_concurrency for stage in ('episode','anchor','cost','match_1')}
     configured['anchor']=args.anchor_concurrency or args.day_concurrency
@@ -83,7 +86,7 @@ def main():
     admission=capacity.capacity()
     capacity.publish('admission.json',admission)
     measurements={};checks=[]
-    with tempfile.TemporaryDirectory(prefix='reference-',dir=hot) as directory, pair_native_execution(PairNativeExecution()):
+    with tempfile.TemporaryDirectory(prefix='reference-',dir=hot) as directory, pair_native_execution(PairNativeExecution()), calibration_assignment_execution(assignment_build):
         local=Path(directory)
         for specification in stages['stages']:
             stage=specification['stage']
@@ -128,6 +131,7 @@ def main():
         resources=resources,input_cache_bytes=0,prepared_use_dictionary=prepared_dictionary,
         cache_policy='all_archive_misses_conservative_for_full_period',
         pair_native_enabled=False,day_concurrency=args.day_concurrency,stage_day_concurrency=configured,
+        f40_assignment_native=assignment,
         component_only=args.only_anchor,component_workers=1,borrow_sides='match_1' in measurements,
         raw_doris_queries=0,formal_601_days_started=False,stages=measurements,checks=checks,
         passed=len(checks)==(3 if args.only_anchor else 12)*args.day_concurrency and all(row['passed'] for row in checks))

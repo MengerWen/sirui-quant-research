@@ -556,6 +556,12 @@ class Calibration:
             parent_stock_reservation_bytes=4*1024**3,
             reservation_contract='parent_covers_input_root_all_partition_states_workspace_and_finalization')
 
+    def assignment_identity(self):
+        path=getattr(self.a,'f40_assignment_build',None)
+        if path is None:return None
+        from algobench.formal_calibration_assignment_native import load_calibration_assignment
+        return dict(build_manifest=str(path),library=load_calibration_assignment(str(path)).identity)
+
     def publish(self, relative, value):
         relative=Path(relative)
         compressed=(len(relative.parts)==3 and relative.parts[0] in ('kernel','structural')
@@ -620,7 +626,7 @@ class Calibration:
             scientific_code=self.scientific_code(), engineering_kernel=self.a.engineering_kernel_sha256,
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
-            dict(pair_native_execution=self.native_identity(),
+            dict(pair_native_execution=self.native_identity(),f40_assignment_native=self.assignment_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
@@ -662,7 +668,10 @@ class Calibration:
         from algobench.formal_calibration_lineage import scientific_code_identity
         source=scientific_code_identity()
         native=self.native_identity()
-        return source if native is None else signed(dict(source_identity=source,pair_native_execution=native))
+        assignment=self.assignment_identity()
+        if native is None and assignment is None:return source
+        return signed(dict(source_identity=source,pair_native_execution=native,
+            f40_assignment_native=assignment))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
@@ -1204,7 +1213,8 @@ class Calibration:
         stage_measurements={}
         from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
         native=self.native_options(f40=True)
-        with PhaseSampler() as f40_sampler, pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()):
+        from algobench.formal_calibration_assignment_native import calibration_assignment_execution
+        with PhaseSampler() as f40_sampler, pair_native_execution(PairNativeExecution(**native) if native else PairNativeExecution()), calibration_assignment_execution(getattr(self.a,'f40_assignment_build',None)):
             stages = calibrate_f40_stages(output_root=self.a.output/'f40',source_root=self.a.output,
                 dates=dates,revision=self.a.expected_revision,
                 progress_path=self.a.control/'f40-progress.json',
@@ -1311,6 +1321,7 @@ def parse_args(argv=None):
     parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
+    parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--batch-input-identities',action='store_true')
     parser.add_argument('--page-workload-model',type=Path)

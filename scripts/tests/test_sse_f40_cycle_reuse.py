@@ -4,7 +4,7 @@ import calibrate_open5m_f40_stages as stages
 import benchmark_sse_h2_h3_speed as speed
 from run_sse_public340_calibration import signed
 
-@pytest.mark.parametrize('change',[None,'facts','parameters','consumer','schedule','comparison','coordinator','native','dates'])
+@pytest.mark.parametrize('change',[None,'facts','parameters','consumer','schedule','comparison','coordinator','native','assignment','dates'])
 def test_f40_cycle_reuse_binds_consumers_derived_bytes_parameters_and_complete_checks(monkeypatch,change):
     roots=[speed.OUTPUT/'old',speed.OUTPUT/'new'];dates=['2024-02-22','2025-02-10','2026-06-10']
     complete=signed(dict(revision='old',dates=dates,timing_only=True,formal_601_days_started=False))
@@ -24,6 +24,7 @@ def test_f40_cycle_reuse_binds_consumers_derived_bytes_parameters_and_complete_c
     elif change=='schedule':new['f40_date_schedule']['anchor_days']=3
     elif change=='comparison':comparisons[1]['checks'].pop()
     elif change=='native':new['pair_native_execution']={'enabled':True}
+    elif change=='assignment':new['f40_assignment_native']={'library_sha256':'different'}
     elif change=='dates':probe['dates']=['other',*dates[1:]]
     payload={roots[0]/'COMPLETE.json':complete}
     for root,identity,parameter,comparison in zip(roots,[old,new],[parameters,target],comparisons):

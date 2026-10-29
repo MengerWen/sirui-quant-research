@@ -163,6 +163,9 @@ def rectangular_sparse_assignment(graph, *, maximize=False):
         raise ValueError("assignment requires finite nonzero edge costs")
     costs = -graph.data if maximize else graph.data
     from .formal_pair_native import current_pair_native_execution, sparse_assignment
-    solver = sparse_assignment if current_pair_native_execution().enabled else _rectangular_assignment
+    from .formal_calibration_assignment_native import current_calibration_assignment
+    calibration=current_calibration_assignment()
+    solver = (calibration.solve if calibration is not None else
+              sparse_assignment if current_pair_native_execution().enabled else _rectangular_assignment)
     result = solver(graph.indptr,graph.indices,costs,*graph.shape)
     return np.arange(graph.shape[0]),result

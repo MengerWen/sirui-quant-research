@@ -715,6 +715,9 @@ def f40_cycle_reuse_proof(publication,root,result,probe):
     from run_sse_public340_calibration import check_signed
     from calibrate_open5m_f40_stages import _load_sources
     old=Path(probe['source_root'])
+    target_identity=check_signed(publication.read_json(root/'run_identity.json'))
+    if probe.get('f40_assignment_native')!=target_identity.get('f40_assignment_native'):
+        raise ValueError('F40 cycle assignment native identity differs')
     if old==root and probe['revision']==result['revision']:
         if probe['source_complete_sha256']!=result['content_sha256']:
             raise ValueError('F40 cycle source complete changed')
@@ -726,12 +729,14 @@ def f40_cycle_reuse_proof(publication,root,result,probe):
             or previous['dates']!=result['dates'] or probe['dates']!=result['dates'] or not previous['timing_only'] or previous['formal_601_days_started']):
         raise ValueError('F40 cycle reuse complete identity differs')
     identities=[check_signed(publication.read_json(folder/'run_identity.json')) for folder in (old,root)]
-    left,right=[identity['scientific_code']['files'] for identity in identities]
+    left,right=[identity['scientific_code'].get('source_identity',identity['scientific_code'])['files']
+                for identity in identities]
     allowed={'lv2_snapshot_workspace/src/snapshot/day_pipeline.py',
         '因子/algobench/src/algobench/sse_public_adapter.py'}
     changed={name for name in left if left[name]!=right.get(name)}
     if (set(left)!=set(right) or changed-allowed or any(identity.get('pair_native_execution') is not None for identity in identities)
             or identities[0]['f40_date_schedule']!=identities[1]['f40_date_schedule']
+            or identities[0].get('f40_assignment_native')!=identities[1].get('f40_assignment_native')
             or f40_coordinator_run_identity(previous['revision'])!=f40_coordinator_run_identity(result['revision'])):
         raise ValueError('F40 cycle reuse changed a consumer or execution path')
     for folder in (old,root):
