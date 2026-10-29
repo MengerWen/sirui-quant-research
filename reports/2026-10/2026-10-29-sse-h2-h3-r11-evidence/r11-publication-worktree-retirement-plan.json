@@ -1,0 +1,16 @@
+{
+  "path": "D:\\MG\\.tmp\\sse-r11-publication-20261029",
+  "revision": "4846aac1ad9fe85ab4c7d59a0b29a753bf62e327",
+  "branch": "detached",
+  "bytes": 651691947.0,
+  "files": 10073,
+  "git_tree": "7068b6212092e515a3d8ee120a380460687f75cc",
+  "git_directory": "D:/MG/_GitLinked/Quant_Research-Trading/.git/modules/26 Summer/❗思瑞投资/sirui-quant-research/worktrees/sse-r11-publication-20261029",
+  "active_references": 0,
+  "ignored_files": 0,
+  "untracked_files": 0,
+  "unique_commits": 0,
+  "retained": "Verified GitHub main contains the entire publication history",
+  "operation": "git worktree remove without Force",
+  "verified_utc": "2026-10-29T05:24:12.9209306Z"
+}

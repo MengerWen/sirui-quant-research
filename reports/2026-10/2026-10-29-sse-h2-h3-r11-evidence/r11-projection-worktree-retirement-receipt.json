@@ -1,0 +1,10 @@
+{
+  "verified_utc": "2026-10-29T05:47:21.359626+00:00",
+  "root": "/tmp/wenjie-sse-r11-projection-20261029",
+  "absent": true,
+  "unregistered": true,
+  "plan_sha256": "ed730e653b1f868e3c349fa6882fef9c552e267e16d2c9cb31a6976632483e6c",
+  "worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 06f76cead245cc512979538ef2c78ef31dd3b519\nbranch refs/heads/main\n\nworktree /home/wenjie/src/sirui-sse60-20261025\nHEAD 785c5f94bc7598b5e9ea1692ebbc7de3d3370ea9\ndetached\n\nworktree /tmp/wenjie-pair-engine-r3-20261029\nHEAD c8ecf4fe91b0a703180eefe17b2f0de9b00f4789\ndetached\n\n",
+  "retained_revision": "3b8463f2f868085014ad63d3b34711bc2860ebd9",
+  "primary_revision": "06f76cead245cc512979538ef2c78ef31dd3b519"
+}

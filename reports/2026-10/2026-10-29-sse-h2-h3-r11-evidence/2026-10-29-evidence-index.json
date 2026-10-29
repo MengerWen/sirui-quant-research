@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T05:09:12.191217+00:00",
+  "created_utc": "2026-10-29T05:47:03.284383+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -508,6 +508,16 @@
       "path": "r11-control-mirror-retirement-receipt.json",
       "bytes": 317,
       "sha256": "8fe0694a3654dd00d9297567438e9f425751763536e81288db38264d5b95c5c4"
+    },
+    {
+      "path": "r11-cycle-cpu-test-r01-guard.json",
+      "bytes": 6523,
+      "sha256": "df4324a95c864032667fa06e8918329c4882a982d7152828a7faeeb01fbfa68e"
+    },
+    {
+      "path": "r11-cycle-cpu-test-r01.log.txt",
+      "bytes": 213,
+      "sha256": "fbd2f3ed8249feaa581e518319bd7adff36c2b59500a900bcdaf689e9ed60a28"
     },
     {
       "path": "r11-cycle-cpu-unit-r01.json.txt",
@@ -1355,6 +1365,11 @@
       "sha256": "38cf6f209817a596aa10b7cbaf64d51f2d3e6394ecd8542bc0ff4e03c67c59f3"
     },
     {
+      "path": "r11-identity-lease-r01-projection-v6.json",
+      "bytes": 40505,
+      "sha256": "1089e40a1f877066f6ebced515ae36d22e27a5c110e98b8d30d4ebc5d13895b7"
+    },
+    {
       "path": "r11-identity-lease-r01.log.txt",
       "bytes": 727588,
       "sha256": "59495d073e4ed3825b82a5ea54df1dbf696ad04e943b6b1211c96d8ef84c4102"
@@ -1393,6 +1408,16 @@
       "path": "r11-identity-lease-v5-review-r01.log.txt",
       "bytes": 18097,
       "sha256": "4da914882b93683811c535c143fbe638ffd19501de388e9d3c38686d5d85ecd5"
+    },
+    {
+      "path": "r11-identity-lease-v6-review-r01-guard.json",
+      "bytes": 8204,
+      "sha256": "611bab9cccb2cb32a6fbcdd1c8455ac51169ba42f46240347b5a676cda842899"
+    },
+    {
+      "path": "r11-identity-lease-v6-review-r01.log.txt",
+      "bytes": 29579,
+      "sha256": "66647a0111ab2db7b3c38092a8a396458db0943bd70027107b6af8c625c6d15f"
     },
     {
       "path": "r11-identity-local-pytest-retirement-plan.json",
@@ -2065,6 +2090,21 @@
       "sha256": "001e5f87be249cf57b522bf8d4f9169ae3b7ea52184802c87e41733c5c02d48e"
     },
     {
+      "path": "r11-projection-worktree-plan.json",
+      "bytes": 977,
+      "sha256": "cd1be57a8ebe3729c02d9d5fd38e7b20088292fe16261dde424af2212078041f"
+    },
+    {
+      "path": "r11-projection-worktree-retirement-plan.json",
+      "bytes": 49801,
+      "sha256": "ed730e653b1f868e3c349fa6882fef9c552e267e16d2c9cb31a6976632483e6c"
+    },
+    {
+      "path": "r11-projection-worktree-retirement-receipt.json",
+      "bytes": 722,
+      "sha256": "af437d3ff1e987a00a34ee83e1f6459c4f2c151dfb7385b9949bac5d05286fd7"
+    },
+    {
       "path": "r11-provenance-r01--COMPLETE.json",
       "bytes": 993,
       "sha256": "1aba5c3d7c41eaea4612dd21928a15c89bb536f9ce728f2514982bf4293260cd"
@@ -2153,6 +2193,21 @@
       "path": "r11-public-pruning-scale-unit-r01.json.txt",
       "bytes": 197,
       "sha256": "b243cc6077b139175c596ebb756435ef1e13960335709d17d313a356c2d9f06a"
+    },
+    {
+      "path": "r11-publication-worktree-plan.json",
+      "bytes": 549,
+      "sha256": "a9d494718b719af07a29beac7f4af4d86d3887c1f22e1dfef2a387001d25bea8"
+    },
+    {
+      "path": "r11-publication-worktree-retirement-plan.json",
+      "bytes": 677,
+      "sha256": "c48eab203f4cc5103f7505411b82d17f0b5c54e3abeab4bab82cdbba5ab9948f"
+    },
+    {
+      "path": "r11-publication-worktree-retirement-receipt.json",
+      "bytes": 424,
+      "sha256": "a65a8d45abf3a924d60285ce45ec4657b751c34413e6ef2d08d2b2306c2c077d"
     },
     {
       "path": "r11-python-base-r01-comparison.json",

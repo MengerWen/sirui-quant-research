@@ -1,0 +1,10 @@
+{
+  "path": "D:\\MG\\.tmp\\sse-r11-publication-20261029",
+  "source_revision": "3b8463f2f868085014ad63d3b34711bc2860ebd9",
+  "purpose": "Isolate publication of the SSE cycle CPU correction from unpublished work on the shared main checkout",
+  "scope": "Git sources only; no computation or data outputs",
+  "maximum_extra_bytes": 1073741824,
+  "retained_source": "Local main task commit and published GitHub main after verification",
+  "expiry": "Remove immediately after verified push",
+  "main_before": "3cd60c1521fbb882dbc6f3c921783d8d87aed030"
+}

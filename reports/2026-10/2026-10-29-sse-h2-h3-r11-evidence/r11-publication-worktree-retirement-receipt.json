@@ -1,0 +1,11 @@
+{
+  "path": "D:\\MG\\.tmp\\sse-r11-publication-20261029",
+  "plan_sha256": "c48eab203f4cc5103f7505411b82d17f0b5c54e3abeab4bab82cdbba5ab9948f",
+  "removed_logical_bytes": 651691947,
+  "complete": true,
+  "absent": true,
+  "unregistered": true,
+  "verified_utc": "2026-10-29T05:33:40.1325972Z",
+  "retained_commit": "3b8463f2f868085014ad63d3b34711bc2860ebd9",
+  "published_merge": "4846aac1ad9fe85ab4c7d59a0b29a753bf62e327"
+}

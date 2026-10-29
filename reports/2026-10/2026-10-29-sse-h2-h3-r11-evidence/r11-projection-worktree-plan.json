@@ -1,0 +1,16 @@
+{
+  "created_utc": "2026-10-29T05:33:49.841671+00:00",
+  "path": "/tmp/wenjie-sse-r11-projection-20261029",
+  "task": "sse-h2-h3-speed-r11",
+  "purpose": "Validate the CPU accounting projector against existing signed evidence while the numerical primary remains pinned",
+  "numerical_revision": "06f76cead245cc512979538ef2c78ef31dd3b519",
+  "tool_revision": "3b8463f2f868085014ad63d3b34711bc2860ebd9",
+  "maximum_extra_bytes": 134217728,
+  "system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6676932  10000000 10000000          131408       0       0        \n",
+    "available_bytes": 3402821632
+  },
+  "filesystem": "tmpfs",
+  "persistent_source": "Published GitHub main; bounded test and projection logs in task control and canonical S3 evidence",
+  "expiry": "Remove after bounded projection verification; no raw input or scientific payload is generated here"
+}
