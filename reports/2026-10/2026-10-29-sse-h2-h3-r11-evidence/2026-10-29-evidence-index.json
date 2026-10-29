@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T03:46:48.537326+00:00",
+  "created_utc": "2026-10-29T04:01:28.101802+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -1285,9 +1285,44 @@
       "sha256": "a51aabbd0c342f261fd270647c1bf8a66a699c0ea7ffa9742c46b5ddc7fa0958"
     },
     {
+      "path": "r11-parser-one-r02--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311351,
+      "sha256": "2fe7a961e27be687237fd4620e817eb05fe7580b87f229ecee2393d1c9439ac8"
+    },
+    {
+      "path": "r11-parser-one-r02--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316401,
+      "sha256": "5a47b2cfbd0655108a793a98cf35938adcbe07d0245a2fd2179eca727ff8e29a"
+    },
+    {
+      "path": "r11-parser-one-r02--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333110,
+      "sha256": "1b8e2d7a996bca3a0e7caad2a24d5f638dd5e039d59c92ea00d693b562de2cee"
+    },
+    {
       "path": "r11-parser-one-r02--run_identity.json",
       "bytes": 51832,
       "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-r02--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3185,
+      "sha256": "00c384afab1a637ea8f41d04c455ce7f4925d4cac32ec63f9d6b879d54c5c27f"
+    },
+    {
+      "path": "r11-parser-one-r02--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3185,
+      "sha256": "cd9b4666a2aa3d7b6ad39d1a5b64745b60fe6922c29f878a63c25e7b81828816"
+    },
+    {
+      "path": "r11-parser-one-r02--structural--2026-06-10--receipt.json.gz",
+      "bytes": 2830,
+      "sha256": "54f41579409b02093ee8ef81901a18325f441f0d3cdf9138deae7b3ae7c3746d"
+    },
+    {
+      "path": "r11-parser-one-r02-attribution.json",
+      "bytes": 9352,
+      "sha256": "8c25a2d13256f861f92e4b891c9aa6bff67fba395c69e7fc8e3a98a7eca64086"
     },
     {
       "path": "r11-parser-one-r02-comparison.json",
