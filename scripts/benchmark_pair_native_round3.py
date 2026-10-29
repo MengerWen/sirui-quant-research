@@ -39,6 +39,7 @@ def stage_clocks(*, native_library=None):
     from algobench import formal_bbo_interval as interval
     from algobench import formal_pair_native_batch as native_batch, formal_bbo_native as native_bbo
     from algobench import formal_f40_candidates as f40
+    from algobench import formal_f40_stages as f40_stages, formal_structural_calibration as structural
     restored, stack, phases = [], [], {}
     trace = dict(rows=[], identity=hashlib.sha256())
 
@@ -118,6 +119,12 @@ def stage_clocks(*, native_library=None):
         (range_index.BboRangeIndex, 'query', 'bbo.range_index'),
         (f40, 'linear_candidate_blocks', 'f40.candidates'),
         (f40, '_linear_features', 'f40.linear_features'),
+        (structural, 'build_f40_trade_episodes', 'f40.episode'),
+        (structural, 'build_f40_candidates', 'f40.build_candidates'),
+        (structural, '_f40_weighted_blocks', 'f40.weighted_blocks'),
+        (structural, '_global_positive_matching_pairs', 'f40.global_matching'),
+        (f40_stages, 'match_f40_sources', 'f40.matching'),
+        (f40_stages, 'score_f40_paths', 'f40.paths'),
         (reducers, 'group_update', 'binding.group'),
         (reducers, 'burst_union', 'binding.burst'),
         (response, 'local_best_offsets', 'binding.local'),
@@ -243,6 +250,111 @@ def evaluate_context(call, settings, args):
     return result_payload
 
 
+def evaluate_f40_context(call, settings, args):
+    """复用正式 F40 消费函数；阶段参数来自已完成的正式冻结记录。"""
+    import pandas as pd
+    from algobench import formal_f40_stages as stages, formal_structural_calibration as structural
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+    from algobench.formal_tolerance import frame_tolerance_comparison, stock_support_tolerance_comparison
+    sink = next(sink for sink in call['kwargs']['sinks'] if isinstance(sink, PairReducerSink))
+    artifacts = sink._native_artifacts
+    tick = artifacts.quote_tick_metadata.raw_units_per_tick
+    if args.market == 'sse':
+        from algobench.artifact_io import ObjectPublication
+        publication = ObjectPublication('/home/wenjie/hdd-store', 'quota/wenjie')
+        frozen, digest = publication.read_json(args.sse_f40_reference, with_sha256=True)
+        definitions = frozen['stages']
+        source = dict(path=args.sse_f40_reference, sha256=digest)
+        orders = artifacts.lifecycle.loc[artifacts.lifecycle.ord_type.astype(str).eq('L'), list(stages.ORDER_COLUMNS)].copy()
+        trades = structural._f40_passive_trade_frame(artifacts.lifecycle, artifacts.canonical_events)
+    else:
+        runtime = json.loads(args.runtime.read_bytes())
+        groups = runtime['structural_calibration']['parameter_groups']
+        gates = groups['f40_matching_gates']['values']
+        parameters = structural.StructuralCalibrationParameters(**runtime['parameters'],
+            f40_episode_wall_seconds=gates['episode_wall_seconds'], f40_episode_event_gap=gates['episode_event_gate'],
+            f40_search_wall_seconds=gates['search_wall_seconds'], f40_search_event_gap=gates['search_event_gate'],
+            f40_price_upper_ticks=gates['price_upper_ticks'], lambda40=groups['lambda40']['values']['lambda40'])
+        definitions = [dict(stage='production', input_parameters=asdict(parameters), theta40_L_input=gates['theta40_L'])]
+        source = dict(path=str(args.runtime), sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest())
+        orders, trades = artifacts.lifecycle, None
+    output = dict(parameter_source=source, input_rows=len(orders), stages={})
+    execution = F40Execution(matching_component_workers=1, matching_max_side_workers=1,
+        candidate_memory_bytes=(512 if args.market == 'sse' else 1024)*1024**2, matching_memory_bytes=48*1024**3)
+    for definition in definitions:
+        stage = definition['stage']
+        parameters = structural.StructuralCalibrationParameters(**definition['input_parameters'])
+        records, comparisons, bits = [], [], {}
+        before = None
+        def compute():
+            frames = {}
+            if stage == 'episode':
+                _, wall, event = structural.build_f40_trade_episodes(orders, passive_trades=trades,
+                    episode_wall_seconds=0., episode_event_gap=0, emit_episodes=False)
+                frames['episode_support'] = pd.DataFrame({'wall': pd.Series(wall), 'event': pd.Series(event)})
+                return frames, {}, {}
+            episodes, _, _ = structural.build_f40_trade_episodes(orders,
+                passive_trades=trades, canonical_events=None if trades is not None else artifacts.canonical_events,
+                episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+            if stage == 'production':
+                matches, telemetry = stages.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=tick)
+                scores, evidence = stages.score_f40_paths(matches, episodes,
+                    orders.order_id.to_numpy(dtype=np.int64), theta_length=definition['theta40_L_input'])
+                frames.update(matches=matches, scores=pd.DataFrame({'value': scores}), evidence=evidence)
+                return frames, {}, telemetry
+            original = stages.match_f40_sources
+            def match(*arguments, **kwargs):
+                value = original(*arguments, **kwargs)
+                frames['matches'] = value[0]
+                return value
+            stages.match_f40_sources = match
+            try:
+                value = stages._collect_f40_frames(dict(date=args.date, code=args.code),
+                    'match' if stage.startswith('match') else stage, parameters, definition['theta40_L_input'],
+                    orders, episodes, tick)
+            finally:
+                stages.match_f40_sources = original
+            return frames, value[2], value[3]
+        modes = [(iteration, profile) for iteration in range(1, args.repetitions+1) for profile in (False,)]
+        if not args.no_profile:
+            modes.append((1, True))
+        for iteration, profile in modes:
+            for name in ('python', 'native'):
+                active = PairNativeExecution() if name == 'python' else settings
+                with pair_native_execution(active), f40_execution(execution):
+                    library = current_native_library() if active.enabled else None
+                    with stage_clocks(native_library=library) if profile else nullcontext(None) as diagnostic:
+                        result, timing = measured(compute)
+                frames, supports, telemetry = result
+                identity = {key: frame_bit_identity(frame) for key, frame in frames.items()}
+                identity.update({key: hashlib.sha256(str(support.eligible_observations).encode()+support.values.tobytes()+support.weights.tobytes()).hexdigest()
+                    for key, support in supports.items()})
+                row = dict(mode=name, iteration=iteration, profile=profile, timing=timing, bits=identity, telemetry=telemetry)
+                if profile:
+                    row['stages'] = diagnostic['phases']
+                    comparisons.append(dict(name=name+'/diagnostic_bits', passed=identity == bits[name]))
+                elif name in bits:
+                    if identity != bits[name]:
+                        raise ValueError('same-version F40 output bytes differ')
+                bits[name] = identity
+                records.append(row)
+                if name == 'python':
+                    before = result
+                else:
+                    for key in frames:
+                        comparisons.append(dict(name=key, iteration=iteration, profile=profile,
+                            **frame_tolerance_comparison(before[0][key], frames[key])))
+                    for key in supports:
+                        comparisons.append(dict(name=key, iteration=iteration, profile=profile,
+                            **stock_support_tolerance_comparison(before[1][key], supports[key])))
+                    comparisons.append(dict(name='telemetry', iteration=iteration, profile=profile, passed=before[2] == telemetry))
+                    before = None
+                print(json.dumps(dict(phase='round3_f40_complete', stage=stage, code=args.code, mode=name,
+                    iteration=iteration, profile=profile, cpu_seconds=timing['cpu_seconds'])), flush=True)
+        output['stages'][stage] = dict(parameters=definition, runs=records, comparisons=comparisons)
+    return output
+
+
 @contextmanager
 def capture_raw_identity():
     import benchmark_production_pair_stock as production
@@ -286,13 +398,16 @@ def run_stock(args):
         raw_data_persisted=False, complete_day_receipt=False, scientific_method_changed=False)
     stock = SimpleNamespace(**vars(args), reference_only=False, bounded_python=True, profile_pair=False,
         counterfactual=False, object_clock_copy=True)
+    consume = evaluate_f40_context if args.f40_only else evaluate_context
     try:
         with ledger.acquire(1, (64 if args.code == '300059' else 28)*1024**3, label='pair-round3-parent'), capture_raw_identity() as raw_identity:
             if args.market == 'szse':
-                payload['result'] = run_szse(stock, settings, ledger, context_consumer=lambda call: evaluate_context(call, settings, args))
+                payload['result'] = run_szse(stock, settings, ledger, context_consumer=lambda call: consume(call, settings, args))
             else:
                 from benchmark_pair_native_sse_stock import run
-                payload['result'] = run(stock, settings, context_consumer=lambda call: evaluate_context(call, settings, args))
+                if args.f40_only:
+                    stock.sse_stages = ['structural']
+                payload['result'] = run(stock, settings, context_consumer=lambda call: consume(call, settings, args))
             if len(raw_identity) != 1 or len(raw_identity[0]) != 3:
                 raise ValueError('round three must retain the complete three-table input identity')
             payload['input_identity'] = raw_identity[0]
@@ -318,6 +433,8 @@ def main():
     parser.add_argument('--market', choices=('szse', 'sse'), required=True)
     parser.add_argument('--repetitions', type=int, choices=(1, 3, 6), required=True)
     parser.add_argument('--no-profile', action='store_true')
+    parser.add_argument('--f40-only', action='store_true')
+    parser.add_argument('--sse-f40-reference', default='/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages.json')
     parser.add_argument('--sse-stages', nargs='+', choices=('kernel', 'structural'), default=['kernel', 'structural'])
     args = parser.parse_args()
     if args.code == '001391':
