@@ -55,3 +55,38 @@ def test_uninstrumented_total_uses_interleaved_complete_single_streams(monkeypat
     assert len(result['runs']) == 6
     assert all(row['single_thread'] and row['logical_partitions'] == 1 for row in result['runs'])
     assert all(row['passed'] for row in result['comparisons'].values())
+
+
+def test_f40_measurement_consumes_saved_stage_parameters_and_formal_stage_functions(monkeypatch):
+    import pandas as pd
+    import benchmark_pair_native_round3 as measurement
+    from dataclasses import asdict
+    from algobench.formal_pair_native import PairNativeExecution
+    from algobench.formal_pair_reducers import PairReducerSink, PairReductionPlan
+    from algobench import artifact_io
+    from algobench import formal_structural_calibration as structural
+    base = pd.Timestamp('2026-06-30 09:30:00')
+    orders = pd.DataFrame(dict(order_id=[1, 2], ord_type=['L', 'L'], side=['B', 'B'],
+        submit_seq=[1, 4], submit_ts=[base, base+pd.Timedelta(milliseconds=20)],
+        submit_price_tick=[100., 100.], submit_qty=[100., 100.]))
+    trades = pd.DataFrame(dict(trade_identity=['trade'], order_id=[1], side=['B'], price_tick=[100.],
+        trade_ts=[base+pd.Timedelta(milliseconds=10)], trade_seq=[2], qty=[10.]))
+    source = PairReducerSink(PairReductionPlan(()))
+    source._native_artifacts = SimpleNamespace(lifecycle=orders, canonical_events=pd.DataFrame(),
+        quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1))
+    parameters = asdict(structural.StructuralCalibrationParameters())
+    frozen = dict(stages=[dict(stage=stage, input_parameters=parameters, theta40_L_input=1.)
+        for stage in ('episode', 'anchor', 'cost', 'match_1')])
+    monkeypatch.setattr(artifact_io, 'ObjectPublication', lambda *args, **kwargs:
+        SimpleNamespace(read_json=lambda *args, **kwargs: (frozen, 'verified-source')))
+    monkeypatch.setattr(structural, '_f40_passive_trade_frame', lambda *args: trades)
+    monkeypatch.setattr(measurement, 'measured', lambda function: (function(), dict(cpu_seconds=1., wall_seconds=1.)))
+    args = SimpleNamespace(market='sse', date='2026-06-30', code='603322', sse_f40_reference='saved-stages',
+        repetitions=1, no_profile=True)
+    result = measurement.evaluate_f40_context(dict(kwargs=dict(sinks=(source,))), PairNativeExecution(), args)
+    assert result['parameter_source'] == dict(path='saved-stages', sha256='verified-source')
+    assert set(result['stages']) == {'episode', 'anchor', 'cost', 'match_1'}
+    for stage in result['stages'].values():
+        assert stage['parameters']['input_parameters'] == parameters
+        assert len(stage['runs']) == 2
+        assert all(row['passed'] for row in stage['comparisons'])
