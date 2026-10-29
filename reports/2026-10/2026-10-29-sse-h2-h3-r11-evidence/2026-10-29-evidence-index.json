@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T03:15:13.225217+00:00",
+  "created_utc": "2026-10-29T03:46:48.537326+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -1270,6 +1270,56 @@
       "sha256": "e6c214d24390406528417bd98da64c508c723e012ca61a2ee36c30a9fff3bb2c"
     },
     {
+      "path": "r11-parser-one-r02--COMPLETE.json",
+      "bytes": 993,
+      "sha256": "ed3cadb2faa5b8db93d3cea417c721f67685e8c271f225c5b66cdde01ff9c02c"
+    },
+    {
+      "path": "r11-parser-one-r02--f40_timing.json",
+      "bytes": 37038,
+      "sha256": "c33d8f4e030bae136b3779a9396159af1ec54b8b98fe8f095c37a5f1acd59011"
+    },
+    {
+      "path": "r11-parser-one-r02--final_capacity.json",
+      "bytes": 3263,
+      "sha256": "a51aabbd0c342f261fd270647c1bf8a66a699c0ea7ffa9742c46b5ddc7fa0958"
+    },
+    {
+      "path": "r11-parser-one-r02--run_identity.json",
+      "bytes": 51832,
+      "sha256": "de6852640cd5538f30b78d7c7286e234d7bfa9c9ba7048ed723ce8efed25262e"
+    },
+    {
+      "path": "r11-parser-one-r02-comparison.json",
+      "bytes": 2612,
+      "sha256": "65114408a61f9c1076b1337abef315ca204e9e113b5ae60e9d908a48b1725f5a"
+    },
+    {
+      "path": "r11-parser-one-r02-guard.json",
+      "bytes": 8414,
+      "sha256": "cfab649846cd536aa95bd736b97dde8e1b6882209c570dce5c9ad371c2e3a3d0"
+    },
+    {
+      "path": "r11-parser-one-r02-projection-v3.json",
+      "bytes": 7061,
+      "sha256": "ac1f15afc1fb19ba557c4f153fb924a0af9ba5ffeaff56934031f77c4172410e"
+    },
+    {
+      "path": "r11-parser-one-r02.log.txt",
+      "bytes": 685376,
+      "sha256": "c25137cade7849f5a58d35d9be2b22b6bb1f265fdb4d585fbc46975861768d92"
+    },
+    {
+      "path": "r11-parser-one-review-r02-guard.json",
+      "bytes": 7009,
+      "sha256": "73514a3292e69563b6c54b2993aed726a55a3e9f4c32ef84c100e698a9ba9000"
+    },
+    {
+      "path": "r11-parser-one-review-r02.log.txt",
+      "bytes": 7872,
+      "sha256": "940419c7d053aa6461e758e65e3e87c8ef1aa05f2db41bc3398fb9050d43c030"
+    },
+    {
       "path": "r11-parser-one-test-r02-guard.json",
       "bytes": 7888,
       "sha256": "5b6f3ce3f8d9bc84bdfb34485bce809b094571e079a92e1042ffa697471df7d2"
@@ -1835,6 +1885,16 @@
       "sha256": "4ca1e78d047bf07ca18c080f20da73d2405119f2660fcaefaf30542ceec6f5ed"
     },
     {
+      "path": "r11-retirement-apply-r20-guard.json",
+      "bytes": 5956,
+      "sha256": "6060acfb16bf0b53c78556ca3eaf203401743a1b019fa2211208addb7efcd24c"
+    },
+    {
+      "path": "r11-retirement-apply-r20.log.txt",
+      "bytes": 29612,
+      "sha256": "b43083a43016d83c922c20544a6c900b0818599eb15d5ad66e566eab80ec0542"
+    },
+    {
       "path": "r11-retirement-prepare-r03-guard.json",
       "bytes": 6108,
       "sha256": "51f2bf8bed082c262c4994521f32049143cfa27d2180d3003c0f5970b16496ed"
@@ -2013,6 +2073,16 @@
       "path": "r11-retirement-prepare-r19.log.txt",
       "bytes": 238,
       "sha256": "23f4ea3adb63e98bbc423cbf038cc3db21302620573f7410018e7b6b0cc6bca2"
+    },
+    {
+      "path": "r11-retirement-prepare-r20-guard.json",
+      "bytes": 5971,
+      "sha256": "f30ad9ca873baf4be094b760c46614e3302af6b4d0bab4f57a7ec565a70cef9d"
+    },
+    {
+      "path": "r11-retirement-prepare-r20.log.txt",
+      "bytes": 239,
+      "sha256": "28dc42577d6f76fc7f7e3a6e531350f469c7bbc3e77e33704f1335b597126719"
     },
     {
       "path": "r11-retirement-r02-plan.json",
@@ -2198,6 +2268,16 @@
       "path": "r11-retirement-r19-receipt.json",
       "bytes": 45013,
       "sha256": "6304d938fdce486999326d8a63afea16d45e22b7232e7e0becdd9fb8e5446c27"
+    },
+    {
+      "path": "r11-retirement-r20-plan.json",
+      "bytes": 354293,
+      "sha256": "304e3e7de0ef8b2b231d32bf44959d9e0768b131dfcb637e40e62bc365fa2e8a"
+    },
+    {
+      "path": "r11-retirement-r20-receipt.json",
+      "bytes": 109473,
+      "sha256": "a95dd0a59da0e9e5bb49188c4fcef3702b662fddabfc77e7f132999de87e9a12"
     },
     {
       "path": "r11-side-borrow-r01.json.gz",
