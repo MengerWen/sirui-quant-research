@@ -276,3 +276,8 @@ CPU 清单中 `build_market_impacts` 占全日 2.59%。其按既有事件边界�
 
 
 事件身份候选本机 8 项通过，2 项原生测试待 Linux；另 2 项恢复投影测试因本机无 Numba 无法导入，不计通过。第二次测速执行期间仅修改本地候选，wangly 继续使用冻结的 `e2f251c1`，未同步候选代码。
+
+
+### 数值序列哈希的组件复用检查
+
+既有 `_plain_numeric_sequence_column_hashes` 在 Python 检查和铺平短列表，再调用按唯一数值行去重的 Numba 哈希；`NativeExactObjectLibrary.hashes` 已可直接编码同样的 Python 数值序列。先在真实调用上比较完整准备与哈希，复用已冻结的 object-build-r02，不新增编码内核。另一次独立边界计时区分原函数总 CPU 与 `_sequence_hashes` 编译循环 CPU，用来判断是否满足“准备占大头”的前提；该诊断不进入交替测速，也不替代完整组件结果。此项仅新增对照入口，生产路径保持原样。
