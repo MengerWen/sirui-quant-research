@@ -1,0 +1,110 @@
+{
+  "schema_version": "szse-v6-in-session-stable-start-v1",
+  "observed_utc": "2026-10-29T17:17:25.059627+00:00",
+  "next_check_epoch": 1793296045.0596204,
+  "monitoring_mode": "current conversation, no scheduled automation",
+  "status": {
+    "utc": "2026-10-29T17:17:25.059627+00:00",
+    "epoch": 1793294245.0596204,
+    "revision": "5752e648fc094fd866d0c7801430bd84c745557a",
+    "expected_revision": "5752e648fc094fd866d0c7801430bd84c745557a",
+    "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+    "progress": {
+      "status": "running",
+      "phase": "day_complete",
+      "total_dates": 601,
+      "columns": 344,
+      "current_date": "2024-01-12",
+      "current_source": null,
+      "completed_dates": 9,
+      "retained_bytes": 586110718,
+      "storage": {
+        "account_bytes": 294985893870,
+        "conservative_bytes": 411359536339,
+        "quota_bytes": 500000000000,
+        "retained_task_bytes": 586110718,
+        "retained_budget_bytes": 60000000000,
+        "temporary_budget_bytes": 8000000000,
+        "reserve_bytes": 20000000000,
+        "planned_peak_bytes": 439359536339,
+        "completed_dates": 9,
+        "projected_retained_bytes": 48679321629.11111
+      },
+      "local_storage": {
+        "system_available_bytes": 4271611904,
+        "control_bytes": 8165338,
+        "hot_bytes": 64840120
+      },
+      "error_type": null,
+      "error": null,
+      "measured_new_dates": 4,
+      "measured_day_boundary_seconds": 570.2405909020454,
+      "projected_run_seconds": null
+    },
+    "accepted_dates": 9,
+    "last_accepted_date": "2024-01-12",
+    "accepted_stock_days": 25553,
+    "controller_exit": null,
+    "recent_events": [],
+    "recent_stock_work": [
+      "[formal][stock-day-factor] date=2024-01-16 code=000010 status=complete seconds=0.937 shared=0.370 scorer=0.292 aggregation=0.165",
+      "[formal][stock-day-factor] date=2024-01-16 code=002607 status=complete seconds=0.815 shared=0.327 scorer=0.248 aggregation=0.143"
+    ],
+    "scope_unit": "guard-szse-v6-production-run-r07-bac4c3d3.scope",
+    "scope": {
+      "cpu_seconds": 5799.770883,
+      "raw_scope_wall_seconds": 626.9256993755698,
+      "average_effective_cores_raw_scope": 9.251129581666033,
+      "memory_bytes": 20166705152,
+      "peak_memory_bytes": 23663390720,
+      "swap_bytes": 0,
+      "frozen": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "interval": {
+      "wall_seconds": 137.7727189064026,
+      "effective_cores": 8.66703201096882,
+      "accepted_dates": 2,
+      "accepted_stock_days_per_second": 41.22732022047682
+    },
+    "system_quota_available_bytes": 4271505408,
+    "account_summary_without_watermark": {
+      "bytes": 294985893870,
+      "objects": 282561,
+      "quota_bytes": 500000000000
+    }
+  },
+  "fresh_day_metrics": [
+    {
+      "date": "2024-01-11",
+      "active_wall_seconds": 474.67571964487433,
+      "cpu_seconds": 4709.185204,
+      "average_effective_cores": 9.92084703115455,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "accepted_day_wall_seconds": 473.16664486564696,
+      "cpu_attribution": "shared_scope_interval",
+      "metrics_sha256": "935ac7e3dcf4504207065d63958c327701f3a92a5dba3711f30b1ad5f35bc95f"
+    },
+    {
+      "date": "2024-01-12",
+      "active_wall_seconds": 454.5825775042176,
+      "cpu_seconds": 4689.858544,
+      "average_effective_cores": 10.316846214715493,
+      "fresh_sources": true,
+      "complete_business_timing": true,
+      "accepted_day_wall_seconds": 452.27695815078914,
+      "cpu_attribution": "shared_scope_interval",
+      "metrics_sha256": "7816632863cc8a3cb47b0f357728b9c0e8d128683e0b8195d664819f52d0e83b"
+    }
+  ]
+}
