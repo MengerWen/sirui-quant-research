@@ -1,6 +1,7 @@
 """在已验收的 F40 派生表上比较 Parquet 字典编码，不读取原始三表。"""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -33,12 +34,32 @@ def encode(table,dictionary):
     return cost
 
 
+def prepared_source(pub,root,day,source):
+    from algobench.formal_f40_stages import PREPARED_SCHEMA
+    from calibrate_open5m_f40_stages import _canonical
+    stages=check_signed(pub.read_json(root/'f40/f40_stages.json'))
+    parameters=next(row['input_parameters'] for row in stages['stages'] if row['stage']=='anchor')
+    identity=dict(schema=PREPARED_SCHEMA,facts=source['sources'],
+        episode_wall_seconds=parameters['f40_episode_wall_seconds'],
+        episode_event_gap=parameters['f40_episode_event_gap'],universe_hash=source['universe_hash'])
+    if source.get('calibration_identity') is not None:identity['calibration_identity']=source['calibration_identity']
+    key=hashlib.sha256(_canonical(identity)).hexdigest()
+    path=root/'f40/f40_episode_cache'/('date='+day)/key/'manifest.json'
+    manifest=pub.read_json(path)
+    if (manifest['identity_sha256']!=key or manifest['source_business_revision']!=source['business_revision']
+            or manifest['universe_hash']!=source['universe_hash']
+            or {row['code'] for row in manifest['sources']}!={row['code'] for row in source['sources']}):
+        raise ValueError('prepared encoding source differs from its accepted facts')
+    return path,manifest
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--source',required=True)
     parser.add_argument('--date',default='2025-02-10')
     parser.add_argument('--label',required=True)
+    parser.add_argument('--table-kind',choices=('facts','prepared'),default='facts')
     args=parser.parse_args()
     if any(not re.fullmatch('[a-z0-9-]{1,64}',v) for v in (args.source,args.label)):
         parser.error('source and label must be bounded task names')
@@ -65,7 +86,8 @@ def main():
     if capacity['known_write_bytes']+1024**2>capacity['envelope_bytes']:
         raise ValueError('F40 encoding metadata exceeds the timing envelope')
     path,source=_load_sources(root,[args.date],complete['revision'])[args.date]
-    ordered=sorted(source['sources'],key=lambda row:(row['orders']+row['passive_trades'],row['code']))
+    if args.table_kind=='prepared':path,source=prepared_source(pub,root,args.date,source)
+    ordered=sorted(source['sources'],key=lambda row:(row['orders']+row.get('passive_trades',row.get('episodes',0)),row['code']))
     selected=[ordered[i] for i in sorted({0,len(ordered)//4,len(ordered)//2,3*len(ordered)//4,len(ordered)-2,len(ordered)-1})]
     if sum(row['bytes'] for row in source['sources'])>1024**3:
         raise ValueError('F40 encoding derived input exceeds one GiB')
@@ -81,7 +103,7 @@ def main():
                     records.append(dict(code=item['code'],repeat=repeat,variant=name,rows=len(table),
                         source_sha256=item['sha256'],**encode(table,columns)))
     result=signed(dict(revision=args.expected_revision,source_revision=complete['revision'],
-        source_complete_sha256=complete['content_sha256'],date=args.date,records=records,
+        source_complete_sha256=complete['content_sha256'],date=args.date,table_kind=args.table_kind,records=records,
         resources=resources,passed=len(records)==9*len(selected),raw_doris_queries=0,
         raw_data_persisted=False,formal_601_days_started=False,purpose='derived_F40_encoding_selection'))
     persist(args.label+'.json',result)
