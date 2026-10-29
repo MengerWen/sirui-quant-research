@@ -19,6 +19,7 @@ from algobench import formal_trial_retention as policy
 from algobench.formal_accepted_detail_retention import summarize
 from algobench.durable_control import durable_bytes, durable_json
 from cleanup_calibration_storage import digest, no_references
+from cleanup_precheck_prediction_exports import read_document
 from cleanup_s3_retired_trials import filesystem_check
 from cleanup_wangly_s3 import Objects, StorageError, apply, emit, validate_target_identity
 
@@ -73,11 +74,8 @@ def small_document(objects, key, *, optional=False):
         raise
     if identity["bytes"] > 256 * 1024**2:
         raise ValueError("控制文件超过原始清单预算")
-    with objects.request("GET", "/wangly/" + key, headers={"If-Match": identity["etag"]}) as response:
-        raw = response.read(identity["bytes"] + 1)
-    if len(raw) != identity["bytes"] or objects.head(key) != identity:
-        raise ValueError("控制文件读取期间身份变化")
-    return json.loads(raw), dict(identity=identity, sha256=hashlib.sha256(raw).hexdigest())
+    value, sha = read_document(objects, identity)
+    return value, dict(identity=identity, sha256=sha)
 
 
 def check_budget(control):

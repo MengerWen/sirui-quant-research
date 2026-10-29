@@ -10,10 +10,11 @@
 | --- | --- | --- |
 | `cleanup_wangly_s3.Objects` 的 head/hash/request/delete、`apply` | 本账户普通非版本桶、If-Match、完整 SHA、prepared 回执和最终缺失检查；现有测试覆盖中断恢复 | 直接复用，不另写删除循环 |
 | `cleanup_s3_retired_trials.filesystem_check` | UID、普通对象、S3FS 路径和虚拟目录标记检查 | 直接复用 |
+| `cleanup_precheck_prediction_exports.read_document` | If-Match、精确长度、回读后的对象身份及完整SHA | 直接复用；调用前增加本次控制文件大小上限 |
 | `cleanup_calibration_storage.no_references` | 参数、cwd、exe、fd、maps 与受限系统进程角色核对 | 直接复用，限定旧运行根，保护活动生产 |
 | `formal_accepted_detail_retention.summarize` | 删除四类成功逐股展开，保留原 SHA、exactness 身份、科学计数和聚合诊断；`test_accepted_detail_retention.py` 覆盖旧 SHA 与摘要和篡改拒绝 | 复用；补充异常行保留核对，固定旧遥测路径单独登记 |
 | `formal_accepted_detail_retention.record/summary_payload/matches_identity` → `ReceiptStore.validate_receipt`、`formal.panel.resolve_day_manifest` | 系统盘摘要有 SHA、大小和属主检查，旧引用继续绑定原始 SHA | 小范围扩展至有显式试跑迁移凭证的路径，生产准入范围保持原契约 |
-| `formal_artifact_retirement` | 已批准校准、误差及缓存类别；根和类别与本次试跑不符 | 保留；本次专用策略只登记固定旧试跑和已结束回归的逐订单组件 |
+| `formal_artifact_retirement` | 已批准校准、误差及缓存类别；原凭证不提供桶级复验拒绝或遥测摘要映射 | 保留历史schema，复用异常类和内容哈希；本次专用策略登记固定旧试跑的桶索引及摘要原SHA映射 |
 | `formal_artifact_commit.resolve_artifact_components`、`formal_order_audit_retention.require_order_audits` | 历史桶和独立订单复验的公共入口 | 增加试跑退役检查，旧深度复验明确报退役，不把缺失解释成可重算 |
 | `cleanup_wenjie_ide_storage.snapshot/fingerprint` 和原迁移 manifest | 普通本地文件、设备、链接、完整成员 SHA | 已用于归档副本释放；结果记录于独立清理报告和回执 |
 
