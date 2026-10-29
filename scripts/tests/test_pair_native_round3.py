@@ -122,3 +122,25 @@ def test_canonical_handoff_retains_the_final_projected_frame_when_builder_unwind
         assert not owner.__dict__
     assert engine._SharedArtifactBuild._build_graph is build
     assert engine._produce_pair_candidate_source is produce
+
+
+def test_cancel_prefix_bounds_work_without_changing_order_or_window():
+    from benchmark_pair_native_round3 import cancel_prefix_context
+    from algobench.formal_pair_stream import PreparedPairCandidateInputs
+    @dataclass
+    class Cancels:
+        cancel_ts_ns: np.ndarray
+        sequence: np.ndarray
+        def __len__(self):
+            return len(self.sequence)
+    orders = np.rec.array([(1,), (2,)], dtype=[('submit_ts_ns','<i8')])
+    cancels = Cancels(np.array([1,2,3],dtype=np.int64),np.array([7,8,9]))
+    prepared = PreparedPairCandidateInputs(orders,cancels,None)
+    source = dict(lifecycle=None,kwargs=dict(prepared_inputs=prepared,max_wall_seconds=3.,sinks=()))
+    actual, proof = cancel_prefix_context(source,4)
+    assert proof['full_stock_workload'] == 6 and proof['selected_workload'] == 4
+    assert proof['selected_cancel_count'] == 2 and proof['complete_stock'] is False
+    result = actual['kwargs']['prepared_inputs']
+    assert result.orders is orders and result.child_csr is prepared.child_csr
+    np.testing.assert_array_equal(result.cancels.sequence,[7,8])
+    assert len(prepared.cancels) == 3 and actual['kwargs']['max_wall_seconds'] == 3.

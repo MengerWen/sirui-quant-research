@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager, nullcontext
-from dataclasses import asdict
+from dataclasses import asdict, fields, replace
 from functools import wraps
 import gzip
 import hashlib
@@ -186,10 +186,41 @@ def _metadata(call):
     return result
 
 
+def cancel_prefix_context(call, maximum_raw_positions):
+    """只缩短诊断的撤单输入轴，保留正式顺序、窗口和批次规则。"""
+    if maximum_raw_positions is None:
+        return call, None
+    if maximum_raw_positions < 1:
+        raise ValueError('component raw-position budget must be positive')
+    from algobench import formal_pairing as pairing
+    from algobench.formal_pair_stream import PreparedPairCandidateInputs
+    from algobench.formal_parallel_production_pairs import candidate_pair_workload
+    arguments = dict(call['kwargs'])
+    prepared = arguments.get('prepared_inputs')
+    if prepared is None:
+        orders = pairing._prepare_order_columns(call['lifecycle'])
+        prepared = PreparedPairCandidateInputs(orders, pairing._flatten_cancel_columns(orders),
+            pairing._build_child_event_csr(orders))
+    workload = candidate_pair_workload(prepared, arguments['max_wall_seconds'])
+    stop = int(np.searchsorted(np.cumsum(workload), maximum_raw_positions, side='right'))
+    if len(workload) and stop == 0:
+        raise ValueError('one cancellation exceeds the component raw-position budget')
+    cancels = replace(prepared.cancels, **{field.name:getattr(prepared.cancels,field.name)[:stop]
+        for field in fields(prepared.cancels)})
+    arguments.update(prepared_inputs=replace(prepared,cancels=cancels),
+        cancel_shard_index=0,cancel_shard_count=1)
+    return dict(call,kwargs=arguments), dict(maximum_raw_positions=maximum_raw_positions,
+        full_stock_workload=int(workload.sum()),selected_workload=int(workload[:stop].sum()),
+        full_cancel_count=len(workload),selected_cancel_count=stop,complete_stock=False)
+
+
 def evaluate_context(call, settings, args):
     from algobench.formal_pair_stream import produce_pair_candidate_stream
+    call, prefix = cancel_prefix_context(call, getattr(args, 'maximum_raw_positions', None))
     records, comparisons = [], {}
     result_payload = dict(contract=_metadata(call), runs=records, comparisons=comparisons)
+    if prefix is not None:
+        result_payload['cancel_prefix_component'] = prefix
     progress = args.hot / f'progress-{args.code}-{len(list(args.hot.glob("progress-*.json.gz")))}.json.gz'
     before = None
     baseline_bits = {}
@@ -477,13 +508,16 @@ def main():
     parser.add_argument('--market', choices=('szse', 'sse'), required=True)
     parser.add_argument('--repetitions', type=int, choices=(1, 3, 6), required=True)
     parser.add_argument('--no-profile', action='store_true')
+    parser.add_argument('--maximum-raw-positions', type=int)
     parser.add_argument('--f40-only', action='store_true')
     parser.add_argument('--sse-f40-reference', default='/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages.json')
     parser.add_argument('--sse-stages', nargs='+', choices=('kernel', 'structural'), default=['kernel', 'structural'])
     args = parser.parse_args()
     if args.code == '001391':
         raise ValueError('001391 is outside round three')
-    if args.code == '300059' and args.repetitions != 1:
+    if args.maximum_raw_positions is not None and args.maximum_raw_positions < 1:
+        raise ValueError('component raw-position budget must be positive')
+    if args.code == '300059' and args.repetitions != 1 and args.maximum_raw_positions is None:
         raise ValueError('300059 uses a single pass per invocation')
     for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMBA_NUM_THREADS'):
         os.environ[name] = '1'
