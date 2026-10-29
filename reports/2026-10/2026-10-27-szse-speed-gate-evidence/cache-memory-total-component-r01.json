@@ -1,0 +1,159 @@
+{
+  "reference_revision": "7fb268ce49684038ab44eb8387cde4f1cb6b67ff",
+  "reference_file_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe",
+  "current_file_sha256": "d0517d155e0b5bfa9c1c91032e5edb4cd2e263ad9edae4cd9d0ec2b024e1374a",
+  "cases": [
+    {
+      "dataframe_rows": 2,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.027532899999641813,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.015625,
+          "wall_seconds": 0.014985100002377294,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.015625,
+          "wall_seconds": 0.014318000001367182,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.015625,
+          "wall_seconds": 0.024330500003998168,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.015625,
+          "wall_seconds": 0.02395309999701567,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.02894689999811817,
+          "sha256": "0d94d4e436fb26115143218036c1c4ac5969ade94ded50fcd14f00140f95f946"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.015625,
+        "column_total": 0.015625
+      }
+    },
+    {
+      "dataframe_rows": 2000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.078125,
+          "wall_seconds": 0.08325710000644904,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.078125,
+          "wall_seconds": 0.07500389999768231,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.08200359999318607,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.08434739999938756,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.08511230000294745,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.0845949000067776,
+          "sha256": "9a8a94eb238b33956e4197059e512efdc69602f1a29051b07d8a2793cd337060"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.09375,
+        "column_total": 0.09375
+      }
+    },
+    {
+      "dataframe_rows": 20000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.59375,
+          "wall_seconds": 0.5965845000027912,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.71875,
+          "wall_seconds": 0.7300970000069356,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.96875,
+          "wall_seconds": 0.992468700002064,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.96875,
+          "wall_seconds": 0.9938643999921624,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.921875,
+          "wall_seconds": 0.9657518999883905,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        },
+        {
+          "mode": "column_total",
+          "cpu_seconds": 0.890625,
+          "wall_seconds": 0.9094250000052853,
+          "sha256": "f4cafb5758b0883e0d68b674b2257b867c110dfa05f32f3338db8c2614c1ab73"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.921875,
+        "column_total": 0.890625
+      }
+    }
+  ],
+  "decision": "not_adopted",
+  "reason": "No CPU median improvement at 2 and 2000 rows; only a small change at 20000 rows",
+  "local_checks": {
+    "passed": 21,
+    "failed": 1,
+    "failed_reason": "Existing engine cache-lifetime scientific check requires NumBa unavailable locally; no substitute"
+  },
+  "restored_file_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe"
+}
