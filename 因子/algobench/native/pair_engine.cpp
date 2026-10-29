@@ -2413,7 +2413,8 @@ int pair_score_many_production(std::int64_t rows, std::int64_t count, const Sign
                     a.resize(subset.size());
                     for (std::size_t i = 0; i < subset.size(); ++i)
                         a[i] = -inputs[lane == 1 ? 5 : 7][subset[i]]/(lane == 1 ? p.price : p.marketability);
-                    numpy_unary(*loops[0], a);
+                    if (lane == 1) numpy_unary(*loops[0], a);
+                    else for (auto& value : a) value = std::exp(value);
                     for (std::size_t i = 0; i < subset.size(); ++i)
                         price[subset[i]] = lane == 1 ? a[i] : std::max(a[i], std::numeric_limits<double>::denorm_min());
                 }
@@ -2578,7 +2579,7 @@ int pair_gate_many_production(std::int64_t rows, const double* const* input, con
         selected.clear(); values.clear();
         for (std::int64_t row = 0; row < rows; ++row)
             if (flags[row] & (1U << 9)) { selected.push_back(row); values.push_back(-output[4*rows+row]); }
-        numpy_unary(*loops[0], values);
+        for (auto& value : values) value = std::exp(value);
         for (std::size_t i = 0; i < selected.size(); ++i)
             output[3*rows+selected[i]] = std::max(values[i], std::numeric_limits<double>::denorm_min());
     });
