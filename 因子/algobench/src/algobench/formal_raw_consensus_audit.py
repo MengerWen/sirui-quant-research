@@ -125,6 +125,10 @@ def _tied_member_bitmap(record, canonical_members):
 
 
 def _maximum_primitives(columns, observables, members, count):
+    from .formal_array_native import current_array_native_execution, load_array_library
+    native = current_array_native_execution()
+    if native.enabled:
+        return load_array_library(native.build_manifest).maximum_primitives(columns, observables, members, count)
     maximum = np.full(count, -np.inf)
     second = np.full(count, -np.inf)
     ties = np.zeros(count, dtype=np.uint64)

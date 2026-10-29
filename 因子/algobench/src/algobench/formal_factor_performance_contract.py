@@ -19,6 +19,13 @@ def business_code_identity(root, resources=None):
              not any(part in {"tests", "reports", ".artifacts"} for part in Path(name).parts)]
     from .formal_factor_native_execution import native_factor_identity
     native = native_factor_identity(resources or {})
+    from .formal_array_native import array_native_identity
+    arrays = array_native_identity(resources or {})
+    if arrays is not None:
+        payload = dict(files=files, native_array_engine=arrays)
+        if native is not None:
+            payload['native_pair_engine'] = native
+        return dict(**payload, sha256=content_hash(payload))
     if native is None:
         return dict(files=files, sha256=content_hash(files))
     return dict(files=files, native_pair_engine=native, sha256=content_hash(dict(files=files, native_pair_engine=native)))

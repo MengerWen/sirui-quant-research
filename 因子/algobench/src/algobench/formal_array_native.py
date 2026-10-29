@@ -1,5 +1,8 @@
 """列数组原生准备内核及其冻结构建身份。"""
 import ctypes as ct
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
 import json
@@ -10,6 +13,44 @@ import numpy as np
 from .formal_pair_native import FROZEN_FLAGS
 
 SOURCE = Path(__file__).resolve().parents[2] / 'native/factor_arrays.cpp'
+_ACTIVE = ContextVar('factor_array_native_execution', default=None)
+
+
+@dataclass(frozen=True)
+class ArrayNativeExecution:
+    enabled: bool = False
+    build_manifest: str | None = None
+
+    def __post_init__(self):
+        if type(self.enabled) is not bool or self.enabled and not self.build_manifest:
+            raise ValueError('native factor arrays require a boolean switch and a frozen build')
+
+
+def current_array_native_execution():
+    return _ACTIVE.get() or ArrayNativeExecution()
+
+
+@contextmanager
+def array_native_execution(settings):
+    if not isinstance(settings, ArrayNativeExecution):
+        raise TypeError('native array settings must be ArrayNativeExecution')
+    token = _ACTIVE.set(settings)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)
+
+
+def array_native_settings(resources):
+    return ArrayNativeExecution(**resources.get('native_array_engine', {}))
+
+
+def array_native_identity(resources):
+    settings = array_native_settings(resources)
+    if not settings.enabled:
+        return None
+    return dict(execution=dict(enabled=True, build_manifest=settings.build_manifest),
+        build=load_array_library(settings.build_manifest).identity)
 
 
 def _sha(path):
@@ -39,6 +80,8 @@ class NativeArrayLibrary:
         raw, valid = [], []
         for name in members:
             values = np.asarray(columns[name], dtype=np.float64)
+            if not values.flags.aligned:
+                values = np.require(values, requirements=['ALIGNED'])
             mask = np.asarray(observables[name], dtype=bool)
             if values.shape != (count,) or mask.shape != (count,):
                 raise ValueError('member evidence differs from the order axis')

@@ -7,6 +7,32 @@ from algobench import formal_raw_consensus_audit as audit
 from algobench.formal_array_native import load_array_library
 
 
+def test_native_array_build_is_in_business_identity(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from algobench import formal_array_native as arrays, formal_factor_performance_contract as contract
+    monkeypatch.setattr(contract.subprocess, 'check_output', lambda *a, **k: b'')
+    build = dict(source_sha256='source', library_sha256='library')
+    monkeypatch.setattr(arrays, 'load_array_library', lambda path: SimpleNamespace(identity=dict(build)))
+    config = dict(native_array_engine=dict(enabled=True, build_manifest='/build/BUILD.json'))
+    before = contract.business_code_identity(tmp_path, config)
+    build['library_sha256'] = 'different-library'
+    after = contract.business_code_identity(tmp_path, config)
+    assert before['sha256'] != after['sha256']
+    assert set(contract.business_code_identity(tmp_path)) == {'files','sha256'}
+
+
+def test_native_array_context_survives_serialization_and_restores():
+    import pickle
+    from algobench.formal_array_native import ArrayNativeExecution, array_native_execution, current_array_native_execution
+    settings = ArrayNativeExecution(True, '/build/BUILD.json')
+    with array_native_execution(pickle.loads(pickle.dumps(settings))):
+        assert current_array_native_execution() == settings
+        with array_native_execution(ArrayNativeExecution()):
+            assert not current_array_native_execution().enabled
+        assert current_array_native_execution() == settings
+    assert not current_array_native_execution().enabled
+
+
 @pytest.fixture
 def native():
     manifest = os.environ.get('SIRUI_ARRAY_NATIVE_MANIFEST')
