@@ -1266,7 +1266,7 @@ def discover_calibration_artifacts(objects,prefix,hot):
             for _ in range(3):
                 summary=tree_inventory(objects,prefix,out,max_pages=10_000,seconds=180,
                     page_size=100,page_executor=executor)
-                if summary['complete'] or not summary.get('blocked'):
+                if summary['complete']:
                     break
         if not summary['complete']:
             raise ValueError('bounded calibration directory inventory incomplete: '+str({key:summary.get(key)

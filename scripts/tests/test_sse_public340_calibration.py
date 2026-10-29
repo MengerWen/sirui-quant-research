@@ -337,8 +337,18 @@ def test_registered_capacity_inventory_rejects_foreign_namespace():
 
 
 @pytest.mark.parametrize('transient',[False,True])
-def test_capacity_directory_discovery_covers_nested_prefixes_and_resumes_failed_children(tmp_path,transient):
+@pytest.mark.parametrize('bounded_slice',[False,True])
+def test_capacity_directory_discovery_covers_nested_prefixes_and_resumes_failed_children(tmp_path,monkeypatch,transient,bounded_slice):
+    import cleanup_wangly_s3 as storage
     from cleanup_wangly_s3 import StorageError
+    original=storage.tree_inventory
+    slices=[]
+    def inventory(*args,**kwargs):
+        if bounded_slice and not slices:kwargs['max_pages']=1
+        result=original(*args,**kwargs)
+        slices.append(result['complete'])
+        return result
+    monkeypatch.setattr(storage,'tree_inventory',inventory)
     prefix='outputs/sirui/sse-h2-h3-speed-20261027/'
     calls={}
     class Objects:
@@ -354,6 +364,7 @@ def test_capacity_directory_discovery_covers_nested_prefixes_and_resumes_failed_
     rows=job.discover_calibration_artifacts(Objects(),prefix,tmp_path)
     assert [row['key'] for row in rows]==[prefix+'a/nested/value.npz',prefix+'b/value.npz',prefix+'control.json']
     assert calls[prefix]==1 and calls[prefix+'a/']==(2 if transient else 1)
+    assert slices[-1] and (not bounded_slice or slices[0] is False)
     assert not list(tmp_path.iterdir())
 
 
