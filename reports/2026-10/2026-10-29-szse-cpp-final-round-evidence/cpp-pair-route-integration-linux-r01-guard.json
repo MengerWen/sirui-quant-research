@@ -1,0 +1,245 @@
+{
+  "argv": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "-m",
+    "pytest",
+    "鍥犲瓙/algobench/tests/test_formal_array_native.py",
+    "鍥犲瓙/algobench/tests/test_formal_raw_consensus_audit.py",
+    "鍥犲瓙/algobench/tests/test_formal_proxy_bank.py",
+    "鍥犲瓙/algobench/tests/test_formal_model328_sources.py",
+    "鍥犲瓙/algobench/tests/test_formal_factor_native_execution.py",
+    "scripts/tests/test_sse_visible_v3.py",
+    "-q",
+    "--tb=short",
+    "--basetemp",
+    "/tmp/wangly-szse-cpp-final-20261029/pair-route-integration-unit-r01"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 0.13429628498852253,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-m",
+      "pytest",
+      "鍥犲瓙/algobench/tests/test_formal_array_native.py",
+      "鍥犲瓙/algobench/tests/test_formal_raw_consensus_audit.py",
+      "鍥犲瓙/algobench/tests/test_formal_proxy_bank.py",
+      "鍥犲瓙/algobench/tests/test_formal_model328_sources.py",
+      "鍥犲瓙/algobench/tests/test_formal_factor_native_execution.py",
+      "scripts/tests/test_sse_visible_v3.py",
+      "-q",
+      "--tb=short",
+      "--basetemp",
+      "/tmp/wangly-szse-cpp-final-20261029/pair-route-integration-unit-r01"
+    ],
+    "end_epoch": 1793262890.0955994,
+    "exit_code": 4,
+    "raw_wall_seconds": 0.13428332842886448,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793262889.9613142
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-29T08:34:50.546555Z",
+  "exit_code": 4,
+  "git_revision": "b62e45ced80e7904efe84ce657a39faff2804a83",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "cpp-pair-route-integration-linux-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 12974493696
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.05 avg60=0.08 avg300=0.02 total=55778707626\nfull avg10=0.05 avg60=0.08 avg300=0.02 total=55437168477",
+    "start": "some avg10=0.05 avg60=0.08 avg300=0.02 total=55778707626\nfull avg10=0.05 avg60=0.08 avg300=0.02 total=55437168477"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.2616720193091498,
+    "cpu_system_seconds": 0.017972,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 0.134768,
+    "cpu_user_seconds": 0.116796,
+    "io_read_bytes": 32768,
+    "io_read_operations": 724,
+    "io_write_bytes": 28672,
+    "io_write_operations": 8,
+    "memory_current_end_bytes": 10649600,
+    "memory_peak_bytes": 35737600,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 0.5150264073163271
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 35737600,
+  "scope_unit": "guard-cpp-pair-route-integration-linux-r01-791333b5.scope",
+  "sentinel_exit_code": 4,
+  "start_ts": "2026-10-29T08:34:49.866875Z",
+  "termination_reason": "command_nonzero_exit",
+  "trading_window": {
+    "active_wall_seconds": 0.5150264073163271,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-29T08:57:00+08:00",
+        "missing_started": "2026-10-29T08:52:00+08:00",
+        "thaw": "2026-10-29T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/home/wangly/.local/state/sirui/szse-cpp-final-20261029/guard-runtime/trading-events/guard-cpp-pair-route-integration-linux-r01-791333b5.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.0003,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 0,
+      "marks": 0,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 28317
+    },
+    "enabled": true,
+    "idle_seconds": 0.45404302701354027,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-29T08:34:50.076345Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
