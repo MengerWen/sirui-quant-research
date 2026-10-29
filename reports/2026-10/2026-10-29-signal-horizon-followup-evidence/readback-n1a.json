@@ -1,0 +1,80 @@
+[
+  {
+    "file": "n2.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2.json",
+    "bytes": 695,
+    "sha256": "9f48b5cfd96c02063cfcd841cba710ba1222ef0787836ac3204b2fafeff7f59b"
+  },
+  {
+    "file": "n2-summary.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2-summary.csv",
+    "bytes": 510565,
+    "sha256": "e78d791bc2783c1d75ec343054ccf86d727a6ec6bb4e512f28f07808f89b1d4a"
+  },
+  {
+    "file": "n2-signs.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2-signs.csv",
+    "bytes": 3007,
+    "sha256": "ea55ba2770022043d9ee870f8b43d87e22e5d6d48e08064c8933f24811aed1c3"
+  },
+  {
+    "file": "full-market-states.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/full-market-states.csv",
+    "bytes": 216804,
+    "sha256": "01a92022f74213a62c5e2bf0624135c86c05b00a5e3e8830760f1684e0dc3773"
+  },
+  {
+    "file": "n2-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-followup-n2-r01_20261029T034130Z_01e522e364ef4c00ae3b88ae73292fec.json",
+    "bytes": 6739,
+    "sha256": "d8023493a53147e51600270a6fbf0aa17a401e299c4ed6b91607fb600ea50aa1"
+  },
+  {
+    "file": "n1a.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a.json",
+    "bytes": 1443,
+    "sha256": "7ad4eebc55f61d0bc7d4e1d51c1015f5e0ec47d070bdd7650f7ecb206c8e1df2"
+  },
+  {
+    "file": "n1a-summary.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-summary.csv",
+    "bytes": 66676,
+    "sha256": "d61518276f285ea5cb3f0136e8b7b015233ba358eeb0478e859beabeefcdd859"
+  },
+  {
+    "file": "n1a-coefficients.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-coefficients.csv",
+    "bytes": 495,
+    "sha256": "554890f3981abacc50a3f47e7d77c1b545b238428d9df4ecf5d0f73cffe5c910"
+  },
+  {
+    "file": "n1a-coefficients-daily.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-coefficients-daily.csv",
+    "bytes": 47738,
+    "sha256": "b633a24cc9122303617dfabe54832b70bd95c1f870b95255243f5db2047d8e68"
+  },
+  {
+    "file": "n1a-regression-daily.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-regression-daily.csv",
+    "bytes": 11687,
+    "sha256": "e0ac632000e2de2dd15f521c3a24251f65b39040b12d360bb562e625ff7935a2"
+  },
+  {
+    "file": "n1a-k5.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-k5.json",
+    "bytes": 2405,
+    "sha256": "b871113079b4b65437fab62c5f70092809dd32e2fdb692098764e47c933fc76d"
+  },
+  {
+    "file": "n1a-price-inputs.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a-price-inputs.json",
+    "bytes": 24115,
+    "sha256": "1041ec61c5266aa403ff8b2ec1103d2a0faced1bdc20e06de614685866e60d2b"
+  },
+  {
+    "file": "n1a-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-followup-n1a-r01_20261029T034158Z_3c6c6f4d6cd64ee59bcabb3b5be97772.json",
+    "bytes": 7273,
+    "sha256": "75830c4d17f7b63c9cd3d5a5d169ba06fbe1f25b241a738c8c918066c248191c"
+  }
+]

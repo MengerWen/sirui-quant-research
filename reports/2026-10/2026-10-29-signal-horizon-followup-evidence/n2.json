@@ -1,0 +1,16 @@
+{
+  "revision": "54e8a48eed9de6642c07d85192ff7d23b3f769e4",
+  "input_sha256": {
+    "stock_group_daily.parquet": "2d5f01f714a5e008f865ad78adb4d449cbbf5e24738d963e74dfc76e60ef32da",
+    "daily_metrics.parquet": "b329f12e55da2249f5da6ef28fab11d2fc596a787c214c226c9a5d35313724a6",
+    "state_values.csv": "080d85a217ac783907c1c222f652f7913db294510827b75960940b6517a1ae9c",
+    "stock_groups.csv": "c4af9ae8fff610e69d259373bc0e415fda1415ddd10338e17315cb9a41996f33",
+    "market_states.csv": "85065b68051e8321e44c55bab99c665b60dd8ecf4cb70e586d9574befd087451"
+  },
+  "wall_seconds": 6.452079826965928,
+  "cpu_seconds": 0.34393598299999995,
+  "sign_counts": {
+    "same": 30,
+    "different": 18
+  }
+}

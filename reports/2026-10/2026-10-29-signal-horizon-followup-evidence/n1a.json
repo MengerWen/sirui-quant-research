@@ -1,0 +1,43 @@
+{
+  "variant": "n1a",
+  "revision": "54e8a48eed9de6642c07d85192ff7d23b3f769e4",
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "days": 176,
+  "source_analysis_sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed",
+  "files": [
+    {
+      "path": "n1a-daily.parquet",
+      "bytes": 2136330,
+      "sha256": "264c64bd03368e129e4b6403e2056cf3645c70fd8e27331e85f1f4239a6f3c6e",
+      "rows": 25344
+    }
+  ],
+  "started_at": "2026-10-29T11:41:59.501383+08:00",
+  "ended_at": "2026-10-29T11:43:52.119241+08:00",
+  "wall_seconds": 112.61807317659259,
+  "cpu_seconds": 64.224855118,
+  "phase_seconds": {
+    "reference": 8.619120622053742,
+    "price_read": 27.79889635555446,
+    "opening_read": 22.064258709549904,
+    "regression": 2.558934574946761,
+    "evaluation": 46.859226014465094
+  },
+  "r2_mean": 0.0800361395075539,
+  "r2_quantiles": {
+    "0.0": 0.01897036293136878,
+    "0.1": 0.04077188302480256,
+    "0.25": 0.052499779609023745,
+    "0.5": 0.077423344886001,
+    "0.75": 0.10368461146312338,
+    "0.9": 0.12448992899730554,
+    "1.0": 0.17381291613863203
+  },
+  "residual_original_rank_correlation_mean": 0.9589892975722233,
+  "missing_feature_stock_days": 596,
+  "N1_stock_days": 505317,
+  "rank_deficient_days": 0,
+  "industry_reference": null,
+  "K5_passed": true
+}

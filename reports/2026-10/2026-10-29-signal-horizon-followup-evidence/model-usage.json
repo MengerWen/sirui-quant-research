@@ -1,0 +1,23 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T11-29-53-01a185b4-fc1f-7093-a595-581e1842d7ee.jsonl",
+  "contexts": [
+    {
+      "timestamp": "2026-10-29T03:30:02.108Z",
+      "turn_id": "01a185b5-19b6-7710-9542-ae7adc33d94a",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "all_match": true,
+  "explicit_model_requests_in_task_code": 0,
+  "translation_calls": 0,
+  "subagents": 0,
+  "scheduled_resume": {
+    "automation_id": "15",
+    "kind": "heartbeat",
+    "target": "same chat",
+    "model_override_available_in_tool": false,
+    "configuration_checked": "gpt-6.1-sol / xhigh",
+    "execution_audit": "verify the resumed turn_context after the scheduled turn starts"
+  }
+}
