@@ -3633,8 +3633,11 @@ class ResponseBatchEvaluator:
                 right = right[unique_positions]
                 side_positions = side_positions[unique_positions]
                 expand = inverse
-        if _time_weighted_range_winners_numba is not None:
-            winner = _time_weighted_range_winners_numba(
+        native = current_pair_native_execution()
+        if _time_weighted_range_winners_numba is not None or native.enabled and native.production_algorithms:
+            from .formal_pair_native_batch import response_range_winners
+            function = response_range_winners if native.enabled and native.production_algorithms else _time_weighted_range_winners_numba
+            winner = function(
                 weighted_all,
                 levels,
                 np.asarray(left, dtype=np.int64),
@@ -3818,9 +3821,12 @@ class ResponseBatchEvaluator:
             self._telemetry["response_exclusion_rejects"]
         ) + len(rejected)
 
-        if _time_weighted_excluding_winners_numba is not None:
+        native = current_pair_native_execution()
+        if _time_weighted_excluding_winners_numba is not None or native.enabled and native.production_algorithms:
+            from .formal_pair_native_batch import response_excluding_winners
+            function = response_excluding_winners if native.enabled and native.production_algorithms else _time_weighted_excluding_winners_numba
             response = self.context.response
-            winner[rejected] = _time_weighted_excluding_winners_numba(
+            winner[rejected] = function(
                 self._time_weighted_event_values[kernel],
                 np.asarray(left[rejected], dtype=np.int64),
                 np.asarray(right[rejected], dtype=np.int64),
@@ -4093,7 +4099,7 @@ class ResponseBatchEvaluator:
             )
             return None
         from .formal_pair_native import current_pair_native_execution
-        if current_pair_native_execution().enabled:
+        if current_pair_native_execution().enabled and not current_pair_native_execution().production_algorithms:
             return self._native_time_weighted_batch_lookup(
                 action_sequences=action_sequences, action_timestamps_ns=action_timestamps_ns,
                 sides=sides, cancel_ids=cancel_ids, replacement_ids=replacement_ids,

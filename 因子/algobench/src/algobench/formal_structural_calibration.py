@@ -707,7 +707,7 @@ _f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
 def _f40_weighted_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, best_only=False, score_floor=-np.inf):
     from .formal_pair_native import current_pair_native_execution
-    if current_pair_native_execution().enabled:
+    if current_pair_native_execution().enabled and not current_pair_native_execution().production_algorithms:
         from .formal_f40_candidates import native_candidate_blocks
         yield from native_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
             end_timestamp, raw_units, parameters, envelope, max_pairs=_F40_CANDIDATE_PAIR_BATCH,

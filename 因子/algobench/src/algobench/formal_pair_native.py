@@ -43,8 +43,13 @@ class PairNativeExecution:
     partition_graph_bytes: int = 0
     logical_partitions: int = 0
     profile_components: bool = False
+    production_algorithms: bool = False
 
     def __post_init__(self):
+        if type(self.production_algorithms) is not bool:
+            raise ValueError('production algorithms requires a boolean switch')
+        if self.production_algorithms and (self.fused_stock or self.threads != 1 or self.logical_partitions not in (0, 1)):
+            raise ValueError('production algorithms requires one unpartitioned production stream')
         if type(self.logical_partitions) is not int or self.logical_partitions not in (0, 1, 16):
             raise ValueError('native logical partitions must be automatic, one or sixteen')
         if type(self.profile_components) is not bool:
@@ -169,6 +174,11 @@ class NativePairLibrary:
         self.library.pair_response_time.argtypes = [_I, _P] + [ct.c_double]*3 + [_I]*2 + [_P]
         self.library.pair_response_profiles.argtypes = [_I]*2 + [_P]*3
         self.library.pair_response_group.argtypes = [_I]*5 + [_P]*6
+        self.library.pair_response_range.argtypes = [_I]*7 + [_P]*6
+        self.library.pair_response_excluding.argtypes = [_I]*4 + [_P]*9
+        self.library.pair_bbo_weighted_support.argtypes = [_I]*2 + [_P]*7
+        self.library.pair_bbo_range_query.argtypes = [_I]*4 + [ct.c_double] + [_P]*6
+        self.library.pair_f40_linear_features.argtypes = [_I]*3 + [_P]*3 + [_I] + [_P]*5
         self.library.pair_bbo_graph_size.restype = _I
         if self.library.pair_bbo_graph_size() != 48:
             raise ValueError('native BBO graph ABI mismatch')

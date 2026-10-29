@@ -2843,6 +2843,188 @@ int pair_response_profiles(std::int64_t rows, std::int64_t count, const double* 
     });
 }
 
+int pair_response_range(std::int64_t rows, std::int64_t events, std::int64_t rules,
+                        std::int64_t blocks, std::int64_t block_size, std::int64_t index_width,
+                        std::int64_t rule, const double* weighted, const void* levels,
+                        const std::int64_t* left, const std::int64_t* right,
+                        const std::int8_t* sides, std::int64_t* output) noexcept {
+    return checked([&] {
+        if (rows < 0 || events < 0 || rules < 1 || rule < 0 || rule >= rules || block_size < 1
+                || (index_width != 4 && index_width != 8))
+            throw std::invalid_argument("invalid production response range axes");
+        ResponseIndexConfig p{};
+        p.events = events; p.rules = rules; p.blocks = blocks; p.block_size = block_size;
+        p.index_width = index_width; p.sparse_levels = levels; p.weighted_values = weighted;
+        std::vector<StrengthColumn> strengths(rules);
+        p.strengths = strengths.data();
+        const ResponseIndex index(p);
+        for (std::int64_t row = 0; row < rows; ++row) {
+            if (left[row] < 0 || right[row] > events)
+                throw std::invalid_argument("production response range outside event axis");
+            output[row] = sides[row] < 0 || sides[row] > 1 ? -1 : index.range(left[row], right[row], sides[row], rule);
+        }
+    });
+}
+
+int pair_response_excluding(std::int64_t rows, std::int64_t events, std::int64_t rules,
+                            std::int64_t rule, const double* weighted, const std::int64_t* left,
+                            const std::int64_t* right, const std::int8_t* sides,
+                            const std::int64_t* cancel, const std::int64_t* replacement,
+                            const std::int64_t* offsets, const std::int64_t* triggers,
+                            std::int64_t* output) noexcept {
+    return checked([&] {
+        if (rows < 0 || events < 0 || rules < 1 || rule < 0 || rule >= rules)
+            throw std::invalid_argument("invalid production response exclusion axes");
+        ResponseIndexConfig p{};
+        p.events = events; p.rules = rules; p.weighted_values = weighted;
+        p.trigger_offsets = offsets; p.trigger_ids = triggers;
+        std::vector<StrengthColumn> strengths(rules);
+        p.strengths = strengths.data();
+        const ResponseIndex index(p);
+        for (std::int64_t row = 0; row < rows; ++row) {
+            if (left[row] < 0 || right[row] > events || sides[row] < 0 || sides[row] > 1)
+                throw std::invalid_argument("production response exclusion outside event axis");
+            output[row] = index.excluding_range(left[row], right[row], sides[row], rule, cancel[row], replacement[row]);
+        }
+    });
+}
+
+int pair_bbo_weighted_support(std::int64_t rows, std::int64_t events,
+                              const std::int64_t* edge, const std::int64_t* event,
+                              const std::uint8_t* buy, const std::uint8_t* chase,
+                              const double* weighted, const BboVariant* variant,
+                              std::int64_t* positive) noexcept {
+    return checked([&] {
+        std::int64_t count = 0;
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const auto group = edge[row];
+            const auto& amplitude = chase[row] ? variant->aggressive : variant->retreat;
+            const auto start = amplitude.offsets[group], stop = amplitude.offsets[group+1];
+            const double kernel = weighted[row], response = kernel*amplitude.maximum[group];
+            if (std::isfinite(response) && response > 0) {
+                auto& best = variant->best[(buy[group] ? 0 : events)+event[row]];
+                if (response > best) best = response;
+            }
+            if (!std::isfinite(kernel) || kernel <= 0) continue;
+            if (kernel*amplitude.minimum[group] > 0) count += stop-start;
+            else {
+                if (stop > amplitude.value_count)
+                    throw std::invalid_argument("BBO product underflow requires uncompressed amplitudes");
+                for (auto position = start; position < stop; ++position)
+                    if (kernel*amplitude.values[position] > 0) ++count;
+            }
+        }
+        positive[0] = count;
+    });
+}
+
+int pair_bbo_range_query(std::int64_t rows, std::int64_t groups, std::int64_t levels,
+                         std::int64_t successor_count, double penalty,
+                         const std::int64_t* const* in, const double* const* values,
+                         std::int64_t* winners, double* scores, std::int64_t* ordinals,
+                         std::int64_t* counts) noexcept {
+    return checked([&] {
+        if (rows < 0 || groups < 1 || levels < 1 || (successor_count != 0 && successor_count != groups))
+            throw std::invalid_argument("invalid BBO range query axes");
+        const auto bound = [&](std::int64_t node) {
+            const auto start = in[5][node], stop = in[6][node];
+            double kernel;
+            if (successor_count) {
+                const auto first = in[14][start];
+                kernel = first <= stop ? values[3][first] : 0.;
+            } else {
+                const auto level = in[12][stop-start+1];
+                kernel = std::max(values[3][level*groups+start], values[3][level*groups+stop-(1LL<<level)+1]);
+            }
+            return kernel*values[0][node];
+        };
+        std::int64_t visits = 0, evaluated = 0;
+        for (std::int64_t row = 0; row < rows; ++row) {
+            winners[row] = -1; scores[row] = 0; ordinals[row] = 0;
+            const auto root = in[0][in[13][row]];
+            if (root < 0) continue;
+            std::int64_t stack[64], pending = 1;
+            stack[0] = root;
+            double best = penalty;
+            auto best_priority = std::numeric_limits<std::int64_t>::max();
+            auto best_ordinal = best_priority;
+            while (pending) {
+                const auto node = stack[--pending];
+                ++visits;
+                const auto upper_bound = bound(node);
+                if (upper_bound <= penalty || upper_bound < best
+                        || (upper_bound == best && in[7][node] > best_priority)) continue;
+                auto a = in[3][node], b = in[4][node];
+                if (a >= 0) {
+                    const auto a_bound = bound(a), b_bound = bound(b);
+                    if (a_bound < b_bound || (a_bound == b_bound && in[7][a] > in[7][b])) std::swap(a,b);
+                    if (pending > 62) throw std::length_error("BBO range stack exceeds production depth");
+                    stack[pending++] = b; stack[pending++] = a;
+                    continue;
+                }
+                for (auto position = in[1][node]; position < in[2][node]; ++position) {
+                    const auto amplitude = in[8][position], group = in[9][amplitude];
+                    const auto kernel = values[2][group];
+                    if (kernel <= 0) continue;
+                    const auto score = kernel*values[1][amplitude];
+                    ++evaluated;
+                    if (score <= penalty || score <= 0) continue;
+                    const auto priority = in[10][group], ordinal = in[11][group]+amplitude;
+                    if (score > best || (score == best && (priority < best_priority
+                            || (priority == best_priority && ordinal < best_ordinal)))) {
+                        best = score; best_priority = priority; best_ordinal = ordinal;
+                        winners[row] = amplitude; scores[row] = score; ordinals[row] = ordinal;
+                    }
+                }
+            }
+        }
+        counts[0] = visits; counts[1] = evaluated;
+    });
+}
+
+int pair_f40_linear_features(std::int64_t episode, std::int64_t order, std::int64_t count,
+                             const std::int64_t* const* integers, const double* const* values,
+                             const double* p, std::int64_t best_only, std::int64_t* episodes,
+                             std::int64_t* orders, double* bases, double* ratios,
+                             std::int64_t* counts) noexcept {
+    return checked([&] {
+        std::int64_t retained = 0, full_count = 0, previous_episode = -1;
+        const bool bounded = std::isfinite(p[3]) || std::isfinite(p[4]);
+        double lower_bound = -std::numeric_limits<double>::infinity();
+        for (std::int64_t i = 0; i < count; ++i) {
+            while (order >= integers[1][episode]) { ++episode; order = integers[0][episode]; }
+            if (episode != previous_episode) { lower_bound = -std::numeric_limits<double>::infinity(); previous_episode = episode; }
+            const auto gap = values[0][order]-static_cast<double>(integers[2][episode]);
+            bool eligible = std::isfinite(gap) && gap > 0 && gap <= p[1]
+                && std::isfinite(values[1][order]) && std::isfinite(values[2][order])
+                && std::isfinite(values[3][order]) && std::isfinite(values[4][episode])
+                && std::isfinite(values[5][episode]) && values[5][episode] > 0;
+            double distance = 0;
+            if (eligible) {
+                distance = std::abs(values[1][order]-values[4][episode])/p[0];
+                eligible = distance <= p[2];
+            }
+            if (eligible) {
+                ++full_count;
+                const auto ratio = values[2][order]/values[5][episode];
+                if (!bounded || (distance <= p[3] && ratio >= p[5] && ratio <= p[4])) {
+                    const double wall = static_cast<double>(integers[3][order]-integers[4][episode])/1e9;
+                    const double score = -0.5*(wall/p[6])-0.5*(gap/p[7])-distance/p[8];
+                    if (score < p[10] || (best_only && score < lower_bound)) { ++order; continue; }
+                    episodes[retained] = episode; orders[retained] = order;
+                    bases[retained] = score; ratios[retained] = ratio; ++retained;
+                    if (best_only && ratio > 0) {
+                        const auto feasible = score-std::abs(std::log(ratio))/p[9];
+                        if (std::isfinite(feasible)) lower_bound = std::max(lower_bound, feasible-1e-10*std::max(1.,std::abs(feasible)));
+                    }
+                }
+            }
+            ++order;
+        }
+        counts[0] = retained; counts[1] = full_count;
+    });
+}
+
 int pair_response_group(std::int64_t rows, std::int64_t rules, std::int64_t kind0,
                         std::int64_t kind1, std::int64_t no_shock,
                         const double* const* floating, const std::int64_t* const* integer,
