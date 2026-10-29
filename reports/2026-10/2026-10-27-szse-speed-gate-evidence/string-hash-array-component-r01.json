@@ -1,0 +1,153 @@
+{
+  "reference_revision": "7fb268ce49684038ab44eb8387cde4f1cb6b67ff",
+  "reference_file_sha256": "6dfb4649ec4b8aa9196298a8cc43a20c0b8f0d5354468772fa3dab5e711f41cd",
+  "current_file_sha256": "d4734613f91629f4fd6bcd290787f8bf2002c9bebe21712e58ab054bf7efd7ea",
+  "cases": [
+    {
+      "size": 1024,
+      "frames": 8,
+      "rows": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.04208330000983551,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.046875,
+          "wall_seconds": 0.03338599999551661,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.03416830000060145,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.034681200006161816,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.034324499996728264,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.03125,
+          "wall_seconds": 0.03308839999954216,
+          "sha256": "a0bd2c0d4a44f827376d5627f9110bdc7ec68a1a8bc0990fd1ffa7e0134c3abd"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.03125,
+        "arrays": 0.03125
+      }
+    },
+    {
+      "size": 8192,
+      "frames": 8,
+      "rows": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.109375,
+          "wall_seconds": 0.10750579999876209,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.09455129998968914,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.0953155000024708,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.109375,
+          "wall_seconds": 0.10264700000698213,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.10464789999241475,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.109375,
+          "wall_seconds": 0.10203700000420213,
+          "sha256": "f2c6888d68d712bf29c6e3bb5b3500146d8b3d97dc05282460d0993d508ba40f"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.109375,
+        "arrays": 0.09375
+      }
+    },
+    {
+      "size": 32775,
+      "frames": 8,
+      "rows": [
+        {
+          "mode": "full",
+          "cpu_seconds": 0.328125,
+          "wall_seconds": 0.325535600000876,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.296875,
+          "wall_seconds": 0.29868369999167044,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.3125,
+          "wall_seconds": 0.30116039999120403,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.296875,
+          "wall_seconds": 0.3051726999983657,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        },
+        {
+          "mode": "full",
+          "cpu_seconds": 0.28125,
+          "wall_seconds": 0.3001784999942174,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        },
+        {
+          "mode": "arrays",
+          "cpu_seconds": 0.296875,
+          "wall_seconds": 0.2964007999980822,
+          "sha256": "c2d1430cdd2c33cbb1623f4111d1e01a92d2c169a2fcca01a88d2e848db9b861"
+        }
+      ],
+      "median_cpu": {
+        "full": 0.296875,
+        "arrays": 0.296875
+      }
+    }
+  ],
+  "decision": "not_adopted",
+  "reason": "CPU median improvement only at middle component size; no new three-day run",
+  "restored_source_sha256": "6dfb4649ec4b8aa9196298a8cc43a20c0b8f0d5354468772fa3dab5e711f41cd",
+  "local_checks": {
+    "passed": 210,
+    "failed": 5,
+    "failed_reason": "legacy normalization-call instrumentation does not cover the candidate direct hash entry; identity comparisons passed"
+  }
+}
