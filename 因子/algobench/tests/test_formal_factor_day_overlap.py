@@ -69,3 +69,49 @@ def test_fatal_failure_stops_dispatch_and_preserves_unsigned_sources():
     assert pipeline.dispatched == [0, 1]
     assert not pipeline.delivered
     assert {row['item'] for row in pipeline.unaccepted} == {'0', '1'}
+
+
+def test_three_source_days_share_sixteen_compute_slots_and_one_memory_budget():
+    release = threading.Event()
+    saturated = threading.Event()
+    lock = threading.Lock()
+    running = 0
+    with ThreadPoolExecutor(max_workers=16) as executor:
+        shared = SharedCompute(executor, workers=16, memory_bytes=16 * 1024)
+        pipeline = CanonicalFactorPipeline(max_days=3, admission=shared)
+        def calculate(value):
+            nonlocal running
+            with lock:
+                running += 1
+                if running == 16:
+                    saturated.set()
+            assert release.wait(5)
+            return value
+        def work(day, tail):
+            tail()
+            tasks = []
+            for number in range(6):
+                while True:
+                    task = shared.try_submit(1024, calculate, day * 10 + number)
+                    if task is not None:
+                        tasks.append(task)
+                        break
+                    shared.wait_change()
+            return sum(task.result() for task in tasks)
+        stream = pipeline.map(range(3), work)
+        with ThreadPoolExecutor(max_workers=1) as consumer:
+            first = consumer.submit(next, stream)
+            try:
+                assert saturated.wait(5)
+                assert pipeline.peak_days == 3
+                state = shared.snapshot()
+                assert state['peak_tasks'] == state['active_tasks'] == 16
+                assert state['peak_reserved_bytes'] == 16 * 1024
+                assert not first.done()
+            finally:
+                release.set()
+            results = [first.result(timeout=5), *list(stream)]
+        assert [row.item for row in results] == [0, 1, 2]
+        assert [row.value for row in results] == [15, 75, 135]
+        assert shared.snapshot()['active_tasks'] == shared.snapshot()['reserved_bytes'] == 0
+        assert not pipeline.unaccepted

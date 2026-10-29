@@ -674,7 +674,7 @@ def main():
     parser.add_argument('--method', choices=('legacy', 'v3'), default='legacy')
     parser.add_argument('--complete-process-sample', type=Path)
     parser.add_argument('--expected-sample-sha256')
-    parser.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
+    parser.add_argument('--overlap-days', type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--object-publication-prefix",required=True)
     parser.add_argument("--object-publication-mount",type=Path,required=True)
     args = parser.parse_args()

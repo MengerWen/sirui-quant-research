@@ -443,7 +443,7 @@ def main():
     for name in ('expected-revision', 'expected-sample-sha256', 'attempt', 'object-publication-prefix'):
         prep.add_argument('--'+name, required=True)
     prep.add_argument('--dates', nargs='+', required=True)
-    prep.add_argument('--overlap-days', type=int, choices=(1, 2), default=1)
+    prep.add_argument('--overlap-days', type=int, choices=(1, 2, 3), default=1)
     prep.add_argument('--baseline-definition', type=Path)
     business = sub.add_parser('run')
     business.add_argument('--definition', type=Path, required=True)
