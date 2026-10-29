@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-10-29T00:58:40.725024+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_public_factor_input.py",
+    "--basetemp",
+    ".artifacts/r11-certified-public-szse-unit-r01-tmp",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 55188,
+  "exit_code": 1,
+  "wall_seconds": 7.234000000011292
+}

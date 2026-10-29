@@ -1,0 +1,109 @@
+{"console_isolated": true, "console_pids": [55188], "pid": 55188, "console_signal_audit": true}
+.......F                                                                 [100%]
+================================== FAILURES ===================================
+______ test_act_pruning_preserves_zero_price_move_with_positive_activity ______
+
+    def test_act_pruning_preserves_zero_price_move_with_positive_activity():
+        from test_formal_response_engine import _response_boundary_artifacts
+        artifacts = _response_boundary_artifacts()
+        lifecycle = artifacts.lifecycle.copy()
+        lifecycle['submit_seq'] = [1,2]
+        lifecycle['submit_price_tick'] = [99900.,99900.]
+        lifecycle['terminal_seq'] = [100.,100.]
+        order = artifacts.order_prestate.copy()
+        order['visible_has_add'] = [False,True]
+        order['visible_side_sign'] = 1.
+        order['best_bid_tick_pre'] = 99800.
+        order['best_ask_tick_pre'] = 100000.
+        order.loc[3,'qty_ahead_pre'] = 0.
+        cancel = artifacts.event_prestate.copy()
+        cancel['qty'] = 100.
+        impacts = artifacts.market_impacts.copy()
+        strength = 'same_best_quote_move_ticks'
+        from algobench.formal_impacts import MARKET_IMPACT_STRENGTH_COLUMNS
+        strength = MARKET_IMPACT_STRENGTH_COLUMNS[0]
+        impacts[strength] = .8
+        options = FactorInputOptions(public_order_behavior=True,response_variant='act')
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        quote = resolve_quote_tick_metadata(date=artifacts.date,code=artifacts.code,exchange='XSHE')
+        context = build_pair_stock_context(replace(artifacts,lifecycle=lifecycle,
+            order_prestate=order,event_prestate=cancel,market_impacts=impacts,input_options=options,
+            quote_tick_metadata=quote))
+        pair_key = ('public-pruning',)
+        kernel = ResponseKernelSignature(theta_wall_seconds=1.,theta_events=100.,p=1.)
+        rule = ResponseRuleSpec(strength,'aggressive','best_quote')
+        group = ResponseComputeGroup('public_pruning','market_impact_exact_v1',pair_key,kernel,
+            ResponseActionProfileSignature('replacement_action_profile_v1',1.,1.,1.),(rule,))
+        identity = ('public-pruning-output',)
+        plan = ResponseReductionPlan(kernel_signatures=(kernel,),rule_specs=(rule,),compute_groups=(group,),
+            outputs=(ResponseOutputSpec(identity,'public_pruning','public_pruning',group),))
+        action = np.datetime64('2024-01-02T09:30:02.001','ns')
+        arrays = ScoredPairArrays(columns=dict(cancel_order_id=np.array([7]),cancel_seq=np.array([71]),
+            cancel_ts=np.array([action]),replacement_order_id=np.array([3]),replacement_submit_seq=np.array([72]),
+            replacement_submit_ts=np.array([action]),directed_price_change_ticks=np.array([0.]),
+            cancel_remaining_before=np.array([100.]),replacement_submit_qty=np.array([100.]),
+            edge_score=np.array([.9]),abs_delta_t_seconds=np.array([.001]),side=np.array(['B'],object)))
+        pruned = ResponseBatchEvaluator(context=context,plan=plan,execution_mode='optimized')
+        complete = ResponseBatchEvaluator(context=context,plan=plan,execution_mode='optimized',enable_edge_pruning=False)
+>       actual = pruned.evaluate(None,{pair_key:arrays})[identity]
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_public_factor_input.py:203: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_response_engine.py:5607: in evaluate
+    self._evaluate_signature_frame(frame, group_positions)
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_response_engine.py:5723: in _evaluate_signature_frame
+    batch_profiles = self._batch_action_profiles(
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_response_engine.py:4751: in _batch_action_profiles
+    cached = public_response_profiles(self.context, signature,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+context = PairStockContext(code='000001', date='2024-01-02', lifecycle=IntColumnarLookup(key_values=array([3, 7]), columns=mappi...hema_version='formal_quote_tick_metadata_v1', price_unit_semantics='normalized_quote_tick_v1'), response_complete=True)
+signature = ResponseActionProfileSignature(semantics='replacement_action_profile_v1', c_price=1.0, c_quantity_reduction=1.0, c_queue_improvement=1.0, calibration='', theta_marketability_ticks=None)
+
+    def public_response_profiles(context, signature, *, cancel_ids, cancel_sequences,
+            replacement_ids, cancel_remaining, profiles):
+        """先定义动作，再让生产剪枝使用同一动作上界。"""
+        if not context.input_options.public_order_behavior:
+            return profiles
+        positions = context.order_prestate.positions(replacement_ids)
+        displayed = lookup_column(context.order_prestate, 'visible_has_add', positions, default=1.) > 0
+        pure = ~displayed
+        if not pure.any():
+            return profiles
+        aggressive, retreat, queue = (value.copy() for value in profiles)
+        remaining = np.asarray(cancel_remaining, dtype=float)
+        if context.input_options.public_definition != 'v3':
+            from .formal_response_engine import response_retreat_profile_array
+            new_positions = context.lifecycle.positions(np.asarray(replacement_ids)[pure])
+            qv = lookup_column(context.lifecycle, 'submit_qty', new_positions)
+            retreat[pure] = response_retreat_profile_array(
+                directed_price_change=np.zeros(np.count_nonzero(pure)),
+                cancel_remaining_before=remaining[pure], replacement_submit_qty=qv,
+                c_price=signature.c_price, c_quantity_reduction=signature.c_quantity_reduction)
+        else:
+            cancel_positions = context.cancel_prestate.positions(np.asarray(cancel_ids)[pure],np.asarray(cancel_sequences)[pure])
+            quantity = lookup_column(context.cancel_prestate, 'qty', cancel_positions)
+            selected_remaining=remaining[pure]
+            retreat[pure] = np.clip(np.divide(quantity, selected_remaining,
+                out=np.zeros(len(quantity)), where=selected_remaining > 0), 0., 1.)
+        if context.input_options.response_variant == 'act':
+            old_positions = context.lifecycle.positions(np.asarray(cancel_ids)[pure])
+            old_price = lookup_column(context.lifecycle, 'submit_price_tick', old_positions)
+            side = lookup_column(context.order_prestate, 'visible_side_sign', positions[pure])
+            bid = lookup_column(context.order_prestate, 'best_bid_tick_pre', positions[pure])
+            ask = lookup_column(context.order_prestate, 'best_ask_tick_pre', positions[pure])
+            opponent = np.where(side > 0, ask, bid)
+            gap = np.maximum(side*(opponent-old_price), 0.)
+            quote = getattr(context, 'quote_tick_metadata', None)
+            tick = float(quote.raw_units_per_tick) if quote is not None else np.nan
+            if not np.isfinite(tick) or tick <= 0:
+                raise ValueError('public act response requires verified quote tick metadata')
+>           active = np.clip(1.-np.exp(-gap/(tick*signature.theta_marketability_ticks)),0.,1.)
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           TypeError: unsupported operand type(s) for *: 'float' and 'NoneType'
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_factor_input.py:106: TypeError
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_public_factor_input.py::test_act_pruning_preserves_zero_price_move_with_positive_activity
+1 failed, 7 passed in 4.90s

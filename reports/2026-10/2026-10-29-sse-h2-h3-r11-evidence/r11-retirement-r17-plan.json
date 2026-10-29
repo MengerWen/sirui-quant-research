@@ -1,0 +1,1064 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 73037385,
+        "etag": "\"a636236fe9899835524268ea1d9e1b36\"",
+        "modified": "Wed, 28 Oct 2026 23:45:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 107706717,
+        "etag": "\"e765ea435cee19904655238af5eb8da7\"",
+        "modified": "Wed, 28 Oct 2026 23:45:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 146961742,
+        "etag": "\"95502a32a6a85e32c2a10d3865cd39a1\"",
+        "modified": "Wed, 28 Oct 2026 23:45:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+        "bytes": 62716005,
+        "etag": "\"ef2871b494f7fb1bedff705e8c5a5e8b-4\"",
+        "modified": "Wed, 28 Oct 2026 23:45:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "718db01a07b05479beca7b49bd41e0fefe488aa65a6b210a041ebd61068f9f84",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+        "bytes": 94183638,
+        "etag": "\"5a4c68a5fd62d5b3eb348f40ba08781e-6\"",
+        "modified": "Wed, 28 Oct 2026 23:45:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3c9b875120a32a4db323e2c324395ca79d25fea06f8d66044e5fc63743c4486e",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+        "bytes": 131687140,
+        "etag": "\"923a0400f05173a613d658f7137aa79c-8\"",
+        "modified": "Wed, 28 Oct 2026 23:45:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "024b07d5871d48846fa88081e5a52794c00ce3156bae566ffe201ad0e2dd32d8",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"e8106f7983478fe0d9e739cf0de5f030\"",
+        "modified": "Wed, 28 Oct 2026 23:43:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e9db83b63a4d42a1afbad067d7ea00e5b9889b0a95ea94b0a2c22b83155dbc34",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"761000bceb58ff0a2c5532bf2e3a7df9\"",
+        "modified": "Wed, 28 Oct 2026 23:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "88a165e88300c62b2803f953f87f4fcaccdcd438945aa51081b00a1e7f9c2d01",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"e8abd86f2c8f9821961f6b05a1e3fe15\"",
+        "modified": "Wed, 28 Oct 2026 23:43:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "75475bc10d90c980404e4fb9ac46135acd04a14e031417eda0ac04ebf7a8d4a6",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"be7eb8778f759206a1d4aab190bf4ca7\"",
+        "modified": "Wed, 28 Oct 2026 23:45:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b980a3d5237c02974d672f1c65d5996168004d5bd9fdee32bfcbdacc227c886d",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"aff6772b0a829b0d1679d73adb108df1\"",
+        "modified": "Wed, 28 Oct 2026 23:45:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "02910bbfb97b24c3e8be56a53049a00dd800a0729ff9c9e9745666c53647bc0d",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"ee87a314fac13461e849f3746368832a\"",
+        "modified": "Wed, 28 Oct 2026 23:45:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "79fc8f29161d5be179b1077422b17f20928d044d148110dfa6d9295338986a3e",
+      "classification": "obsolete",
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"39465fbba93f82d1a5999401d9bae32d\"",
+        "modified": "Wed, 28 Oct 2026 23:47:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "382f4679df60238095bca888a50f1d951aa5a00c3f568d26990324f06eb6c8e5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01-comparison.json",
+        "bytes": 2606,
+        "etag": "\"b732206658b58a642e69cd42b71e4cdb\"",
+        "modified": "Wed, 28 Oct 2026 23:56:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b4395d636323494c528d752b5866e7677e265d11b0d7555c3f8b09df9a9a996f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01-projection-v5.json",
+        "bytes": 25621,
+        "etag": "\"93a3c070aad4faee2cdd00e241b3b9d2\"",
+        "modified": "Thu, 29 Oct 2026 00:29:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7ebe1f93604da2bb0fdf2083fec9f35166b0e8e3b44d86216ff8602f92859a8c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "bytes": 989,
+        "etag": "\"1275102b88269ff6075438d10f629854\"",
+        "modified": "Thu, 29 Oct 2026 00:43:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50fe48da1b6aef1ada658a9813ff3e3afda1ce3fb03551cebf4d9a0adfa27e03"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "bytes": 2608,
+        "etag": "\"b6012df9df42f18fdfc36534a307a275\"",
+        "modified": "Thu, 29 Oct 2026 00:44:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "11b82fcbebeccc834b09f0d3f534cab7e0724fe362a806f64856e3e6e823ea22"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-projection-v3.json",
+        "bytes": 7044,
+        "etag": "\"3012d0098a3deebab0006af65128d778\"",
+        "modified": "Thu, 29 Oct 2026 00:44:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "abac38b8e6241d91c351b714955d4e7a76ca344744d336819782df4822fc481f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/result.json",
+        "bytes": 641988,
+        "etag": "\"2adc6d396b7b61c58a7b95ced1b028ae\"",
+        "modified": "Thu, 29 Oct 2026 00:21:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c5126b1433176dfa501f380a4dfbc02aecbd028bd80303da2cafbd5294439208"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/result.json",
+        "bytes": 187050,
+        "etag": "\"434c0de607ee5a848bc03cfabd03d906\"",
+        "modified": "Thu, 29 Oct 2026 00:28:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "620fbd6a94f45b1b32ffeb496e47b1ce1533dec9866de3d5fc8a20e225fba4c3"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Wed, 28 Oct 2026 23:45:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385448,
+        "etag": "\"18451e6bc570302fae66113f93dde476\"",
+        "modified": "Wed, 28 Oct 2026 23:45:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "73a62ed1f085f3744d58056eb2f7c8c53bf62b6138b886baccd341a90fafbb3b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Wed, 28 Oct 2026 23:45:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387369,
+        "etag": "\"f533e68cf25e55b7450c61fe1b8a5383\"",
+        "modified": "Wed, 28 Oct 2026 23:45:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a2ba3f379e6bed448ac533e69f0d230ccca99a4e67ab43b4d658a2592c1d148d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Wed, 28 Oct 2026 23:45:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393842,
+        "etag": "\"6e672adca1467633c582c224bd77e11b\"",
+        "modified": "Wed, 28 Oct 2026 23:45:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2eebb5f1605c06a82f5da486e23e0fb7c54eac8064cc23fae7f6f126eb2dd7fe"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481483,
+        "etag": "\"1dcdba2717f17a7b8e3f738228c34026\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "926ea5169364293a6744232abd14208d4a31f4afa3f6104c2ff2ede061c388ec"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483888,
+        "etag": "\"eff261b4e817b57c2ef3b509346dffe6\"",
+        "modified": "Wed, 28 Oct 2026 23:45:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "dc7d25a6a249295df321004ae23a635a9b87f761d38f3ebcf6af64d0af2e5bb4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491936,
+        "etag": "\"30df2b2a9f7b9afee2d7b8ff37cded8a\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "589774066745415775fc49476cfa33aa4c413927ba562a191ac0c32534cb3727"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494679,
+        "etag": "\"3509bc73bc425f7d98a4c1a6db673031\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2fc7e659fd15146f53bcce5166db33f08e89ca6d41f38af2079cff7d21bc6cf2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Wed, 28 Oct 2026 23:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498008,
+        "etag": "\"f44041bdc994d7ff6e8919bfec925384\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5c93ea64fb0e64a6630657a1f424815fc934b01f9211778dcaa5ee417a84bc37"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Wed, 28 Oct 2026 23:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506728,
+        "etag": "\"65bf3b7b132b3b012cfa4fc186066d3f\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "443fd81d605b57292b3a1e86f90312b6a86673b45d94d984f576400fe803b544"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303340,
+        "etag": "\"b4f85ba55108429ae410ef20f9332462\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "159ac9ca21aa1471b025924b2f3f733a35edc2aafed01e4060f9a82150d833bb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Wed, 28 Oct 2026 23:46:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771791,
+        "etag": "\"b86c6e415d80d25971763e8a6e5bbedc\"",
+        "modified": "Wed, 28 Oct 2026 23:46:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7ff6a8307732b100c171f278624108152ef4285d597bd834607560c60eab6379"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602797,
+        "etag": "\"dfc50ddd4a9ca08c3920425283e43eda\"",
+        "modified": "Wed, 28 Oct 2026 23:46:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "65247bfbcfa54f3fb6e70d3f80dc2043b20a8573315f55477e888f5650f332a3"
+    }
+  ],
+  "created_utc": "2026-10-29T00:46:53.381391+00:00",
+  "lifecycle": "Retire only this completed intermediate source derived payloads after full equivalence. Preserve unique scientific results, input identities, receipts, parameters and the canonical Python reference. No raw rows involved.",
+  "execution_revision": "4eb4dc42af9d35a658fdce14fce479c1dbc7ee15",
+  "max_delete_bytes": 833474391
+}

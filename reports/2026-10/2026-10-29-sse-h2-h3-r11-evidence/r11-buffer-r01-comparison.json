@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "baseline": "r11-python-base-r01",
+  "candidate": "r11-buffer-r01",
+  "checks": [
+    {
+      "phase": "kernel",
+      "date": "2024-02-22",
+      "persisted_support_arrays": 2264,
+      "passed": true
+    },
+    {
+      "phase": "kernel",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 2274,
+      "passed": true
+    },
+    {
+      "phase": "kernel",
+      "date": "2026-06-10",
+      "persisted_support_arrays": 2311,
+      "passed": true
+    },
+    {
+      "phase": "structural",
+      "date": "2024-02-22",
+      "persisted_support_arrays": 20376,
+      "passed": true,
+      "f40_facts": {
+        "method": "decoded_arrow_scientific_bits",
+        "stocks": 2263
+      }
+    },
+    {
+      "phase": "structural",
+      "date": "2025-02-10",
+      "persisted_support_arrays": 20466,
+      "passed": true,
+      "f40_facts": {
+        "method": "decoded_arrow_scientific_bits",
+        "stocks": 2273
+      }
+    },
+    {
+      "phase": "structural",
+      "date": "2026-06-10",
+      "persisted_support_arrays": 20799,
+      "passed": true,
+      "f40_facts": {
+        "method": "decoded_arrow_scientific_bits",
+        "stocks": 2310
+      }
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_episode",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_anchor",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_cost",
+      "date": "2026-06-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2024-02-22",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2025-02-10",
+      "passed": true
+    },
+    {
+      "phase": "f40_match_1",
+      "date": "2026-06-10",
+      "passed": true
+    }
+  ],
+  "covered": [
+    "stock_values_weights",
+    "input_multiset",
+    "support_identity",
+    "f40_facts",
+    "date_and_period_reductions",
+    "six_kernels",
+    "eight_groups",
+    "runtime_values",
+    "scientific_counts"
+  ],
+  "content_sha256": "803bee7951d51857f2bd47aef5b3cc2fcef8d509851f5a67cee98da576d8952d"
+}

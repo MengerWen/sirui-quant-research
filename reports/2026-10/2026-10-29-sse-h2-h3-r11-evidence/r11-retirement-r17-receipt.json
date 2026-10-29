@@ -1,0 +1,155 @@
+{
+  "plan_sha256": "f94764c83f14cbf56372fe5c57a656d62f9cfd2f014d442b2c2bb65fffe6fcf0",
+  "started_utc": "2026-10-29T00:47:04.024889+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62716005,
+      "sha256": "718db01a07b05479beca7b49bd41e0fefe488aa65a6b210a041ebd61068f9f84",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 94183638,
+      "sha256": "3c9b875120a32a4db323e2c324395ca79d25fea06f8d66044e5fc63743c4486e",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131687140,
+      "sha256": "024b07d5871d48846fa88081e5a52794c00ce3156bae566ffe201ad0e2dd32d8",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "e9db83b63a4d42a1afbad067d7ea00e5b9889b0a95ea94b0a2c22b83155dbc34",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "88a165e88300c62b2803f953f87f4fcaccdcd438945aa51081b00a1e7f9c2d01",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "75475bc10d90c980404e4fb9ac46135acd04a14e031417eda0ac04ebf7a8d4a6",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "b980a3d5237c02974d672f1c65d5996168004d5bd9fdee32bfcbdacc227c886d",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "02910bbfb97b24c3e8be56a53049a00dd800a0729ff9c9e9745666c53647bc0d",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "79fc8f29161d5be179b1077422b17f20928d044d148110dfa6d9295338986a3e",
+      "retained_source": null,
+      "reason": "The new bounded source passed all eighteen scientific comparisons; intermediate derived archives have no pending consumer",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Prior intermediate archive resume; canonical Python baseline, all unique supports/audits, and the current complete source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 833474391,
+  "completed_utc": "2026-10-29T00:47:10.167906+00:00",
+  "retained_verified_utc": "2026-10-29T00:47:10.467008+00:00"
+}
