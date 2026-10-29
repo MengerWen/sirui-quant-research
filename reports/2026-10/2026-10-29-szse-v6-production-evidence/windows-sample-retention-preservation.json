@@ -1,0 +1,3265 @@
+{
+  "schema_version": "szse-v6-local-test-preservation-v1",
+  "utc": "2026-10-29T20:02:15.314607+00:00",
+  "archive": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-29-szse-v6-production-evidence\\windows-sample-retention-tests.tar.gz",
+  "bytes": 103778,
+  "sha256": "b92c308e91f88e6fe91834a77e7ba07e835391e79fc041e6e85d5fa97947377a",
+  "members": [
+    {
+      "name": "worktree-artifacts/sample-retention-final.log",
+      "bytes": 290,
+      "sha256": "f3f4421c414af9d6f25c294c2245c374ce042b7518d6732e3b4b60c9cfc24788"
+    },
+    {
+      "name": "worktree-artifacts/sample-retention-final.log.json",
+      "bytes": 894,
+      "sha256": "9f11f1d652d02803fff0e8210bcd02ed311d6fff7bcd79bb7cf4f330cc0590fe"
+    },
+    {
+      "name": "worktree-artifacts/sample-retention-green.log",
+      "bytes": 286,
+      "sha256": "e9b2d8ce52d13c815ef64d06a761f2115be25d550da3b2bf3d5c05038c0274a3"
+    },
+    {
+      "name": "worktree-artifacts/sample-retention-green.log.json",
+      "bytes": 892,
+      "sha256": "b30f4084e30b75358cac4c1d87c2317f4dc07fdb5cc0f9b7f5c9f1f59955fb35"
+    },
+    {
+      "name": "worktree-artifacts/sample-retention-red.log",
+      "bytes": 170451,
+      "sha256": "245a061f5159b1e18696eeeada21b1acb40880240bb3d138dfb37d24308b3689"
+    },
+    {
+      "name": "worktree-artifacts/sample-retention-red.log.json",
+      "bytes": 833,
+      "sha256": "8a6c26d5f33cd682a47ea42555622f5138a0e04c205cdd1eb9976a026509ae1f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_0/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "c510f7715586c422181bfbef3351201c70e09e772e2fcc3b738b162e3e9f80cb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_0/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "29c337015872ecc7a4434fbcce391062cd9c12dc12896462995b546e0a6379a1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_0/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "f600a3e9103be78be0272d590e49bf4a3c75e4b8d7cfc13b3b6b28db1d0e66af"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_0/state/progress.json",
+      "bytes": 1187,
+      "sha256": "1c421dd6109aaa698d408286a1772e61192e589a9aa8b9762090ce0475a73a9f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_1/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "d17b19f3acc6104886a085ec45832c50585177053913c199519b9983e3a9e3cd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_1/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "68b92fc7524ca4ff5d2deebdc2c92a0ac4b471cc7492d303c3af4bd3a7951ca8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_1/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "bde2420717ce2a646a7aefd423abb3fa8f1266404b89df2c527facc47964fd4f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_1/state/progress.json",
+      "bytes": 1187,
+      "sha256": "aa3bddfdedcd38f7f0be4476f4e8c1e275ba565934ae4b99fa54d2eb434e6b48"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_10/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "a24aa3e594940deaefed52e5a16f3083d063be6ed77e0a078caeb6c0f928d6e8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_10/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "d63bf027526c73983db34c38f2cdc96254c17ff8614cd21b670db21a9c44caf1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_10/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "7e35d3a5279a73d9110b8cd82c72f7e6f0f58545b688c7fd69b699c717a9cc43"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_10/state/progress.json",
+      "bytes": 1187,
+      "sha256": "1e11efc64daa3edd10ead2e5143157846559bd4d63db4a93db7e4875305168cd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_11/state/progress.json",
+      "bytes": 1187,
+      "sha256": "ef9b0b7560c1ea3a796013b1d11ba5e7e31eb7d059584c6acd027c24337baf70"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_12/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "668e4bdd11766b1b5bf5cbfca1978db55a4d957fd915dd6cada5098dd3d2c3fc"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_12/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "80adc9f4dea8a3d0b95dab15bf2a4e3e3e0745df1bfe82448414c131f23efb87"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_12/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "c17a031ae01716e5c8f0d01dc9393c90262e29187f316671dabcab7e85107051"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_12/state/progress.json",
+      "bytes": 1243,
+      "sha256": "b5463d353f33d2e0b3013b17c5fd8bb8fe714eec1f84a4eaf916c8e66a79194b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_13/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "d3f889984c2fe4319c744105f946f3e55bf0ac9b8873ac1ea6a5ee37fc1ec811"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_13/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "098f6f7ff9449b20493c8dfb09ae8f14b4bded168209256b26fb557f62ab242b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_13/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "909792215ce7cb5ad768e7cf28e275588126287cd27f0fdeb16e8f4653c19a0f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_13/state/progress.json",
+      "bytes": 1243,
+      "sha256": "789b0154b243220f126e76a63325ac422424d0df4a1d4f7560a73224828e7bd5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_14/state/progress.json",
+      "bytes": 1243,
+      "sha256": "d65dd5939fa2d368d5e391cd39d1288a2a2182359dd9a66fe5d139d0cd465578"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_15/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "bb7688b40303d70c4e08770e513850d37ece43abaea5622e6fa1e95ebc554a37"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_15/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "75fd93111f3bbee5ea1709369116333286685ecfb7ea47c554b050be093ab1aa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_15/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "5a236fb447eb944ddcb51560066f70aa7ddbe070a564ba9d342ad210a66d2f36"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_15/state/progress.json",
+      "bytes": 1263,
+      "sha256": "69a3fba52962d4fb4a48d7c99f677245708b3f4c0949685be4a68aa4bcb60dc6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_16/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "c88f4c74e0cee5f3c5d88ea813e745f32963f665d08094a74d12f59453dac0eb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_16/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "0de509dd83cc756b9d70f2d54daca4fd3d7ec0bd448303d0a76cf67fd564b453"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_16/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "5b27f60bd4bb7118f1779a8ebede0a4f37f3672ca571ad3d5a06f1dcdda8a68c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_16/state/progress.json",
+      "bytes": 1263,
+      "sha256": "422e4c66b49365efd77e01d3bb237a38ba491f153f78cf54a38448851f613193"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_17/state/progress.json",
+      "bytes": 1263,
+      "sha256": "2c55ce9234f16b75c12962e498ec10efbdecbf2c9574f1635d9c0034e54406ce"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "1eea169feaa7099b1eb3aa672b64946dde2c9548aebbff889ed6ebd5e5740551"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "30a7c49961bf6818b0707c1c973b5774ed3dc233239a3b350c7fb651c31bacf3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "582290d42552951e33ce8dfe70f80a69670315ee4790c8a955ff2a7243c05a05"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "5c9193efaafa4d049654e6036dbf493c770777b7e85f1433d832c8688790cc82"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_18/state/progress.json",
+      "bytes": 1187,
+      "sha256": "d6b840fd5e0f44220aca7f9fd66bff7813ecf17795879914b48638f327efe084"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "ec523aa61055825dfbf828aeb6b6c4d8ca85bf873f7c5e44662389093a360754"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "f7d36464ec249eeea25ec71ff8b7f70e98ba738131373e72a376a6159a7c321f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "202941508c26359824cec52f23c3551d2b52e4248730c4cbc11c307908167e32"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "8ca0c1fb301f9a2ad7d1d11a04bcfccecac419e39e717cd016922bf7b74345e6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_19/state/progress.json",
+      "bytes": 1187,
+      "sha256": "f297e03ae9fedc6c19e27f9aead927bedb47620b3fc8450eeeded210a42f665f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_2/state/progress.json",
+      "bytes": 1187,
+      "sha256": "cde2fe22592b9b03d451de5a7ad083575483ebeed017da945aea3857b06066ec"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_20/state/progress.json",
+      "bytes": 1187,
+      "sha256": "c5bad59b3a13028ecfb02cd8e1568bfe33e08a1c8bde4855bb51eac4e549d869"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "ed988cfba25de854df37c31317c50ea1a988ef349456ca29311602265f2b04a0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "cc78760824ff75b57a2eb53373b7bbfa5c33b8c8dd533031d69ada3561ef9f58"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 300,
+      "sha256": "d104b7caddae1c4b6acc94cfc0372b57a028a0024a60fce37835b5535f980708"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "d4209bfc04767dee8bcbe8d944346ab803496af3dd4474938dab0e7e75f39dbd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_21/state/progress.json",
+      "bytes": 1243,
+      "sha256": "c2e9f401123e792bb94bd6b718579d8b32b251c790ae11e48b227132624c1e40"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "0923a8a1a938e65493ce2e6e6ae06225d1530433f01482e734f69904bba91397"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "d246d3771c0141111946268e190828522163da7c27c45bb680223bf5e04f4bec"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "4c7dd4ff7844214fdcefaa7b407f18fecbc008213a966b5fb77c3bad8e74bfbb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "18dc1e7abda5c2697868d859735af2ce1b6d25da09c14b7c18dd104f86d9eea0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_22/state/progress.json",
+      "bytes": 1243,
+      "sha256": "b9b9c2de26da2e9c9d2ac5cfa42eb07c06ee3664449587c4296743099149614d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_23/state/progress.json",
+      "bytes": 1243,
+      "sha256": "77df1993da0c340c3370aef7e6b38ae07296eda7983fb785bf4183e14ca7c7fe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "7190fc5a40e45fb5a4a2e5dcbc87e33d378bd104414e720975550e2b24619694"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "df61706c0b47d5ff6ed8b84545aa897daf5bc6fab58c541184493e9005d18cfa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "d6245ae0dd36c91e219b5a9237964e32cdfcc094488921dbe820159389df3c28"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "e8306da3c80463ec60d41d0205d81f300238c13a8ea0a5947c822284c1c17b40"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_24/state/progress.json",
+      "bytes": 1263,
+      "sha256": "cba1ab16a5bb983fdd885b0079fbb151117274b025d8c1cd0fec1e1af5dc4b57"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "06c563437a3ba654661dd8206e30bdf56614151c7101368a8250d89015275eb6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "41b702008e40239804c41050bd0f6aae9ff18b8b963edabdd793ca360e28cb9b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "4ac40ab783070b73bfed347ef6430b8112e85d54f67b5d4af4f0ea32801c6542"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "4dc0a209961b68d53d07546c8956cdd026c45bf000d89a7a1c23ccfcfb2d614f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_25/state/progress.json",
+      "bytes": 1263,
+      "sha256": "b0676db22b3cf7942566842427de7d226586b7b2350a014adbe0e72ea77149e5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_26/state/progress.json",
+      "bytes": 1263,
+      "sha256": "3b47c7b1064a9be14c7948ad71274b172506d50576c4e886c7b14276957485a7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "67b78a10c4d03f7af11cea0b26f11545695be4a6b9074107fc2a5ec328836145"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "b26741148ebc19aa54a5a52de0f34e8f9043353cfdedb7c276f915d8a91ac974"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "f63ec196b5989355bbb0b8578201694b4e5b72c81491ecfb10cd5919b20f04da"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "625ac5508eab145aaef1166bd9e557bb4d1ad3773e94f06e2296f1630f53f216"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_27/state/progress.json",
+      "bytes": 1187,
+      "sha256": "3af7d969d45b15e2e60dd39286fa98b09c4f8f5fe8b15abd2e10b83c20790c84"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "ba65e908f19309594091a493bbc7a41f1d44d6314103fbfc730d239282e46302"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 300,
+      "sha256": "8ce2b4a0b1c4983be4ce374caf450161afe95c0d7143846c131cd1bed1b3cbf1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "028d5b1a3dcd5692353b62d8bc8625ad95e150b451088493c2c6da3d2661f131"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "36f5bd0a009b494c42146df4932efbc0ed68faed7ff2e39ebdd5b444339fe3c2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_28/state/progress.json",
+      "bytes": 1187,
+      "sha256": "188799fa8059c7ea5d1ae1250691588ac5adfcf4f0a45949fdb3ee81f267a82b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_29/state/progress.json",
+      "bytes": 1187,
+      "sha256": "80041f571bfd989e7b7459d8dee72e66d7831ef2d37862a8cfa5e4e1893a94ea"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_3/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "7de9f1ce94ba59f4c24dc0dac89064975cc3b60f8f60d1c95006969ff831b0cf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_3/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "3bd84aae7ff16057eb751de4a0f2ec3377a130f3b799965284b21374e3e5943b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_3/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "0c0cd11d78139c7ee17ac6ecb581e14aaca116c5a72e4b55c841dc3d9f98d189"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_3/state/progress.json",
+      "bytes": 1243,
+      "sha256": "fc213081d5123faf941c97a3d255606cdd4902e3f662af35c2ba97ca73b2f74a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "2c3a35c8c3400b5e80112a73e631da51c3df89db31fc9cbf9a7cd3387803ff8d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "1cbe93a859c1d307da8966b580b04910a21885ad4e2216ac44bf88c95f2839fb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "93b021067360cad436695d1473b22d773949933d073dc3805e1f2d0699814f3c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "0822920451ee232fb05f41b123114d877334ef9c156f99734498dd9a90ce0bfd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_30/state/progress.json",
+      "bytes": 1243,
+      "sha256": "9d287edcb4750d619d14510856e4299f5bfab6624e89ae6beee0e836a5d219aa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "71eb648dbc7ab877e43b7be11836f1eead228208207d18097c6fa25c84fc2753"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "c95c57a3eb178743da8edb1248e70eec27be24133fcaef054807751e64d9a6d0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 302,
+      "sha256": "57dbcae32049d3b4d1107b440d58929cd1b1c231bbd551342262bf5d2c58b141"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "1c9a561cc2efab3b788047c720de6465b77b014ce2bbed3c1b594cc85f1123e8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_31/state/progress.json",
+      "bytes": 1243,
+      "sha256": "ede866a25b77ec3ac30f232a760aa875d82b87ed06e536bec0ef209cc1636ec3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_32/state/progress.json",
+      "bytes": 1243,
+      "sha256": "94d14038ef433cb9e1eb0f16de77178ed5b2c93d990de323afeb856498c92b58"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "703735ddade1036e0ede009dfe8e73b1b47a3aa1590371324d9afaeb8d4b723a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "9033c642727e0524ace1a903c2e1ebbcccfd7924d0a74c9aaef1bf0010930639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "aea7f5107cc290636629fe1bc4d4e977824ed4bd7f4d29e56af089e1df759059"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "47f7bc2ae84a759d5c5c39fcf4bcafbb01dd014c37ad45b88cc8dafb1057edf3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "8bb141b49c3ccbc12a112edf4435b9bfb4bbb15bec52a69d0f19d61b38eb85f8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_33/state/progress.json",
+      "bytes": 1263,
+      "sha256": "f2500a575afc77c61f0182f3484eb484e6c03604f4f124f2688cf499d7e700a7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "116e9056042b9f22a737bf960eede9e0f30eec893838d9ea4d8a59b614043b8f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "b082d5474ef76259af25f2b76100605ca1edb019da103f2387cab079426b3c5c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 300,
+      "sha256": "0c8b2346a59202a9d807a11dab7356fa7ada0476bd49cbff23010b7ae2b8dc1a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "63964f240362a1829bb5fcc84e0935e290f432c1c33dcc5f01f35b4f25da8c2c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_34/state/progress.json",
+      "bytes": 1263,
+      "sha256": "0c0e1750ca8a27ba106f15a63173a0515269a913516f4b926d099d2158a7ae6a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_35/state/progress.json",
+      "bytes": 1263,
+      "sha256": "6542440a8c2b2964638640aca8a7a919229d977f3587cf39a5cfa782325a4c3c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_4/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "5f84b50e66fc1ba5cf69dba21956ac937df472f0f7a768186e3775142e3ccf72"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_4/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "1ac48bc823763142818780f91a3fbd999c765aa450e033151c6211c11b71881c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_4/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "edf3e1d820cea511beb97fa80de7588fae4da2927965f5264b3ca55054056dba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_4/state/progress.json",
+      "bytes": 1243,
+      "sha256": "6f01ce5f0aa2ea86133a0e6f84f681cc898ed2453d644ccc63287340fb82f9d7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_5/state/progress.json",
+      "bytes": 1243,
+      "sha256": "5b23b2d64f4d7de2c72ae7698007ab6a51cbc2605507dd29ea10a93a0d296f21"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_6/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "d80125ad06a6185aab37d25553f4c49749eca19748e52f709be9f31ce6e8a7ac"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_6/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "c8e448917f42f09fcfcf58681fa90cfdbd08af996285a46caf8f4b3388d186fa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_6/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "c4cde2864d22574788ed76662f86d9e2d77522331364b61f8cddc3d15ba469c7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_6/state/progress.json",
+      "bytes": 1263,
+      "sha256": "97d7046cc1864b437420e2562e28ccd24d2f0b4fed6ad2efe47510168b7219d7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_7/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "a9cbf02ec63f5103d9de68bff79c016bc7d1537ffbd668454501a3e5ec290241"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_7/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "d0dde1ed1bfddf7762b02a482ff24acade37fab30fcaed4975398818d3567c76"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_7/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "9e7542cf82125006bbdd9eae2ff2bebc341fb15145f0eb20a9bbc4e2bb68a69d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_7/state/progress.json",
+      "bytes": 1263,
+      "sha256": "a60d2e027470c0aa50fd6b19d3370f9c3393211aeb89d35bd4cfe93939216d1a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_8/state/progress.json",
+      "bytes": 1263,
+      "sha256": "0fcfa1655f22715a7454f8c66bc26bd5f334e7135ab50724a8b456e8a9aa69af"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_9/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "e28e1893e1633a30f88f85eed398731500b2c7e93cdd887f5aaaf8d6dc5388e1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_9/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "b348651dd91ab828fdd57aac9dfec5061c89a6896e42ad31f6f6fdc38988612f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_9/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "f7e9651bc99f741746410d35169dc9fe83186fb98e3a908c1bd2fd77f57039d4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_complete_day_replacement_9/state/progress.json",
+      "bytes": 1187,
+      "sha256": "2b3ed2f4ae4a600b3d1491842ad30e24cb7fd816526de02857df7e4bf070f8d1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s01/test_migration_requires_old_re0/aec0aa4b9d737d557b44c3ebc8e3b7bad7106ea9723e7ad251a4cce3e4d1d159.json",
+      "bytes": 753,
+      "sha256": "447187111bfa57f063415fa8b923535ad0dcb5f2882ef26c4b0c1b9d579d70a2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_certificate_backfill_requ0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_certificate_backfill_requ0/progress.json",
+      "bytes": 1245,
+      "sha256": "1443d20bf0183a7a686b6b06f5cd992eb33607bac96c4e2097c8adbf5ed3fc10"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_certificate_backfill_requ0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_0/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "7c9580d117fd04d5703bee4dd76a05e32f85b7d5d6c71f3b8ad618c85d6b8bc4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_0/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "7cef5b286cf55e90a2ccee2ad563ebe2599297ff0e767974c6047bf18c13ddf1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_0/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "f2302d05e335f637f35bf58a8070d3f9f464042ebdf96d1f51b1e2ecae811568"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_0/state/progress.json",
+      "bytes": 1187,
+      "sha256": "298950aa29e7ea5ce45d576cf0900764d996a5ef0cd1aa230c44c53b04244f30"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_1/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "9455f690fcdf92b80cc4adb2d42d119771435d26ad2ed7e18b8b452fc82839ae"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_1/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "1bdfe4fe70bc02baeca7ce694ea5745bd73694969eb9ac162d16a53a7cc2103b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_1/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "c9b92271030b579cd5fc5e4f542c864d70a321729c5ceda1526c6e97700015c0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_1/state/progress.json",
+      "bytes": 1187,
+      "sha256": "ad51c20e8ba299f8e1bbb74b70902e38e76b89a1ca5536403615b27f1aee7e11"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_10/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "43ca5164c14d76ae13d5b12338668fb022c1c832a2dd39a0e3446c9b1a97da30"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_10/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "aec3a52f5b8399b994a85f4beb1ce3d3f49b81c786cc56c1dae71327d2300029"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_10/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "2f37cd8fa8cd6a7626566af8c57f60a886ee75023e5a318dcd29f595a41aa999"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_10/state/progress.json",
+      "bytes": 1187,
+      "sha256": "5e1f022e33454645cf7e76bb8f39a52bc7d8db2cbf4cd312309cb87f867aeb00"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_11/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "5dd124354d9f800149fe8d5c569fcbecef1ee57f82178f5b064f1e4b4673f794"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_11/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 862,
+      "sha256": "543dab208ce3f095e6ad6850bb722dd683eca845f346d502dd0f003764540244"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_11/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1945,
+      "sha256": "93c3a281f4a24329b0e754189b0ba620cae73dde67b172d7818014ac0c6a9c4c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_11/state/progress.json",
+      "bytes": 1187,
+      "sha256": "9cfd048bf8f248243fb6ae7237877ca5f572fa6fbdc653365e94c6e3b3709d9f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_12/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "06f91402b8cefd8891a4e9a42ce909ba1283efa201e2140df71849046df2ea50"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_12/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "41eda22b7cedf300aeabd6e912325e51fabdf07c36dacf2a7dbf7554dddaa74f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_12/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "92f11271cf6cd6a95c464fae32f491d636118610f956599992be7c7e027062ff"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_12/state/progress.json",
+      "bytes": 1243,
+      "sha256": "dae73d656b1f71b21bd3bb71f8b60f4e564717f9a96e0a4ff44b34a525bb04e2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_13/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "5adfbfddb76ff169c11cc865144fc1b486754687dfe9ea1835c88565f04866e0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_13/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "8ff4ba247c293f74e008592b3e8de6d98a9f4a79aa4d8ea18dfa9a3b4781f6c9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_13/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "57c3b92003492d05dbe7e9227f5e174db48cb5ab557f2f671729fd48babf15f7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_13/state/progress.json",
+      "bytes": 1243,
+      "sha256": "18903e9140d22aa3d501d3debe25e03fa159f4c93711b86953077afcff8000dd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_14/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 876,
+      "sha256": "76f2c355ce00199cdf6670eabdc737f33db1d456b54847bf0fb71757709e34f1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_14/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "11a20163f2a69546dbc68a356fdcb2534501fabe224dd705a6c9cbe53a9dee3d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_14/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1973,
+      "sha256": "ad70e361713f729456cea14d20fa715cdf2720153227578f5aa02608e9c14c59"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_14/state/progress.json",
+      "bytes": 1243,
+      "sha256": "599f841c0ae29263ee8c55f27a03b3a8d7349dc8f5ba5b5066c4a3fcce347257"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_15/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "fd3f67bc20f078a94785d6df5c8b0b4086622977457b226b28b2e4e4580061ce"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_15/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "6c9c58496ba82b5212e0b0353c2e3b931f1dcf69ece98f8e95ed908d93e46583"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_15/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "b6ee050ba96dfdf519f3875bb1d3e19d9fa5f89bc5b33396a07733682f52833a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_15/state/progress.json",
+      "bytes": 1263,
+      "sha256": "79f718e3b77237c089b5822d6ff709ddd87f5e06e8e1e606cc1be482a1709016"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_16/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "0a7296b19b2dfe6542aa15866ea6307211b238f94008ae0080156c12fa2472e6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_16/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "8aa0a14dd6e85a31f5ca78268a6735f431fa17140ae3a0065c54f56ecdb04073"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_16/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "46c1577884a2445db0228a05e0aff137181efc724b36bf9227a7f8cffcd315bd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_16/state/progress.json",
+      "bytes": 1263,
+      "sha256": "7f02da715f6d750ddd7f598ef05e2416a5458cc36ae4cf905b214362825d78b7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_17/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 881,
+      "sha256": "db2301b6dcc5575118a9526c6bd4a145247808803b496da5ffea5c9692ebf682"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_17/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "a83e2f84d2f6432209c92b1def037b71036bce6aa444fd6577792c0543cf657e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_17/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1983,
+      "sha256": "efaa331312a676fc2fcad4df0b79fe1527a598861decd516c0edb16807a1f83f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_17/state/progress.json",
+      "bytes": 1263,
+      "sha256": "b839aef0b8322d88ca78618e484b911c9949fc8409ed6b4bf8f5a0e60e454a29"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "60968ec9e8ffdd7c06171959fe90678e8f0fdc96ce6ff2c269e78f8c2c742569"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "59e7bd4a25a9d27613dfda011a2d75962032cfbb372f6eb8e0519882dcc090d7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "5098d396b16caccb742deddc9b5869d5c58f2c8484faa87d9dd41d6a23ea90d7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "c9329656bdd4999c3ead5aff3cca12a1ad1f0c25605868fc8ca7aee5904cf945"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_18/state/progress.json",
+      "bytes": 1187,
+      "sha256": "90430469f508f0ce768cbef7247721a403547b613adc9dc163ac82642cb2ba43"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "06668189aff33fad7d03ace88027d093759d238ed5d1247c544e497ea325a2aa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "5146053d78c7d921a3ee37f9bcbf7a116ba88450bcb79463e391baca035cd9be"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "9acf8d2f0d54c0adf3e6fa71e80a4239ddc3d505ad346e8f64f2b53a6784f9db"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "7b894ee95210782acfda7fccf5b3de15ae83ec548f5eb9b0fe815045dc448d77"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_19/state/progress.json",
+      "bytes": 1187,
+      "sha256": "712cc7dd947ceddbc742d327a65b2fb6b3b2cf252bbb6d5fc1f9c7a0aba506ea"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_2/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "f6af2fb7efc7a0b40e7aa6805f3efe2b48e57f8b231316ad209402e60eca0551"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_2/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 862,
+      "sha256": "67a2195b09b67043132b8550c520f3d773c2716635b9a3e317f72a6ac3d0f777"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_2/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1945,
+      "sha256": "db3ff68d66aa9735d3a114af602ad619803438b7cd0996835f8dacb7759e0eee"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_2/state/progress.json",
+      "bytes": 1187,
+      "sha256": "a75ec7884722abc0cee99ee0b85d1aa47292693cd770292ffcf3c35b75d8a00d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "7ad820a038855c4c925e8299a6b0ec736bf2c72764300eed7095a543c6fd35ca"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "bc2fae4d8cf14321ecf01f13c54f23c4b6afeccac1deb40cf949a0093c5aa514"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 864,
+      "sha256": "9a6bc9dc6a0e42004fefcccce7d0f0f62582d721a390592655bd51d152f4d6b7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1949,
+      "sha256": "1dda60d59a3529bf3d2fc6f81ab978d4f1e4aea5c26e5d8b29da0516e1f23fbb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_20/state/progress.json",
+      "bytes": 1187,
+      "sha256": "e907cae679d6d5c232f91241308739979d6c35143bfa2e1d53f7691b81aeea19"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "e886dc7636653d515d5877453e27e0084e6b923d74d036ad74f2e73171e54b68"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "9508cf11c7cc1fbf5039a81f48ebdb4715578940fda026f6591a5bb4d7131fba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 302,
+      "sha256": "8767e20e058b663e497b24fca1f30ddddec90bbde2fdba0cbaf364ec7ed5ad37"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "7526556cee23bf6c553ead697aea81c5d63392769735dc885462deaf5754f5bd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_21/state/progress.json",
+      "bytes": 1243,
+      "sha256": "83aa49ca681c8c849234b00537584e11328aba3103ad151797b00ccb39ef9cba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "0773bbf1d1bbaf5403fbe398294aa33533c47c202214fbc53495b791fa01dddf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "5fed3d5d5eec1bfde530de7e5507df43069ed49b54e69cc87f79183e5ea7b74b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "6b43e33624dbe64e5cb6067b1e7bc3d2d2cb44d4cf78fc09c08e07d2664f592e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "cc18fa74f97ea00360448db7de5f658b34f28cae6352cafa8cc5f7a2aea1ff8f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_22/state/progress.json",
+      "bytes": 1243,
+      "sha256": "685ea56376c7fc71224b124237467184212b7539fa52c5157e137f0e3c62602d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 878,
+      "sha256": "78df100cb540e7eb1451f0ac078462cbaa35f8d194f1e8809c3e2f2948c2f898"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "c21618c1c7aa4e6a61abb440ce33196c8c92d91492b45a79f28d2ad5fc9c5af9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "4a25ad31fd5686f7ca8b67c03efe1cc6929737ad417170ce3a0ff04568883760"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1977,
+      "sha256": "eda81574722ebaf0d181eb3e60191be2edf6b944e691299c556d9f875ec7efd5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_23/state/progress.json",
+      "bytes": 1243,
+      "sha256": "742955e6a92464e097bcf135108b634744dbd52223ccca037754256bc827f1c8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "338eee28fc786cb519af495769a84c9140537251a0669bb5b32fc3b91c9582d1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "e36b4e7d5d126828757390895c13f6b69dedd18d6609d7bb329ce11063809304"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "110eb3bd0561db8b0957ab8030aaa613fa5f3307d290999e25cd16004c5036dd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "02f3ee4ff5add15b0e94a5b5fde810ab43a6b8e3a42c3a0794393fe53c59acbb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_24/state/progress.json",
+      "bytes": 1263,
+      "sha256": "25807a1f8cace607e5ac1987d34f79044c2c864c75298dac1d58f92d48290b5c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "2f1c90adf1349c9dc14d5dff3fa3e7fc7b66496c89e61c4b1552af3b1ae9e78b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "4b92e388eb2288c7e8c5e5d53f995a660ada75bbff55252eba742078540ee937"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 300,
+      "sha256": "13620d11a0fd689fd7ff3f0c97d9d1161ee5a46eae701322530da5870779f3bf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "fae681cf8cd32556f06126add95f124e11f9da44a9624f8434cfe6190e8cdf6b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_25/state/progress.json",
+      "bytes": 1263,
+      "sha256": "232dcc787c9c2ce96ba53474bb4dc3fbf1d85d828404c9bb2e82a31ddb2378d3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 883,
+      "sha256": "3fa24094b68cbd6a1f9bd51bcdcf69f15d9c8c20b044eac047680d721b77bb9c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "3ed622d803d734f911d41fb9914c8a48ea1a2f946131a2eee61853e5ff86320f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 302,
+      "sha256": "a1a3ce81e1383105f7872d81ebd2d67578da45c5bff32302e7a3d3d389318dbd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1987,
+      "sha256": "ede9ac4f99ffba7b0fddeda4b8c469caa3368ae9ea4d23c4b1360d633bacc70c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_26/state/progress.json",
+      "bytes": 1263,
+      "sha256": "87a35103f89d060253fd8c9bbd7bfb9eba2e558f55de0d96af22ddab6c4fa0aa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "ea7363889cf82972ad4317bc73909f94aad5f315a2b88c5ae377d9494680f1c3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "521608b4dc69d53a5d9c2e5632f314b3ed0f500ca3ad71f6664ef6bcab72c5f9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "06b2cd741cb1812d86cf1b1c07348cdfed6e513fbeefb48fd2d8a9d81e31cae7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "dc7aa4704a10ad093510bdd1ee65b4a73213ddf42e7a44c121f655051eb2215d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_27/state/progress.json",
+      "bytes": 1187,
+      "sha256": "1bb7467185a38c8b9ba43b4221fdc554a894c265bf4b5d8bced8546ea5f0dc74"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "c7603a9bcf60f62df88e409ea34322e29e426ecd65bde8298da2b55b35d37509"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "f15874f4f636802d85ec88f7ffecd32bdff09587a0022548516347f070f657e6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "00a27e54aae6a26d3b46bf3cc8bb90c1c788b3dc18eb6d887cba1ba56d0113eb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "abdd4dc94f819d1c7b40c30678cd805fbc97fd522e064d574d35af969882dc13"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_28/state/progress.json",
+      "bytes": 1187,
+      "sha256": "1e907a3f08edd0f289da9f4fda36cfe3ad80594141387973dfda75f1a5182a42"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "a4f718d9f816ffa112e96f941e5299300fc75cf07d6e669773dd7326d49b3e29"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "5112c442252d5ceca9c61a667ffd03170a4b716a5f168954480aefcc938680bf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 864,
+      "sha256": "e8f9a803757310d9023396adcaabb023a6602b65b7aff78c2e5fbcd80e19004f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1949,
+      "sha256": "2652b8c2eb4f282d57d1c35378d9044ed6494fb9d36acb63f4f7272117c31503"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_29/state/progress.json",
+      "bytes": 1187,
+      "sha256": "a9e2905bb77eb63182f23c7f4e5b2dc58ca453ea2e435f230a0fb2671daf822a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_3/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "7dad191e805597c4ccc1dda1d8702b203273ab9c5769f882669245be34933ec9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_3/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "4c285da5fbb632ab91afa08ecde762b01d92a83d2250504ab6ebaf7026779a6d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_3/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "f66981816b98d831054208ba78ba14e35ac88c82700894e86760fbd5b51fa3e8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_3/state/progress.json",
+      "bytes": 1243,
+      "sha256": "ec584547065f1ec66d63ec69fdf6d1ea005c93a05ed570fc731d3993ec4c5975"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "8fac6e6864111f2a13623fe7252e24ad6193d702f3a9c01e6bb2067328d78ce3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "adaa6f109d82a9e876300eddec636c464b522d215d4f134453e637eb345b227a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 300,
+      "sha256": "9bd57a359994b3f5170c0d66ec58e9438d4df3e5683ac8031a7a541777b10252"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "e50ece2f21cb4e1a47d823ea24fc1ffc613583d1221f28697b299af9f6cc8c9c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_30/state/progress.json",
+      "bytes": 1243,
+      "sha256": "2c38f5b6728e5f670faace43e80e99287bf8429f60d75e914545a0ad28a310d8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "7d936c8e8cbf87490f3a179ed92e6728f2cecfac3d0624128b975e02927a51d2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "a5ccffb63cdd7068fb500a71a488d4d4769128e177e9707d48b91b99c94a2af7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "2c66a92e2ed76d29e55c2d69fe98db61d6bead1918a4642ca83a0868738085e9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "61308ae175bd89e744a62257d4373c8f978c710248179f95e5e000bf46624041"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_31/state/progress.json",
+      "bytes": 1243,
+      "sha256": "b3d2ce528b10d9cb91a5b6f3f7d12792509a0830ed1f2caeabfc107dc7821c0a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 878,
+      "sha256": "20aa849548c4f633647955a36a8de944e4fa345e78cd88d9bc063ebbbe34813b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "548112439993794434d4b9d74dccc02b911573c085b146147bd01aa7c3f18689"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "8b5e90e4d13bd7a25cd557e87ac6c135800d8c638a1c7c0967a1b2e8874bb829"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1977,
+      "sha256": "0918413e450f72b71a79526feaace6bc86b0d0e6a615215a73c8ebf385d5b07e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_32/state/progress.json",
+      "bytes": 1243,
+      "sha256": "d4563b1e064a435fce15d80d280c7dbe29003c73baa89ad94f6876a33bcb5e00"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "b912a943822eeba5513ca4267579d378f39cdb02ce2bbfdac472dab5e68c5320"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "015f2869c218db64cebd670a2e62b71a9e3ddb7f21b21d4fd37ff41f0917038b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "cb2704e3a9be61fcb61a0a3ff170bc95ca3e227f7b13798bf544d62637c92dc1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 303,
+      "sha256": "e32033912a3aab6ba42771133489257d82fa5d6788f187a7d3066e404de185ba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "a2a4d5134c30e83d53c083034d70515987f4240d753cff026c855201ec2eac53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_33/state/progress.json",
+      "bytes": 1263,
+      "sha256": "77115b4e83ea5507ddd63668bf8a19051594a4ffe2a88fe27959b1382ee8cc0b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "04a08c793e0a8226c604d0e4477ddc4df12e815ccf4c91bac2f123c5d33e038e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "701674aa9c13698fd323e3f3b0ed57673426708035f4cf44cd6fa06701ca0ea3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "ff7bb3970053fda6568169d5c5c6697431870d03649e5fe00aaae331badcddca"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "b84502ec980b2ef29c9548d5c6691b87ecc91d8368ca4cb66e04ec2a7fcd622f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_34/state/progress.json",
+      "bytes": 1263,
+      "sha256": "4ed0f696d84f631e70b6db3e6ddbfdaf33bd2d37cc82f666e15353138c3415fe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 883,
+      "sha256": "3917e957fbb077f2b0130c93e906b99fe6cc3825403824f480bc92986d1653ef"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 689,
+      "sha256": "d7ca427b0bebafd040e914e9cfe99191ebf98efd5be7c0aa5a65e6958bfba47f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "ed770be1463fba9a103e8fb929105a776d754b220d2d0323205e632f0e213a75"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 300,
+      "sha256": "0588f17a7f3ca741a964f185b332cff61fcd23cdab1ab05f4741e767dc1bd5dd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1987,
+      "sha256": "6443d7cc1ed69d47237be2aa5b9ce50a43985c0354ff9cde6d5986c959777df3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_35/state/progress.json",
+      "bytes": 1263,
+      "sha256": "f5c473dbdb586f175ff769be64454914e7357b49cc3c61b8b6d3a37b75a58de5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_4/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "ba4145d4b3da4807c40234d8b0269f4d0aefb6863cf2499c1331a76a369b10f4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_4/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "f086a94d3364ea00e586eecdce541199e979751493b8cd1a4c9c0be1a638e176"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_4/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "c871d429a1a2741e4446a385b14217d4945d4b5fce9f86442e246750c0367bd5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_4/state/progress.json",
+      "bytes": 1243,
+      "sha256": "fe60744bdd6f64dd73fb5a1cb1deccf42e041962321331713e0c575f73cfbda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_5/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 876,
+      "sha256": "8e374b654a5da8c1c9167a46d01fe568f1dcd743f904b1e03bd184a6122c256d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_5/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "9a12f9e939cb91e62daecbcd997c7fc193dbb1b747122b11e225b6018dafdbd9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_5/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1973,
+      "sha256": "ccbe5ae63dd9c6944b96494180d7f1ba8be72cab28775af87645ce705b691ca3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_5/state/progress.json",
+      "bytes": 1243,
+      "sha256": "e723640253cb36d88cf380a91301f33d152df6db6693e896270d8503b9b80ef9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_6/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "7e982b4c2ec49b310ae3e013a60a6de1c5b6243e94e741b05b0c546296f103cb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_6/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "11e0607f1bcc83f6ce22e0fbe635dcc3abf9f03284adb0d5fe53ed1809c88a9e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_6/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "e4d89beb4ef7101383c012012ed518ffd5d1b3440ab9974109374219689ddcc4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_6/state/progress.json",
+      "bytes": 1263,
+      "sha256": "a2b49cab6326561b94bccee68d51813ad03a1d83a751fa89afd4b47590569fb3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_7/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "736d1e59bcf55b78a84fc6a114d4cfc878e1da34a2747e8592c5c9c198e933c2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_7/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "c95bbbd0924519d17c7794b6852d7f6d8abafcfc5c823c168d7bf51632503377"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_7/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "f94fa05dce43e9feef4bb759d8000dd000c5609133c90318b95add74dffda327"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_7/state/progress.json",
+      "bytes": 1263,
+      "sha256": "19a5d165eb661f46d09f613f3ec5968f968806c604bfcdcb0993779a23ab1456"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_8/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 881,
+      "sha256": "69ec4447754ec54977c317015e44efb0940450217df3cc19336612e6d7faa9c2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_8/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "b49aedd112bed1948ac3c899b115d188b6396d42ce13e015f90736fbba8915ee"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_8/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1983,
+      "sha256": "0b4ccc29e8872a9bfbb5730f24e98eae43e7081814e2c880f4f089a0c35481e7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_8/state/progress.json",
+      "bytes": 1263,
+      "sha256": "8e77f60c0c1ce5ce3ba2efdb73316bb9cf8befc9115dc9c496d70d559060104b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_9/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "b734799bec90cdbd76aff59770310ec3a68834823cd02eca08e2eed4857abd8f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_9/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "63f8cbf8b0d129d9f9b4fa90df3598f88e1e6870a7195e88968a5ac5814e6749"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_9/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "fc1926fe1f908838d3dcb378e5c70c78c14e30cb456c3a84f0a7255e70991576"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_complete_day_replacement_9/state/progress.json",
+      "bytes": 1187,
+      "sha256": "af9351369dea8118e9ba538444b80abf8f21da2bc351e25c403d8aca1a50f4a2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_completion_publication_is0/ORDER_AUDIT_RELEASE_COMPLETE.json",
+      "bytes": 440,
+      "sha256": "60fe0e8fb11751eef1b1b4d58ee6e87297308fbaf9a9d781b29c95ef26fec733"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_delete_crash_resumes_only0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_delete_crash_resumes_only0/progress.json",
+      "bytes": 1245,
+      "sha256": "aec50f6c31777d1aebecbb935c5c40e0f7104c4d6536741acc9fcd1b0f01954b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_delete_crash_resumes_only0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_fresh_automatic_release_r0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_fresh_automatic_release_r0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_migration_requires_old_re0/aec0aa4b9d737d557b44c3ebc8e3b7bad7106ea9723e7ad251a4cce3e4d1d159.json",
+      "bytes": 753,
+      "sha256": "447187111bfa57f063415fa8b923535ad0dcb5f2882ef26c4b0c1b9d579d70a2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_published_certificate_ver0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_published_certificate_ver0/ORDER_AUDIT_RELEASE_COMPLETE.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_published_certificate_ver0/progress.json",
+      "bytes": 1233,
+      "sha256": "41903aa9a826a57dfbd8546c6915bf34dc6c1b48993c801c8fdf869220ae3666"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_released_legacy_resume_pr0/raw/availability.json",
+      "bytes": 865,
+      "sha256": "f24ea917d593547f119a9e3c9b0593f3eb30255dccfd81e2ab322ad2f077182d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_released_legacy_resume_pr0/raw/availability.parquet",
+      "bytes": 3137,
+      "sha256": "377761bb8c137616314218f637afb5a283b95a6f79fd7533dd8a9a2b64985ff9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_released_legacy_resume_pr0/raw/panel_win0930_0935/shards/date=2024-01-02.parquet",
+      "bytes": 2357,
+      "sha256": "e5fadc0a7218d667fead6b9562efaf45296d90cbbab12928080cd83946e616ce"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_released_legacy_resume_pr0/raw/telemetry.json",
+      "bytes": 981,
+      "sha256": "9f1cbefab8509725d01accec0ed5720a99b61333b992ca8092a9847a65296daa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_released_resume_checks_pr0/bank/old256/runs/2024-01-02/attempt/telemetry.json.gz",
+      "bytes": 27,
+      "sha256": "ec8f25cd0e0519dd6c2d3895dc55c9eb95c9aa39e9f4b164666d384389d158eb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_research_pin_stops_remain0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_research_pin_stops_remain0/progress.json",
+      "bytes": 675,
+      "sha256": "943c007a77c0fb0ddb8352e49c0a4845be842fe68debb0294ca44bf7723fdac6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_research_pin_stops_remain0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_resume_envelope_read_pres0/telemetry.json",
+      "bytes": 323,
+      "sha256": "5b635955934f5c11bb6739d752b508baf792d889ec18722d2125af5db88433a4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_retained_change_blocks_al0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_retained_change_blocks_al0/progress.json",
+      "bytes": 205,
+      "sha256": "2ef41901225352e984aadaed43c02c1b6a01214562a16487811749c67a3228b2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_retained_change_blocks_al0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp0/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp0/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp0/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp0/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp1/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp1/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp1/123/status",
+      "bytes": 21,
+      "sha256": "3b2a32b08d7735008688afa2c0f00c07208a110f4b5bb98b493a4af2e7463421"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp1/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp2/123/cgroup",
+      "bytes": 11,
+      "sha256": "df70e5ef7ff52712df9049b5295afa6296bbb51bef42ee8c5a7c6ccd534d9c39"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp2/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp2/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp2/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp3/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp3/123/cmdline",
+      "bytes": 12,
+      "sha256": "d8e582eb32bd9816cc10dc43e3959193f652078bd90514b25b857ccfad7b9b79"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp3/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp3/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp4/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/123/status",
+      "bytes": 21,
+      "sha256": "3b2a32b08d7735008688afa2c0f00c07208a110f4b5bb98b493a4af2e7463421"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp5/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/123/cgroup",
+      "bytes": 11,
+      "sha256": "df70e5ef7ff52712df9049b5295afa6296bbb51bef42ee8c5a7c6ccd534d9c39"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp6/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/123/cmdline",
+      "bytes": 12,
+      "sha256": "d8e582eb32bd9816cc10dc43e3959193f652078bd90514b25b857ccfad7b9b79"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/123/status",
+      "bytes": 21,
+      "sha256": "8ae49bd63440b0870d7b4ba51f27f5fff0b2db5c5f218f1433ae3f7fcaa9134b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_shared_pool_command_exemp7/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unexpected_missing_compon0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unexpected_missing_compon0/progress.json",
+      "bytes": 685,
+      "sha256": "6077b84167b51447970af23667b9d47ecee54ee337254d5c0be9660975c216e4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unexpected_missing_compon0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unprepared_disappearance_0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "d36ca0fe7c6e516c5fdf16c4be8158579b812ddbd082d6e332831bf084f41ebe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unprepared_disappearance_0/progress.json",
+      "bytes": 433,
+      "sha256": "8c08e9708e449e7c609368e5b2c9d119afe70d623ab157ad152b1de825fcbcd5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s02/test_unprepared_disappearance_0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_certificate_backfill_requ0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_certificate_backfill_requ0/progress.json",
+      "bytes": 1245,
+      "sha256": "b67278cd20196ff6d8ffd38a42001cd5d028ab936fbf85e0e728887d0c9375f4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_certificate_backfill_requ0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_0/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "bf954155f127908396720b74d676a12f62dc557bc25ada4dca90234f191e25b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_0/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "6f62360cbfc0c49b5af18c1c38935fa36c346336b5c944f6a429e15b9ba5ebe2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_0/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "81e4704540b52269edf9e91f927ec3ede2c26ac950a9775732588d71717bf204"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_0/state/progress.json",
+      "bytes": 1187,
+      "sha256": "9dacdf1401ed677f2b2ae1aaca75d190b17639f04690159899491799d4d38632"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_1/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "c02ce54cb105d514972ff2b0e5a0f882cf9bb83a621285661030752bad15192e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_1/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "323d76188d2ea4ee94e914365f3f1a98b2234d805b5ea5c1798659d2ffec274a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_1/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "00b5f4821d4229f033480ccb497546ee837ea7763e0280128ab0d4f5a787b1ac"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_1/state/progress.json",
+      "bytes": 1187,
+      "sha256": "f3949ac567c5e9f0ef38036f97ddd92559bb37efb30279503429864e7a14be65"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_10/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "fc345cbd1c749d75e01bc3c525680fdc870d95d7fdc79ca7e872d33d6ea13998"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_10/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "a0290b5ddae97a5b511098ba37758d2858ec49e079bdec4da0f7097d1da516dd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_10/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "200166f688885e799084cc99aeb843e2b62718f42de0258d7c11fcf6b0db9f63"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_10/state/progress.json",
+      "bytes": 1187,
+      "sha256": "9051b3f5a8ad6891e18aedcc00448f4f57e067a714541ecea960dd55c6cd55e6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_11/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "650e4a007fc907d4671fa246f10fa8c611db0ea046e006e23e3ac9407e6995fa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_11/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 862,
+      "sha256": "19b9dbe8890ded1e6b8ecc314380d280bd5796be26d8e7f8836c48ec0d71834f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_11/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1945,
+      "sha256": "b4aa708791a2a637c7829c0c67fd648cfb893263768c9cef1d51260a9c6ed0bc"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_11/state/progress.json",
+      "bytes": 1187,
+      "sha256": "50368afa210a645b6f9142539890042af0c4071aab7563c0fff7b081cd055ca4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_12/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "8125917177011f939855f7f8e66cab3e6a6664a4941e10aa49c49c2178884de6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_12/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "713c41d825266d0dbe47d7a020c09457869f4312e51083b13d69906cb7a03849"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_12/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "a4631753557bf1b64cb5af9819d6f30ba2c9e4c87220f5badde77c780c4add53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_12/state/progress.json",
+      "bytes": 1243,
+      "sha256": "5d1922e20813ce0f950f4cd96c147634eaf7aab5d3c90529bb2d1b1cab8306d6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_13/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "8966eab722a9713bcc8d7e7c96e679b73c83b3a94c086e1abbbb4e6ef876fac5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_13/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "56dd3a9caa32e734bd468a6987a846525c8eff9809fc9d4b11b93721dafaad60"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_13/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "6987255623c6c65a01e0d1410133f4db3f2e21cf169f9583d39f4366787084d9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_13/state/progress.json",
+      "bytes": 1243,
+      "sha256": "2c2d5626edab53085aeb77409822b0954d83b4b5628b2070b2d7f4b360212dad"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_14/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 876,
+      "sha256": "0f407b0be26d35d7533b82c9233cfa5061fea7bd913ddf284224b2571f6d7639"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_14/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "8367d1f7ae3f22ed790ea28f1f4e0a0a7f41eeff3f8133ecc5a2a38a01a5e31b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_14/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1973,
+      "sha256": "689591026b7c5c31a854e2e68a3be82029bda24e2e8cdaa4f718c983c18b4233"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_14/state/progress.json",
+      "bytes": 1243,
+      "sha256": "02b246de5c6f23910511242827fa3a7077170c9b2121caaec164c1b2aaf4e4b6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_15/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "3be6f834a921d006612ab7b4037013ad64aba375377d675c07d7c8e84dcadeeb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_15/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "9fa656295cc92831567682b01546402bc7f84546db56e9c014aaf7cd051064a5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_15/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "1c793aa94cc2202e6b898a4acb80a410ba8e139563d757c8397159a69e88b470"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_15/state/progress.json",
+      "bytes": 1263,
+      "sha256": "44bb398472ac284e19130bf67877871082ee0047172f7b831ab25f40a658177a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_16/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "af2633f12623a438edf1073b366195194c433ce1b25082118963631d2cfadbb3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_16/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "87c089cb4ada1359edface7246ab13fe2f0e83b2ae7dbb99e0ce8a349f8e7d8d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_16/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "c7b9ec7c6298762041e1aad6cfe5f397793ab5a2e48c31d6c183d0ad8329bfbf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_16/state/progress.json",
+      "bytes": 1263,
+      "sha256": "da4d6c04b4b37b890962cd90df725adc80485db57b3cddc5771a7ab98b3c288f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_17/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 881,
+      "sha256": "51c8c6bbf6ce395fecbb869c87b270778e62558c2713c0edae4f0d106eba1d40"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_17/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "13e81a4b9423d465035631cf9421792cac8a766977ea467b1686584b1bb6dd69"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_17/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1983,
+      "sha256": "2df9949d6795e4237fce499910b5a5719d3a1a1b4b8621aac7b91c1d920ab7b8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_17/state/progress.json",
+      "bytes": 1263,
+      "sha256": "ff82925226f80658680df5a74590da8904735cef0dbe19262e689f3d846aa17c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "5d6bf8892a01737e4a121a27680421108cde1102969b569bd1adbcb34401c869"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "8270ce33e7739d5f4a155d51c4521029f5a57bedfab1da959807fc2e15668567"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "24eb738302636dafca0a47475b93e92efc073b21f93396eeb6eaf1627430ca78"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "070af1057cefb53d729306a99924459bbc4368959f57492f680e2ae55c6b20ac"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_18/state/progress.json",
+      "bytes": 1187,
+      "sha256": "908e488759137070c6c06855d7d60e4940a710704b68647ee6b3f11759e3e499"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "c463f861aaac4771e223ad999fe77e13ee759b23f38ededb8b865c2a646ce342"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "9d7880281cdffdf796c689b468c03d9295be9f0dc5dbb3823bf730b86646efba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "61f34328747cd51845ff3691dbf69d694d454c8666190e5312bfd234072188d6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "4475f82c350c1e31c6dcab4a39c6446ec1fec10b86f4fb22c5551c5a904df1b7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_19/state/progress.json",
+      "bytes": 1187,
+      "sha256": "b6bfde8dfaf542de631174f3086977da9c83691e20b1e2e97000399b78be9e5f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_2/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "28cea3964221b199d6fba06c911665266fd853c5f472ad66a72154e87d1ca790"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_2/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 862,
+      "sha256": "78f844d9957725eb42aeea2728bf2834e01816752974ee9d6253620c68ed111f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_2/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1945,
+      "sha256": "afe604ccd8e3773943b435f718d0ae451a6bf63d5c6be020de95fb4bae45c073"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_2/state/progress.json",
+      "bytes": 1187,
+      "sha256": "c32f50f55b46fd1f82bbd7d05adb436bdce4bf8347e9e64072a5dbbbccb33ad4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "ac66fe47b2b2a28b380b76f057dcaff7108baefb88b8decfbe548e9eaa3da942"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "a1db2d97bf0a95f91da3d018479fad5a662cfff6e822499b81b75576bee8b68b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 864,
+      "sha256": "e30bbccc04dfd39c4a884e41f45be1457ebe8b92384fb6c85d333a674f02a80e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1949,
+      "sha256": "b037e8e375cbf7ce3249971be196ba89378d87554c9cc97084421e3eceb32efe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_20/state/progress.json",
+      "bytes": 1187,
+      "sha256": "6ccb0f002c6e077d75a8713841969afe5d8e4458f634fd01012f77584ddd3cf6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "1e9298b3f8adb4881a32ac3dfc775a752c55c1388e5f5cbcd8b5423c83d8c8ab"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "cbe31ba67ada322494d97a30d9ee118e1c28120531ae35d379fce7583960f2c3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 303,
+      "sha256": "a44c1df8a247ee7216a8af129c6f93450dcd4ef60e6887c0ac136ef7260fddc4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "89e8845e92f8539f2703835f481aac0aeace7c22e2a5c7ea8bead4a81515dab5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_21/state/progress.json",
+      "bytes": 1243,
+      "sha256": "ebcf50f9a447fb209e7c8f146ef496fd19b18a8f9bb37c26d1ad7cdccc0bf6c6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "e52f71457a3bba6836a1b37a1e0bbec42ae261fc29f2eaeb5caa56f1ebd4ffcf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "641bf0c4ba5845acd3a9f07c84caba12f2e9b6e45e3738089379738b51146059"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 300,
+      "sha256": "5114790df0f613d4f58ba3a705db3c0a0f8f7f5f556d029ba71a8af6c9094cd4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "2067e70929697912c81d3d3ec25d776a00828d055817e8816a4286cb1fe0b8b6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_22/state/progress.json",
+      "bytes": 1243,
+      "sha256": "e440ee41ed7908c5b8eecb03c1dcac0476eeee3ad5398d1f9788a1eda5594613"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 878,
+      "sha256": "3bd44aa328333c9c0ee7eaeb9ae0f274e72b64f4b4a9d697acb39f6905a841e7"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "c30db3c108666b3513c7a4fb56fafcb2870b309627cfdfa12e59b7718db4cab1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 302,
+      "sha256": "baae3e5406832565b77effccaefc56b52e71dadf5b90b53a6308f0cfd10f0d90"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1977,
+      "sha256": "59e50d8011ff0999e21a51943b5a04e944db5c337363c8a9ad558dff575331d5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_23/state/progress.json",
+      "bytes": 1243,
+      "sha256": "cc66bd5a2d42701c1f2f74e7273b79d21ac6a7d0154e8e14f17420d41d944af2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "b70a4ea225cddaaad3ccf20da34c095589f2b313d0f19e1ff085b74cee749447"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "0f0bb52cca94a837b258eb705741de9823db96ac7c00c27507538759e1d1b644"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 302,
+      "sha256": "b2f3022769c710acef9d424bb2158ed534fa3975b8e895d5a31a3da326e918f6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "ffed8128bfef060e0e6d2b1b2a8d6fd83d35e387f1c21f58a30ce1d8d1bc47d4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_24/state/progress.json",
+      "bytes": 1263,
+      "sha256": "a0c4dd518f37fd5f10e842fdb714752ec845f6c18f3924ed6215aae6036a2212"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "b25c2d7b34af0e0782b83b8a3373148ffb0039bd617ac69d5ec420123c12be39"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "1f329758f533847a7c2aa3f3373ac8f616614c787a6feacbce13ec2462b05b57"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "f09b34dea765ab9bb265abd5be3060d3b424515e655872a9c3516f5978e1c90c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "8d5d5a6914163051d08e0f97f621de52c435d9ba8afe3f6011e4a1bdb705cc88"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_25/state/progress.json",
+      "bytes": 1263,
+      "sha256": "8e41c7da2012e9f8c5dd6a693bc02dbceb2ab214485d900075749f67b911fa51"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 883,
+      "sha256": "3ee1c10b96368f6c5cd4213c60415d99b3a8c3bc6fe463d1bd502e0dcded1ae9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "68d2cae28a6b18292f456e244af641e5235c4ea62fde3b44ad1ab22f55f884ad"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 301,
+      "sha256": "0fa21ebfc129bc7e1e5eb8c3d907c1026e9a055ea06a1a6996fe4d9fd8ac2fcd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1987,
+      "sha256": "36e6f37a903342f89cda682f20dd9c2410bbaa77a718bdd372d30bbd589a4410"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_26/state/progress.json",
+      "bytes": 1263,
+      "sha256": "0adf36cc35096b7be3a3e29b1a6958d4a653dc427ae5e9e7e1aa6fb287f0ad57"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "8ecfeb990e0dc9780a2c8d4eeddc60c6ca445825fa3ef478efc2c916f87fdffa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "7941239be984d9f33e5fd8dcb3a0b345c4f40c1f7706d709ee6b92841ac4ab66"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "da6d121e074d5a80a1454a03e70f08217ec5c1548ad10f18ae24a8d4678d74d8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "e0d856f346115382a002cddfd0e3e76f6fa81cddda1d2ca9a5f9107fe35b05dd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_27/state/progress.json",
+      "bytes": 1187,
+      "sha256": "40beedbd82781e0f912d2225a9712d77fec4334f65d2c64fdba686367d928466"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "de3bddc17897ac4e6376c57ea22aad5715aca6c0cd9876eaf4f14da0324b0325"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 301,
+      "sha256": "452af9de5be2e2e5736073e44edc5ac29ba900442a8dfc78ca2c42c7788a82ca"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 863,
+      "sha256": "5c1682b59ea4afe85c5bfff4cef7a3e26cd4d2807ae8282b8d879106c4497ab1"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1948,
+      "sha256": "05bf0e6f9c73d397e0df6d047daef8268c19534b1bba934e14aed822ea828e4a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_28/state/progress.json",
+      "bytes": 1187,
+      "sha256": "77f102b38212a37a75d937fd02bdd11d578ceda85eb730a4fe99c434c9abbc16"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 830,
+      "sha256": "339e2626fa7e36a083d210235fa4ca2aeb78c6b64338a5afe8ac895b96237ed8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.payload",
+      "bytes": 302,
+      "sha256": "e62c889bdfa3572098317c7ab37073711f032a3e99c5ec4a50fa037c04a5770e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 864,
+      "sha256": "5066edba37a10f8755ecfb880d50cb30cfe8a63b076202f8fb2a1c00290990f8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1949,
+      "sha256": "fc2f2faa73f4988f3deb3586e496f20f7932bfef521602fb71066d6433a01016"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_29/state/progress.json",
+      "bytes": 1187,
+      "sha256": "5d658a38e289e465ed0a1798e104ffccdc077434be26f64c4feb285b2da46256"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_3/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "4ba83c21f4ee64879a7ebda02922794f3cd43021539bab504e8e92a8164afc0a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_3/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "aca6c8d2b677385b061c9b93a7302d3297ea94fa00fffcca0e097019d0c0fd09"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_3/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "b1ee0e713c13f3f0c2f0f37c16b18f24c31f6efb6a21cbc8907e4f39d77d2514"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_3/state/progress.json",
+      "bytes": 1243,
+      "sha256": "61764d07e32984c44e48c348b90db18075b4dd84bc3dd41779144af9bcc04a09"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "5506720613d5db849fa59aae691507a58094b4948dff63297950ec0778792a42"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "577be4826024c766fe445ded8ea900dd9f8c877000fdd5912e0454fa9ac55d37"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 301,
+      "sha256": "f12f50907c21f772cf60f5a3122ec7e710fe7df2162e201d0375426ea03ebffd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "e0b6c706611ca3fc604a22c2589f86b1d46e4527cfb57869ced34eefa944fe64"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_30/state/progress.json",
+      "bytes": 1243,
+      "sha256": "7d707017000e4aa3bf3a13cec38465e2a3fdca2bdc484ddd2d3d1a017f546474"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 877,
+      "sha256": "40c005e6f4db1ee7e1d2ae21d56d27c930ef776d27681829fb1b38bc2211edbf"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "18ff7a5e1e83952296871a6121ee8b8712f6aeceeec2b58a53c35ba2f863bd6d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 302,
+      "sha256": "aa57ea2cc1bf16435be2577eff60f7f84bbbcabf0125865519fe310d090853f6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1976,
+      "sha256": "ef00bad69a45e706d30e571dcdedb89da5f253c6fbda9d70c8881282b0cc4143"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_31/state/progress.json",
+      "bytes": 1243,
+      "sha256": "c09a0fc31a217918f11e2b46983e2782d21632f866e6124659dc64deb356db7e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 878,
+      "sha256": "8cc2d4a40335866affaf40acd7d85548b17c91ac96cfd9fc0be9255a21beef26"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 844,
+      "sha256": "30473d06b3ff0f247e689e06f98c14a19066431a603f3e4081563bfc8e82efe3"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.payload",
+      "bytes": 302,
+      "sha256": "570e9d8e99aa286bac8979ea0cafe3c277c8ab1a36539e0b7851cde57828c576"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1977,
+      "sha256": "b500984c3adead847367ef1de9369648b7160e326d93be3fc331a891b9224b44"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_32/state/progress.json",
+      "bytes": 1243,
+      "sha256": "d9c1a21dce599cb652268f5e04ef6c6cfc6ae457c4625a34782b89f9eb97b43e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "703f685be727383a2b3157dd7a4db552dde19ab20a54a035268c4c53802b6ee8"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 626,
+      "sha256": "915804fc433bad0f792c047fe74e5e7df4b89f7f217fd355d41eb88716ee0232"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "cbd6b16549cba1c712cc51ee0bee2ac2fcb110f0f2b8b5c9dce27a436d859080"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 300,
+      "sha256": "20a6ab7b1a9e06502dc6501ab23101aa99ec71d6c3579b6f74e147d6b6eaa41c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "ef2c994a9668ac23dc2ebe2f5858a6889a166b502757eed08681b697214f5091"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_33/state/progress.json",
+      "bytes": 1263,
+      "sha256": "8554e7cb7e68d5d96ef89ad134cb8b13584f989b7cb071eecda2d614b9a5021b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 882,
+      "sha256": "3e30cc5e7d11d4613907a1993751d9224b0fafebac17d6f3aef46cb99c300c6a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 430,
+      "sha256": "f2f553c3c7c29a1b6ee88118e1ce9077ef477a164d07a229ad535352a4a2e0b4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "41da94682731833987f77e53cb9c5a1cc000d1ab6ab62360d03c6fd4efaa9a46"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 299,
+      "sha256": "06f45b278da4c21ea65bec02fc3f30869713fc525cb2d88cf9e720abfe358396"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1986,
+      "sha256": "69cc8eec5f2aa4cf99a1644cc5d4401f3ebc6850e45bc5712cb901ac0a439255"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_34/state/progress.json",
+      "bytes": 1263,
+      "sha256": "29736c7340616fb1e055f77f7a44ffcda2cae4fae80e23154a2d38f46dac3ffe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 883,
+      "sha256": "de3eb95095543168af1066cd078ca3a54c1612894958fcd278af3439072a9c12"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.payload",
+      "bytes": 689,
+      "sha256": "4335e78f4e3c0fedbda27db579feb9af7ed8a7f5614badf2bc025e079c91a612"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 849,
+      "sha256": "0f84c4640cea31e2ecfa22e3b9432e70f6f6e5711d11605d9cfa4118daa2d0dc"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.payload",
+      "bytes": 299,
+      "sha256": "8c3fe87de4ce16535326896743efb01bb1b9042402d0682e3f484adc0302d1fe"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1987,
+      "sha256": "cae0fa5e4b37ec6dc8d5e70170df7e32762aa8d82c9016e916b09a1508da4482"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_35/state/progress.json",
+      "bytes": 1263,
+      "sha256": "499381930d6d03dea47a0c52c5bc662ab72d83b2e20596061a416f900843116c"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_4/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 875,
+      "sha256": "155892f5341e5071acfc83c3fa538560a982ba859c4de0d13984e3fb8540ae7d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_4/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "f3e39ee87db3cd70557f818adcc51843dafde543069e8a48df8c172ee2f1a8c6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_4/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1972,
+      "sha256": "0844c0c6c8cdea13d57f25a2f0757612637d9e67170bb60e1e03023404c941df"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_4/state/progress.json",
+      "bytes": 1243,
+      "sha256": "5b6a650c875ad7a0408b8054d62e2d8ec1617367f172db7723953d301dd1082d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_5/registry/d7bdfc8ef56427159793d5ef1bac11612028b39771bdf84aa11485fb06bc6fe7.json",
+      "bytes": 876,
+      "sha256": "974abf92114a3a641949c2916deda5906447bb7868dd206a9bb25c2cf2124fcd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_5/registry/d9833d4eb12117525dc177773d7fda97b9064dd61aeac40f3b9d904c39122730.json",
+      "bytes": 842,
+      "sha256": "2ee50a9e48912b0c4bf971676f339a515e036d791bfc06fe65b5a12cc378c360"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_5/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1973,
+      "sha256": "2fdbc62d4a5b268f490f4eca1704e7c960f75e57aeb65b2abcb23d94a133c261"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_5/state/progress.json",
+      "bytes": 1243,
+      "sha256": "1524c2c1026f39e8ef6999b4a2a496d77d11d3535dfb2d29c814220ae6cec49e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_6/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "8e0ad34c8a44fa32695ede90a2ca799a7f34c5504991d0c12e22635030024eca"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_6/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "720ec8adb475027d28ddba1aa29d30188f397c07dd15d60496fd29955b11daf4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_6/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "3c3b006fc1c75d8e0abb20b23f22aeeea8f8af302e6ae71476bd92849088fd7e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_6/state/progress.json",
+      "bytes": 1263,
+      "sha256": "729962a085084e87419b34e18d8bb20996be5639714fb58263129607aab13c4a"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_7/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 880,
+      "sha256": "3039deb5d1f7c87237ad3f55795545daeb2e0eb67d401f691c24686c69712db6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_7/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "1fb55abd2c0ad8e29c2c9b13b8bc6c580b0a025f81c81cba08875ffffcb8ac1d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_7/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1982,
+      "sha256": "550f5d1198736e3230bd157b975cd67ce65623e3177aeb7e05c84f1737c10891"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_7/state/progress.json",
+      "bytes": 1263,
+      "sha256": "92c7774ffd3efbc7d35f07fd62c654946b85f1d65d04b2202d4afe2998cc5d79"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_8/registry/5bba336bcb28bf98e75886e6742b993019a7c4046919397d033ef95644c2cf70.json",
+      "bytes": 881,
+      "sha256": "9e612bc1ff31b0c2d5b7c40777bf6fe06f7db53c73c70676d976fd8171878f4e"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_8/registry/9d4e4e857417c188c6b8d888d5d0ec2f4d35cb2698865acb51dd8f74c41f6b10.json",
+      "bytes": 847,
+      "sha256": "061179b3208900e64d1a27467feacb3b51fd420a29c649f22ff27258f30cceeb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_8/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1983,
+      "sha256": "e3fe724ca33556826ef8d383320ed111d0de504bbc418bbbf6f01211850cc37b"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_8/state/progress.json",
+      "bytes": 1263,
+      "sha256": "8683b90bb43a240897f99675e939b6f76d2684baf93cfffcea850bcbff5e4911"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_9/registry/415a6eb266d4a30c4aebf6aca0bb8b8566077ef269f06d7dbf469e249a878bef.json",
+      "bytes": 828,
+      "sha256": "f9cc601d8aa741a0648a0b97c94ac84f6ead5823f27c99e980930f277cb998f9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_9/registry/7bd2d646a5c62ea018fef62868f186b583a81aae8fd9f1a5e1cb42234d349136.json",
+      "bytes": 861,
+      "sha256": "856fc6ebffaba5149e9fba9671d5b97684e743a0513e90ab62899b766d621438"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_9/state/DETAIL_SUMMARY_COMPLETE.json",
+      "bytes": 1944,
+      "sha256": "758ff256f104c15963160a268be39ae92f99c728a895356cbfcc52c25381791f"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_complete_day_replacement_9/state/progress.json",
+      "bytes": 1187,
+      "sha256": "758e7e49be205344f5f877843a78d02beac944f4f0a137ffc63308d26c17faba"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_completion_publication_is0/ORDER_AUDIT_RELEASE_COMPLETE.json",
+      "bytes": 440,
+      "sha256": "60fe0e8fb11751eef1b1b4d58ee6e87297308fbaf9a9d781b29c95ef26fec733"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_delete_crash_resumes_only0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_delete_crash_resumes_only0/progress.json",
+      "bytes": 1245,
+      "sha256": "2370b7f2c26c3d7986f278f8f430cf1f69b3b4a19b5e88879e9205fc29de9272"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_delete_crash_resumes_only0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_fresh_automatic_release_r0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_fresh_automatic_release_r0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_migration_requires_old_re0/aec0aa4b9d737d557b44c3ebc8e3b7bad7106ea9723e7ad251a4cce3e4d1d159.json",
+      "bytes": 753,
+      "sha256": "447187111bfa57f063415fa8b923535ad0dcb5f2882ef26c4b0c1b9d579d70a2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_published_certificate_ver0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_published_certificate_ver0/ORDER_AUDIT_RELEASE_COMPLETE.json",
+      "bytes": 3,
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_published_certificate_ver0/progress.json",
+      "bytes": 1233,
+      "sha256": "41903aa9a826a57dfbd8546c6915bf34dc6c1b48993c801c8fdf869220ae3666"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_released_legacy_resume_pr0/raw/availability.json",
+      "bytes": 865,
+      "sha256": "f24ea917d593547f119a9e3c9b0593f3eb30255dccfd81e2ab322ad2f077182d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_released_legacy_resume_pr0/raw/availability.parquet",
+      "bytes": 3137,
+      "sha256": "377761bb8c137616314218f637afb5a283b95a6f79fd7533dd8a9a2b64985ff9"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_released_legacy_resume_pr0/raw/panel_win0930_0935/shards/date=2024-01-02.parquet",
+      "bytes": 2357,
+      "sha256": "e5fadc0a7218d667fead6b9562efaf45296d90cbbab12928080cd83946e616ce"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_released_legacy_resume_pr0/raw/telemetry.json",
+      "bytes": 981,
+      "sha256": "9f1cbefab8509725d01accec0ed5720a99b61333b992ca8092a9847a65296daa"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_released_resume_checks_pr0/bank/old256/runs/2024-01-02/attempt/telemetry.json.gz",
+      "bytes": 27,
+      "sha256": "ec8f25cd0e0519dd6c2d3895dc55c9eb95c9aa39e9f4b164666d384389d158eb"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_research_pin_stops_remain0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_research_pin_stops_remain0/progress.json",
+      "bytes": 675,
+      "sha256": "943c007a77c0fb0ddb8352e49c0a4845be842fe68debb0294ca44bf7723fdac6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_research_pin_stops_remain0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_resume_envelope_read_pres0/telemetry.json",
+      "bytes": 323,
+      "sha256": "5b635955934f5c11bb6739d752b508baf792d889ec18722d2125af5db88433a4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_retained_change_blocks_al0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_retained_change_blocks_al0/progress.json",
+      "bytes": 205,
+      "sha256": "2ef41901225352e984aadaed43c02c1b6a01214562a16487811749c67a3228b2"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_retained_change_blocks_al0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp0/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp0/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp0/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp0/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp1/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp1/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp1/123/status",
+      "bytes": 23,
+      "sha256": "f9032bed9384d8edcabe54348639bec3c1abaff57d3d1a557251331cf34e9dbd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp1/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp2/123/cgroup",
+      "bytes": 11,
+      "sha256": "df70e5ef7ff52712df9049b5295afa6296bbb51bef42ee8c5a7c6ccd534d9c39"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp2/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp2/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp2/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp3/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp3/123/cmdline",
+      "bytes": 12,
+      "sha256": "d8e582eb32bd9816cc10dc43e3959193f652078bd90514b25b857ccfad7b9b79"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp3/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp3/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp4/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/123/status",
+      "bytes": 23,
+      "sha256": "f9032bed9384d8edcabe54348639bec3c1abaff57d3d1a557251331cf34e9dbd"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp5/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/123/cgroup",
+      "bytes": 11,
+      "sha256": "df70e5ef7ff52712df9049b5295afa6296bbb51bef42ee8c5a7c6ccd534d9c39"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/123/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp6/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/123/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/123/cmdline",
+      "bytes": 12,
+      "sha256": "d8e582eb32bd9816cc10dc43e3959193f652078bd90514b25b857ccfad7b9b79"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/123/status",
+      "bytes": 23,
+      "sha256": "8b8ab72c47038a7b9d487136dba08aac70349109a49dfa39ee8d140f46f1fda0"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/124/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/124/cmdline",
+      "bytes": 53,
+      "sha256": "69137a69d8cdd998c59eb0545e366d3aa7bfe580f1eb86607929ff71b1390a53"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/124/status",
+      "bytes": 21,
+      "sha256": "395ec4667a68206a25ddafe1f754020121ec8dab70621b4c5eb264e44d796491"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_shared_pool_command_exemp7/self/cgroup",
+      "bytes": 9,
+      "sha256": "371669c36f092543f6aa192f8d6969ce3e26bfd6aa2b4b1a92754007fef6d11d"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unexpected_missing_compon0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unexpected_missing_compon0/progress.json",
+      "bytes": 685,
+      "sha256": "6077b84167b51447970af23667b9d47ecee54ee337254d5c0be9660975c216e4"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unexpected_missing_compon0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unprepared_disappearance_0/ORDER_AUDIT_RELEASE.json",
+      "bytes": 3607,
+      "sha256": "3977489c4d3a0fdb0ee462eaa0abd1f179246bf522c5ec71903f739b99f04cd6"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unprepared_disappearance_0/progress.json",
+      "bytes": 433,
+      "sha256": "8c08e9708e449e7c609368e5b2c9d119afe70d623ab157ad152b1de825fcbcd5"
+    },
+    {
+      "name": "windows-fixtures/sv6-s03/test_unprepared_disappearance_0/release.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "full_readback_verified": true,
+  "worktree": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-sample-retention-20261030",
+  "source_roots": [
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-sample-retention-20261030\\.artifacts",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-s01",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-s02",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-s03"
+  ],
+  "runtime_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+  "merged_to_main": true,
+  "final_test_log": "{\"console_isolated\": true, \"console_pids\": [46696], \"pid\": 46696, \"console_signal_audit\": true}\n........................................................................ [ 81%]\n.......s........                                                         [100%]\n87 passed, 1 skipped in 7.35s\n"
+}

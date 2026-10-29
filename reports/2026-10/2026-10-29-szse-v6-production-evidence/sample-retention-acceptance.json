@@ -1,0 +1,95 @@
+{
+  "schema_version": "szse-v6-sample-retention-acceptance-v1",
+  "utc": "2026-10-29T20:02:38.940139+00:00",
+  "launch": {
+    "schema_version": "szse-v6-production-launch-v1",
+    "pid": 3327547,
+    "revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "scientific_basis": "521c509dd45d41b55b30a0ebccf80325767562ba",
+    "started_utc": "2026-10-29T19:56:31.724269+00:00",
+    "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+    "hot": "/tmp/wangly-corrected344-v3-production-20261029T160636Z",
+    "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "baseline_bytes": 410773425621,
+    "planned_peak_bytes": 498773425621,
+    "sample_sha256": "0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e",
+    "monitor_automation_created": false,
+    "sample_execution_revision": "8554824496939f9f3913f41d3d3398c1641b7d1e",
+    "execution_compatibility": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json",
+    "controller_attempt": 8,
+    "controller_log": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08.log",
+    "controller_exit_path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08-exit.json",
+    "guard_scope_prefix": "guard-szse-v6-production-run-r08-",
+    "continuation_of_revision": "5752e648fc094fd866d0c7801430bd84c745557a",
+    "preserve_original_run_identity": true
+  },
+  "date": "2024-03-20",
+  "source_attempt": "production-r06",
+  "original_release_sha256": "5ce9e00ef5b678508406ba58e53802c224e9a83cbc1a74df6d7e17407009ef68",
+  "order_audit_mode": "both",
+  "summary_manifest_sha256": "7cd5403d6c9c1c2c492410b825282ea95b03f2423d3863cf22c4c13c778a48ca",
+  "original_row_counts": {
+    "f40_matching_edges": 1800359,
+    "f63_scale_comparison": 6440029,
+    "raw_consensus_orders": 32200145,
+    "response_template_winners": 14730076
+  },
+  "summary_row_counts": {
+    "f40_matching_edges": 1800359,
+    "f63_scale_comparison": 6440029,
+    "order_audit_summary": 2844,
+    "raw_consensus_orders": 32200145,
+    "response_template_winners": 14730076
+  },
+  "release_completion": {
+    "schema": "accepted-order-audit-release-completion-v1",
+    "date": "2024-03-20",
+    "complete": true,
+    "certificate_sha256": "5ce9e00ef5b678508406ba58e53802c224e9a83cbc1a74df6d7e17407009ef68",
+    "objects": 12,
+    "bytes": 789230169,
+    "removed_keys_sha256": "4b7c6d59d7e0c20e305e7912f399fad19c037558838aaecce8601fae67c05364",
+    "finished_utc": "2026-10-29T19:50:10.184351+00:00",
+    "content_sha256": "23d4100cc6fc82d501a961e12af51c95ef6152d59237528c7ec9bd54c7a329b1"
+  },
+  "compaction": {
+    "schema": "accepted-day-detail-summary-v1",
+    "date": "2024-03-20",
+    "complete": true,
+    "artifacts": [
+      {
+        "schema": "accepted-day-detail-summary-v1",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2024-03-20/production-r06/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/manifest.json",
+        "category": "manifest",
+        "storage": "s3",
+        "date": "2024-03-20",
+        "original_sha256": "8886f67ee51c62020119241dadf61ef42a192d867dce0f17af7521ec63560a1a",
+        "original_bytes": 32452531,
+        "summary_sha256": "7cd5403d6c9c1c2c492410b825282ea95b03f2423d3863cf22c4c13c778a48ca",
+        "summary_bytes": 139043,
+        "release_sha256": "5ce9e00ef5b678508406ba58e53802c224e9a83cbc1a74df6d7e17407009ef68",
+        "acceptance_sha256": "59dee1bea8ec1e9f785e48d3f4aced3c86d83f61602d82eb8610dc2a351bd029",
+        "content_sha256": "05d8b1c29c05434fd5b29e2e14d223151af7786d409f16e311d7a5f64eb1f09e"
+      },
+      {
+        "schema": "accepted-day-detail-summary-v1",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/runs/2024-03-20/production-r06/panel_win0930_0935/shards/date=2024-03-20.telemetry.json.gz",
+        "category": "telemetry",
+        "storage": "s3",
+        "date": "2024-03-20",
+        "original_sha256": "23bc55c7e0ec72dfdae2353acbcd5b632332e402beab4e411af3bae881678d7a",
+        "original_bytes": 108445115,
+        "summary_sha256": "e73628594e260d080776d9771d2355f81fb4e28bfa7893dd25e4b0a54bb1920a",
+        "summary_bytes": 1296596,
+        "release_sha256": "5ce9e00ef5b678508406ba58e53802c224e9a83cbc1a74df6d7e17407009ef68",
+        "acceptance_sha256": "59dee1bea8ec1e9f785e48d3f4aced3c86d83f61602d82eb8610dc2a351bd029",
+        "content_sha256": "7ff53ae38a2559d5bb7f4cbc81a2bef5eea8564d7ea531cd9ba2d1011ab1fc26"
+      }
+    ],
+    "preserved_verified": 43
+  },
+  "full_reconciliation": {
+    "dates": 50,
+    "bytes": 3263246495
+  }
+}
