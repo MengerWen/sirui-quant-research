@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .order_semantics import SEMANTICS_KEY, is_adapted_frame, table_semantics
+from .event_order import stable_event_sort
 
 
 EVENT_COLUMNS = [
@@ -32,7 +33,7 @@ def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
         normalize_cancel(cancel, price_scale=price_scale),
     ]
     events = pd.concat(parts, ignore_index=True)
-    events = events.sort_values(["channel_no", "seq"], kind="mergesort").reset_index(drop=True)
+    events = stable_event_sort(events)
     extra = [column for column in SOURCE_TIME_COLUMNS if column in events]
     events = events[EVENT_COLUMNS + extra]
     if semantics is not None:
