@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from functools import partial
 import json
 import math
 import os
@@ -198,6 +200,32 @@ def benchmark_role(*, profile_instrumented, diagnostic_profile):
     return "diagnostic" if diagnostic_profile else "optimized"
 
 
+@contextmanager
+def benchmark_sources(args, identity, manifest, store, complete_source):
+    """让单日核验沿用正式入口的共享资源与来源关闭流程。"""
+    if identity['resource_configs'].get('shared_compute_budget', False):
+        from algobench.formal_factor_day_pipeline import collect_factor_days
+        days = collect_factor_days(args, identity, manifest, store, [args.date],
+            admit=lambda day: None, counters=lambda: {}, complete_source=complete_source,
+            overlap_days=1)
+        try:
+            item = next(days)
+            yield item.args
+        finally:
+            days.close()
+            history = store.read_json(Path('production_days') / args.date / 'resource_history.json', optional=True)
+            if history is not None:
+                store.write_json('resource_history.json', history)
+    else:
+        adapters = source_adapters(args, identity, manifest)
+        try:
+            for source in SOURCES:
+                complete_source(store, adapters, args.date, source, args.attempt)
+            yield args
+        finally:
+            store.write_json('resource_history.json', args._model_sources.close())
+
+
 def run(args):
     observe_scope_resources()
     for path in (args.output_root, args.scratch_root, args.hot_root):
@@ -218,28 +246,26 @@ def run(args):
     store.write_json("run_identity.json", identity)
     store.write_json("benchmark_startup.json", header)
     args.feature_manifest = Path(json.loads(args.input_preflight.read_text())["feature_manifest"]["path"])
-    adapters = source_adapters(args, identity, manifest)
     started = business_clock()
     phases = []
-    try:
-        for source in SOURCES:
-            phase = business_clock()
-            mode = complete_current_source(store, adapters, args.date, source, args.attempt)
-            phases.append(dict(source=source, wall_seconds=business_clock() - phase, publication_mode=mode))
-            store.write_json("benchmark_progress.json", dict(date=args.date, completed_sources=[row["source"] for row in phases]))
-            print(json.dumps(phases[-1]), flush=True)
+    def complete_source(store_, adapters, day, source, attempt):
+        phase = business_clock()
+        mode = complete_current_source(store_, adapters, day, source, attempt)
+        phases.append(dict(source=source, wall_seconds=business_clock() - phase, publication_mode=mode))
+        store_.write_json("benchmark_progress.json", dict(date=day, completed_sources=[row["source"] for row in phases]))
+        print(json.dumps(phases[-1]), flush=True)
+    with benchmark_sources(args, identity, manifest, store, complete_source) as day_args:
         from release_model328_order_audits import finalize_accepted_day
         phase = business_clock()
-        completed = store.accept_completed_day(merge_day(args)(args.date, args.attempt, store),
-            started=started, fresh_sources=True, finalize=finalize_accepted_day)
+        finalize = (partial(finalize_accepted_day, shared_worker_runtime=True)
+            if identity['resource_configs'].get('shared_compute_budget', False) else finalize_accepted_day)
+        completed = store.accept_completed_day(merge_day(day_args)(args.date, args.attempt, store),
+            started=started, fresh_sources=True, finalize=finalize)
         phases.append(dict(source="merge_acceptance_release", wall_seconds=business_clock() - phase))
         store.write_json("BENCHMARK_BUSINESS_RESULT.json", dict(status="accepted", date=args.date,
             columns=344, identity=identity, phase_wall_seconds=phases,
             continuous_day_wall_seconds=completed["business_wall_seconds"],
             scope_resource_observation=observe_scope_resources()))
-    finally:
-        history = args._model_sources.close()
-        store.write_json("resource_history.json", history)
     store.load(args.date, "model328")
 
 
