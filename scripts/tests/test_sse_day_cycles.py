@@ -83,7 +83,7 @@ def test_cycle_root_publishes_the_canonical_identity_for_daily_receipt_readers(m
 
 
 @pytest.mark.parametrize('concurrency',[3,4,6])
-@pytest.mark.parametrize('change',[None,'comparison','revision','native','guard','source','window','buffer','parser','selective','selective_mismatch'])
+@pytest.mark.parametrize('change',[None,'comparison','revision','native','guard','source','window','buffer','parser','selective','selective_mismatch','object','object_mismatch'])
 def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(change,concurrency):
     dates=['2024-02-22','2025-02-10','2026-06-10']
     samples,jobs=sampled(concurrency)
@@ -111,12 +111,16 @@ def test_projection_binds_actual_day_cycle_guard_and_all_scientific_checks(chang
         identity['pair_dispatch']=dict(policy_sha256='policy',library_sha256='library')
         value.update(pair_native_enabled=True,pair_dispatch=identity['pair_dispatch'])
         if change=='selective_mismatch':value['pair_dispatch']=dict(policy_sha256='other',library_sha256='library')
+    if change in ('object','object_mismatch'):
+        identity['exact_object_native']=dict(library_sha256='object-library')
+        value['exact_object_native']=identity['exact_object_native']
+        if change=='object_mismatch':value['exact_object_native']=dict(library_sha256='other-library')
     class Publication:
         def read_json(self,path,**kwargs):
             if Path(path).name=='run_identity.json':
                 return probe.job.signed(identity)
             return (guard,'guard-sha') if kwargs else probe.job.signed(value)
-    if change and change!='selective':
+    if change and change not in ('selective','object'):
         with pytest.raises(ValueError):verified_day_cycles(args,Publication(),Path('/out/source'),result)
     else:
         steady,proof=verified_day_cycles(args,Publication(),Path('/out/source'),result)

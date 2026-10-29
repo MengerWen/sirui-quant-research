@@ -162,6 +162,7 @@ def main():
         parser_threads=settings.parser_threads,
         resources=resources,pair_native_enabled=campaign.identity.get('pair_dispatch') is not None,
         pair_dispatch=campaign.identity.get('pair_dispatch'),priority_native=campaign.identity.get('priority_native'),
+        exact_object_native=campaign.identity.get('exact_object_native'),
         formal_601_days_started=False,raw_data_persisted=False,
         cycle_boundary='parent_dispatch_to_next_parent_dispatch_including_acceptance',
         stages=stages,checks=checks,passed=len(checks)==6*repetitions and all(row['passed'] for row in checks)))

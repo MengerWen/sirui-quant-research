@@ -462,9 +462,10 @@ def measured_stock_worker(code):
     from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
     from algobench.formal_calibration_priority_native import calibration_priority_execution
     from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution
+    from algobench.formal_exactness_native import exact_object_execution
     options=STATE.get('pair_native_options')
     settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
-    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')), sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
+    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')), exact_object_execution(STATE.get('exact_object_build')), sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
         row = profile_worker_call('stock',stock_worker,code)
     if STATE.get('pair_dispatch') is not None:
         row['pair_dispatch']=routes
@@ -572,6 +573,12 @@ class Calibration:
         from algobench.formal_calibration_priority_native import load_calibration_priority
         return dict(build_manifest=str(path),library=load_calibration_priority(str(path)).identity)
 
+    def exact_object_identity(self):
+        path=getattr(self.a,'exact_object_build',None)
+        if path is None:return None
+        from algobench.formal_exactness_native import load_exact_object_library
+        return dict(build_manifest=str(path),library=load_exact_object_library(str(path)).identity)
+
     def dispatch_configuration(self):
         path=getattr(self.a,'pair_dispatch_policy',None)
         if path is None:return None
@@ -657,6 +664,7 @@ class Calibration:
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),f40_assignment_native=self.assignment_identity(),
                 priority_native=self.priority_identity(),
+                exact_object_native=self.exact_object_identity(),
                 pair_dispatch=self.dispatch_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
@@ -701,10 +709,11 @@ class Calibration:
         native=self.native_identity()
         assignment=self.assignment_identity()
         priority=self.priority_identity()
+        exact_object=self.exact_object_identity()
         dispatch=self.dispatch_identity()
-        if native is None and assignment is None and priority is None and dispatch is None:return source
+        if native is None and assignment is None and priority is None and exact_object is None and dispatch is None:return source
         return signed(dict(source_identity=source,pair_native_execution=native,
-            f40_assignment_native=assignment,priority_native=priority,pair_dispatch=dispatch))
+            f40_assignment_native=assignment,priority_native=priority,exact_object_native=exact_object,pair_dispatch=dispatch))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
@@ -793,6 +802,7 @@ class Calibration:
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),
             priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
+            exact_object_build=str(self.a.exact_object_build) if getattr(self.a,'exact_object_build',None) else None,
             pair_dispatch=self.dispatch_configuration(),
             input_identities=input_identities,
             function_profile_root=profile_root,
@@ -1358,6 +1368,7 @@ def parse_args(argv=None):
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--priority-build',type=Path)
+    parser.add_argument('--exact-object-build',type=Path)
     parser.add_argument('--pair-dispatch-policy',type=Path)
     parser.add_argument('--pair-dispatch-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
