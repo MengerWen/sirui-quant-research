@@ -1046,6 +1046,7 @@ class _CandidateBatchResult:
     arrow_encode_seconds: float
     price_tick_telemetry: Mapping[str, object]
     view_arrays: Mapping[str, np.ndarray] | None = None
+    native_score_codes: tuple[np.ndarray, np.ndarray] | None = None
 
 
 @dataclass(frozen=True)
@@ -2532,6 +2533,7 @@ class PairCandidateBatchView:
     metadata: Mapping[str, object]
     _arrays: dict[str, np.ndarray] = field(default_factory=dict)
     _num_rows: int | None = None
+    _native_score_codes: tuple[np.ndarray, np.ndarray] | None = field(default=None, repr=False, compare=False)
 
     @classmethod
     def create(
@@ -2551,6 +2553,7 @@ class PairCandidateBatchView:
         arrays: Mapping[str, np.ndarray],
         *,
         metadata: Mapping[str, object],
+        _native_score_codes: tuple[np.ndarray, np.ndarray] | None = None,
     ) -> "PairCandidateBatchView":
         projected = {
             str(name): np.asarray(values) for name, values in arrays.items()
@@ -2558,6 +2561,15 @@ class PairCandidateBatchView:
         lengths = {len(values) for values in projected.values()}
         if len(lengths) != 1:
             raise ValueError("pair candidate arrays have different lengths")
+        if _native_score_codes is not None:
+            if len(_native_score_codes) != 2:
+                raise ValueError('native score codes require sequence and price lanes')
+            _native_score_codes = tuple(np.asarray(value) for value in _native_score_codes)
+            if any(value.dtype != np.int8 or value.shape != (next(iter(lengths)),)
+                    or not value.flags.c_contiguous for value in _native_score_codes):
+                raise ValueError('native score codes must follow the contiguous int8 batch row axis')
+            for value in _native_score_codes:
+                value.setflags(write=False)
         for values in projected.values():
             try:
                 values.setflags(write=False)
@@ -2568,6 +2580,7 @@ class PairCandidateBatchView:
             metadata=MappingProxyType(dict(metadata)),
             _arrays=projected,
             _num_rows=(next(iter(lengths)) if lengths else 0),
+            _native_score_codes=_native_score_codes,
         )
 
     @property
@@ -2630,6 +2643,8 @@ class PairCandidateBatchView:
                 for column in self.column_names
             },
             metadata=self.metadata,
+            _native_score_codes=None if self._native_score_codes is None else tuple(
+                value[selected] for value in self._native_score_codes),
         )
 
     def slice(self, offset: int, length: int) -> "PairCandidateBatchView":
@@ -2641,6 +2656,8 @@ class PairCandidateBatchView:
         return PairCandidateBatchView(
             batch=None if self.batch is None else self.batch.slice(offset, length),
             metadata=self.metadata, _arrays=arrays, _num_rows=length,
+            _native_score_codes=None if self._native_score_codes is None else tuple(
+                value[offset:offset+length] for value in self._native_score_codes),
         )
 
     def pandas_row_hash_bytes(
@@ -3448,6 +3465,7 @@ def _candidate_record_batch(
     projected_columns: Sequence[str] | None = None,
     encode_arrow: bool = True,
     tick_projection=None,
+    prepare_native_score_codes: bool = False,
 ) -> _CandidateBatchResult:
     output_columns = (
         tuple(PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
@@ -3865,6 +3883,7 @@ def _candidate_record_batch(
     view_arrays = MappingProxyType(
         {name: np.asarray(factories[name]()) for name in output_columns}
     )
+    native_score_codes = None
     if encode_arrow:
         arrays = [
             pa.array(
@@ -3882,6 +3901,12 @@ def _candidate_record_batch(
     else:
         batch = _empty_v3_record_batch()
         retained_view_arrays = view_arrays
+        if prepare_native_score_codes:
+            # Accepted rows already have a valid lane; auxiliary codes share their row axis.
+            native_score_codes = (
+                np.where(cancel_first, np.int8(1), np.int8(2)),
+                np.where(price_gate_lane == 'limit_tick', np.int8(1), np.int8(2)),
+            )
     return _CandidateBatchResult(
         batch=batch,
         accepted_cancel_positions=cancel_index,
@@ -3914,6 +3939,7 @@ def _candidate_record_batch(
         arrow_encode_seconds=time.perf_counter() - encode_started,
         price_tick_telemetry=gates.price_tick_telemetry,
         view_arrays=retained_view_arrays,
+        native_score_codes=native_score_codes,
     )
 
 

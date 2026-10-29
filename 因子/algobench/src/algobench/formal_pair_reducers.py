@@ -1998,6 +1998,7 @@ class PairReducerSink:
         self._bbo_inputs = None
         self._native_score_seconds = 0.0
         self._native_score_calls = 0
+        self._native_score_producer_calls = 0
         self._native_identity = None
         self.result: PairReductionResult | None = None
 
@@ -2200,9 +2201,12 @@ class PairReducerSink:
         native_scores = None
         if current_pair_native_execution().enabled:
             native_started = time.perf_counter()
-            native_scores = score_many(self._project_view_sequence(view, 'seq_both'), self.plan.signatures)
+            producer_codes = getattr(view, '_native_score_codes', None)
+            native_scores = score_many(self._project_view_sequence(view, 'seq_both'), self.plan.signatures,
+                _producer_codes=producer_codes)
             self._native_score_seconds += time.perf_counter() - native_started
             self._native_score_calls += 1
+            self._native_score_producer_calls += int(producer_codes is not None)
             self._native_identity = current_native_library().identity
         if isinstance(self._pair_stock_context, PairStockContext):
             base_cancel_anchor_positions = _readonly_array(
@@ -2718,7 +2722,8 @@ class PairReducerSink:
     def telemetry_details(self) -> dict[str, object]:
         details: dict[str, object] = {
             **({'native_pair_engine': dict(identity=self._native_identity,
-                score_calls=self._native_score_calls, score_seconds=self._native_score_seconds)}
+                score_calls=self._native_score_calls, score_seconds=self._native_score_seconds,
+                producer_code_calls=self._native_score_producer_calls)}
                if self._native_identity is not None else {}),
             **({'production_pair_admission':dict(self._production_shard_admission)}
                if hasattr(self, '_production_shard_admission') else {}),

@@ -988,7 +988,8 @@ def produce_pair_candidate_stream(
     )
 
     from .formal_pair_native import current_pair_native_execution
-    if current_pair_native_execution().enabled and current_pair_native_execution().fused_stock:
+    native_settings = current_pair_native_execution()
+    if native_settings.enabled and native_settings.fused_stock:
         from .formal_pair_native_stream import produce_native_pair_stream
         if cancel_shard_count != 1 or cancel_shard_index != 0:
             raise ValueError('native stock fusion owns cancel partitioning; external shards must be disabled')
@@ -996,6 +997,9 @@ def produce_pair_candidate_stream(
             cancel_segments=cancel_segments, cancel_spreads=cancel_spreads, tick_projection=tick_projection,
             config=gate_config, metadata=metadata, quote=quote_metadata, schema=stream_schema,
             dispatcher=dispatcher, started=started, telemetry_enabled=telemetry_enabled)
+
+    prepare_native_score_codes = bool(native_settings.enabled and native_settings.production_algorithms
+        and any(getattr(getattr(sink, 'plan', None), 'signatures', ()) for sink in dispatcher._sinks))
 
     basic_rejected_count = 0
     overlap_checked_count = 0
@@ -1073,6 +1077,7 @@ def produce_pair_candidate_stream(
             projected_columns=stream_columns,
             encode_arrow=not dispatcher.accepts_array_views,
             tick_projection=tick_projection,
+            prepare_native_score_codes=prepare_native_score_codes,
         )
 
     def consume_candidate_batch(candidate: pairing._CandidateBatchResult) -> None:
@@ -1141,6 +1146,7 @@ def produce_pair_candidate_stream(
             view = pairing.PairCandidateBatchView.from_arrays(
                 candidate.view_arrays,
                 metadata=metadata,
+                _native_score_codes=candidate.native_score_codes,
             )
             dispatch_seconds += dispatcher.consume_view(view)
             batch_bytes = int(
