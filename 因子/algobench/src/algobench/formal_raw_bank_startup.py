@@ -3,6 +3,7 @@
 from dataclasses import asdict
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import shutil
@@ -106,7 +107,8 @@ def python_runtime_identity(manifest=None):
 def profiling_active():
     """兼容传统回调和 CPython monitoring 的插桩判定。"""
     monitoring = getattr(sys, "monitoring", None)
-    return bool(sys.getprofile() is not None or sys.gettrace() is not None or
+    return bool(os.environ.get('SIRUI_FACTOR_BOUNDARY_CPU_ROOT') or
+        sys.getprofile() is not None or sys.gettrace() is not None or
         monitoring is not None and any(monitoring.get_tool(tool) is not None for tool in range(6)))
 
 

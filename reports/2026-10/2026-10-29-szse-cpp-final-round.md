@@ -1,0 +1,58 @@
+# 深市 C++ 最终轮
+
+## 目标与执行边界
+
+执行 `PLAN/2026-10-27-factor-speedup.md` 第 12 节。wangly 上按同一算法逐项移植 C++，以组件交替对照决定取舍，累计后测原三日并按 R4 外推。目标为全期墙钟不超过 32 小时；达标后在最终 SHA 重签 Z3 B/C/D。本轮不启动正式 601 日，不修改门槛、打分或选择规则。
+
+2026-10-29 15:01（北京时间）现场：旧深市线和引擎第三轮均已结束；wangly 只有 init.scope，没有计算 guard scope，也没有 trading timer 或后继计算进程。本机 main 与 GitHub origin/main 同为 `4cf871f47807d45a0e38fe1eb6ce92ab11b7ad97`，wangly 清洁 main 为 `521c509dd45d41b55b30a0ebccf80325767562ba`。同步前完整扫描 cwd、maps、fd 和 Python 导入路径，没有检出引用；systemd 用户管理器和 sd-pam 的 cwd 读取受保护，身份已单列。ignored 运行材料保留。
+
+当前会话 rollout 的 turn_context 确认模型为 `gpt-6.1-sol`、effort 为 `xhigh`；本机配置相符。本轮没有额外模型请求或子代理。
+
+## 基线及已有分段证据
+
+使用最新已签收的 `speed-lifecycle-constant-r01`，代码 `521c509d`、v6、两日在途、Python 配对。三日逐位、E1 与独立回读已通过，零边界翻转。R4 点估计 **46.329598 小时**，CPU/16 为 **32.954 小时**，完整周期 **13.886918 核**；这些结论来自既有原始 readback 和 projection 收据。第 12 节的 47.374 小时属于更早一轮。
+
+P75 日 2026-03-19，来源 worker 实际 process CPU 共 **3234.942250 秒**：主因子 **2938.073929**、撤单方向 **159.470802**、深度 **137.397519**。主因子的逐股边界墙钟合计 **2938.390027 秒**。以下是已有 perf_counter 边界累计，**不能称为函数实际 CPU**；占比的分母是主因子逐股墙钟，父子项不重复相加。cProfile 秒数不参与排序。
+
+| 边界 | 累计墙钟秒 | 主因子逐股占比 | 计算内容 |
+|---|---:|---:|---|
+| scorer_total | 893.251 | 30.40% | 评分、链与簇、响应模板及公共上下文 |
+| aggregation_total | 454.548 | 15.47% | 整股评分矩阵与因子归约 |
+| event_replay_total | 378.923 | 12.90% | prestate 236.979 + lifecycle 141.944 |
+| pair_dispatch_total + pair_sink_finish | 373.114 | 12.70% | 候选派发、多签名评分、响应与 BBO 收尾 |
+| shared_artifact_unattributed | 146.926 | 5.00% | 共享构造未归属部分 |
+| shared_exactness_identity | 119.480 | 4.07% | 输入及派生表精确身份 |
+| market_impacts_build | 93.351 | 3.18% | 市场冲击 |
+| event_conversion | 58.462 | 1.99% | 规范化事件 |
+| event_window_prepare | 24.387 | 0.83% | 窗口输入准备 |
+
+来源 CPU 与逐股墙钟接近，但函数层仍可能含等待；真实函数 CPU 清单待默认关闭的 thread_time 边界诊断补齐。只做一次 P75 日，不重跑 cProfile，不加逐元素计时。
+
+## 函数级复用评核与后续顺序
+
+| 现有入口与调用链 | 输入 → 输出；已有实现与证据 | 决定 |
+|---|---|---|
+| `formal_engine._StockDayExecution` → `_score_specifications` / `_aggregate_scoring_matrix` / `_reduce_outputs` | 单股 SharedArtifacts → 评分矩阵及 344 列；已有工作区缓存、整股矩阵与逐位三日证据 | 保留编排，按边界 CPU 定位具体 Python 准备函数；不替换已编译循环来赌收益 |
+| `formal_chains.build_order_chains` / `build_aggressive_clusters` | 生命周期、配对边、prestate → 链与簇；P75 已有墙钟 83.784 / 82.133 秒，混合 pandas/NumPy/Numba | 先量 CPU，再一对一移植未编译的数据准备 |
+| `formal_contexts.build_order_context_matrix` | 订单与 prestate → 上下文矩阵；现有数组投影和缓存 | 复用投影，独立测准备成本 |
+| `formal_exactness.frame_exactness_identities` → `_hashable_series` | dtype、空值、对象 token → 固定 v1 SHA；数值哈希已有 Numba，字符串有唯一值编码、常量和数值序列专用路径 | 保留 v1 契约及 Python 参照；只针对实测仍逐元素的路径新增独立 native 模块 |
+| `snapshot.replay.szse.ReplayPlan.from_tables` | 三表 → 回放计划与诊断；现码已用 `_PlanRows`，不再按旧剖析假设仍构造全部 namedtuple | 保留既有列式访问；仅在新 CPU 证据支持时移植 |
+| `formal_pair_native.PairNativeExecution(production_algorithms=True)` | 与 Python 同批边界的单流配对；第三轮六股逐位一致，300059 单次 CPU 降 21.98% | 直接复用第三轮实现；用真实工作量交叉点决定重股分流，不复用旧固定切分 |
+| `benchmark_pair_native_round3.stage_clocks`、`profile_factor_processes` | 已有嵌套排除和进程退出收据 | 复用其边界计时与 fork 收尾思路，新增线程 CPU 诊断；不启用 cProfile |
+| `run_factor_computation_z3.command/checkpoint`、`benchmark_factor_speed_gate` | heavy_task、16 核/100G、共享 SQL、取数与签收回读 | 继续复用，不另建调度或数据库入口 |
+
+单项对照使用真实同股同输入、同进程交替顺序和中位数，包含转换成本。已是 Numba 的数值哈希和配对叶循环先保留。共享模块修改后补另一市场最小等价检查。F40/F42 候选与匹配由沪市会话负责。
+
+## 资源与产物
+
+沿用已登记的 Z3 控制根、测速根和预算：S3 既有 20 GiB 有界实验留存，热暂存总上限 8 GiB，控制根 64 MiB。新增边界 CPU 收据预计不超过 16 MiB；单独新建本轮控制子目录，不挤占旧控制根的恢复材料。C++ 构建置于 /tmp；冻结 flags 沿用 E2，并记录编译器、源码及 .so SHA。原始公司数据不传回本机。
+
+15:01 配额读数：个人 ext4 已用 7,418,932 / 10,000,000 KiB，约余 2.46 GiB；/tmp 为 tmpfs，当前全机可用 351,153,713,152 字节，仅作路径容量证据，不扩大账户内存配额。S3 启动准入继续通过现有 checkpoint 和当前摘要核对。诊断输出仅用于本轮决策，完整汇总和持久回读后处理临时副本；已有材料不因换会话到期。
+
+## 当前状态
+
+| 本地提交 | GitHub 推送 | wangly 同步 | wangly 运行 |
+|---|---|---|---|
+| 本轮报告和边界诊断待提交 | 尚无本轮新提交 | 当前 `521c509d`，待按规约快进 | 旧线已停，本轮诊断未启动 |
+
+最终 Z3 B/C/D 重签、32 小时速度门均未通过。本轮新增边界翻转：尚无生产改动，未产生新的比较结论。

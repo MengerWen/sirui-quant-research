@@ -383,6 +383,12 @@ def test_active_cprofile_is_excluded_from_performance_samples():
     assert profiler.runcall(profiling_active) is True
 
 
+def test_boundary_cpu_is_excluded_from_performance_samples(monkeypatch):
+    from algobench.formal_raw_bank_startup import profiling_active
+    monkeypatch.setenv('SIRUI_FACTOR_BOUNDARY_CPU_ROOT', '/tmp/boundary-cpu-test')
+    assert profiling_active() is True
+
+
 def test_monitoring_tool_is_excluded_even_without_legacy_profile(monkeypatch):
     from types import SimpleNamespace
     from algobench import formal_raw_bank_startup as startup
