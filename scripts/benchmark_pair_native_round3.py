@@ -258,6 +258,7 @@ def evaluate_f40_context(call, settings, args):
     from algobench.formal_tolerance import frame_tolerance_comparison, stock_support_tolerance_comparison
     sink = next(sink for sink in call['kwargs']['sinks'] if isinstance(sink, PairReducerSink))
     artifacts = sink._native_artifacts
+    canonical = call['canonical_events']
     tick = artifacts.quote_tick_metadata.raw_units_per_tick
     if args.market == 'sse':
         from algobench.artifact_io import ObjectPublication
@@ -266,7 +267,7 @@ def evaluate_f40_context(call, settings, args):
         definitions = frozen['stages']
         source = dict(path=args.sse_f40_reference, sha256=digest)
         orders = artifacts.lifecycle.loc[artifacts.lifecycle.ord_type.astype(str).eq('L'), list(stages.ORDER_COLUMNS)].copy()
-        trades = structural._f40_passive_trade_frame(artifacts.lifecycle, artifacts.canonical_events)
+        trades = structural._f40_passive_trade_frame(artifacts.lifecycle, canonical)
     else:
         runtime = json.loads(args.runtime.read_bytes())
         groups = runtime['structural_calibration']['parameter_groups']
@@ -294,7 +295,7 @@ def evaluate_f40_context(call, settings, args):
                 frames['episode_support'] = pd.DataFrame({'wall': pd.Series(wall), 'event': pd.Series(event)})
                 return frames, {}, {}
             episodes, _, _ = structural.build_f40_trade_episodes(orders,
-                passive_trades=trades, canonical_events=None if trades is not None else artifacts.canonical_events,
+                passive_trades=trades, canonical_events=None if trades is not None else canonical,
                 episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
             if stage == 'production':
                 matches, telemetry = stages.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=tick)
@@ -372,6 +373,33 @@ def capture_raw_identity():
         production.read_matching_stock_input = original
 
 
+@contextmanager
+def capture_canonical_handoff():
+    """在正式生产者交接时借用完整规范事件，保留其可观测性投影。"""
+    import algobench.formal_engine as engine
+    original_build = engine._SharedArtifactBuild._build_graph
+    original_produce = engine._produce_pair_candidate_source
+    stack, frames = [], []
+    def build(self, *args, **kwargs):
+        stack.append(self)
+        try:
+            return original_build(self, *args, **kwargs)
+        finally:
+            stack.pop()
+    def produce(*args, **kwargs):
+        if not stack:
+            raise ValueError('canonical event handoff has no active artifact build')
+        frames.append(stack[-1].canonical_events.frame)
+        return original_produce(*args, **kwargs)
+    engine._SharedArtifactBuild._build_graph = build
+    engine._produce_pair_candidate_source = produce
+    try:
+        yield frames
+    finally:
+        engine._SharedArtifactBuild._build_graph = original_build
+        engine._produce_pair_candidate_source = original_produce
+
+
 def run_stock(args):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     if revision != args.expected_revision:
@@ -400,14 +428,20 @@ def run_stock(args):
         counterfactual=False, object_clock_copy=True)
     consume = evaluate_f40_context if args.f40_only else evaluate_context
     try:
-        with ledger.acquire(1, (64 if args.code == '300059' else 28)*1024**3, label='pair-round3-parent'), capture_raw_identity() as raw_identity:
+        with ledger.acquire(1, (64 if args.code == '300059' else 28)*1024**3, label='pair-round3-parent'), capture_raw_identity() as raw_identity, (capture_canonical_handoff() if args.f40_only else nullcontext(None)) as canonical:
+            def ready(call):
+                if args.f40_only:
+                    if len(canonical) != 1:
+                        raise ValueError('F40 measurement requires one complete canonical event handoff')
+                    call = dict(call, canonical_events=canonical[0])
+                return consume(call, settings, args)
             if args.market == 'szse':
-                payload['result'] = run_szse(stock, settings, ledger, context_consumer=lambda call: consume(call, settings, args))
+                payload['result'] = run_szse(stock, settings, ledger, context_consumer=ready)
             else:
                 from benchmark_pair_native_sse_stock import run
                 if args.f40_only:
                     stock.sse_stages = ['structural']
-                payload['result'] = run(stock, settings, context_consumer=lambda call: consume(call, settings, args))
+                payload['result'] = run(stock, settings, context_consumer=ready)
             if len(raw_identity) != 1 or len(raw_identity[0]) != 3:
                 raise ValueError('round three must retain the complete three-table input identity')
             payload['input_identity'] = raw_identity[0]

@@ -83,10 +83,37 @@ def test_f40_measurement_consumes_saved_stage_parameters_and_formal_stage_functi
     monkeypatch.setattr(measurement, 'measured', lambda function: (function(), dict(cpu_seconds=1., wall_seconds=1.)))
     args = SimpleNamespace(market='sse', date='2026-06-30', code='603322', sse_f40_reference='saved-stages',
         repetitions=1, no_profile=True)
-    result = measurement.evaluate_f40_context(dict(kwargs=dict(sinks=(source,))), PairNativeExecution(), args)
+    result = measurement.evaluate_f40_context(dict(kwargs=dict(sinks=(source,)), canonical_events=pd.DataFrame()), PairNativeExecution(), args)
     assert result['parameter_source'] == dict(path='saved-stages', sha256='verified-source')
     assert set(result['stages']) == {'episode', 'anchor', 'cost', 'match_1'}
     for stage in result['stages'].values():
         assert stage['parameters']['input_parameters'] == parameters
         assert len(stage['runs']) == 2
         assert all(row['passed'] for row in stage['comparisons'])
+
+
+def test_canonical_handoff_retains_the_final_projected_frame_when_builder_unwinds(monkeypatch):
+    import pandas as pd
+    import algobench.formal_engine as engine
+    from benchmark_pair_native_round3 import capture_canonical_handoff
+    initial, projected = pd.DataFrame({'value': [1]}), pd.DataFrame({'value': [2]})
+    owner = SimpleNamespace(canonical_events=SimpleNamespace(frame=initial))
+    class ContextReady(BaseException):
+        pass
+    def produce(*args, **kwargs):
+        raise ContextReady()
+    def build(self):
+        self.canonical_events = SimpleNamespace(frame=projected)
+        try:
+            engine._produce_pair_candidate_source()
+        finally:
+            self.__dict__.clear()
+    monkeypatch.setattr(engine._SharedArtifactBuild, '_build_graph', build)
+    monkeypatch.setattr(engine, '_produce_pair_candidate_source', produce)
+    with capture_canonical_handoff() as frames:
+        with pytest.raises(ContextReady):
+            engine._SharedArtifactBuild._build_graph(owner)
+        assert frames[0] is projected
+        assert not owner.__dict__
+    assert engine._SharedArtifactBuild._build_graph is build
+    assert engine._produce_pair_candidate_source is produce
