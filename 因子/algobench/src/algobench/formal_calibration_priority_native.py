@@ -1,6 +1,8 @@
 """Native preparation of numeric F16 priority arrays, with Python fallback domains."""
 import ctypes as ct
 from functools import lru_cache
+from contextlib import contextmanager
+from contextvars import ContextVar
 import json
 from pathlib import Path
 import numpy as np
@@ -9,6 +11,7 @@ from .formal_pair_native import FROZEN_FLAGS
 from .formal_calibration_assignment_native import sha
 
 SOURCE=Path(__file__).resolve().parents[2]/'native/calibration_priority.cpp'
+_ACTIVE=ContextVar('calibration_priority_native',default=None)
 
 
 class CalibrationPriorityLibrary:
@@ -61,3 +64,16 @@ class CalibrationPriorityLibrary:
 @lru_cache(maxsize=2)
 def load_calibration_priority(path):
     return CalibrationPriorityLibrary(path)
+
+
+def current_calibration_priority():
+    return _ACTIVE.get()
+
+
+@contextmanager
+def calibration_priority_execution(path):
+    token=_ACTIVE.set(load_calibration_priority(str(path)) if path is not None else None)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)

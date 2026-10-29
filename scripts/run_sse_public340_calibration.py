@@ -460,9 +460,10 @@ def measured_stock_worker(code):
         return dict(code=code,status='error',error='earlier stock-day failure stopped this in-flight day')
     start, cpu = active_monotonic(), time.process_time()
     from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
+    from algobench.formal_calibration_priority_native import calibration_priority_execution
     options=STATE.get('pair_native_options')
     settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
-    with pair_native_execution(settings):
+    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')):
         row = profile_worker_call('stock',stock_worker,code)
     if row['status']=='error' and stop is not None:
         stop.set()
@@ -562,6 +563,12 @@ class Calibration:
         from algobench.formal_calibration_assignment_native import load_calibration_assignment
         return dict(build_manifest=str(path),library=load_calibration_assignment(str(path)).identity)
 
+    def priority_identity(self):
+        path=getattr(self.a,'priority_build',None)
+        if path is None:return None
+        from algobench.formal_calibration_priority_native import load_calibration_priority
+        return dict(build_manifest=str(path),library=load_calibration_priority(str(path)).identity)
+
     def publish(self, relative, value):
         relative=Path(relative)
         compressed=(len(relative.parts)==3 and relative.parts[0] in ('kernel','structural')
@@ -627,6 +634,7 @@ class Calibration:
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),f40_assignment_native=self.assignment_identity(),
+                priority_native=self.priority_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
@@ -669,9 +677,10 @@ class Calibration:
         source=scientific_code_identity()
         native=self.native_identity()
         assignment=self.assignment_identity()
-        if native is None and assignment is None:return source
+        priority=self.priority_identity()
+        if native is None and assignment is None and priority is None:return source
         return signed(dict(source_identity=source,pair_native_execution=native,
-            f40_assignment_native=assignment))
+            f40_assignment_native=assignment,priority_native=priority))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
@@ -759,6 +768,7 @@ class Calibration:
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),
+            priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
             input_identities=input_identities,
             function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
@@ -1322,6 +1332,7 @@ def parse_args(argv=None):
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--f40-assignment-build',type=Path)
+    parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--batch-input-identities',action='store_true')
     parser.add_argument('--page-workload-model',type=Path)

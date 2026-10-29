@@ -43,3 +43,16 @@ def test_priority_keeps_scalar_domains_on_python(native):
     assert native.primitives(edges,cancel,orders) is None
     edges,cancel,orders=inputs('int64')
     assert native.primitives(edges.astype({'cancel_seq':object}),cancel,orders) is None
+
+
+def test_priority_execution_keeps_reference_fallback_and_restores_market_scope(native):
+    from algobench.formal_calibration_priority_native import calibration_priority_execution,current_calibration_priority
+    arguments=inputs('int64')
+    arguments[0].loc[0,'cancel_order_id']=2**53+3
+    expected=build_f16_priority_primitives(*arguments)
+    with calibration_priority_execution(os.environ['SIRUI_TEST_CALIBRATION_PRIORITY_BUILD']):
+        assert current_calibration_priority() is native
+        actual=build_f16_priority_primitives(*arguments)
+        for name in expected.__dataclass_fields__:
+            assert getattr(expected,name).tobytes()==getattr(actual,name).tobytes()
+    assert current_calibration_priority() is None

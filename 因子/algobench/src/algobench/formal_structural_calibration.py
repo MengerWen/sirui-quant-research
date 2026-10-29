@@ -150,7 +150,12 @@ def build_f16_priority_primitives(
     order_prestate: pd.DataFrame,
 ) -> F16PriorityPrimitives:
     """Build the raw price-time priority arrays shared by scorer and calibration."""
-
+    from .formal_calibration_priority_native import current_calibration_priority
+    native=current_calibration_priority()
+    if native is not None:
+        result=native.primitives(edges,cancel_prestate,order_prestate)
+        if result is not None:
+            return result
     count = len(edges)
     queue = np.full(count, np.nan, dtype=np.float64)
     price = np.full(count, np.nan, dtype=np.float64)
