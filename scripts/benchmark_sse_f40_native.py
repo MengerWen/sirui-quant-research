@@ -27,9 +27,11 @@ from calibrate_open5m_f40_stages import _load_sources
 from run_sse_public340_calibration import check_signed, signed, support_identity
 
 
-def evaluate(receipt, stage, parameters, theta_length, orders, episodes, tick):
+def evaluate(receipt, stage, parameters, theta_length, orders, episodes, tick, assignment=None):
+    from algobench import formal_sparse_assignment as sparse_assignment
     frames = {}
     original = stages.match_f40_sources
+    original_solver = sparse_assignment._rectangular_assignment
 
     def matching(*args, **kwargs):
         result = original(*args, **kwargs)
@@ -37,12 +39,15 @@ def evaluate(receipt, stage, parameters, theta_length, orders, episodes, tick):
         return result
 
     stages.match_f40_sources = matching
+    if assignment is not None:
+        sparse_assignment._rectangular_assignment = assignment.solve
     try:
         start, cpu = time.perf_counter(), time.process_time()
         result = stages._collect_f40_frames(receipt, stage, parameters, theta_length, orders, episodes, tick)
         timing = dict(cpu_seconds=time.process_time()-cpu, wall_seconds=time.perf_counter()-start)
     finally:
         stages.match_f40_sources = original
+        sparse_assignment._rectangular_assignment = original_solver
     bits = dict(frames={name:frame_bit_identity(frame) for name, frame in frames.items()},
                 supports={name:support_identity(run) for name, run in result[2].items()},
                 science=result[3])
@@ -67,9 +72,12 @@ def main():
     parser.add_argument('--source',default='r11-public-copy-r01')
     parser.add_argument('--date',default='2025-02-10')
     parser.add_argument('--codes',nargs='+',default=['603322','600120','600839'])
-    parser.add_argument('--build',type=Path,required=True)
+    parser.add_argument('--build',type=Path)
+    parser.add_argument('--assignment-build',type=Path)
     parser.add_argument('--label',required=True)
     args = parser.parse_args()
+    if (args.build is None)==(args.assignment_build is None):
+        parser.error('select exactly one aligned pair build or typed assignment build')
     if (not all(re.fullmatch('[a-z0-9-]{1,64}',s) for s in (args.source,args.label))
             or not 1<=len(args.codes)<=4 or len(set(args.codes))!=len(args.codes)):
         parser.error('comparison requires bounded labels and one through four unique stocks')
@@ -95,12 +103,19 @@ def main():
     hot = HOT/args.label
     hot.mkdir(exist_ok=False)
     os.environ['SIRUI_F40_TEMP_ROOT'] = str(hot)
-    settings = PairNativeExecution(enabled=True,production_algorithms=True,threads=1,
-        build_manifest=str(args.build),maximum_workspace_bytes=1024**3)
+    settings = (PairNativeExecution(enabled=True,production_algorithms=True,threads=1,
+        build_manifest=str(args.build),maximum_workspace_bytes=1024**3) if args.build is not None
+        else PairNativeExecution())
     execution = F40Execution(matching_component_workers=1,matching_max_side_workers=1,
         candidate_memory_bytes=512*1024**2,matching_memory_bytes=48*1024**3)
-    with pair_native_execution(settings):
-        native_identity = dict(current_native_library().identity)
+    assignment = None
+    if args.assignment_build is not None:
+        from algobench.formal_calibration_assignment_native import load_calibration_assignment
+        assignment = load_calibration_assignment(str(args.assignment_build))
+        native_identity = assignment.identity
+    else:
+        with pair_native_execution(settings):
+            native_identity = dict(current_native_library().identity)
     output = []
     with stages.local_f40_sources(path,manifest) as folder, f40_execution(execution):
         for code in args.codes:
@@ -108,7 +123,7 @@ def main():
             specification = next(row for row in definitions if row['stage']=='match_1')
             parameters = StructuralCalibrationParameters(**specification['input_parameters'])
             orders, episodes, tick = stages.read_f40_prepared_source(folder/item['file'],item,parameters)
-            for name in ('cost','match_1'):
+            for name in (('match_1',) if assignment is not None else ('cost','match_1')):
                 definition = next(row for row in definitions if row['stage']==name)
                 parameters = StructuralCalibrationParameters(**definition['input_parameters'])
                 records, reference = [], None
@@ -117,7 +132,8 @@ def main():
                         active = settings if mode=='native' else PairNativeExecution()
                         with pair_native_execution(active):
                             timing, bits = evaluate(item,'match' if name=='match_1' else name,
-                                parameters,definition['theta40_L_input'],orders,episodes,tick)
+                                parameters,definition['theta40_L_input'],orders,episodes,tick,
+                                assignment=assignment if mode=='native' else None)
                         if reference is None:
                             reference = bits
                         if bits!=reference:

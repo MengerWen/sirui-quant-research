@@ -83,6 +83,10 @@ F40 组件对照复用 `prepared_source` 的冻结参数与来源身份核对、
 
 诊断 guard 成功退出，完整墙钟 260.022260 秒、CPU 890.230818 秒、内存峰值 10,414,809,088 字节；该时间包括容量清单、启动、两遍、回读与收尾，只作诊断成本。首个 r01 在容量阶段因输出转存退出而阻塞，已停止，guard 为 143；没有 SQL、股票结果或成功验收。r02 的服务器本地控制台记录和原失败凭证均保留，未改 guard 策略。`strace` 的只读附加被系统拒绝，未更改权限；管道状态由 `/proc` 核对。
 
+## 后续组件评核
+
+稀疏匹配的 Python 参照为 `formal_sparse_assignment._rectangular_assignment`，已是 Numba；`rectangular_sparse_assignment` 完成 canonical CSR、有限非零代价等检查。现有 C++ `pair_sparse_assignment` 沿用相同 LAPJVsp 算法，但绑定 `sparse_assignment` 将原生 int32 CSR 复制为 int64，C++ 又扫描全部边作一次检查。候选方向是在独立 `native/calibration_assignment.cpp` 中沿用已对齐的求解循环和许可证，接受原 CSR 的 int32/int64；校验继续使用原 Python 入口，避免复制与重复边扫描。此处只改变调用边界和输入表示，不改最短增广路径、并列次序或浮点操作。组件对照将保留全部求解 CPU 及输入转换成本，逐位比较指派；未证实收益前不开生产路径。原配对源码不修改。
+
 ## 资源与产物
 
 沿用沪市测速命名空间、20 GB 产物包络、16 CPU/64 GiB 计算账本、16 GiB 原始日预算、100 GiB guard。新诊断单日预计新增不超过 1 GB 持久派生产物和 4 GB 热暂存；控制摘要不超过 8 MiB。原始三表仅驻内存。当前规范来源、Python 基线与 codec-r02 保留。诊断派生载荷在科学比较、报告与 SHA 回读完成后复核到期，本轮不清理其他任务材料。
