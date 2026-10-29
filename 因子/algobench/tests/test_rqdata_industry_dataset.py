@@ -94,20 +94,27 @@ def test_window_check_precedes_initialization_and_storage(tmp_path, monkeypatch)
     assert not root.exists()
 
 
-@pytest.mark.parametrize("stamp,closed", [("08:49:59", False), ("08:50:00", True),
-    ("09:34:59", True), ("09:35:00", False), ("14:59:59", False)])
-def test_industry_window_and_minute_download_window_are_separate(stamp, closed):
+@pytest.mark.parametrize("stamp,closed,throttled", [("08:49:59", False, False), ("08:50:00", True, False),
+    ("09:34:59", True, False), ("09:35:00", False, True), ("14:59:59", False, True), ("15:00:00", False, False)])
+def test_minute_and_industry_follow_one_download_rule(stamp, closed, throttled):
+    from algobench.anchors.rqdata_minute_dataset import assert_download_window
+    from algobench.anchors.rqdata_network import session_rate_applies
     moment = pd.Timestamp("2026-10-29 " + stamp, tz="Asia/Shanghai").to_pydatetime()
-    if closed:
-        with pytest.raises(DownloadWindowClosed):
-            assert_industry_download_window(moment, is_trading_day=lambda _: True)
-    else:
-        assert_industry_download_window(moment, is_trading_day=lambda _: True)
-    assert_industry_download_window(moment, is_trading_day=lambda _: False)
-    if stamp in ("09:35:00", "14:59:59"):
-        from algobench.anchors.rqdata_minute_dataset import assert_download_window
-        with pytest.raises(DownloadWindowClosed):
-            assert_download_window(moment, is_trading_day=lambda _: True)
+    for check in (assert_industry_download_window, assert_download_window):
+        if closed:
+            with pytest.raises(DownloadWindowClosed):
+                check(moment, is_trading_day=lambda _: True)
+        else:
+            check(moment, is_trading_day=lambda _: True)
+        check(moment, is_trading_day=lambda _: False)
+    assert session_rate_applies(moment, is_trading_day=lambda _: True) is throttled
+    assert session_rate_applies(moment, is_trading_day=lambda _: False) is False
+
+
+def test_session_rate_reads_beijing_time_from_any_timezone():
+    from algobench.anchors.rqdata_network import session_rate_applies
+    utc = pd.Timestamp("2026-10-29 01:40", tz="UTC").to_pydatetime()
+    assert session_rate_applies(utc, is_trading_day=lambda _: True)
 
 
 def test_small_batches_keep_exact_reconstructable_api_parameters(tmp_path):
@@ -127,33 +134,76 @@ def test_small_batches_keep_exact_reconstructable_api_parameters(tmp_path):
         assert codes[start:end] == call
 
 
-def test_socket_byte_budget_limits_chunks_and_records_actual_payload():
+def fake_clock():
     clock = [0.]
     def sleep(seconds):
         clock[0] += seconds
-    budget = SocketBudget(clock=lambda: clock[0], sleep=sleep)
+    return clock, sleep
+
+
+def test_default_rate_is_five_megabits():
+    budget = SocketBudget()
+    assert budget.rate * 8 == 5_000_000
+    assert budget.snapshot()["rate_limit_Bps"] == 625_000
+
+
+def test_socket_budget_paces_actual_bytes_without_chunk_cap():
+    clock, sleep = fake_clock()
+    budget = SocketBudget(rate=1000, clock=lambda: clock[0], sleep=sleep)
     class Sock:
-        def setsockopt(self, *args): pass
-        def getsockopt(self, *args): return 8192
-        def recv(self, size, flags): return b"x" * size
+        def setsockopt(self, *args): self.options = args
+        def getsockopt(self, *args): return 524288
+        def recv(self, size, flags): return b"x" * min(size, 3000)
         def recv_into(self, buffer, size, flags):
+            size = size or len(buffer)
             buffer[:size] = b"y" * size
             return size
         def send(self, data, flags): return len(data)
         def fileno(self): return 17
-    sock = PacedSocket(Sock(), budget)
-    assert len(sock.recv(10000)) == 4096
-    buffer = bytearray(10000)
-    assert sock.recv_into(buffer) == 4096
+    raw = Sock()
+    sock = PacedSocket(raw, budget)
+    assert raw.options[-1] == 256 * 1024
+    assert len(sock.recv(10000)) == 3000
+    assert clock[0] == 0
+    assert sock.recv_into(bytearray(5000)) == 5000
+    assert clock[0] == pytest.approx(3.0)
     sock.sendall(b"z" * 10000)
+    assert clock[0] == pytest.approx(3.0)
+    sock.recv(1)
+    assert clock[0] == pytest.approx(8.0)
     state = budget.snapshot()
-    assert state["received_payload_bytes"] == 8192
-    assert state["sent_payload_bytes"] == 10000
-    assert state["receive_calls"] == 2 and state["send_calls"] == 3
-    assert clock[0] == pytest.approx(8192 / 65536 + 10000 / 16384)
-    assert state["received_payload_bytes"] / state["elapsed_seconds"] <= 65536
-    assert state["sent_payload_bytes"] / state["elapsed_seconds"] <= 16384
+    assert state["received_payload_bytes"] == 8001 and state["sent_payload_bytes"] == 10000
+    assert state["receive_calls"] == 3 and state["send_calls"] == 1
+    assert state["pacing_wait_seconds"] == pytest.approx(8.0)
+    assert state["actual_receive_buffer_bytes"] == [524288]
     assert sock.fileno() == 17
+
+
+def test_idle_time_does_not_bank_burst_credit():
+    clock, sleep = fake_clock()
+    budget = SocketBudget(rate=1000, clock=lambda: clock[0], sleep=sleep)
+    clock[0] = 100.
+    budget.reserve("recv")
+    budget.record("recv", 1000)
+    assert clock[0] == 100.
+    budget.reserve("recv")
+    assert clock[0] == pytest.approx(101.)
+
+
+def test_no_wait_or_debt_outside_trading_session():
+    clock, sleep = fake_clock()
+    active = [False]
+    budget = SocketBudget(rate=1000, throttle=lambda: active[0], clock=lambda: clock[0], sleep=sleep)
+    budget.record("recv", 10**6)
+    budget.reserve("recv")
+    assert clock[0] == 0 and budget.throttled_bytes["recv"] == 0
+    active[0] = True
+    budget.reserve("recv")
+    assert clock[0] == 0
+    budget.record("recv", 1000)
+    budget.reserve("recv")
+    assert clock[0] == pytest.approx(1.0)
+    assert budget.snapshot()["throttled_received_bytes"] == 1000
 
 
 def test_socket_file_reader_consumes_paced_receive_budget():

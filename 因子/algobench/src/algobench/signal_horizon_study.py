@@ -13,7 +13,8 @@ import numpy as np
 import pandas as pd
 
 from .anchors.rqdata_fetch import MINUTE_FIELDS, _load_rqdata_client, _sha256_file, normalize_price_bars
-from .anchors.rqdata_minute_dataset import MinuteDataset, assert_download_window, quota_remaining, QuotaWait
+from .anchors.rqdata_minute_dataset import MinuteDataset, quota_remaining, QuotaWait
+from .anchors.rqdata_network import SocketBudget, assert_download_window, load_paced_client, session_rate_applies
 from .durable_control import durable_json
 from .formal_sse_calibration_records import cleaned
 from .signal_horizon import (EXIT_TIMES, GROUP_TIMES, audit_minute_bars, build_exit_prices,
@@ -36,11 +37,14 @@ def read_signal(path: Path, *, expected_sha: str = SIGNAL_SHA) -> pd.DataFrame:
 def download(*, signal: Path, root: Path, revision: str, phase: str,
              is_trading_day, cache_files: tuple[Path, ...] = (), stock_batch_size: int = 256) -> dict:
     panel = read_signal(signal)
+    now = lambda: datetime.now(ZoneInfo("Asia/Shanghai"))
 
     def window():
-        assert_download_window(datetime.now(ZoneInfo("Asia/Shanghai")), is_trading_day=is_trading_day)
+        assert_download_window(now(), is_trading_day=is_trading_day)
     window()
-    client = _load_rqdata_client()
+    budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
+    started_at = now().isoformat()
+    client = load_paced_client(budget)
     dataset = MinuteDataset(root, client=client, panel=panel, signal_sha256=SIGNAL_SHA,
                             revision=revision, window_check=window)
     if not 1 <= stock_batch_size <= 4096:
@@ -58,7 +62,12 @@ def download(*, signal: Path, root: Path, revision: str, phase: str,
             dataset.references(cache_files=cache_files)
             dataset.market_minutes()
     finally:
+        with (root / "network_control.jsonl").open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(dict(phase=phase, started_at=started_at, ended_at=now().isoformat(),
+                                         revision=revision, **budget.snapshot())) + "\n")
         manifest = dataset.manifest(complete=False)
+    if not (budget.bytes["recv"] > 0 and budget.bytes["send"] > 0):
+        raise RuntimeError("RQData minute socket pacing was not exercised")
     if phase != "pilot":
         manifest = dataset.manifest(complete=True)
     return manifest

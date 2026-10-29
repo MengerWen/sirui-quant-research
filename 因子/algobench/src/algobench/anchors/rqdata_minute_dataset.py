@@ -1,7 +1,7 @@
 """带额度、身份和阶段签收的米筐分钟数据集。"""
 from __future__ import annotations
 
-from datetime import datetime, time as clock_time
+from datetime import datetime
 import hashlib
 import importlib.metadata
 import json
@@ -17,20 +17,11 @@ from .rqdata_fetch import (BatchManifest, CIRCULATING_CAP_FACTOR, REFERENCE_FIEL
                            _atomic_write_parquet, _chunks, _sha256_file, fetch_minute_prices,
                            normalize_circulating_market_cap, normalize_price_bars,
                            normalize_suspension_status, to_rq_code)
+from .rqdata_network import DownloadWindowClosed, assert_download_window  # 旧调用方从本模块导入
 
 
 class QuotaWait(RuntimeError):
     """额度不足，已完成分片保持可恢复。"""
-
-
-class DownloadWindowClosed(RuntimeError):
-    """当前处于任务禁止下载的交易时间。"""
-
-
-def assert_download_window(moment: datetime, *, is_trading_day: Callable) -> None:
-    local = moment.astimezone(ZoneInfo("Asia/Shanghai"))
-    if is_trading_day(local.date()) and clock_time(8, 50) <= local.time().replace(tzinfo=None) < clock_time(15):
-        raise DownloadWindowClosed(f"download window closed at {local.isoformat()}")
 
 
 def quota_remaining(quota: dict) -> int:

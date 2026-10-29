@@ -138,6 +138,37 @@ def test_source_probe_preserves_supplier_range_anomaly_and_compares_all_fields(t
     assert result["sample"][0]["vwap"] == 10.1
 
 
+def test_minute_download_uses_paced_client_and_records_network_control(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(study, "read_signal", lambda _: pd.DataFrame(dict(date=["2025-10-09"], code=["000001"])))
+
+    def paced(budget):
+        budget.record("send", 10)
+        budget.record("recv", 20)
+        return SimpleNamespace()
+
+    class Dataset:
+        def __init__(self, root, **kwargs):
+            self.dates, self.window_check = ["2025-10-09"], kwargs["window_check"]
+        def stock_day(self, day):
+            self.window_check()
+            return dict(date=day)
+        def manifest(self, *, complete):
+            return dict(complete=complete)
+
+    monkeypatch.setattr(study, "load_paced_client", paced)
+    monkeypatch.setattr(study, "MinuteDataset", Dataset)
+    args = dict(signal=tmp_path / "signal", root=tmp_path, revision="a" * 40, phase="pilot",
+                is_trading_day=lambda _: False)
+    assert study.download(**args) == dict(complete=False)
+    row = json.loads((tmp_path / "network_control.jsonl").read_text().splitlines()[0])
+    assert row["phase"] == "pilot" and row["rate_limit_Bps"] == 625_000
+    assert row["received_payload_bytes"] == 20 and row["throttled_received_bytes"] == 0
+    monkeypatch.setattr(study, "load_paced_client", lambda budget: SimpleNamespace())
+    with pytest.raises(RuntimeError, match="pacing was not exercised"):
+        study.download(**args)
+
+
 @pytest.mark.parametrize("field,bad", [("volume", np.nan), ("total_turnover", np.nan),
                                      ("volume", np.inf), ("total_turnover", np.inf)])
 def test_independent_check_requires_finite_entry_quantity_and_notional(field, bad):
