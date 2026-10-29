@@ -1,0 +1,34 @@
+{
+  "schema_version": "component-original-log-summary-v1",
+  "revision": "27388300",
+  "source_log": "/tmp/wangly-szse-cpp-final-20261029/lifecycle-children-launch-r01.log",
+  "original_json_overwritten": true,
+  "per_call_records_available": false,
+  "summary": {
+    "code": "000629",
+    "components": [
+      {
+        "selected_orders": 8847,
+        "trade_rows": 5576,
+        "cancel_rows": 1460,
+        "warmup_calls_per_mode": 1,
+        "median_cpu": {
+          "python": 0.02104141100000012,
+          "native": 0.004828305000000199
+        },
+        "cpu_range": {
+          "python": [
+            0.014445016000000255,
+            0.027413578999999633
+          ],
+          "native": [
+            0.004667427000000224,
+            0.041293551999999956
+          ]
+        }
+      }
+    ]
+  },
+  "replacement_json": "/tmp/wangly-szse-cpp-final-20261029/lifecycle-children-stock-000629-r02.json",
+  "replacement_sha256": "eb0e53cb0d1edc1450d07d57887ba84757d93df3e4cb2458504aa52a40b1f1c7"
+}
