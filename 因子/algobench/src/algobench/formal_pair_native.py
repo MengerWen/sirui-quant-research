@@ -347,7 +347,7 @@ def _signature_parameter(signature):
         sequence, quantity, int(signature.include_price))
 
 
-def score_many(columns, signatures):
+def score_many(columns, signatures, *, _producer_codes=None):
     """一次读取全部候选，返回 signature × 4 × row 的有界分量数组。"""
     settings, native = current_pair_native_execution(), current_native_library()
     signatures = tuple(signatures)
@@ -356,14 +356,22 @@ def score_many(columns, signatures):
     if workspace > settings.maximum_workspace_bytes:
         raise MemoryError('native pair score workspace exceeds the configured bound')
     arrays = [_array(columns[name], np.float64, rows) for name in _FLOAT_INPUTS]
-    sequence_names = np.asarray(columns['sequence_mode'])
-    if len(sequence_names) != rows or np.any(~np.isin(sequence_names, ('cancel_first', 'replace_first'))):
-        raise ValueError('native pair score has an invalid sequence lane')
-    sequence = _array(np.where(sequence_names == 'cancel_first', 1, 2), np.int8, rows)
-    lane_names = np.asarray(columns['price_gate_lane'])
-    if len(lane_names) != rows or np.any(~np.isin(lane_names, ('limit_tick', 'special_or_marketable'))):
-        raise ValueError('native pair score has an invalid price lane')
-    lane = _array(np.where(lane_names == 'limit_tick', 1, 2), np.int8, rows)
+    if _producer_codes is None:
+        sequence_names = np.asarray(columns['sequence_mode'])
+        if len(sequence_names) != rows or np.any(~np.isin(sequence_names, ('cancel_first', 'replace_first'))):
+            raise ValueError('native pair score has an invalid sequence lane')
+        sequence = _array(np.where(sequence_names == 'cancel_first', 1, 2), np.int8, rows)
+        lane_names = np.asarray(columns['price_gate_lane'])
+        if len(lane_names) != rows or np.any(~np.isin(lane_names, ('limit_tick', 'special_or_marketable'))):
+            raise ValueError('native pair score has an invalid price lane')
+        lane = _array(np.where(lane_names == 'limit_tick', 1, 2), np.int8, rows)
+    else:
+        if not settings.production_algorithms or len(_producer_codes) != 2:
+            raise ValueError('producer score codes require a production sequence and price lane')
+        sequence, lane = (np.asarray(value) for value in _producer_codes)
+        if any(value.dtype != np.int8 or value.shape != (rows,) or not value.flags.c_contiguous
+                or value.flags.writeable or np.any((value < 1) | (value > 2)) for value in (sequence, lane)):
+            raise ValueError('producer score codes must be read-only int8 lanes on the batch row axis')
     parameters = []
     for signature in signatures:
         parameter = _signature_parameter(signature)

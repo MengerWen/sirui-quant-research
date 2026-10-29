@@ -30,7 +30,8 @@ def test_numpy_math_capsules_preserve_vector_results_and_scalar_power_stride():
 
 @pytest.mark.parametrize('rows', [0, 1, 17, 1007, 65537])
 @pytest.mark.parametrize('power', [.5, 1., 1.3])
-def test_production_scores_preserve_cached_component_and_selection_bits(aligned, rows, power):
+@pytest.mark.parametrize('producer_codes', [False, True])
+def test_production_scores_preserve_cached_component_and_selection_bits(aligned, rows, power, producer_codes):
     from test_formal_pair_native import columns, signature
     from algobench.formal_pair_native import score_many
     from algobench.formal_pair_reducers import PairReducerSink
@@ -39,8 +40,15 @@ def test_production_scores_preserve_cached_component_and_selection_bits(aligned,
         w_t=.7, w_q=.3, w_p=1.7, quantity_gate_fraction=.1)
         for sequence in ('seq_both', 'seq_cancel_first', 'seq_replace_first') for price in (True, False)]
     specs.extend((replace(specs[0], w_t=1., w_p=1.), replace(specs[0], quantity_gate_fraction=-1.)))
+    codes = None
+    if producer_codes:
+        positions = np.arange(rows)
+        codes = (np.where(positions % 3, np.int8(1), np.int8(2)),
+            np.where(positions % 2, np.int8(2), np.int8(1)))
+        for value in codes:
+            value.setflags(write=False)
     with pair_native_execution(aligned):
-        actual = score_many(data, specs)
+        actual = score_many(data, specs, _producer_codes=codes)
     cache = {}
     for spec in specs:
         mask = np.ones(rows, bool) if spec.sequence == 'seq_both' else data['sequence_mode'] == spec.sequence[4:]
@@ -48,6 +56,122 @@ def test_production_scores_preserve_cached_component_and_selection_bits(aligned,
             projected_columns={name: values[mask] for name, values in data.items()}, component_cache=cache)
         for name, values in actual[spec].items():
             np.testing.assert_array_equal(values[mask].view(np.uint64), expected.array(name).view(np.uint64))
+
+
+def test_production_auxiliary_codes_follow_view_selection_without_entering_the_schema():
+    from algobench.formal_pairing import PairCandidateBatchView
+    ids = np.arange(7, dtype=np.int64) + 2**62
+    codes = (np.array([1, 2, 2, 1, 1, 2, 1], np.int8), np.array([2, 2, 1, 1, 2, 1, 1], np.int8))
+    view = PairCandidateBatchView.from_arrays({'replacement_order_id': ids}, metadata={}, _native_score_codes=codes)
+    plain = PairCandidateBatchView.from_arrays({'replacement_order_id': ids}, metadata={})
+    assert view.column_names == plain.column_names == ('replacement_order_id',)
+    assert view.pandas_row_hash_bytes(view.column_names) == plain.pandas_row_hash_bytes(plain.column_names)
+    mask = np.array([True, False, True, False, False, True, False])
+    for child, positions in ((view.slice(1, 4), np.arange(1, 5)), (view.select(mask), np.flatnonzero(mask))):
+        np.testing.assert_array_equal(child.array('replacement_order_id'), ids[positions])
+        for actual, source in zip(child._native_score_codes, codes, strict=True):
+            np.testing.assert_array_equal(actual, source[positions])
+            assert not actual.flags.writeable
+    assert np.shares_memory(view.slice(1, 4)._native_score_codes[0], codes[0])
+    assert plain._native_score_codes is None
+
+
+def test_auxiliary_score_codes_cover_a_full_production_batch(aligned):
+    test_production_scores_preserve_cached_component_and_selection_bits(
+        replace(aligned, maximum_workspace_bytes=1024**3), 1_000_003, 1., True)
+
+
+@pytest.mark.parametrize('codes', [(np.ones(2, np.int8),), (np.ones(1, np.int8),)*2, (np.ones(2, np.int64),)*2])
+def test_auxiliary_codes_require_the_same_typed_row_axis(codes):
+    from algobench.formal_pairing import PairCandidateBatchView
+    with pytest.raises(ValueError, match='native score codes'):
+        PairCandidateBatchView.from_arrays({'replacement_order_id': np.arange(2)}, metadata={}, _native_score_codes=codes)
+
+
+@pytest.mark.parametrize('invalid', ['dtype', 'shape', 'value', 'mutable'])
+def test_producer_score_inputs_reject_invalid_auxiliary_lanes(aligned, invalid):
+    from test_formal_pair_native import columns, signature
+    from algobench.formal_pair_native import score_many
+    first = np.ones(17, np.int64 if invalid == 'dtype' else np.int8)
+    if invalid == 'shape':
+        first = first[:, None]
+    if invalid == 'value':
+        first[0] = 0
+    if invalid != 'mutable':
+        first.setflags(write=False)
+    second = np.ones(17, np.int8)
+    second.setflags(write=False)
+    with pair_native_execution(aligned), pytest.raises(ValueError, match='producer score codes'):
+        score_many(columns(17), [signature()], _producer_codes=(first, second))
+
+
+@pytest.mark.parametrize('column', ['sequence_mode', 'price_gate_lane'])
+def test_generic_score_inputs_keep_label_validation(aligned, column):
+    from test_formal_pair_native import columns, signature
+    from algobench.formal_pair_native import score_many
+    data = columns(17)
+    data[column][0] = 'unknown'
+    with pair_native_execution(aligned), pytest.raises(ValueError, match='invalid .* lane'):
+        score_many(data, [signature()])
+
+
+@pytest.mark.parametrize('scoring', [False, True])
+def test_production_labels_follow_scoring_consumers_and_preserve_generic_entry_bits(aligned, monkeypatch, scoring):
+    from test_formal_pair_native import native_stock_fixture, stock_response_setup
+    from algobench import formal_pairing as pairing
+    from algobench.formal_pair_stream import produce_pair_candidate_stream, PreparedPairCandidateInputs, PairStreamSummarySink
+    from algobench.formal_pair_reducers import PairReducerSink
+    from benchmark_pair_native_stock import compare_streams, stream_bit_identity
+    fixture = native_stock_fixture(count=173)
+    orders, cancels, csr, quote = fixture[:4]
+    artifacts, plan = stock_response_setup(fixture)
+    prestate = artifacts.event_prestate.assign(spread_ticks_pre=200.)
+    artifacts = replace(artifacts, event_prestate=prestate)
+    original = pairing._candidate_record_batch
+
+    class Capture:
+        result = None
+        def __init__(self):
+            self.present = []
+        def begin(self, **kwargs):
+            pass
+        def consume_view(self, view):
+            codes = view._native_score_codes
+            self.present.append(codes is not None)
+            if codes is not None:
+                np.testing.assert_array_equal(codes[0], np.where(view.array('sequence_mode') == 'cancel_first', 1, 2))
+                np.testing.assert_array_equal(codes[1], np.where(view.array('price_gate_lane') == 'limit_tick', 1, 2))
+                assert all(not value.flags.writeable for value in codes)
+        def finish(self, **kwargs):
+            pass
+
+    def run(settings, *, generic=False):
+        def build(*args, **kwargs):
+            kwargs['prepare_native_score_codes'] = False
+            return original(*args, **kwargs)
+        with pair_native_execution(settings), monkeypatch.context() as patch:
+            if generic:
+                patch.setattr(pairing, '_candidate_record_batch', build)
+            capture = Capture()
+            sinks = [PairStreamSummarySink(), capture]
+            sink = PairReducerSink(plan, response_execution_mode='optimized') if scoring else None
+            if sink is not None:
+                sink.bind_context(artifacts)
+                sinks.append(sink)
+            result = produce_pair_candidate_stream(artifacts.lifecycle, prestate, sinks=sinks,
+                max_wall_seconds=.003, candidate_gate_config=pairing.CandidateGateConfig(
+                    pair_horizon_seconds=.003, quantity_gate_fraction=1.), quote_tick_metadata=quote,
+                prepared_inputs=PreparedPairCandidateInputs(orders, cancels, csr))
+            assert result.stats.accepted_pair_count > 0 and capture.present
+            assert all(value == bool(settings.enabled and scoring and not generic) for value in capture.present)
+            if sink is not None and settings.enabled:
+                telemetry = sink.telemetry_details()['native_pair_engine']
+                assert telemetry['producer_code_calls'] == (0 if generic else telemetry['score_calls'])
+            return result
+
+    expected, actual, generic = run(PairNativeExecution()), run(aligned), run(aligned, generic=True)
+    assert all(value['passed'] for value in compare_streams(expected, actual))
+    assert stream_bit_identity(actual) == stream_bit_identity(generic)
 
 
 @pytest.mark.parametrize('quantity_fraction', [None, 0., .1, 1.])
