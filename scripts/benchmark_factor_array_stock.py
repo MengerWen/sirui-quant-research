@@ -31,6 +31,7 @@ def main():
     for name in ('runtime', 'build-manifest', 'hot', 'output'):
         parser.add_argument('--'+name, required=True, type=Path)
     parser.add_argument('--parameter-sources', type=Path)
+    parser.add_argument('--full-stock-check', action='store_true')
     for name in ('date', 'code', 'expected-revision'):
         parser.add_argument('--'+name, required=True)
     args = parser.parse_args()
@@ -61,9 +62,13 @@ def main():
         group['median_cpu'] = {mode:statistics.median(row['cpu_seconds'] for row in rows if row['mode']==mode) for mode in ('python','native')}
         group['cpu_range'] = {mode:[min(row['cpu_seconds'] for row in rows if row['mode']==mode),max(row['cpu_seconds'] for row in rows if row['mode']==mode)] for mode in ('python','native')}
         return reference(*arguments, **options)
-    audit.maximum_audit = capture
+    if not args.full_stock_check:
+        audit.maximum_audit = capture
     stock = SimpleNamespace(**vars(args), bounded_python=False,reference_only=True,
         counterfactual=False,profile_pair=False)
+    if args.full_stock_check:
+        stock.reference_only = False
+        stock.native_array_build_manifest = args.build_manifest
     ledger = ResourceLedger(str(args.hot/'ledger'),16,80*1024**3)
     payload = dict(revision=revision,date=args.date,code=args.code,build=native.identity,
         components=records,boundary_flips=[],raw_data_persisted=False)
@@ -76,7 +81,9 @@ def main():
     finally:
         audit.maximum_audit, audit._maximum_primitives = reference, primitive
         args.output.write_text(json.dumps(payload,default=json_value,ensure_ascii=False,indent=2),encoding='utf-8')
-    if not records:
+    if args.full_stock_check and payload['stock']['formal_bit_identical'] is not True:
+        raise ValueError('complete formal factor row bytes differ')
+    if not records and not args.full_stock_check:
         raise ValueError('production stock did not exercise maximum audit')
     print(json.dumps(dict(code=args.code,components=[dict(rows=row['rows'],members=len(row['members']),median_cpu=row['median_cpu'],cpu_range=row['cpu_range']) for row in records])),flush=True)
 

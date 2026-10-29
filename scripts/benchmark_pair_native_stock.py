@@ -283,8 +283,12 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
         modes = (['native'] if context_consumer is not None else
             ['python'] if args.reference_only else ['native'] if args.bounded_python else ['python','native'])
         rows,outputs,runners = {},{},{}
+        from algobench.formal_array_native import ArrayNativeExecution, array_native_execution, current_array_native_execution
         for mode in modes:
-            with pair_native_execution(settings if mode == 'native' else PairNativeExecution()):
+            array_build = getattr(args, 'native_array_build_manifest', None)
+            arrays = (ArrayNativeExecution(mode == 'native', str(array_build))
+                if array_build else current_array_native_execution())
+            with pair_native_execution(settings if mode == 'native' else PairNativeExecution()), array_native_execution(arrays):
                 runners[mode] = consumer(mode)
                 runners[mode].prepare_profile(None)
         print(json.dumps(dict(phase='preflight_complete',manifest=str(manifest),registry=str(registry))),flush=True)
@@ -342,6 +346,7 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
                 payload,timing = measured(lambda:runner(item).payload)
             if len(calls) != 1: raise ValueError('single-stock pair stream coverage differs')
             rows[mode] = dict(timing=timing,pair_timing=calls[0]['timing'],
+                native_array_execution=asdict(runner.array_native_resources),
                 stats=asdict(calls[0]['result'].stats),counts=payload.get('counts'),
                 pair_reduction=payload.get('pair_reduction_telemetry'),
                 pair_profile=calls[0]['profile'],
@@ -382,6 +387,8 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
         bits = None if 'native' not in outputs else dict(formal=frame_bit_identity(outputs['native'][0]['row']),
             pair=outputs['native'][1].get('bit_identity') or stream_bit_identity(outputs['native'][1]['result']))
         return dict(read=read_timing,queries=queries,modes=rows,comparisons=comparisons,bounded_python=bounded,boundaries=boundaries,native_bit_identity=bits,
+            formal_bit_identical=(frame_bit_identity(outputs['python'][0]['row']) == frame_bit_identity(outputs['native'][0]['row'])
+                if 'python' in outputs and 'native' in outputs else None),
             input_identity=input_identity,
             runtime_sha256=hashlib.sha256(args.runtime.read_bytes()).hexdigest(),runtime_content_sha256=runtime['bundle_content_sha256'],feature_manifest=str(manifest),preregister=str(registry))
 
