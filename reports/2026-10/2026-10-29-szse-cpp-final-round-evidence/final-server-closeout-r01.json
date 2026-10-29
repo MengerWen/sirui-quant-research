@@ -1,0 +1,51 @@
+{
+  "observed_utc": "2026-10-29T12:19:33Z",
+  "server_revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5",
+  "branch": "main",
+  "git_status": "",
+  "running_scopes": "init.scope loaded active running System and Service Manager",
+  "timers": "NEXT                        LEFT LAST                              PASSED UNIT                           ACTIVATES\nFri 2026-10-30 17:59:41 CST  21h Thu 2026-10-29 17:59:41 CST 2h 19min ago launchpadlib-cache-clean.timer launchpadlib-cache-clean.service\n\n1 timers listed.",
+  "task_processes": [],
+  "guards": [
+    {
+      "label": "cpp-final-unit-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpp-final-unit-r01_20261029T115415Z_5833fc2f54fe40ad80b257df22ac9f0c.json",
+      "exit_code": 0,
+      "killed_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5"
+    },
+    {
+      "label": "cpp-final-combined-full-stock-300164-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpp-final-combined-full-stock-300164-r01_20261029T115421Z_668bbef7bdba4350b84db219f2df4cf5.json",
+      "exit_code": 0,
+      "killed_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5"
+    },
+    {
+      "label": "cpp-speed-final-r01-prepare",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpp-speed-final-r01-prepare_20261029T115527Z_887761e87970403384cfe30ae94e0863.json",
+      "exit_code": 0,
+      "killed_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5"
+    },
+    {
+      "label": "cpp-speed-final-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpp-speed-final-r01_20261029T115533Z_8eff67e87aab4017ae9fda60159b71ad.json",
+      "exit_code": 0,
+      "killed_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5"
+    },
+    {
+      "label": "cpp-speed-final-r01-readback-r01",
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpp-speed-final-r01-readback-r01_20261029T121316Z_b2a3ab28ae9147e88834aa89d117e919.json",
+      "exit_code": 0,
+      "killed_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "revision": "74c1d3b39f3219268d61eb73bbb5dc436e7a86e5"
+    }
+  ]
+}

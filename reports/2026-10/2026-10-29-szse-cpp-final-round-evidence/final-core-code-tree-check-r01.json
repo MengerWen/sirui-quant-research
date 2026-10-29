@@ -1,0 +1,181 @@
+{
+  "tested_revision": "74c1d3b3",
+  "current_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "files": [
+    {
+      "path": "因子/algobench/src/algobench/formal_array_native.py",
+      "tested_blob": "b42ec4af8e1e388f3c547752bf49b4b54daaf05b",
+      "current_blob": "b42ec4af8e1e388f3c547752bf49b4b54daaf05b",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_exactness.py",
+      "tested_blob": "f86ae93e756fb96164dfa96c470916568560b227",
+      "current_blob": "f86ae93e756fb96164dfa96c470916568560b227",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_exactness_native.py",
+      "tested_blob": "8b961fc83c4b542ed15d78f494072a41a080e92d",
+      "current_blob": "8b961fc83c4b542ed15d78f494072a41a080e92d",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_lifecycle_accel.py",
+      "tested_blob": "9d0271b2f8a77078970f18c60fc7822c41724f4c",
+      "current_blob": "9d0271b2f8a77078970f18c60fc7822c41724f4c",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_lifecycle_children_native.py",
+      "tested_blob": "3a99736c7933202d878f687d2af8998482bbbf5b",
+      "current_blob": "3a99736c7933202d878f687d2af8998482bbbf5b",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_trade_payload_native.py",
+      "tested_blob": "0efe64efde9393e9bb600727ec06f0b389f50e73",
+      "current_blob": "0efe64efde9393e9bb600727ec06f0b389f50e73",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_event_identity_native.py",
+      "tested_blob": "2e581b820b090af613a192c9bbbd74a6e40bdbcf",
+      "current_blob": "2e581b820b090af613a192c9bbbd74a6e40bdbcf",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_directional_native.py",
+      "tested_blob": "27f2b16581584d57d0a9b12d4c18af4ab51b2095",
+      "current_blob": "27f2b16581584d57d0a9b12d4c18af4ab51b2095",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_aggregation.py",
+      "tested_blob": "692730d70172005bf3efc1d9fa2830b741574d65",
+      "current_blob": "692730d70172005bf3efc1d9fa2830b741574d65",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/algorithm_purpose_factors.py",
+      "tested_blob": "0d14540010dc3a7f87d7ee6245e50f10781c43fe",
+      "current_blob": "0d14540010dc3a7f87d7ee6245e50f10781c43fe",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_chains.py",
+      "tested_blob": "09bc8666353ca7950b9917857e544efb798b2a76",
+      "current_blob": "09bc8666353ca7950b9917857e544efb798b2a76",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_scorers.py",
+      "tested_blob": "a9f6e129b81e52cd30f6be0be02ee0f1fea1d5c1",
+      "current_blob": "a9f6e129b81e52cd30f6be0be02ee0f1fea1d5c1",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_impacts.py",
+      "tested_blob": "640ea67a7e0503837fab5d9831175953494840ed",
+      "current_blob": "640ea67a7e0503837fab5d9831175953494840ed",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pair_workload_routing.py",
+      "tested_blob": "edb317226f8d52d79ffb4ea8a431cab9884f0c59",
+      "current_blob": "edb317226f8d52d79ffb4ea8a431cab9884f0c59",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pair_native.py",
+      "tested_blob": "63b5e407dc3536c2a798c4e294af895eabda06df",
+      "current_blob": "63b5e407dc3536c2a798c4e294af895eabda06df",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_factor_native_execution.py",
+      "tested_blob": "54810f684e32574542bbdb38abf7c4171b14bf99",
+      "current_blob": "54810f684e32574542bbdb38abf7c4171b14bf99",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_factor_day_pipeline.py",
+      "tested_blob": "12d08e83f04e193508672c85bb7fc1f29b617da8",
+      "current_blob": "12d08e83f04e193508672c85bb7fc1f29b617da8",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/factor_arrays.cpp",
+      "tested_blob": "aa8ac1ac4b05a99d274a1c3a1cdf1c6d33f1d1f9",
+      "current_blob": "aa8ac1ac4b05a99d274a1c3a1cdf1c6d33f1d1f9",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/exact_object_hash.cpp",
+      "tested_blob": "01a78ed0c2d943e9ce93e6eef9e42fde7b3bb701",
+      "current_blob": "01a78ed0c2d943e9ce93e6eef9e42fde7b3bb701",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/lifecycle_children.cpp",
+      "tested_blob": "aab1a7225149d7be7d2615ab00a186bb5b233978",
+      "current_blob": "aab1a7225149d7be7d2615ab00a186bb5b233978",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/trade_payload.cpp",
+      "tested_blob": "377e9485c600e12269dcffc32fb222731d50dfd6",
+      "current_blob": "377e9485c600e12269dcffc32fb222731d50dfd6",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/event_identity.cpp",
+      "tested_blob": "3e78a1f929e378c7fa9a3672ae2221d1d44a691f",
+      "current_blob": "3e78a1f929e378c7fa9a3672ae2221d1d44a691f",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/directional_reduction.cpp",
+      "tested_blob": "e712396a0f26ae48cd8311483579f254b2db5149",
+      "current_blob": "e712396a0f26ae48cd8311483579f254b2db5149",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/native/pair_engine.cpp",
+      "tested_blob": "46558a184548e9344a50b8ade01d28acaa561728",
+      "current_blob": "46558a184548e9344a50b8ade01d28acaa561728",
+      "committed_equal": true,
+      "working_tree_status": ""
+    },
+    {
+      "path": "因子/algobench/configs/szse_model328_resources_speed_v16.json",
+      "tested_blob": "a96ef5fe45f81fa81829be91b28357425a1126fb",
+      "current_blob": "a96ef5fe45f81fa81829be91b28357425a1126fb",
+      "committed_equal": true,
+      "working_tree_status": ""
+    }
+  ]
+}
