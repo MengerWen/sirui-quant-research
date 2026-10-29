@@ -56,14 +56,12 @@ def test_source_collection_continues_during_canonical_signing():
 
 @pytest.mark.parametrize('unsigned_backlog', [2, 64])
 def test_fatal_failure_stops_dispatch_and_preserves_unsigned_sources(unsigned_backlog):
-    failed = threading.Event()
     pipeline = CanonicalFactorPipeline(unsigned_backlog=unsigned_backlog)
     def work(day, tail):
         if day == 0:
             tail()
-            assert failed.wait(3)
+            assert pipeline.stopped.wait(3)
             return day
-        failed.set()
         raise ValueError('D9 scientific receipt differs')
     with pytest.raises(ValueError, match='D9'):
         list(pipeline.map(range(10), work))
