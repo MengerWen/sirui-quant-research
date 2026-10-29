@@ -1,0 +1,62 @@
+{
+  "file": "control-plans-and-receipts.tar.gz",
+  "bytes": 10666487,
+  "sha256": "5e2b521b054dfd294634dade82a74413f92e428b9d0d2efd6cdeb7939cc2f332",
+  "manifest": {
+    "schema": "wangly-preproduction-control-evidence-bundle-v1",
+    "files": [
+      {
+        "name": "final-receipt.json",
+        "bytes": 8719,
+        "sha256": "17d84e857207017786d9a56d54af0eff0d804f56c5020a6cead91dcec9e1eeaf"
+      },
+      {
+        "name": "historical-cache-plan.json",
+        "bytes": 17730755,
+        "sha256": "ebda7bc86d93f082c27574d14334e39d1d3b0fcf7b3889e5c6668850ea79b10c"
+      },
+      {
+        "name": "historical-cache-receipt.json",
+        "bytes": 2412,
+        "sha256": "5bf90d79996c74cc1fd7162b05e56a888b58997066e2a960621d9714c2a01bf5"
+      },
+      {
+        "name": "ide-plan.json",
+        "bytes": 3532975,
+        "sha256": "8f59ba20568bae0c90565efb4f626a87507c6ba9ddad43d4d34ca8338a61cdcf"
+      },
+      {
+        "name": "ide-receipt.json",
+        "bytes": 1996,
+        "sha256": "d8702510ee2a500c5fb0c37aabd9d14afdbe938b62106f319881bd52db409c8e"
+      },
+      {
+        "name": "legacy-hot-plan.json",
+        "bytes": 50462047,
+        "sha256": "f6c5b8a9679d068b5fa3e7d6171e0133f4faac2158126cec551db688e8db21cd"
+      },
+      {
+        "name": "legacy-hot-receipt.json",
+        "bytes": 24175,
+        "sha256": "00d9bc7a3d977543321f9db0636709e499873732ab693fb5aabd159a52a9dcd5"
+      },
+      {
+        "name": "probe-plan.json",
+        "bytes": 1121,
+        "sha256": "dfd59e354bcbd493ed1baad605fc5592115555ba990906f6b386a50ab1a8def8"
+      },
+      {
+        "name": "pytest-residue-plan.json",
+        "bytes": 81518,
+        "sha256": "e150e812162a0b6f18f3cf03ca2d4191808c525f3164763c6544ea893bc6436b"
+      },
+      {
+        "name": "runtime-check.json",
+        "bytes": 3970,
+        "sha256": "e7be42e939326da351d523a2ae652bd6862cec9cf7caf0cae65b60f15553f8d4"
+      }
+    ]
+  },
+  "all_member_sha256_verified": true,
+  "content": "plans, identities, counters and receipts only; no market/factor payloads"
+}
