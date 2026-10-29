@@ -332,7 +332,7 @@ def test_preparation_uses_z3_selection_for_current_execution_resources(tmp_path,
     monkeypatch.setattr(m,'load_formal_dates',lambda *a,**k:['2024-01-02'])
     monkeypatch.setattr(m,'load_formal_universe',lambda *a:None)
     monkeypatch.setattr(m,'coverage',lambda *a:{})
-    monkeypatch.setattr(m,'source_gap_dates',lambda _: {})
+    monkeypatch.setattr(m,'source_gap_dates',lambda _, runtime=None: {})
     def current_inputs(_):
         raise ValueError('matched T1 validation reached')
     monkeypatch.setattr(m,'current_inputs',current_inputs)
@@ -396,3 +396,58 @@ def test_account_admission_rejects_incompatible_evidence(tmp_path, change):
     path.write_text(json.dumps(evidence))
     with pytest.raises(ValueError, match='baseline evidence'):
         m.admission_baseline(SimpleNamespace(account_baseline=path), account(size=100))
+
+
+
+def test_v3_source_gap_dates_follow_frozen_strictly_validated_zero_gap_runtime():
+    receipts = {'2026-06-30': {'data_source_gap_stock_days': 0}}
+    runtime = {'structural_calibration': {'data_source_gap_stock_days': 0,
+        'registered_source_gap_strict_validations': [{'date': '2026-06-30', 'code': '302132', 'status': 'passed'}]}}
+    assert m.source_gap_dates(receipts, runtime=runtime) == {}
+    with pytest.raises(ValueError, match='full-period'):
+        m.source_gap_dates(receipts, runtime={'structural_calibration': {'data_source_gap_stock_days': 1}})
+    with pytest.raises(ValueError, match='daily'):
+        m.source_gap_dates({'2026-06-30': {'data_source_gap_stock_days': 1}}, runtime=runtime)
+    with pytest.raises(ValueError, match='boundary'):
+        m.source_gap_dates(receipts)
+
+
+def compatibility_case(tmp_path):
+    import json
+    from types import SimpleNamespace
+    original = dict(sha256='1'*64, files=[{'path': 'scripts/run_corrected344_factor_production.py', 'sha256': 'a'*64},
+        {'path': 'factor.py', 'sha256': 'b'*64}])
+    target = copy.deepcopy(original)
+    target['sha256'] = '2'*64
+    target['files'][0]['sha256'] = 'c'*64
+    evidence = dict(schema_version='corrected344-control-entry-compatibility-v1', source_sample_sha256='3'*64,
+        source_business_code_sha256=original['sha256'], target_business_code_sha256=target['sha256'],
+        allowed_control_files=['scripts/run_corrected344_factor_production.py'])
+    evidence['content_sha256'] = m.content_hash(evidence)
+    path = tmp_path / 'compatibility.json'
+    path.write_text(json.dumps(evidence))
+    return SimpleNamespace(selected_execution_compatibility=path), original, target, evidence
+
+
+def test_control_entry_compatibility_preserves_original_sample_and_exact_scientific_files(tmp_path):
+    args, original, target, evidence = compatibility_case(tmp_path)
+    before = copy.deepcopy(original)
+    proof = m.selected_code_compatibility(args, original, target, '3'*64)
+    assert proof['source_sample_sha256'] == evidence['source_sample_sha256']
+    assert proof['declaration'] == m.file_identity(args.selected_execution_compatibility)
+    assert original == before
+    assert m.selected_code_compatibility(args, original, original, '3'*64) is None
+
+
+@pytest.mark.parametrize('fault', ['factor', 'added', 'backend', 'sample', 'missing'])
+def test_control_entry_compatibility_rejects_scientific_or_unbound_changes(tmp_path, fault):
+    from types import SimpleNamespace
+    args, original, target, evidence = compatibility_case(tmp_path)
+    digest = '3'*64
+    if fault == 'factor': target['files'][1]['sha256'] = 'd'*64
+    elif fault == 'added': target['files'].append({'path': 'new.py', 'sha256': 'd'*64})
+    elif fault == 'backend': target['native_pair_engine'] = {'enabled': True}
+    elif fault == 'sample': digest = '4'*64
+    else: args = SimpleNamespace()
+    with pytest.raises(ValueError):
+        m.selected_code_compatibility(args, original, target, digest)
