@@ -244,34 +244,41 @@ def run_n1(*, signal: Path, root: Path, source: Path, output: Path, revision: st
     days = sorted(panel["date"].unique())
     check_days = {days[0], days[len(days) // 2], days[-1]}
     phases = dict(reference=time.perf_counter() - start, price_read=0., opening_read=0., regression=0., evaluation=0.)
+    phase_cpu = dict(reference=time.process_time() - cpu, price_read=0., opening_read=0., regression=0., evaluation=0.)
     output.mkdir(parents=True, exist_ok=True)
     for day, scores in panel.groupby("date", sort=True):
-        tick = time.perf_counter()
+        day_started = time.perf_counter()
+        tick, tick_cpu = time.perf_counter(), time.process_time()
         price_path = source / "exit_prices" / f"{day}.parquet"
         prices = pd.read_parquet(price_path)
         price_inventory.append(dict(date=day, sha256=_sha256_file(price_path), bytes=price_path.stat().st_size))
         _, _, priced = evaluate_day(scores, prices, exits=("10:05",), quantiles=(.2,))
         phases["price_read"] += time.perf_counter() - tick
-        tick = time.perf_counter()
+        phase_cpu["price_read"] += time.process_time() - tick_cpu
+        tick, tick_cpu = time.perf_counter(), time.process_time()
         bars = pd.read_parquet(root / "stocks" / f"{day}.parquet",
             columns=["rq_code", "timestamp", "volume", "total_turnover", "open", "close"],
             filters=[("timestamp", "<=", pd.Timestamp(day + " 09:35"))])
         opening = opening_stock_features(bars, alignment="end")
         feature = feature_days[day].merge(opening, on="code", how="left", validate="one_to_one")
         phases["opening_read"] += time.perf_counter() - tick
-        tick = time.perf_counter()
+        phase_cpu["opening_read"] += time.process_time() - tick_cpu
+        tick, tick_cpu = time.perf_counter(), time.process_time()
         inds = industry.loc[industry["date"].eq(day)] if industry is not None else None
         scored, design, beta, diagnostic = neutralize_day(priced, feature, industries=inds, categories=categories)
         diagnostics.append(diagnostic)
         coefficients.extend(dict(date=day, feature=name, coefficient=value) for name, value in zip(design.columns, beta))
         phases["regression"] += time.perf_counter() - tick
-        tick = time.perf_counter()
+        phase_cpu["regression"] += time.process_time() - tick_cpu
+        tick, tick_cpu = time.perf_counter(), time.process_time()
         daily.append(score_variants(scored))
         if day in check_days:
             checks.append(independent_k5(scored, design, beta))
         phases["evaluation"] += time.perf_counter() - tick
+        phase_cpu["evaluation"] += time.process_time() - tick_cpu
         print(json.dumps(dict(variant=variant, date=day, N=len(scored), r2=diagnostic["r2"],
-                              wall_seconds=time.perf_counter() - tick)), flush=True)
+                              wall_seconds=time.perf_counter() - day_started)), flush=True)
+    tick, tick_cpu = time.perf_counter(), time.process_time()
     full = pd.concat(daily, ignore_index=True)
     inventory = [_write_frame(full, output / f"{variant}-daily.parquet")]
     summary = summarize_variants(full)
@@ -286,11 +293,13 @@ def run_n1(*, signal: Path, root: Path, source: Path, output: Path, revision: st
     durable_json(output / f"{variant}-k5.json", dict(passed=all(c["passed"] for c in checks), checks=checks))
     durable_json(output / f"{variant}-price-inputs.json", price_inventory)
     r2 = diag["r2"]
+    phases["summarize_write"] = time.perf_counter() - tick
+    phase_cpu["summarize_write"] = time.process_time() - tick_cpu
     result = cleaned(dict(variant=variant, revision=revision, **identity, days=len(days),
         source_analysis_sha256=_sha256_file(source / "analysis.json"), files=inventory,
         started_at=started_at, ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
         wall_seconds=time.perf_counter() - start, cpu_seconds=time.process_time() - cpu,
-        phase_seconds=phases, r2_mean=float(r2.mean()),
+        phase_seconds=phases, phase_cpu_seconds=phase_cpu, r2_mean=float(r2.mean()),
         r2_quantiles={str(q): float(v) for q, v in r2.quantile([0, .1, .25, .5, .75, .9, 1]).items()},
         residual_original_rank_correlation_mean=float(diag["residual_original_rank_correlation"].mean()),
         missing_feature_stock_days=int(diag["missing_features"].sum()), N1_stock_days=int(diag["N"].sum()),
