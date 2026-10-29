@@ -1,0 +1,18 @@
+{
+  "verified_utc": "2026-10-29T04:20:37.6294574Z",
+  "plan_sha256": "462d4694c6ef720402a2c66bfd186745e93bb868e2e0f2e97a717fec6e80bd47",
+  "targets": [
+    {
+      "path": "D:\\MG\\.tmp\\sse-identity-lease-r01",
+      "bytes": 118,
+      "absent": true
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-identity-lease-r02",
+      "bytes": 13768,
+      "absent": true
+    }
+  ],
+  "complete": true,
+  "removed_bytes": 13886
+}

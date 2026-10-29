@@ -1,0 +1,587 @@
+{
+  "plan_sha256": "2b9653ca165645647bd49e1c4484b4e8762879d6548adba9aa738f5c427f37c8",
+  "started_utc": "2026-10-29T04:29:51.378495+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481534,
+      "sha256": "e33d4c2d62eaea9136950cdec3816168c49a8112256c6907d010775c94de1914",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483952,
+      "sha256": "417dbbf0deb6d57d26655aee3a3fe5f61765cc051eeb0674c0598b3d0d74ec58",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492034,
+      "sha256": "aa5665a3910cb248ad982196ff1ef2310abe7e64fe97c5ea310d10f44f125c20",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 494716,
+      "sha256": "fbf6e8ad982180832b29c6655861450c818ee8c552912227309dc1221f512f0e",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 498086,
+      "sha256": "701412d7cbb7c1cf08ec72a8fd53ebc4e594a8f16fc5f088859e4c39e81365bf",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 506768,
+      "sha256": "e60deb77875b1c3a2cbddcf398cb82b16003f526cba915702ad1e7ce5a0836fa",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385396,
+      "sha256": "208434f9ffd31ca3fe1302a96273da5176139dfb6a875a094c126e2220137e4e",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387366,
+      "sha256": "49d66bdf40e86f0e1a842cc78ddd7a7fda157bc22340936d81caa352b5aa8051",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393841,
+      "sha256": "ad0b948880f89586769a1635c33addc763e5521e42aa994d66ca84c939a420fb",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303369,
+      "sha256": "61c7169c62c91af42ef3a5da24c2b945f4610fbc0222947c39cfaa7b7b9716e7",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771819,
+      "sha256": "a9da1d2c4efc7f2a03924afa5536d56acd891136bba45b00acfdb8241ac22ab4",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602888,
+      "sha256": "64b73e3f31fea860438f57195be19870b798fdf281569dd28e2e600ceaab266d",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481694,
+      "sha256": "6e4bef8ae1292a04b93b505a6303fe56e0e929a7a428bc2429fa078584857a99",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484101,
+      "sha256": "508f94f9893ff4313deb7a88f1002d5757d91c58911e7b5d60903b00f58805e5",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492156,
+      "sha256": "187ff8d128f85cf06e69c2b541f0d358e63c3d13cb4e447d47c46283626433ed",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496928,
+      "sha256": "006ed24ea766e14c8ad5c763d90d03a728f26ea27c34411e795e6a8d72bd8e38",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500309,
+      "sha256": "da16823e2c9fff5e4dd5f2add1a098c8b78b8a4a33fb1a260caccffcb0481042",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509021,
+      "sha256": "a6b436211bc0753f7f9f250fab1d979b18e130c6bf9de62add6b605be64113a3",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385529,
+      "sha256": "8f38bf7fe8d6b6852f649a0cc144d75d8364c2084d95227c27bce65b7931d9a6",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387477,
+      "sha256": "f15e847a7f7649fe57789ea388fb2a1b8135e47eff7f02e62564308d062468c3",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393834,
+      "sha256": "994743a35940935609a926c3a5c218ec9a410357cb468b287f38f5d5914311ff",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303379,
+      "sha256": "ebea1c57fae0f2a81dddc31282032145380f604d6589ea6827caf83ec0015a1a",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771808,
+      "sha256": "3ecc6b0e25ff3e3a0ca22f42dceb152326bfaed1bdf51669a1d5d0725b3fd641",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602909,
+      "sha256": "89bb7c72b5410a42c5e55177f44af9137331449198950343918b7b97ef5b12d0",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 335978686,
+  "completed_utc": "2026-10-29T04:30:29.465373+00:00",
+  "retained_verified_utc": "2026-10-29T04:30:29.977126+00:00"
+}

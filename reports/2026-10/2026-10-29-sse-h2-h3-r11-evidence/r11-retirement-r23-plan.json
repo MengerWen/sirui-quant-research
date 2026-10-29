@@ -1,0 +1,3167 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481534,
+        "etag": "\"2703b72d6edc00a718f411ae72b5cdf2\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e33d4c2d62eaea9136950cdec3816168c49a8112256c6907d010775c94de1914",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483952,
+        "etag": "\"d73b0d53545c39a0cf556eee47f5913d\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "417dbbf0deb6d57d26655aee3a3fe5f61765cc051eeb0674c0598b3d0d74ec58",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492034,
+        "etag": "\"9c9125af8e977351a2d39ebcfbe438b4\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aa5665a3910cb248ad982196ff1ef2310abe7e64fe97c5ea310d10f44f125c20",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494716,
+        "etag": "\"8752b0dbda1f6f1abbd745c5574e643b\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fbf6e8ad982180832b29c6655861450c818ee8c552912227309dc1221f512f0e",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498086,
+        "etag": "\"a78adad4c66a570e90b4c1429e753214\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "701412d7cbb7c1cf08ec72a8fd53ebc4e594a8f16fc5f088859e4c39e81365bf",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506768,
+        "etag": "\"bdaf3e9e0adf5d5cabcde71b89cc37d8\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e60deb77875b1c3a2cbddcf398cb82b16003f526cba915702ad1e7ce5a0836fa",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Thu, 29 Oct 2026 00:42:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385396,
+        "etag": "\"8a9241e4775013d48265785c05ded3dc\"",
+        "modified": "Thu, 29 Oct 2026 00:42:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "208434f9ffd31ca3fe1302a96273da5176139dfb6a875a094c126e2220137e4e",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Thu, 29 Oct 2026 00:42:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387366,
+        "etag": "\"3c6168dcc19ecbba49df2cea73015676\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "49d66bdf40e86f0e1a842cc78ddd7a7fda157bc22340936d81caa352b5aa8051",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393841,
+        "etag": "\"33b6351d0a31e0a0a019df3655283b57\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ad0b948880f89586769a1635c33addc763e5521e42aa994d66ca84c939a420fb",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303369,
+        "etag": "\"0717fb074532f72107ad9c247b674439\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "61c7169c62c91af42ef3a5da24c2b945f4610fbc0222947c39cfaa7b7b9716e7",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771819,
+        "etag": "\"bc00b96b9d9b7e2339a4fd14dca4d0a9\"",
+        "modified": "Thu, 29 Oct 2026 00:43:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a9da1d2c4efc7f2a03924afa5536d56acd891136bba45b00acfdb8241ac22ab4",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Thu, 29 Oct 2026 00:43:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602888,
+        "etag": "\"176f14f76f8ec8b52f71a885d283b6ba\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "64b73e3f31fea860438f57195be19870b798fdf281569dd28e2e600ceaab266d",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481694,
+        "etag": "\"adc89675cc7f76f102f0bd8e6f64936f\"",
+        "modified": "Thu, 29 Oct 2026 02:36:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6e4bef8ae1292a04b93b505a6303fe56e0e929a7a428bc2429fa078584857a99",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:36:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 484101,
+        "etag": "\"45b9e1aea8b00a81250fa17f0f8d51a0\"",
+        "modified": "Thu, 29 Oct 2026 02:36:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "508f94f9893ff4313deb7a88f1002d5757d91c58911e7b5d60903b00f58805e5",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:36:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492156,
+        "etag": "\"2795facc222713f48c1360826098f3d7\"",
+        "modified": "Thu, 29 Oct 2026 02:36:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "187ff8d128f85cf06e69c2b541f0d358e63c3d13cb4e447d47c46283626433ed",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:36:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496928,
+        "etag": "\"2ebf8bc00dfc9fddb4dca3f60e0ad313\"",
+        "modified": "Thu, 29 Oct 2026 02:36:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "006ed24ea766e14c8ad5c763d90d03a728f26ea27c34411e795e6a8d72bd8e38",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Thu, 29 Oct 2026 02:36:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500309,
+        "etag": "\"9026a4e21b8e2505b41ef834aa62bc79\"",
+        "modified": "Thu, 29 Oct 2026 02:36:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "da16823e2c9fff5e4dd5f2add1a098c8b78b8a4a33fb1a260caccffcb0481042",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Thu, 29 Oct 2026 02:36:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509021,
+        "etag": "\"88bb253e1a9664cb5a7c8f7ed2065e79\"",
+        "modified": "Thu, 29 Oct 2026 02:36:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6b436211bc0753f7f9f250fab1d979b18e130c6bf9de62add6b605be64113a3",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Thu, 29 Oct 2026 02:36:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385529,
+        "etag": "\"e75b7d9e7c7f2e503dc1ef3b34720292\"",
+        "modified": "Thu, 29 Oct 2026 02:36:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8f38bf7fe8d6b6852f649a0cc144d75d8364c2084d95227c27bce65b7931d9a6",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Thu, 29 Oct 2026 02:36:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387477,
+        "etag": "\"3f16e51e57dd2dfe5d956c595452931d\"",
+        "modified": "Thu, 29 Oct 2026 02:36:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f15e847a7f7649fe57789ea388fb2a1b8135e47eff7f02e62564308d062468c3",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Thu, 29 Oct 2026 02:36:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393834,
+        "etag": "\"84cff4571936104f07f41ef0a32f7677\"",
+        "modified": "Thu, 29 Oct 2026 02:36:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "994743a35940935609a926c3a5c218ec9a410357cb468b287f38f5d5914311ff",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Thu, 29 Oct 2026 02:36:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303379,
+        "etag": "\"3d63002451ec70bc0ee181c00e85b6cf\"",
+        "modified": "Thu, 29 Oct 2026 02:37:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ebea1c57fae0f2a81dddc31282032145380f604d6589ea6827caf83ec0015a1a",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Thu, 29 Oct 2026 02:37:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771808,
+        "etag": "\"d69925b2a13f3e5c51f4d9c4dd5cc79b\"",
+        "modified": "Thu, 29 Oct 2026 02:37:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3ecc6b0e25ff3e3a0ca22f42dceb152326bfaed1bdf51669a1d5d0725b3fd641",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Thu, 29 Oct 2026 02:37:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602909,
+        "etag": "\"5ede806761327759f96ccd1264f7f581\"",
+        "modified": "Thu, 29 Oct 2026 02:37:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "89bb7c72b5410a42c5e55177f44af9137331449198950343918b7b97ef5b12d0",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Thu, 29 Oct 2026 02:37:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "classification": "obsolete",
+      "reason": "Superseded intermediate F40 support and audit copies; current complete source and canonical Python baseline passed all 18 scientific comparisons",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "lost_capability": "Intermediate F40 support-array bytes and per-stock audit detail; signed comparisons, parameters, timings and aggregated outcomes remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"68202614429b941ae3da4fb00fde216c\"",
+        "modified": "Tue, 27 Oct 2026 08:08:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eb2f8d3d02dee999063fc538182a0d09c8c76ccc825db82a11e20297a6d5ac6a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "bytes": 2608,
+        "etag": "\"b6012df9df42f18fdfc36534a307a275\"",
+        "modified": "Thu, 29 Oct 2026 00:44:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "11b82fcbebeccc834b09f0d3f534cab7e0724fe362a806f64856e3e6e823ea22"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-projection-v3.json",
+        "bytes": 7044,
+        "etag": "\"3012d0098a3deebab0006af65128d778\"",
+        "modified": "Thu, 29 Oct 2026 00:44:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "abac38b8e6241d91c351b714955d4e7a76ca344744d336819782df4822fc481f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "bytes": 989,
+        "etag": "\"1275102b88269ff6075438d10f629854\"",
+        "modified": "Thu, 29 Oct 2026 00:43:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50fe48da1b6aef1ada658a9813ff3e3afda1ce3fb03551cebf4d9a0adfa27e03"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "bytes": 2616,
+        "etag": "\"3595ea23dea789e2405ce03c31967172\"",
+        "modified": "Thu, 29 Oct 2026 04:25:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4dfe4ba1eda347703832514751b2e9bb98a4062137dc8a8dc722d9b0bbb1f709"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-projection-v3.json",
+        "bytes": 7047,
+        "etag": "\"9dbfffb5227b3da3e58eef3312e0f860\"",
+        "modified": "Thu, 29 Oct 2026 04:25:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b576bbe8cf9c87787346f46a80edc67adff1e967a53cebfade2a36e79d43bdda"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"d15d2ba011b2e42c0bb6552d13b52486\"",
+        "modified": "Thu, 29 Oct 2026 04:25:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3ca1f28d0a4d26061630b8a5349677058f78f237f43e44e7fc652dbef1b1c2c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01-comparison.json",
+        "bytes": 2612,
+        "etag": "\"da93ea6e21d1ac1173e81f14bdf57f36\"",
+        "modified": "Thu, 29 Oct 2026 02:39:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6b960c14883263672100938553aa04607ab9ade63ee4da142cc27c1231003703"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01-projection-v3.json",
+        "bytes": 7058,
+        "etag": "\"b16538feaca90e9451870dfc09affced\"",
+        "modified": "Thu, 29 Oct 2026 02:39:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "06a2498d722a8a5fde7dd31e1011fdaf81a9708f389bba802b2378a3fe6527cb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/COMPLETE.json",
+        "bytes": 993,
+        "etag": "\"ddb609788caab616bd7eea916805a13a\"",
+        "modified": "Thu, 29 Oct 2026 02:37:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1aba5c3d7c41eaea4612dd21928a15c89bb536f9ce728f2514982bf4293260cd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    }
+  ],
+  "created_utc": "2026-10-29T04:29:33.226691+00:00",
+  "lifecycle": "Retire only superseded derived F40 support/audit copies from two completed same-task points. Retain current complete source, canonical baselines, original comparison and failure records, parameters, stage metadata and timings. No raw data involved.",
+  "execution_revision": "06f76cead245cc512979538ef2c78ef31dd3b519",
+  "max_delete_bytes": 335978686
+}

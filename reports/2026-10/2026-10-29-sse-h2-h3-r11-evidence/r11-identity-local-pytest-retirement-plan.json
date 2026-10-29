@@ -1,0 +1,126 @@
+{
+  "created_utc": "2026-10-29T04:20:03.0234327Z",
+  "allowed_parent": "D:\\MG\\.tmp",
+  "targets": [
+    {
+      "path": "D:\\MG\\.tmp\\sse-identity-lease-r01",
+      "purpose": "Synthetic fixtures and pytest metadata from the completed identity resource-lease checks",
+      "files": [
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r01\\test_external_cpu_and_memory_l0\\ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r01\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+          "bytes": 117,
+          "sha256": "c991862eb04b4d51cc27e1f6e00acaf633a1ff74fa223b003be469241c4cc29f"
+        }
+      ],
+      "bytes": 118,
+      "active_references": 0,
+      "reparse_entries": 0
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-identity-lease-r02",
+      "purpose": "Synthetic fixtures and pytest metadata from the completed identity resource-lease checks",
+      "files": [
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+          "bytes": 108,
+          "sha256": "2101e078a08cf9a0e17427e4b25639510adec585b5f0ae9c548dd61d3b81d26e"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+          "bytes": 108,
+          "sha256": "2101e078a08cf9a0e17427e4b25639510adec585b5f0ae9c548dd61d3b81d26e"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+          "bytes": 108,
+          "sha256": "2101e078a08cf9a0e17427e4b25639510adec585b5f0ae9c548dd61d3b81d26e"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+          "bytes": 108,
+          "sha256": "2101e078a08cf9a0e17427e4b25639510adec585b5f0ae9c548dd61d3b81d26e"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_daily_pack_keeps_every_st0\\day.arrow",
+          "bytes": 10562,
+          "sha256": "cc6bb5291df3c32f890394d5e39b9512e69a48e322d07a155b1a0011502bb5f8"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_external_cpu_and_memory_l0\\ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+          "bytes": 117,
+          "sha256": "c991862eb04b4d51cc27e1f6e00acaf633a1ff74fa223b003be469241c4cc29f"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_identity_workers_can_use_0\\ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_identity_workers_can_use_0\\ledger\\state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_identity_workers_can_use_1\\ledger\\lock",
+          "bytes": 1,
+          "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_identity_workers_can_use_1\\ledger\\state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_reference_cleanup_preserv0\\2024-10-08\\unregistered",
+          "bytes": 8,
+          "sha256": "1daf82f62247f3a1d148c2d88b1828c9efa2d5f087d7059e98650aafe7afdea3"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_v2_rejects_parent_scope0\\wrong.yaml",
+          "bytes": 2143,
+          "sha256": "bddfb67613a72cf69237e48e2bc4dd0be4165fee5fe9b92be27ff106da8f5f1a"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-identity-lease-r02\\test_worker_function_profile_a0\\stock-74132.pstats",
+          "bytes": 261,
+          "sha256": "607e695eb3a2e0bdee5d0ab7032694022607020db6a3edaddee1097861639c64"
+        }
+      ],
+      "bytes": 13768,
+      "active_references": 0,
+      "reparse_entries": 0
+    }
+  ],
+  "retained": "Raw test log retained in .artifacts and in the published R11 evidence; source and production outputs are outside these targets",
+  "method": "Ordinary PowerShell Remove-Item -LiteralPath -Recurse; no Force"
+}

@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T04:13:38.620029+00:00",
+  "created_utc": "2026-10-29T04:29:56.722850+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -1010,9 +1010,119 @@
       "sha256": "006a744852619393bea5a2273221c174c473602ba7a91e17a85663f30d1e6234"
     },
     {
+      "path": "r11-identity-lease-dispatch-r01-guard.json",
+      "bytes": 6786,
+      "sha256": "ce43f3c06ecf635bfeb735c6a9f822700c9ff14fb06f8493ed399f1443d0315d"
+    },
+    {
+      "path": "r11-identity-lease-dispatch-r01.log.txt",
+      "bytes": 717656,
+      "sha256": "b40a265c1a7c3c28335057a42019088f16e4052a9d652e618ec858fb1e0a8648"
+    },
+    {
+      "path": "r11-identity-lease-r01--COMPLETE.json",
+      "bytes": 998,
+      "sha256": "e3ca1f28d0a4d26061630b8a5349677058f78f237f43e44e7fc652dbef1b1c2c"
+    },
+    {
+      "path": "r11-identity-lease-r01--f40_timing.json",
+      "bytes": 31859,
+      "sha256": "6e9ba25d728b0eab38eca24772297844d4d620d81102d1fa48be5da848e0526b"
+    },
+    {
+      "path": "r11-identity-lease-r01--final_capacity.json",
+      "bytes": 3265,
+      "sha256": "c0805e1119eba00d4ca6372e0c5d1f9ce43478d81021c93c02e3af83eb7253fe"
+    },
+    {
+      "path": "r11-identity-lease-r01--kernel--2024-02-22--receipt.json.gz",
+      "bytes": 311338,
+      "sha256": "cab10e30c4b98f309817b5b847a32b6a5976aa1c8f0e250f325ab22ca1420e7b"
+    },
+    {
+      "path": "r11-identity-lease-r01--kernel--2025-02-10--receipt.json.gz",
+      "bytes": 316373,
+      "sha256": "53530619dc517f9e14b389b5f8228f9ec1e636cffae3bf490e107621a5932848"
+    },
+    {
+      "path": "r11-identity-lease-r01--kernel--2026-06-10--receipt.json.gz",
+      "bytes": 333082,
+      "sha256": "08baf15ef2d7560b1749a6df2e5803e9b63e8e836a11999ea183fc5942a23c84"
+    },
+    {
+      "path": "r11-identity-lease-r01--run_identity.json",
+      "bytes": 52110,
+      "sha256": "e2c49d21131fe12237cb7307b7850362dd2c862151e868241102f70b3eb8247e"
+    },
+    {
+      "path": "r11-identity-lease-r01--structural--2024-02-22--receipt.json.gz",
+      "bytes": 3196,
+      "sha256": "3d84401e1e6fc877ab52f971563688d0849d5dd857f8c58b524cdc450ef84c1e"
+    },
+    {
+      "path": "r11-identity-lease-r01--structural--2025-02-10--receipt.json.gz",
+      "bytes": 3186,
+      "sha256": "3175f99b7629e97cdb5448df7e41c9cfda398b896327b9ca73feab5fe745f6da"
+    },
+    {
+      "path": "r11-identity-lease-r01--structural--2026-06-10--receipt.json.gz",
+      "bytes": 2835,
+      "sha256": "10f2c0386acdc46ca99dfea740bb5dc11385524016ae007b83840d9847fa8673"
+    },
+    {
+      "path": "r11-identity-lease-r01-comparison.json",
+      "bytes": 2616,
+      "sha256": "4dfe4ba1eda347703832514751b2e9bb98a4062137dc8a8dc722d9b0bbb1f709"
+    },
+    {
+      "path": "r11-identity-lease-r01-guard.json",
+      "bytes": 8449,
+      "sha256": "7499644843ff95eac7515fbed62516f71a8315410162d989c6a993a152edad00"
+    },
+    {
+      "path": "r11-identity-lease-r01-projection-v3.json",
+      "bytes": 7047,
+      "sha256": "b576bbe8cf9c87787346f46a80edc67adff1e967a53cebfade2a36e79d43bdda"
+    },
+    {
+      "path": "r11-identity-lease-r01.log.txt",
+      "bytes": 727588,
+      "sha256": "59495d073e4ed3825b82a5ea54df1dbf696ad04e943b6b1211c96d8ef84c4102"
+    },
+    {
+      "path": "r11-identity-lease-review-r01-guard.json",
+      "bytes": 7021,
+      "sha256": "52f86409a549970c62c9fad4309a38e767eec46687d57f89b8b47490aab18e29"
+    },
+    {
+      "path": "r11-identity-lease-review-r01.log.txt",
+      "bytes": 7866,
+      "sha256": "ba9941960ad5efdcbe55d641c2045e719abe54893064314aeedef25eb13b0193"
+    },
+    {
+      "path": "r11-identity-lease-test-r01-guard.json",
+      "bytes": 7908,
+      "sha256": "4868f44a7c8abccad20c5c32f7b586eaa82e0ca3beaf31bfea86cd2d50f36d87"
+    },
+    {
+      "path": "r11-identity-lease-test-r01.log.txt",
+      "bytes": 4330,
+      "sha256": "77ba179c0186892fe627064ee42b3b23d1054fb50a6929facee7d1fe829bab48"
+    },
+    {
       "path": "r11-identity-lease-unit-r02.json.txt",
       "bytes": 193,
       "sha256": "e4cfd001e5030d7303aedd91864a41759e64a75ba0046537f0ace518e77257d3"
+    },
+    {
+      "path": "r11-identity-local-pytest-retirement-plan.json",
+      "bytes": 5904,
+      "sha256": "462d4694c6ef720402a2c66bfd186745e93bb868e2e0f2e97a717fec6e80bd47"
+    },
+    {
+      "path": "r11-identity-local-pytest-retirement-receipt.json",
+      "bytes": 421,
+      "sha256": "94a4055879bea2ed34767fa21df58b59a5cb43e8c172b616b1b37466fe69a9cc"
     },
     {
       "path": "r11-input-projection-test-r01-guard.json",
@@ -1965,6 +2075,26 @@
       "sha256": "4707ebb98983ac8cf570dc53172a8502fb641f0aac6404baa24e76a93f4b7edf"
     },
     {
+      "path": "r11-retirement-apply-r22-guard.json",
+      "bytes": 5947,
+      "sha256": "baa93da8982a7287ec53f758df1d2440f06fcd74f482f689f0318e957742b2ae"
+    },
+    {
+      "path": "r11-retirement-apply-r22.log.txt",
+      "bytes": 3076,
+      "sha256": "d8ea376f1ad402346f8da038a4599a2641f47d7b3512a0cbb7df77adeade8977"
+    },
+    {
+      "path": "r11-retirement-apply-r23-guard.json",
+      "bytes": 5951,
+      "sha256": "337a002e55a7843c5153f0d02e2f9bb3da92185e46c171c8b27dd9e4079f4e0a"
+    },
+    {
+      "path": "r11-retirement-apply-r23.log.txt",
+      "bytes": 11178,
+      "sha256": "1098dbc81889ef945d76ae18c4b4a61d072101c1c90d716cdeb157dd1cfaf8b0"
+    },
+    {
       "path": "r11-retirement-prepare-r03-guard.json",
       "bytes": 6108,
       "sha256": "51f2bf8bed082c262c4994521f32049143cfa27d2180d3003c0f5970b16496ed"
@@ -2163,6 +2293,26 @@
       "path": "r11-retirement-prepare-r21.log.txt",
       "bytes": 238,
       "sha256": "3ff1ecf3bd44182dbb6c210044c4596f74a4db0358f8c5ee9c95f7ee304b77e1"
+    },
+    {
+      "path": "r11-retirement-prepare-r22-guard.json",
+      "bytes": 5956,
+      "sha256": "8ca8a98c5109378667ec83e2b2728fcde295983caf2710fba511cfbde081285f"
+    },
+    {
+      "path": "r11-retirement-prepare-r22.log.txt",
+      "bytes": 237,
+      "sha256": "c8f3c7fd97fee94d06e36a09f9c4654b3aac50c58241584902dfaf176c218cfc"
+    },
+    {
+      "path": "r11-retirement-prepare-r23-guard.json",
+      "bytes": 5951,
+      "sha256": "d2995460ac229d4a8c9fe1fb3ce3a9fecad642c4f614872b238d2326600e1ee8"
+    },
+    {
+      "path": "r11-retirement-prepare-r23.log.txt",
+      "bytes": 237,
+      "sha256": "471ec5841a6e0e55b88d60faa9797289a01eca2751c8e21833572c8c6b9fc88e"
     },
     {
       "path": "r11-retirement-r02-plan.json",
@@ -2368,6 +2518,26 @@
       "path": "r11-retirement-r21-receipt.json",
       "bytes": 44497,
       "sha256": "ffdf233b7847d95fad0b8e77d85995ae0d3caab59c4eaa4007330623d7df40cd"
+    },
+    {
+      "path": "r11-retirement-r22-plan.json",
+      "bytes": 33450,
+      "sha256": "930f5c236065e12880e03d280889fc5d11a7d250b21e175cee79d8e06ab6eed8"
+    },
+    {
+      "path": "r11-retirement-r22-receipt.json",
+      "bytes": 10569,
+      "sha256": "a550e694a6b76e31e6b5dde5b566741bd704614159b944752a2323a30d0b838c"
+    },
+    {
+      "path": "r11-retirement-r23-plan.json",
+      "bytes": 125885,
+      "sha256": "2b9653ca165645647bd49e1c4484b4e8762879d6548adba9aa738f5c427f37c8"
+    },
+    {
+      "path": "r11-retirement-r23-receipt.json",
+      "bytes": 41472,
+      "sha256": "b2101acc7c50dd414436543f5c2350b25c0566dff9b425196d277479f7850211"
     },
     {
       "path": "r11-side-borrow-r01.json.gz",
