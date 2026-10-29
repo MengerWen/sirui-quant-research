@@ -1,0 +1,29 @@
+{"console_isolated": true, "console_pids": [52764], "pid": 52764, "console_signal_audit": true}
+....FFF.                                                                 [100%]
+================================== FAILURES ===================================
+__ test_full_run_envelope_includes_the_already_retained_output[169000000000] __
+scripts\tests\test_sse_resume_capacity.py:82: in test_full_run_envelope_includes_the_already_retained_output
+    result = campaign.capacity(completed=5)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1119: in capacity
+    raise ValueError('SSE calibration capacity admission failed: '+str(result))
+E   ValueError: SSE calibration capacity admission failed: {'account': {'size': 169000000000, 'details': {'quota': {'quota': 644245094400}}}, 'known_write_bytes': 99999789000, 'objects': 1202, 'envelope_bytes': 325000000000, 'inventory_method': 'registered-object-head-v1', 'inventory_identity_sha256': '578a3bd297590649f2caf49787c425e1b6f601dace449a6a9b13644d3d17a68e', 'conservative_peak_bytes': 665999789000, 'hard_quota_bytes': 644245094400, 'system': {'available_bytes': 4294967296}, 'control_bytes': 0, 'hot_bytes': 0, 'control_limit_bytes': 314572800, 'required_system_free_bytes': 2017460224, 'completed': 5}
+__ test_full_run_envelope_includes_the_already_retained_output[269000000000] __
+scripts\tests\test_sse_resume_capacity.py:82: in test_full_run_envelope_includes_the_already_retained_output
+    result = campaign.capacity(completed=5)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1119: in capacity
+    raise ValueError('SSE calibration capacity admission failed: '+str(result))
+E   ValueError: SSE calibration capacity admission failed: {'account': {'size': 269000000000, 'details': {'quota': {'quota': 644245094400}}}, 'known_write_bytes': 99999789000, 'objects': 1202, 'envelope_bytes': 325000000000, 'inventory_method': 'registered-object-head-v1', 'inventory_identity_sha256': '578a3bd297590649f2caf49787c425e1b6f601dace449a6a9b13644d3d17a68e', 'conservative_peak_bytes': 765999789000, 'hard_quota_bytes': 644245094400, 'system': {'available_bytes': 4294967296}, 'control_bytes': 0, 'hot_bytes': 0, 'control_limit_bytes': 314572800, 'required_system_free_bytes': 2017460224, 'completed': 5}
+__ test_full_run_envelope_includes_the_already_retained_output[300000000000] __
+scripts\tests\test_sse_resume_capacity.py:82: in test_full_run_envelope_includes_the_already_retained_output
+    result = campaign.capacity(completed=5)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1119: in capacity
+    raise ValueError('SSE calibration capacity admission failed: '+str(result))
+E   ValueError: SSE calibration capacity admission failed: {'account': {'size': 300000000000, 'details': {'quota': {'quota': 644245094400}}}, 'known_write_bytes': 99999789000, 'objects': 1202, 'envelope_bytes': 325000000000, 'inventory_method': 'registered-object-head-v1', 'inventory_identity_sha256': '578a3bd297590649f2caf49787c425e1b6f601dace449a6a9b13644d3d17a68e', 'conservative_peak_bytes': 796999789000, 'hard_quota_bytes': 644245094400, 'system': {'available_bytes': 4294967296}, 'control_bytes': 0, 'hot_bytes': 0, 'control_limit_bytes': 314572800, 'required_system_free_bytes': 2017460224, 'completed': 5}
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_resume_capacity.py::test_full_run_envelope_includes_the_already_retained_output[169000000000]
+FAILED scripts/tests/test_sse_resume_capacity.py::test_full_run_envelope_includes_the_already_retained_output[269000000000]
+FAILED scripts/tests/test_sse_resume_capacity.py::test_full_run_envelope_includes_the_already_retained_output[300000000000]
+3 failed, 5 passed in 4.55s

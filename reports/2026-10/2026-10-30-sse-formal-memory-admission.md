@@ -43,3 +43,11 @@ wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA �
 回归在实际 `pool_run → StockExecutor` 调用处覆盖同一日先完成一项任务、内存阻塞后重建并完成后续任务；真实子进程身份（PID 与创建时间）必须改变，旧池和替换池均退出，initializer 传入值、结果值和资源租约不变。同时验证没有进展时不会反复创建子进程，专用池仍直接拒绝超额输入。
 
 `03d0213eaa01786bbd6540caf351c4e0000072aa` 已合入 GitHub main，wenjie 检出并核对该 SHA。原版科学源码及协调器科学 SHA 保持不变。本地原版回归 83 项通过、4 项平台跳过，Linux 87 项全部通过；[失败复现](2026-10-30-sse-memory-admission-evidence/idle-pool-red.log)和[回归](2026-10-30-sse-memory-admission-evidence/idle-pool-regression.log)包含真实子进程检查。07:38:12 在原目录恢复，复用 601 个核日期和 190 个结构日期；后续日级 timing 保存 `memory_pool_recycles` 和 `memory_admission_wait_seconds`，用于核对实际回收及成本。
+
+## 全期包络与剩余待写量
+
+全期包络已经包含本任务保留量，不能在账户占用上同时追加“已写量＋完整包络”。`_open5m_t1_storage.capacity` 和 `run_corrected344_factor_production.capacity` 已使用固定账户基数、实际保留量及剩余待写量：`max(账户摘要, 基数＋本任务保留量)＋全期包络－本任务保留量＋临时与故障余量`。复用这一既有计算，统一 T1 与沪市的账户峰值投影；各流程仍保留自己的包络及停止条件。
+
+沪市的账户基数从原准入记录获取，保存为绑定账户、配额、结果根和运行身份的签名侧车。后续核验及续跑复用这份基数；实时账户摘要增长仍进入 `max`。侧车缺失、身份改变或配额变化均拒绝，而非重置基数。325 GB 全期包络、8 GB 临时预算和 64 GB 故障余量不变。该修正按离线回归与发布流程准备，活动检出在运行引用结束前保持其版本。
+
+`5118eddf` 已合入并推送 GitHub main，本地原版回归 118 项通过、4 项按平台跳过，科学源码和协调器科学 AST 与 `17e9a303` 相同。检查覆盖约 100 GB 已保留材料、不同实时账户摘要、外部增长仍拒绝，以及侧车的续跑、身份、配额、内容和缺失检查。[容量误报复现](2026-10-30-sse-memory-admission-evidence/account-envelope-red.log)及[原版回归](2026-10-30-sse-memory-admission-evidence/account-envelope-regression.log)保存结果。截至发布时，服务器活动版本仍为 `03d0213e`，该项修正尚未在服务器运行。
