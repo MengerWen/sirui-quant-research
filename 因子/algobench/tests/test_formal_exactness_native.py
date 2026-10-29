@@ -67,3 +67,29 @@ def test_native_borrowed_references_remain_balanced(native):
     for _ in range(100):
         native.hashes(series)
     assert before == [sys.getrefcount(value) for value in watched]
+
+
+@pytest.mark.parametrize('dtype', [object, 'string[python]', 'string[pyarrow]'])
+@pytest.mark.parametrize('minimum', [1, 2048])
+def test_dictionary_string_hashes_keep_missing_kinds_and_repeated_unicode(native, dtype, minimum):
+    from algobench.formal_array_native import ArrayNativeExecution
+    from algobench.formal_exactness import _hashable_series
+    from algobench.formal_exactness_native import native_string_column_hashes
+    from algobench.formal_numeric_hash import hash_array
+    series = pd.Series(['汉\"\n😀', '', None, pd.NA, np.nan, 'x', '汉\"\n😀'] * 13, dtype=dtype)
+    settings = ArrayNativeExecution(True, 'unused', object_hash_manifest=native.identity['manifest'],
+        object_string_minimum_uniques=minimum)
+    expected = hash_array(_hashable_series(series)._values)
+    assert native_string_column_hashes(series, settings).tobytes() == expected.tobytes()
+
+
+def test_string_native_frame_projections_preserve_block_boundaries(native):
+    from algobench.formal_array_native import ArrayNativeExecution, array_native_execution
+    values = ['order-'+str(i)+'汉😀' for i in range(33009)]
+    frame = pd.DataFrame(dict(ids=np.arange(len(values)), tokens=pd.Series(values, dtype=object)))
+    before = frame_exactness_identities(frame, dict(all=tuple(frame.columns)))
+    settings = ArrayNativeExecution(True, 'unused', object_hash_manifest=native.identity['manifest'],
+        object_string_minimum_uniques=2048)
+    with array_native_execution(settings):
+        after = frame_exactness_identities(frame, dict(all=tuple(frame.columns)))
+    assert before == after

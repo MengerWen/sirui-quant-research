@@ -1,0 +1,265 @@
+{
+  "argv": [
+    "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "scripts/benchmark_directional_stock.py",
+    "--runtime",
+    "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+    "--build-manifest",
+    "/tmp/wangly-szse-cpp-final-20261029/directional-build-r01/BUILD.json",
+    "--lifecycle-children-manifest",
+    "/tmp/wangly-szse-cpp-final-20261029/children-build-r01/BUILD.json",
+    "--object-hash-manifest",
+    "/tmp/wangly-szse-cpp-final-20261029/object-build-r02/BUILD.json",
+    "--array-build-manifest",
+    "/tmp/wangly-szse-cpp-final-20261029/array-build-r02/BUILD.json",
+    "--date",
+    "2026-03-19",
+    "--code",
+    "300164",
+    "--expected-revision",
+    "c8b3cffe6b3d49ea2bd12c09eb91f60f0b5c0366",
+    "--hot",
+    "/tmp/wangly-szse-cpp-final-20261029/directional-full-stock-300164-r01",
+    "--output",
+    "/tmp/wangly-szse-cpp-final-20261029/directional-full-stock-300164-r01.json",
+    "--full-stock-check"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 62.528781317174435,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/benchmark_directional_stock.py",
+      "--runtime",
+      "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+      "--build-manifest",
+      "/tmp/wangly-szse-cpp-final-20261029/directional-build-r01/BUILD.json",
+      "--lifecycle-children-manifest",
+      "/tmp/wangly-szse-cpp-final-20261029/children-build-r01/BUILD.json",
+      "--object-hash-manifest",
+      "/tmp/wangly-szse-cpp-final-20261029/object-build-r02/BUILD.json",
+      "--array-build-manifest",
+      "/tmp/wangly-szse-cpp-final-20261029/array-build-r02/BUILD.json",
+      "--date",
+      "2026-03-19",
+      "--code",
+      "300164",
+      "--expected-revision",
+      "c8b3cffe6b3d49ea2bd12c09eb91f60f0b5c0366",
+      "--hot",
+      "/tmp/wangly-szse-cpp-final-20261029/directional-full-stock-300164-r01",
+      "--output",
+      "/tmp/wangly-szse-cpp-final-20261029/directional-full-stock-300164-r01.json",
+      "--full-stock-check"
+    ],
+    "end_epoch": 1793270501.7886908,
+    "exit_code": 0,
+    "raw_wall_seconds": 62.52876430936158,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793270439.2599242
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-29T10:41:41.943237Z",
+  "exit_code": 0,
+  "git_revision": "c8b3cffe6b3d49ea2bd12c09eb91f60f0b5c0366",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "cpp-directional-full-stock-300164-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 19089891328
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.02 avg300=0.01 total=55792342864\nfull avg10=0.00 avg60=0.02 avg300=0.01 total=55450799464",
+    "start": "some avg10=0.01 avg60=0.09 avg300=0.03 total=55792342707\nfull avg10=0.01 avg60=0.09 avg300=0.03 total=55450799307"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9913100697602703,
+    "cpu_system_seconds": 3.339771,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 62.073146,
+    "cpu_user_seconds": 58.733375,
+    "io_read_bytes": 868352,
+    "io_read_operations": 14664,
+    "io_write_bytes": 8192,
+    "io_write_operations": 11886,
+    "memory_current_end_bytes": 18046976,
+    "memory_peak_bytes": 6120800256,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 62.617285845801234
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 6120800256,
+  "scope_unit": "guard-cpp-directional-full-stock-300164-r01-fd87a5bc.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-29T10:40:39.150297Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 62.617285845801234,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-29T08:57:00+08:00",
+        "missing_started": "2026-10-29T08:52:00+08:00",
+        "thaw": "2026-10-29T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/home/wangly/.local/state/sirui/szse-cpp-final-20261029/guard-runtime/trading-events/guard-cpp-directional-full-stock-300164-r01-fd87a5bc.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.00031400000000000004,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 30084809,
+      "marks": 2,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 59675220
+    },
+    "enabled": true,
+    "idle_seconds": 0.6774961091578007,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-29T10:41:41.249449Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
