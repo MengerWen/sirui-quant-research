@@ -775,6 +775,7 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         reuse=f40_cycle_reuse_proof(publication,root,result,probe)
         if (configured_cycles!=probe['day_concurrency']
                 or schedule['days']!=probe['day_concurrency'] or schedule['anchor_days']!=probe['day_concurrency']
+                or schedule.get('prepared_use_dictionary',True)!=probe.get('prepared_use_dictionary',True)
                 or cycle_guard['exit_code']!=0 or cycle_guard['git_revision']!=probe['revision']
                 or cycle_guard['cpu_quota']!='1600%' or cycle_guard['memory_max']!='100G'
                 or not any(Path(part).name=='benchmark_sse_f40_cycles.py' for part in command)

@@ -821,15 +821,15 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
 
 
 
-def prepare_f40_source(task):
-    return _prepare_f40_source(task)
+def prepare_f40_source(task, *, use_dictionary=True):
+    return _prepare_f40_source(task,use_dictionary=use_dictionary)
 
 
-def prepare_f40_source_and_anchor(task):
-    return _prepare_f40_source(task, collect_anchor=True)
+def prepare_f40_source_and_anchor(task, *, use_dictionary=True):
+    return _prepare_f40_source(task, collect_anchor=True,use_dictionary=use_dictionary)
 
 
-def _prepare_f40_source(task, *, collect_anchor=False):
+def _prepare_f40_source(task, *, collect_anchor=False,use_dictionary=True):
     path, source, parameters, destination = task
     orders, trades, tick = read_f40_source(Path(path), source)
     episodes, _, _ = build_f40_trade_episodes(orders, passive_trades=trades,
@@ -848,7 +848,7 @@ def _prepare_f40_source(task, *, collect_anchor=False):
     table = pa.concat_tables(tables, promote_options="default").replace_schema_metadata({b"f40_prepared": json.dumps(identity, sort_keys=True).encode()})
     output = Path(destination)
     temporary = output.with_suffix('.pending')
-    pq.write_table(table, temporary, compression="zstd")
+    pq.write_table(table, temporary, compression="zstd",use_dictionary=use_dictionary)
     temporary.replace(output)
     receipt = {**identity, "file": output.name, "bytes": output.stat().st_size, "sha256": file_sha256(output), "orders": len(orders), "episodes": len(episodes)}
     if collect_anchor:

@@ -44,7 +44,7 @@ def test_fact_and_prepared_readers_preserve_sparse_column_types(tmp_path, empty_
     source = module.write_f40_source(source_path, replay, date='2026-04-22', code='000001',use_dictionary=use_dictionary)
     parameters = StructuralCalibrationParameters()
     prepared_path = tmp_path/'prepared.parquet'
-    prepared = module.prepare_f40_source((source_path, source, parameters, prepared_path))
+    prepared = module.prepare_f40_source((source_path, source, parameters, prepared_path),use_dictionary=use_dictionary)
     for path, actual, kinds in (
         (source_path, module.read_f40_source(source_path, source), ('order', 'trade')),
         (prepared_path, module.read_f40_prepared_source(prepared_path, prepared, parameters), ('order', 'episode'))):

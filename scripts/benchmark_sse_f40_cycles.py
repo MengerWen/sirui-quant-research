@@ -65,6 +65,7 @@ def main():
     identity=check_signed(pub.read_json(source_root/'run_identity.json'))
     if identity.get('pair_native_execution') is not None:
         raise ValueError('cycle probe requires Python matching')
+    prepared_dictionary=identity['f40_date_schedule'].get('prepared_use_dictionary',True)
     stages=check_signed(pub.read_json(source_root/'f40/f40_stages.json'))
     sources=_load_sources(source_root,complete['dates'],complete['revision'])
     hot=HOT/args.label
@@ -95,7 +96,8 @@ def main():
                     combined,receipt=_day_stage(root=OUTPUT/args.label/('cycle-'+str(cycle)),day=day,
                         source_path=path,source=source,stage=stage,parameters=parameters,
                         theta_length=specification['theta40_L_input'],pool=pool,
-                        progress_path=CONTROL/args.label/'progress.json',input_cache=None)
+                        progress_path=CONTROL/args.label/'progress.json',input_cache=None,
+                        prepared_use_dictionary=prepared_dictionary)
                     boundaries[key]=dict(compute_started_active_seconds=start,ended_active_seconds=active_monotonic())
                     return combined,receipt
                 for key,value in _bounded_days(jobs,run_job,concurrency):outputs[key]=value
@@ -115,7 +117,8 @@ def main():
     result=dict(schema_version='sse-f40-complete-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source_root),source_revision=complete['revision'],source_complete_sha256=complete['content_sha256'],
         source_stages_sha256=stages['content_sha256'],dates=complete['dates'],repetitions=args.day_concurrency,
-        resources=resources,input_cache_bytes=0,cache_policy='all_archive_misses_conservative_for_full_period',
+        resources=resources,input_cache_bytes=0,prepared_use_dictionary=prepared_dictionary,
+        cache_policy='all_archive_misses_conservative_for_full_period',
         pair_native_enabled=False,day_concurrency=args.day_concurrency,component_workers=1,borrow_sides=True,
         raw_doris_queries=0,formal_601_days_started=False,stages=measurements,checks=checks,
         passed=len(checks)==12*args.day_concurrency and all(row['passed'] for row in checks))

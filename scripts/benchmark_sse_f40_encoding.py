@@ -43,6 +43,8 @@ def prepared_source(pub,root,day,source):
         episode_wall_seconds=parameters['f40_episode_wall_seconds'],
         episode_event_gap=parameters['f40_episode_event_gap'],universe_hash=source['universe_hash'])
     if source.get('calibration_identity') is not None:identity['calibration_identity']=source['calibration_identity']
+    execution=check_signed(pub.read_json(root/'run_identity.json'))['f40_date_schedule']
+    if not execution.get('prepared_use_dictionary',True):identity['use_dictionary']=False
     key=hashlib.sha256(_canonical(identity)).hexdigest()
     path=root/'f40/f40_episode_cache'/('date='+day)/key/'manifest.json'
     manifest=pub.read_json(path)

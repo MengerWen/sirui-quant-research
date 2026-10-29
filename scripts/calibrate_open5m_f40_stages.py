@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict, replace
+from functools import partial
 import hashlib
 import json
 import math
@@ -134,10 +135,10 @@ def _collect_f40_stage_with_resources(task):
     return _stage_worker_resources(result,started)
 
 
-def _prepare_f40_anchor_with_resources(task):
+def _prepare_f40_anchor_with_resources(task, *, use_dictionary=True):
     from algobench.formal_f40_stages import prepare_f40_source_and_anchor
     started = time.perf_counter()
-    row, result = prepare_f40_source_and_anchor(task)
+    row, result = prepare_f40_source_and_anchor(task,use_dictionary=use_dictionary)
     return row, _stage_worker_resources(result, started)
 
 
@@ -205,12 +206,13 @@ def _reuse_sources(reuse_root=None, reuse_roots=()):
     return tuple(dict.fromkeys((*reuse_roots, *((reuse_root,) if reuse_root is not None else ()))))
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None, defer_archive_validation=False, collect_anchor_out=None,use_dictionary=True):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA, StreamingF40Archive
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
     if source.get("calibration_identity") is not None:
         identity["calibration_identity"] = source["calibration_identity"]
+    if not use_dictionary:identity['use_dictionary']=False
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     cache = root / "f40_episode_cache" / f"date={day}" / key
     manifest_path = cache / "manifest.json"
@@ -246,6 +248,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
         workers_started = time.perf_counter()
         try:
             worker = prepare_f40_source if collect_anchor_out is None else _prepare_f40_anchor_with_resources
+            if not use_dictionary:worker=partial(worker,use_dictionary=False)
             for result in _bounded_map(pool, tasks, worker):
                 if collect_anchor_out is None:
                     row = result
@@ -340,7 +343,7 @@ def _collect_day_results(results, *, day, stage, total, progress_path):
     return runs, audits, counts
 
 
-def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None):
+def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None, reuse_roots=(), input_cache=None,prepared_use_dictionary=True):
     from algobench.formal_artifact_retirement import require_historical_artifact
     stage_root = root / "f40_stages" / stage / f"date={day}"
     if ObjectPublication.for_path(stage_root/'receipt.json') is None:
@@ -398,7 +401,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     business_stage = "match" if stage.startswith("match_") else stage
     preparation_started = time.perf_counter()
     anchors = {} if stage == 'anchor' else None
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors,use_dictionary=prepared_use_dictionary)
     preparation_seconds = time.perf_counter() - preparation_started
     input_started = time.perf_counter()
     total = len(inputs["sources"])
@@ -474,7 +477,7 @@ def stage_workers(stage, workers, date_concurrency=1):
     return min(workers,16-date_concurrency) if stage == 'anchor' else workers
 
 
-def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False):
+def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None, reuse_roots=(), component_workers: int = 1, stage_day_concurrency=None, input_cache=None, stage_admission=None, process_context=None, stage_measurements=None, resource_sample=None, borrow_sides=False,prepared_use_dictionary=True):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     if component_workers < 1 or workers * component_workers > 16:
@@ -518,7 +521,7 @@ def _calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha2
                 path, source = inputs
                 started=active_monotonic()
                 result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
-                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache)
+                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_roots=immutable_roots, input_cache=input_cache,prepared_use_dictionary=prepared_use_dictionary)
                 measurement.setdefault('days',{})[day]=dict(compute_started_active_seconds=started,
                     ended_active_seconds=active_monotonic())
                 return result

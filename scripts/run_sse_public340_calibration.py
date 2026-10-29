@@ -621,7 +621,8 @@ class Calibration:
             coordinator_scientific_sha256=coordinator_scientific_sha()))
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),
-                f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False)),
+                f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
+                    prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
                     completed_day_buffer=getattr(self.a,'completed_day_buffer',0),
@@ -1201,6 +1202,7 @@ class Calibration:
                 dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
                 workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                 stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
+                prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
                 initial_parameters=StructuralCalibrationParameters(**values),input_cache_bytes=8*1024**3)
         stage_after=adapter.scope_sample()
@@ -1297,6 +1299,7 @@ def parse_args(argv=None):
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
     parser.add_argument('--completed-day-buffer',type=int,choices=range(7),default=0)
+    parser.add_argument('--f40-prepared-plain',action='store_true')
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
