@@ -4,13 +4,14 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from algobench.anchors.rqdata_industry_dataset import download_industries, normalize_industry
+from algobench.anchors.rqdata_industry_dataset import (download_industries, normalize_industry,
+    assert_industry_download_window, SocketBudget, PacedSocket)
 from algobench.anchors.rqdata_minute_dataset import DownloadWindowClosed, QuotaWait
 
 
 def raw(codes):
-    return pd.DataFrame(dict(index_code=["801010", "801020"][:len(codes)],
-                             index_name=["agriculture", "mining"][:len(codes)]),
+    return pd.DataFrame(dict(index_code=[["801010", "801020"][i % 2] for i in range(len(codes))],
+                             index_name=[["agriculture", "mining"][i % 2] for i in range(len(codes))]),
                         index=pd.Index(codes, name="order_book_id"))
 
 
@@ -84,9 +85,71 @@ def test_window_check_precedes_initialization_and_storage(tmp_path, monkeypatch)
     from algobench.anchors import rqdata_industry_dataset as module
     def closed(*args, **kwargs):
         raise DownloadWindowClosed("synthetic closed window")
-    monkeypatch.setattr(module, "assert_download_window", closed)
+    monkeypatch.setattr(module, "assert_industry_download_window", closed)
     root = tmp_path / "must-not-exist"
     with pytest.raises(DownloadWindowClosed):
         download_industries(panel=pd.DataFrame(), root=root, revision="a" * 40, signal_sha256="signal",
                             is_trading_day=lambda _: True)
     assert not root.exists()
+
+
+@pytest.mark.parametrize("stamp,closed", [("08:49:59", False), ("08:50:00", True),
+    ("09:34:59", True), ("09:35:00", False), ("14:59:59", False)])
+def test_industry_window_and_minute_download_window_are_separate(stamp, closed):
+    moment = pd.Timestamp("2026-10-29 " + stamp, tz="Asia/Shanghai").to_pydatetime()
+    if closed:
+        with pytest.raises(DownloadWindowClosed):
+            assert_industry_download_window(moment, is_trading_day=lambda _: True)
+    else:
+        assert_industry_download_window(moment, is_trading_day=lambda _: True)
+    assert_industry_download_window(moment, is_trading_day=lambda _: False)
+    if stamp in ("09:35:00", "14:59:59"):
+        from algobench.anchors.rqdata_minute_dataset import assert_download_window
+        with pytest.raises(DownloadWindowClosed):
+            assert_download_window(moment, is_trading_day=lambda _: True)
+
+
+def test_small_batches_keep_exact_reconstructable_api_parameters(tmp_path):
+    panel = pd.DataFrame(dict(date="2025-10-09", code=[f"000{i:03}" for i in range(5)]))
+    calls = []
+    def fetch(ids, **kwargs):
+        calls.append(ids)
+        return raw(ids)
+    client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9)),
+                             shenwan_instrument_industry=fetch)
+    result = download_industries(panel=panel, root=tmp_path, revision="a" * 40,
+        signal_sha256="signal", is_trading_day=lambda _: False, client=client, version="test", batch_size=2)
+    assert list(map(len, calls)) == [2, 2, 1]
+    codes = json.loads((tmp_path / "codes.json").read_text())
+    for call, event in zip(calls, result["requests"]):
+        start, end = event["parameters"]["order_book_ids_slice"]
+        assert codes[start:end] == call
+
+
+def test_socket_byte_budget_limits_chunks_and_records_actual_payload():
+    clock = [0.]
+    def sleep(seconds):
+        clock[0] += seconds
+    budget = SocketBudget(clock=lambda: clock[0], sleep=sleep)
+    class Sock:
+        def setsockopt(self, *args): pass
+        def getsockopt(self, *args): return 8192
+        def recv(self, size, flags): return b"x" * size
+        def recv_into(self, buffer, size, flags):
+            buffer[:size] = b"y" * size
+            return size
+        def send(self, data, flags): return len(data)
+        def fileno(self): return 17
+    sock = PacedSocket(Sock(), budget)
+    assert len(sock.recv(10000)) == 4096
+    buffer = bytearray(10000)
+    assert sock.recv_into(buffer) == 4096
+    sock.sendall(b"z" * 10000)
+    state = budget.snapshot()
+    assert state["received_payload_bytes"] == 8192
+    assert state["sent_payload_bytes"] == 10000
+    assert state["receive_calls"] == 2 and state["send_calls"] == 3
+    assert clock[0] == pytest.approx(8192 / 65536 + 10000 / 16384)
+    assert state["received_payload_bytes"] / state["elapsed_seconds"] <= 65536
+    assert state["sent_payload_bytes"] / state["elapsed_seconds"] <= 16384
+    assert sock.fileno() == 17
