@@ -1400,7 +1400,8 @@ def consume_zero_penalty_variants(collectors, batches):
         positive_products=positive_products)
     telemetry={}
     reductions=[amplitudes for _,amplitudes in prepared]
-    native = current_pair_native_execution().enabled
+    settings = current_pair_native_execution()
+    native = settings.enabled and not settings.production_algorithms
     if counted is None:
         windows=(first.inputs.support_windows(p,viable,own=first.own,amplitude_viability=amplitude_viability)
             if native else first._compute_weighted_action_windows(p,viable,amplitude_viability=amplitude_viability))
@@ -1423,8 +1424,12 @@ def consume_zero_penalty_variants(collectors, batches):
         edge,event,chase,weighted=window
         pairs+=len(edge)
         chunks+=1
+        reduce = _reduce_zero_penalty_responses
+        if settings.enabled and settings.production_algorithms:
+            from .formal_pair_native_batch import reduce_weighted_bbo_support
+            reduce = reduce_weighted_bbo_support
         for collector,amplitudes in zip(collectors,reductions):
-            collector.positive_count+=int(_reduce_zero_penalty_responses(
+            collector.positive_count+=int(reduce(
                 collector.best,p['buy'],edge,event,chase,weighted,*amplitudes))
     elapsed=(time.perf_counter()-started)/len(collectors)
     for collector in collectors:
@@ -1533,14 +1538,19 @@ class BboResponseCollector:
     def _consume_actions(self, p, amplitudes, *, zero_penalty_support, prepared=None):
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
-        if zero_penalty_support and current_pair_native_execution().enabled:
+        settings = current_pair_native_execution()
+        if zero_penalty_support and settings.enabled and not settings.production_algorithms:
             for edge,event in self.inputs.support_windows(p,viable,own=self.own):
                 counts,_=reduce_bbo_support((self,),p,edge,event,(amplitudes,))
                 self.positive_count+=int(counts[0])
             return
         for edge, event, chase, weighted in self._weighted_action_windows(p, viable):
             if zero_penalty_support and njit is not None:
-                self.positive_count += int(_reduce_zero_penalty_responses(
+                reduce = _reduce_zero_penalty_responses
+                if settings.enabled and settings.production_algorithms:
+                    from .formal_pair_native_batch import reduce_weighted_bbo_support
+                    reduce = reduce_weighted_bbo_support
+                self.positive_count += int(reduce(
                     self.best, p["buy"], edge, event, chase, weighted, *amplitudes))
                 continue
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])

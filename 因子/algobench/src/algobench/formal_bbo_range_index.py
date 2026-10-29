@@ -256,5 +256,11 @@ class BboRangeIndex:
         else:
             _kernel_range_maxima(kernels, maxima)
             successors = successors[:0]
-        return _query_nodes(*self.nodes, self.order, self.groups, self.values, self.priority,
+        from .formal_pair_native import current_pair_native_execution
+        settings = current_pair_native_execution()
+        query = _query_nodes
+        if settings.enabled and settings.production_algorithms:
+            from .formal_pair_native_batch import bbo_range_query
+            query = bbo_range_query
+        return query(*self.nodes, self.order, self.groups, self.values, self.priority,
             kernels, bases, maxima, self.logs, penalty, rows, successors)

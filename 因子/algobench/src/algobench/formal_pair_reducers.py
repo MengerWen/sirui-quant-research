@@ -2125,6 +2125,8 @@ class PairReducerSink:
             if tile_rows < 1:
                 raise MemoryError("native pair score cannot fit one row in the configured workspace")
             if view.num_rows > tile_rows:
+                if settings.production_algorithms:
+                    raise MemoryError('native workspace cannot preserve the production pair batch boundary')
                 # 内部切分保持输入批计数，状态更新仍按原候选顺序。
                 self._accepted_batch_count += 1
                 self._native_score_subtiles = True

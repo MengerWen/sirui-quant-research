@@ -112,7 +112,7 @@ def run_native_partitions(plan, audit, summaries):
     prepared = PreparedPairCandidateInputs(cursor.orders, cursor.cancels, None)
     workload = candidate_pair_workload(prepared, cursor._wall_seconds)
     estimated = int(workload.sum())
-    logical_partitions = settings.logical_partitions or (16 if estimated >= settings.minimum_parallel_rows else 1)
+    logical_partitions = settings.logical_partitions or 1
     cuts = contiguous_workload_cuts(workload, logical_partitions)
     native.check(native.library.pair_plan_profile(plan._handle,int(settings.profile_components)))
     cursor._started = True

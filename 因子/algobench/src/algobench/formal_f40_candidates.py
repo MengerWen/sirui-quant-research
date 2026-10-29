@@ -99,13 +99,19 @@ best_candidate_positions = njit(cache=True, nogil=True)(_best_candidate_position
 
 def linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
         end_timestamp, raw_units, parameters, envelope, *, max_pairs, best_only=False, score_floor=-np.inf):
+    from .formal_pair_native import current_pair_native_execution
+    settings = current_pair_native_execution()
+    features = _linear_features
+    if settings.enabled and settings.production_algorithms:
+        from .formal_pair_native_batch import f40_linear_features
+        features = f40_linear_features
     counts = stops - starts
     cumulative = np.cumsum(counts, dtype=np.int64)
     total = int(cumulative[-1]) if len(cumulative) else 0
     for begin in range(0, total, max_pairs):
         episode = int(np.searchsorted(cumulative, begin, side="right"))
         order = int(starts[episode] + begin - (cumulative[episode - 1] if episode else 0))
-        ep, op, base, ratios, full_count = _linear_features(starts, stops, episode, order,
+        ep, op, base, ratios, full_count = features(starts, stops, episode, order,
             min(max_pairs, total - begin), index["sequence"], index["price"], index["quantity"],
             index["order_id"], end_sequence, episode_price, consumed, index["timestamp_ns"],
             end_timestamp, float(raw_units), float(parameters.f40_search_event_gap),

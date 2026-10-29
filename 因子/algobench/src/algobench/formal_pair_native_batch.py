@@ -1,0 +1,116 @@
+"""在生产批次的数组内核边界调用 C++，保留公共分组、剪枝与数学运算。"""
+import ctypes as ct
+
+import numpy as np
+
+from .formal_pair_native import (
+    _Amplitude, _BboVariant, _I, _P, _array, _pointer,
+    current_native_library, current_pair_native_execution,
+)
+
+
+def _pointers(arrays):
+    return (_P * len(arrays))(*(_pointer(value) for value in arrays))
+
+
+def _workspace(arrays):
+    if sum(value.nbytes for value in arrays) > current_pair_native_execution().maximum_workspace_bytes:
+        raise MemoryError('native production batch workspace exceeds the configured bound')
+
+
+def response_range_winners(weighted, levels, left, right, sides, rule, block_size, events):
+    native = current_native_library()
+    weighted = np.ascontiguousarray(weighted, dtype=np.float64)
+    levels = np.ascontiguousarray(levels)
+    if levels.dtype not in (np.dtype('int32'), np.dtype('int64')):
+        raise ValueError('response sparse index must use int32 or int64')
+    left, right, sides = _array(left, np.int64), _array(right, np.int64), _array(sides, np.int8)
+    if (weighted.ndim != 3 or weighted.shape[0] != 2 or weighted.shape[2] != events
+            or levels.ndim != 4 or levels.shape[1:3] != weighted.shape[:2]
+            or not 0 <= rule < weighted.shape[1] or block_size <= 0
+            or left.shape != right.shape or left.shape != sides.shape
+            or np.any(left < 0) or np.any(right > events)):
+        raise ValueError('response range arrays have invalid axes')
+    output = np.empty(len(left), np.int64)
+    _workspace((weighted, levels, left, right, sides, output))
+    native.check(native.library.pair_response_range(len(left), events, weighted.shape[1],
+        levels.shape[3], block_size, levels.dtype.itemsize, rule,
+        *(_pointer(value) for value in (weighted, levels, left, right, sides, output))))
+    return output
+
+
+def response_excluding_winners(weighted, left, right, sides, cancel, replacement, offsets, triggers, rule):
+    native = current_native_library()
+    weighted = np.ascontiguousarray(weighted, dtype=np.float64)
+    integers = [_array(value, np.int64) for value in (left, right, cancel, replacement, offsets, triggers)]
+    sides = _array(sides, np.int8)
+    rows = len(left)
+    if (weighted.ndim != 3 or weighted.shape[0] != 2 or not 0 <= rule < weighted.shape[1]
+            or any(len(value) != rows for value in (integers[1], integers[2], integers[3], sides))
+            or len(integers[4]) != weighted.shape[2] + 1
+            or np.any(integers[0] < 0) or np.any(integers[1] > weighted.shape[2])
+            or np.any(sides < 0) or np.any(sides > 1)):
+        raise ValueError('response exclusion arrays have invalid axes')
+    output = np.empty(rows, np.int64)
+    _workspace((weighted, *integers, sides, output))
+    native.check(native.library.pair_response_excluding(rows, weighted.shape[2], weighted.shape[1], rule,
+        *(_pointer(value) for value in (weighted, integers[0], integers[1], sides,
+            integers[2], integers[3], integers[4], integers[5], output))))
+    return output
+
+
+def reduce_weighted_bbo_support(best, buy, edge, event, chase, weighted, aggressive, retreat):
+    native = current_native_library()
+    if best.dtype != np.float64 or best.ndim != 2 or best.shape[0] != 2 or not best.flags.c_contiguous or not best.flags.writeable:
+        raise ValueError('BBO support state must be a writable contiguous float64 event array')
+    edge, event = _array(edge, np.int64), _array(event, np.int64)
+    buy, chase = _array(buy, np.uint8), _array(chase, np.uint8)
+    weighted = _array(weighted, np.float64, len(edge))
+    if (len(event) != len(edge) or len(chase) != len(edge) or np.any(edge < 0)
+            or np.any(edge >= len(buy)) or np.any(event < 0) or np.any(event >= best.shape[1])):
+        raise ValueError('BBO support indices are outside the prepared axes')
+    retained, amplitudes = [], []
+    for values, offsets, maximum, minimum in (aggressive, retreat):
+        arrays = (_array(values, np.float64), _array(offsets, np.int64, len(buy) + 1),
+            _array(maximum, np.float64, len(buy)), _array(minimum, np.float64, len(buy)))
+        retained.extend(arrays)
+        amplitudes.append(_Amplitude(*(_pointer(value) for value in arrays), len(arrays[0])))
+    state = _BboVariant(*amplitudes, _pointer(best))
+    positive = np.empty(1, np.int64)
+    _workspace((best, edge, event, buy, chase, weighted, *retained))
+    native.check(native.library.pair_bbo_weighted_support(len(edge), best.shape[1],
+        *(_pointer(value) for value in (edge, event, buy, chase, weighted)), ct.byref(state), _pointer(positive)))
+    return int(positive[0])
+
+
+def bbo_range_query(roots, lower, upper, left, right, first_group, last_group, maximum,
+        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows, successors):
+    native = current_native_library()
+    integers = [_array(value, np.int64) for value in (roots, lower, upper, left, right,
+        first_group, last_group, first_priority, order, groups, priority, bases, logs, rows, successors)]
+    floating = [np.ascontiguousarray(value, dtype=np.float64) for value in (maximum, values, kernels, maxima)]
+    winners, scores, ordinals = np.empty(len(rows), np.int64), np.empty(len(rows)), np.empty(len(rows), np.int64)
+    counts = np.empty(2, np.int64)
+    _workspace((*integers, *floating, winners, scores, ordinals))
+    native.check(native.library.pair_bbo_range_query(len(rows), len(kernels), len(maxima), len(successors), float(penalty),
+        _pointers(integers), _pointers(floating), _pointer(winners), _pointer(scores), _pointer(ordinals), _pointer(counts)))
+    return winners, scores, ordinals, int(counts[0]), int(counts[1])
+
+
+def f40_linear_features(starts, stops, episode, order, count, sequence, price, quantity, order_id,
+        end_sequence, episode_price, consumed, timestamp, end_timestamp, raw_units,
+        event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,
+        theta_wall, theta_event, theta_price, theta_qty, best_only, score_floor):
+    native = current_native_library()
+    integers = [_array(value, np.int64) for value in (starts, stops, end_sequence, timestamp, end_timestamp)]
+    floating = [_array(value, np.float64) for value in (sequence, price, quantity, order_id, episode_price, consumed)]
+    parameters = np.asarray((raw_units, event_limit, price_limit, envelope_price, ratio_upper, ratio_lower,
+        theta_wall, theta_event, theta_price, theta_qty, score_floor), dtype=np.float64)
+    ep, op, base, ratios, counts = (np.empty(count, np.int64), np.empty(count, np.int64),
+        np.empty(count), np.empty(count), np.empty(2, np.int64))
+    _workspace((*integers, *floating, parameters, ep, op, base, ratios))
+    native.check(native.library.pair_f40_linear_features(episode, order, count,
+        _pointers(integers), _pointers(floating), _pointer(parameters), int(best_only),
+        *(_pointer(value) for value in (ep, op, base, ratios, counts))))
+    retained, full = map(int, counts)
+    return ep[:retained], op[:retained], base[:retained], ratios[:retained], full
