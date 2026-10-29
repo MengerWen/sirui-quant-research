@@ -76,3 +76,7 @@
 04:54:37，恢复核验触发旧容量外推的误报，未重新采集核数据：目录已经保留 601 日，原函数却将其全部字节按本轮刚交接的 5 日外推。[该轮终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-02-final.json) 保留原错误。修正仅使用已保留收据覆盖日期作为外推分母，未签收文件只计字节，不计日期；既有空间限额均保留。
 
 当前续跑版本为 `0ba257978ad65cb3cc5e446a70852212ec8365f1`，是 `17e9a303` 加两项运行恢复修正；科学源码身份和协调器科学 SHA 未变。Linux 85 项检查通过，05:01:06 在原结果根恢复。启动准入已经以 601 日覆盖核对约 3.25 GB 核材料，全账户保守峰值约 572.93 GB。[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-03-startup.json) 保存版本、argv 和 Linux 验收。活动 scope 为 `guard-sse-formal17-r03-1d14007e.scope`，当前日志为 `resume-03-run.log`。
+
+05:21:43 确认结构阶段连续六日签收，至 2024-01-09，首批原停止范围已经通过。错误与 OOM 均为零，最近约 123 秒平均 12.38 核，scope 峰值 60,195,233,792 字节，约 56.06 GiB。结构材料全期外推约 90.72 GB，低于 320 GB 包络。后续恢复半小时现场检查。
+
+复核新旧冻结核包，六核数值、观测计数、日期范围和市场性绑定均完全相同；变化仅为 `run_revision` 及随之更新的 `bundle_sha256`。比较凭证见 [核包复核](2026-10-29-sse-17e9a303-formal-calibration-evidence/kernel-refreeze-check.json)。[初始核包](2026-10-29-sse-17e9a303-formal-calibration-evidence/first-frozen-kernel.json) 按原始字节 SHA `495d86bcb4e391652f8fbbb4b3581300aecf8e6d11d2168afabbbfcf9662aaf8` 保留，后续运行身份与原参数值分别可追溯。
