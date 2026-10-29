@@ -94,6 +94,7 @@ def telemetry_summary(value, original_sha256):
     result = summarize(value, "telemetry", original_sha256=original_sha256)
     # 逐股计时和诊断远小于订单级列表，仍保留以复核异常和利用率。
     result["stock_day_phase_rows"] = value.get("stock_day_phase_rows", [])
+    result["detail_retention"]["retired_fields"].pop("stock_day_phase_rows", None)
     result["stock_diagnostic_summaries"] = [
         {key: item for key, item in row.items() if not isinstance(item, (list, dict))
          or key in {"diagnostics", "window_state_comparison", "context_version_comparison"}}

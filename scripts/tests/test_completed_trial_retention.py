@@ -83,6 +83,7 @@ def test_summary_preserves_scientific_aggregates_stock_diagnostics_and_timing():
     result = operation.telemetry_summary(value, "b" * 64)
     for name in ("timing_seconds", "output_rows", "top_slow_stocks", "stock_day_phase_rows"):
         assert result[name] == value[name]
+    assert "stock_day_phase_rows" not in result["detail_retention"]["retired_fields"]
     row = result["stock_diagnostic_summaries"][0]
     assert row["diagnostics"]["anomaly_count"] == 2 and row["unknown_side_order_count"] == 3
     assert "response_template_winners" not in row
