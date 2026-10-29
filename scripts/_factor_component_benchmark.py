@@ -15,6 +15,7 @@ def alternate_component(reference, native, *, identity, repetitions=5, warmup=1)
             value = functions[mode]()
             cpu,wall = time.process_time()-cpu,time.perf_counter()-wall
             runs.append(dict(mode=mode,trial=trial,cpu_seconds=cpu,wall_seconds=wall,identity=identity(value)))
+            del value
     if any(row['identity'] != runs[0]['identity'] for row in runs):
         raise ValueError('complete component identities differ')
     return dict(runs=runs,warmup_calls_per_mode=warmup,
