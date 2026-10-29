@@ -158,6 +158,7 @@ def test_default_transfer_direction_keeps_existing_paths_and_provenance():
                                               write_marker=True)
     assert args[args.index("--expected-producer") + 1] == "wangly"
     assert args[args.index("--expected-host") + 1] == "dataserver-2"
+    assert args[:5] == ["nice", "-n", "19", "ionice", "-c3"]
     assert transfer._parser().parse_args(["sample/run"]).direction == "wangly-to-wenjie"
 
 
@@ -220,6 +221,43 @@ def test_transfer_routes_single_stream_and_verifies_each_end(monkeypatch, direct
     assert "--write-marker" in remote_calls[1][1]
     assert len(stream_calls) == 1
     assert stream_calls[0][1]["route"] == route
+
+
+@pytest.mark.parametrize("direction", ["wangly-to-wenjie", "wenjie-to-wangly"])
+def test_shell_entry_starts_through_bash_at_low_priority(monkeypatch, direction):
+    from io import StringIO
+    import shlex
+    from types import SimpleNamespace
+    commands = []
+    route = transfer.transfer_route(direction, producer_host="source-host")
+    ready = dict(status="ready", port=1234, spki_pin="sha256//" + "A" * 43 + "=")
+    process = SimpleNamespace(stdout=StringIO(json.dumps(ready) + "\n"), stderr=StringIO(""), kill=lambda: None)
+    monkeypatch.setattr(transfer, "_ssh_base", lambda alias: ["ssh", alias])
+    def popen(args, **kwargs):
+        commands.append(args)
+        return process
+    monkeypatch.setattr(transfer.subprocess, "Popen", popen)
+    assert transfer._start_server(route.source_root / "project/run", "token", route=route)[1] == ready
+    command = shlex.split(commands[0][-1])
+    assert command[:6] == ["nice", "-n", "19", "ionice", "-c3", "bash"]
+    assert command[6] == str(route.source_scripts / "start_wangly_result_server.sh")
+
+
+def test_receiving_pipeline_inherits_low_priority_and_retains_pin(monkeypatch):
+    import shlex
+    from types import SimpleNamespace
+    commands = []
+    monkeypatch.setattr(transfer, "_ssh_base", lambda alias: ["ssh", alias])
+    def run(args, **kwargs):
+        commands.append(args)
+        return SimpleNamespace(returncode=0)
+    monkeypatch.setattr(transfer.subprocess, "run", run)
+    route = transfer.transfer_route("wenjie-to-wangly", producer_host="source-host")
+    transfer._download_to_target(route.target_root / "project/run", port=1234, pin="pin", token="token", route=route)
+    command = shlex.split(commands[0][-1])
+    assert command[:7] == ["nice", "-n", "19", "ionice", "-c3", "bash", "-c"]
+    assert "--pinnedpubkey pin" in command[7]
+    assert "--proto '=https'" in command[7]
 
 
 @pytest.mark.parametrize('workers',[1,4])

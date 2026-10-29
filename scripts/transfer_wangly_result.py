@@ -27,6 +27,7 @@ TARGET_CONTRACT = PurePosixPath(
     "/home/wenjie/src/sirui-quant-research/scripts/result_transfer_contract.py"
 )
 PIN_PATTERN = re.compile(r"^sha256//[A-Za-z0-9+/]{43}=$")
+LOW_PRIORITY = ["nice", "-n", "19", "ionice", "-c3"]
 
 
 class TransferError(RuntimeError):
@@ -114,7 +115,7 @@ def _verification_arguments(
 ) -> list[str]:
     route = route or transfer_route()
     arguments = [
-        "python3", str(contract), "verify", "--run-root", str(run_root),
+        *LOW_PRIORITY, "python3", str(contract), "verify", "--run-root", str(run_root),
         "--expected-producer", route.producer, "--expected-host", route.producer_host,
         "--expected-run-id", run_id,
     ]
@@ -169,7 +170,7 @@ def _assert_matching_contracts(source: dict, target: dict) -> None:
 def _start_server(source: PurePosixPath, token: str, *, route: TransferRoute | None = None) -> tuple[subprocess.Popen[str], dict[str, object]]:
     route = route or transfer_route()
     command = _remote_command(
-        [str(route.source_scripts / "start_wangly_result_server.sh"), str(source), token,
+        [*LOW_PRIORITY, "bash", str(route.source_scripts / "start_wangly_result_server.sh"), str(source), token,
          "--direction", route.direction]
     )
     process = subprocess.Popen(
@@ -222,6 +223,7 @@ def _download_to_target(
         f"{shlex.quote(url)} | "
         f"tar -xf - --no-same-owner --no-same-permissions -C {shlex.quote(str(target))}"
     )
+    command = _remote_command([*LOW_PRIORITY, "bash", "-c", command])
     started = time.monotonic()
     result = subprocess.run(
         [*_ssh_base(route.target_alias), command],
