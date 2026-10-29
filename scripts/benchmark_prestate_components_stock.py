@@ -1,25 +1,21 @@
 """对照真实股票中单股前态准备边界的真实线程CPU分布。"""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import subprocess
 from types import SimpleNamespace
 
 import _bootstrap
-from _factor_component_benchmark import alternate_component
 from benchmark_pair_native_stock import run_szse, json_value
 from algobench import event_prestate_accel as accel
 import time
-from algobench.formal_exactness import frame_exactness_identity
-import pandas as pd
 from algobench.formal_pair_native import PairNativeExecution
 from snapshot.resource_ledger import ResourceLedger
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('runtime', 'build-manifest', 'array-build-manifest', 'hot', 'output'):
+    for name in ('runtime', 'hot', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--parameter-sources', type=Path)
     for name in ('date', 'code', 'expected-revision'):
