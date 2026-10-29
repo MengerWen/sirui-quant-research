@@ -2,9 +2,9 @@
 
 用户于 2026-10-29 授权使用当前完整流程实测最快的代码计算深市全部因子，并在本会话每半小时检查运行状态；不创建监控自动化。
 
-科学实现基准为已发布的 `521c509dd45d41b55b30a0ebccf80325767562ba`，资源文件 `szse_model328_resources_speed_v6.json`，两日在途，Python 配对路径。执行提交为 `8554824496939f9f3913f41d3d3398c1641b7d1e`：只补齐单日共享资源生命周期和正式容量证据入口及对应测试，因子计算模块及资源文件与基准完全相同。三日完整逐位对照及 R4 46.329598 小时的原始依据见 `reports/2026-10/2026-10-27-szse-speed-gate-evidence/speed-lifecycle-constant-r01-{provenance,readback,r4-projection}.json`。本次授权直接进入最快版本的正式生产准备，不以此前 32 小时优化目标继续开展优化。
+科学实现基准为已发布的 `521c509dd45d41b55b30a0ebccf80325767562ba`，资源文件 `szse_model328_resources_speed_v6.json`，两日在途，Python 配对路径。执行控制提交为 `5752e648fc094fd866d0c7801430bd84c745557a`：补齐单日共享资源生命周期、正式容量证据入口、签收后摘要压缩与凭原验收续跑及对应测试，因子计算模块及资源文件与基准完全相同。三日完整逐位对照及 R4 46.329598 小时的原始依据见 `reports/2026-10/2026-10-27-szse-speed-gate-evidence/speed-lifecycle-constant-r01-{provenance,readback,r4-projection}.json`。本次授权直接进入最快版本的正式生产准备，不以此前 32 小时优化目标继续开展优化。
 
-冻结输入为 T1/v8，运行包 SHA-256 `5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb`。范围为 scope v3、登记 v7、601 日、1,719,612 股票日、344 列。已登记的 2026-06-30 / 302132 来源缺口按既有合同输出 NaN 和原因。
+冻结输入为 T1/v8，运行包 SHA-256 `5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb`。范围为 scope v3、登记 v7、601 日、1,719,612 股票日、344 列。当前 T1/v8 已冻结来源缺口计数为 0；2026-06-30 / 302132 的新来源身份已严格通过，不沿用旧来源的 NaN。后续新增来源异常按冻结合同停止并核查。
 
 直接复用 `run_factor_computation_z3.py` 的 B/C/D、`verify_factor_computation_z3.py` 的三项不变量、`run_corrected344_factor_production.py` 的 v3 prepare/run、逐日签收、审计、发布、回读、压缩、容量及恢复入口，不新增业务实现。生产启动前补齐所选代码与资源配置的 Z3 B/C/D 签收、正式 D 样本与容量准入；已有三日正确性和并发等价证据沿用，不重跑速度矩阵。
 

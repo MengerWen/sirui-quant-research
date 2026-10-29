@@ -1,0 +1,141 @@
+{
+  "worktree": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-startup-20261029",
+  "test_artifact_root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-startup-20261029\\.artifacts",
+  "published_commit": "8554824496939f9f3913f41d3d3398c1641b7d1e",
+  "unique_unmerged_commits": 0,
+  "tracked_clean": true,
+  "untracked_preserved": true,
+  "artifact_archive": {
+    "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-29-szse-v6-production-evidence\\windows-test-run-artifacts.tar.gz",
+    "sha256": "f63ecba9efb93e1cc44b4a2a652d47186faa2061304783c40c12436ab2d25571",
+    "members": [
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_continuation_writes_execu0/bank/run_identity.json",
+        "bytes": 3439,
+        "sha256": "fa1aaf2c0bc520b4c5971179a899428366c25b9d4e2983bdc919e479e03ce676"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_continuation_writes_execu0/input.json",
+        "bytes": 852,
+        "sha256": "62d8efb169204bec270bee6af5d02f70ca9a6e252b1cbcbcf880120085555663"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_continuation_writes_execu0/resource.json",
+        "bytes": 11,
+        "sha256": "932a1ba7ce8a7c1509514f08e0d0925a47ad24bc55e04af86f9f413c824a458d"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_current_selection_binds_f0/resources.json",
+        "bytes": 64,
+        "sha256": "28e44b3e3e1ac0941db700f658d7b213cf84b50e2ece425969a5c3c6c474483e"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_v3_resume_finishes_regist0/preflight.json",
+        "bytes": 925,
+        "sha256": "ed2b4643156ff911d1e644a6f25f0d921c08555ecba2fc0f3501e80217a8df25"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r01/test_v3_resume_finishes_regist0/resources.json",
+        "bytes": 2,
+        "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_continuation_writes_execu0/bank/run_identity.json",
+        "bytes": 3439,
+        "sha256": "fa1aaf2c0bc520b4c5971179a899428366c25b9d4e2983bdc919e479e03ce676"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_continuation_writes_execu0/input.json",
+        "bytes": 852,
+        "sha256": "4aa747acb20a3066b8947349cf7af598938c9daf3f2746a3841c58c990571b88"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_continuation_writes_execu0/resource.json",
+        "bytes": 11,
+        "sha256": "932a1ba7ce8a7c1509514f08e0d0925a47ad24bc55e04af86f9f413c824a458d"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_current_selection_binds_f0/resources.json",
+        "bytes": 64,
+        "sha256": "28e44b3e3e1ac0941db700f658d7b213cf84b50e2ece425969a5c3c6c474483e"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_v3_resume_finishes_regist0/preflight.json",
+        "bytes": 925,
+        "sha256": "fa05f5857ed3bc6f87244277da92b7395e21a8a39069b29942b3887e4416cac9"
+      },
+      {
+        "path": "pytest-v6-startup-capacity-r02/test_v3_resume_finishes_regist0/resources.json",
+        "bytes": 2,
+        "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+      },
+      {
+        "path": "v6-startup-and-capacity-r01.log",
+        "bytes": 2594,
+        "sha256": "9104ada51313b4ea6b0f7bb336b6de85ffbfb03d1b191a0ce38decaa86453976"
+      },
+      {
+        "path": "v6-startup-and-capacity-r01.log.json",
+        "bytes": 933,
+        "sha256": "1e1cf204cf9038a3dfaadc73bb43d3a35f91f0160e77771d40859479eef3cb37"
+      },
+      {
+        "path": "v6-startup-and-capacity-r02.log",
+        "bytes": 2594,
+        "sha256": "10701e2f4dc6fa1e78411538914b4938206f6af59ac21ddca90f7a35c1bf2601"
+      },
+      {
+        "path": "v6-startup-and-capacity-r02.log.json",
+        "bytes": 934,
+        "sha256": "404152d1cd6d67732b1c53c0e5f0e3348f5de9411406b30a6e3184479f1fe186"
+      },
+      {
+        "path": "v6-startup-and-capacity-r03.log",
+        "bytes": 196,
+        "sha256": "0d71bc84c34aa32fc7268d80f2a6ff75fbc6b273ce6480de347ba78343791e3b"
+      },
+      {
+        "path": "v6-startup-and-capacity-r03.log.json",
+        "bytes": 933,
+        "sha256": "8270a326d3ba4e5198f3ce7dfd2bf8248408433bb8164ac16d4afbd2b4fa1fcc"
+      },
+      {
+        "path": "v6-startup-tests-r01.log",
+        "bytes": 3650,
+        "sha256": "0e15544fdc725c49e1b51a028d325297dbcfbc5591f03fde26fa224b7368ed0b"
+      },
+      {
+        "path": "v6-startup-tests-r01.log.json",
+        "bytes": 740,
+        "sha256": "d7fbb4d1ff423db570a666f9269b34645fc3a035afd8e83a7d138ab3c9d365a9"
+      },
+      {
+        "path": "v6-startup-tests-r02.log",
+        "bytes": 198,
+        "sha256": "71c54607ce31f4b6f29dddb33067536df564822a23283169d9b67d8cd9265df6"
+      },
+      {
+        "path": "v6-startup-tests-r02.log.json",
+        "bytes": 864,
+        "sha256": "c04c192770abfeb4acb83e3814c7568b92eadde2d3f07da692ea9fe49f98b7bd"
+      },
+      {
+        "path": "v6-startup-tests-r03.log",
+        "bytes": 198,
+        "sha256": "93101fcfd205d892b444efb80df8c8a342ddcb6f44df51e1d79359304f7dcb14"
+      },
+      {
+        "path": "v6-startup-tests-r03.log.json",
+        "bytes": 863,
+        "sha256": "f86727aae6f440c03fea9a472270c22fcd43da3c7ce1f087f4b6586c54c93b77"
+      }
+    ]
+  },
+  "changed_files": [
+    "scripts/benchmark_corrected344_factors.py",
+    "scripts/run_corrected344_factor_production.py",
+    "scripts/tests/test_benchmark_corrected344_factors.py",
+    "scripts/tests/test_corrected344_factor_production.py"
+  ],
+  "scientific_modules_identical": true
+}

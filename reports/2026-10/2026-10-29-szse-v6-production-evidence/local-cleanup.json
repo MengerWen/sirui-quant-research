@@ -1,0 +1,70 @@
+{
+  "schema_version": "szse-v6-local-cleanup-v1",
+  "utc": "2026-10-29T17:11:23.803110+00:00",
+  "test_archive_sha256": "dd4e72091c8d656fe4147bd761eede16af8e9a29d6e438d7d333e74bab8f56cf",
+  "preserved_full_readback": true,
+  "source_roots": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-final-entry-20261030\\.artifacts",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t01",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t02",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t03",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t04",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t05",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t06",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t07",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t08",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t09",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t10",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t11",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sv6-t12",
+      "exists": false
+    }
+  ],
+  "worktrees": [
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-startup-20261029",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\szse-v6-final-entry-20261030",
+      "exists": false
+    }
+  ]
+}
