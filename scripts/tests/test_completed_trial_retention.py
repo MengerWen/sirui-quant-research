@@ -103,6 +103,24 @@ def test_assessment_preserves_all_nineteen_order_summaries():
         operation.selected(assessment)
 
 
+def test_order_payload_hashes_must_match_original_component_manifest(monkeypatch):
+    key = detail_key()
+    root = key.split("/generations/")[0]
+    row = dict(target=dict(key=key, bytes=20), sha256="b" * 64, proof=dict(category="order_details"))
+    manifest = dict(generation_id="g1", components=[dict(name="response_template_winners__000",
+        relative_path="response_template_winners/bucket=000.parquet", byte_size=20)],
+        metadata=dict(component_file_sha256={"response_template_winners__000": "b" * 64}))
+    monkeypatch.setattr(operation, "small_document", lambda *args: (manifest, {}))
+    plan = dict(entries=[row], buckets={root: []})
+    assert operation.verify_component_bindings(None, plan) == 1
+    manifest["metadata"]["component_file_sha256"]["response_template_winners__000"] = "c" * 64
+    with pytest.raises(ValueError, match="manifest"):
+        operation.verify_component_bindings(None, plan)
+    manifest["generation_id"] = "another-generation"
+    with pytest.raises(ValueError, match="generation"):
+        operation.verify_component_bindings(None, plan)
+
+
 def test_deletion_requires_a_durable_matching_retirement_record(tmp_path, monkeypatch):
     monkeypatch.setenv("SIRUI_TRIAL_RETENTION_REGISTRY", str(tmp_path / "registry"))
     key = detail_key()

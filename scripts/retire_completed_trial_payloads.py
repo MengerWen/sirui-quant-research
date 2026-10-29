@@ -244,9 +244,33 @@ def verify_preserved(objects, plan, *, full):
         list(pool.map(verify, plan["preserved"]))
 
 
+def verify_component_bindings(objects, plan):
+    targets = {row["target"]["key"]: row for row in plan["entries"]
+               if row["proof"]["category"] == "order_details"}
+    matched = set()
+    for root in plan["buckets"]:
+        manifest, _ = small_document(objects, root + "/manifest.json")
+        generation = manifest["generation_id"]
+        hashes = manifest["metadata"]["component_file_sha256"]
+        for component in manifest["components"]:
+            key = policy.key(root + "/generations/" + generation + "/" + component["relative_path"])
+            row = targets.get(key)
+            if row is None:
+                continue
+            if (key in matched or hashes.get(component["name"]) != row["sha256"]
+                    or component["byte_size"] != row["target"]["bytes"]):
+                raise ValueError("逐订单载荷与原桶manifest的完整SHA或大小不同")
+            matched.add(key)
+    if matched != set(targets):
+        raise ValueError("逐订单目标未全部绑定原始generation和组件manifest")
+    return len(matched)
+
+
 def register(objects, control, plan, plan_sha):
     no_references([policy.MOUNT + root for root in plan["allowed_prefixes"]])
     verify_preserved(objects, plan, full=True)
+    bindings = verify_component_bindings(objects, plan)
+    durable_json(control / "component-binding-verification.json", dict(verified_objects=bindings))
     for row in plan["entries"]:
         value = policy.publish_record(certificate(row, plan_sha))
         if value["category"] == "telemetry":
