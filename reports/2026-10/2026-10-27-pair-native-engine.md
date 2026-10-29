@@ -494,268 +494,191 @@ r11 的长尾响应计数为：62,048,820 条候选、48,325,692 次实际查询
 
 ## 第三轮：同算法对照
 
-### 逐段清单与函数级复用评核（2026-10-29）
+六只指定股票已完成同算法配对和F40对照，已列的16119处响应/BBO近并列差异全部消失。300059单线程单遍配对CPU由1561.525286降至1218.362283秒，减少21.98%；墙钟由1564.985162降至1220.227531秒，减少22.03%。600584 H2有超过重复波动的4.44%收益；普通样本未普遍提速。
 
-执行依据为 `PLAN/2026-10-27-factor-speedup.md` 工作区中的 11.6。开始核对时，GitHub main 为 `f3559ef18bfd362c4db06613aad53f62704fce15`，该提交尚未包含 11.6；本线不提交市场线正在修订的 PLAN。以下行号均以该提交为准，路径相对 `因子/algobench/`，`N` 表示 `native/pair_engine.cpp`。本机沿用 `D:\MG\pair-native-engine-20261027`，已切到此提交的 detached HEAD；主会话配置及实际 `turn_context` 均为 `gpt-6.1-sol / xhigh`。
+R8满足后执行三项专属优化。最终只保留生产批只读标签复用：600584 H3原生CPU由14.632201降至14.218776秒，仍高于同期Python的13.948812秒。其后两项均无可测总CPU收益，按规则停止。原生开关保持关闭，没有接入市场线。
 
-本轮先完成算法对齐，再判断是否进入 R8 的专属优化。对齐项全部属于必做项。测量只覆盖指定六只股票，股票单线程、单遍且单股在途；不做线程矩阵、001391、全日或速度门。原生开关继续默认关闭，不修改两市场运行入口或资源配置。
+这是一条共享Python生产编排、替换部分C++叶内核的实验路径。共享NumPy/Numba、准备及收尾完整计入总CPU；它不能被称为纯C++引擎。证据回答这些正式批次和输入下的同算法性能，不代表完整市场或正式下游因子已通过。
 
-**正式装配。** 深市 `formal_engine.py:3830–3964` 用正式 plan、数组 local、响应 evaluator、两个 BBO collector；`formal_engine.py:3520` 仅在分片配置启用时进入股内分片。`szse_model328_resources_speed_v6.json`、`v7.json` 的 `pair_batch_workers=1`，`production_pair_sharding.enabled=false`，不能把已实现的分片入口当作当前生产行为。沪市 `formal_sse_calibration._build` 采用 `COUNT_PROXY_PAIR_BATCH_CONFIG`，3.11 秒窗口、无 event horizon、数量门槛 .10、无普通价格硬门槛、`full_pair_enumeration_audit=False`，不走股内分片。H2 `collect_kernels` 只有观测 sink；H3 `collect_structural` 用结构 plan，px/act 双变体由 `_PublicDualVariantReducer` 共享窗口，F40 为 staged。两个市场批次都由正式入口传入；默认 `PairCandidateBatchConfig` 为 8192 个撤单、最多 2,000,000 个位置，count-proxy 配置为 2048 个撤单、最多 1,000,000 个位置，不能相互替换。
+### 范围、配置与逐段清单
 
-| 段 | Python 现行生产算法及入口 | 第二轮融合 C++ / 适配入口 | 核对与本轮复用决定 |
+执行依据是 `PLAN/2026-10-27-factor-speedup.md` 第11.6节R7–R10。清单检查点 `108b0b9a`、对齐完成检查点 `8f6bce40` 均已先行提交并进入GitHub main，随后继续执行。对齐项不计入R8无收益次数。仅使用指定六股，单股在途、单线程、一个生产流；没有001391、全日、线程矩阵或速度门。
+
+本机沿用 `D:\MG\pair-native-engine-20261027`，从当时最新 `origin/main` 的 `f3559ef18bfd362c4db06613aad53f62704fce15` 开始。下表Python入口行号固定在该快照，路径相对 `因子/algobench/`；原生新增接口行号固定在最终源码快照 `2d0cf3463cf5d534f5ada9c48411aec76cb95b98`。`N`为 `native/pair_engine.cpp`，未注明文件的原生Python接口位于 `src/algobench/formal_pair_native.py`。
+
+深市由 `formal_engine` 正式装配plan、响应和BBO collector；speed v6/v7均为 `pair_batch_workers=1`、`production_pair_sharding.enabled=false`。正式模型328有registry时，`_StockDayExecution._build_artifacts` 选择count-proxy批配置。沪市H2只有观测sink，H3为结构plan、px/act双变体和staged F40，两者不经股内分片。实际六股批配置均为2048撤单、1000000原始位置、250000 Parquet行组；8192/2000000是另一默认配置，未在本轮替代正式配置。窗口3.11秒；各市场门槛、科学参数及审计选项取自各自正式上下文。
+
+| 段 | Python生产入口及算法 | 原生对齐路径与复用决定 | 状态 |
 |---|---|---|---|
-| 输入准备 | `formal_pair_stream.py:865`，`formal_pairing._prepare_order_columns:1087`、`_flatten_cancel_columns:1213`、`_build_child_event_csr:1255`；同股一次准备列数组与 CSR | 同一生产函数先完成准备，`formal_pair_native_stream.py:133` 接收相同数组 | 一致；直接复用，单列公共准备 CPU |
-| 区段、价差、tick 投影 | `formal_pair_stream.py:902`，`_encode_segments:1334`、`_prepare_spread_lookup:1453`、`_prepare_pair_tick_projection:2851` | 同一 Python 准备，再由 `NativeCandidateCursor` 转为 ctypes 输入 | 科学准备一致，C++ 另有转换；复用共同准备，转换计入原生总成本 |
-| 撤单块与输出批边界 | `formal_pairing._iter_candidate_pair_windows:1774`、`_iter_grouped_time_pair_windows:1711`；先按 cancel_batch_size，再按 max_pairs_per_batch 对原始遍历位置切块，保留门槛后的候选批 | `PairPartition::run/advance` 内每 1024 原始位置处理一组；固定分区还改变撤单块 | 不同；原生复用生产窗口迭代与批次驱动，C++ 只替换批内计算内核，禁止另外按 workspace 切批 |
-| 枚举与基础排除 | 同侧同区段时间索引；条件满足时走 grouped-time，完整审计时复用 `formal_pair_counts.complete_enumeration_counts`，一般分支按时间/seq 较短窗口选取并恢复规范位置序 | `NativeCandidateCursor._window_plan:50`、N `CandidateCursor:524` 建另一窗口计划并逐候选推进 | 不同；复用 Python 索引、选择条件与 fallback，已有 `filter_window` 是 `_filter_time_pair_window_chunk:1657` 的同循环移植，可直接复用 |
-| 数量、价格门槛 | `_candidate_record_batch:3433` 调 `_evaluate_candidate_gates_vectorized:2871`；NumPy 双数量参照、普通/特殊通道、按固定顺序记拒绝数 | N `evaluate_candidate_gates` 及 `CandidateCursor` 的逐行 gate；非融合 `gate_many` 已可接同一批 | 算法可对应，融合批次不同；沿用正式批内准备与 `gate_many`，专项检查 log 舍入和边界 |
-| overlap 与 sequence | `_candidate_record_batch` 用相同 child lookup 查询，保留 cancel_first 与存活/成交过的 replace_first | `CandidateCursor` 中按 CSR 查前驱后逐行判断 | 科学判定可对应，批量查找不同；直接复用公共批内 overlap、sequence 和价格审计 |
-| Arrow / 数组视图 | `formal_pair_stream.py:1137`；所有 sink 有 consume_view 时不编码 Arrow，否则用相同投影 schema | 融合路径只给最终赢家重建 view | 不同；沿用正式 view/Arrow 分支，公共物化成本两侧均计入 |
-| 价格审计 | `_merge_price_tick_accumulator` 汇总每个生产批的直方图、lane 与 scalar reconciliation | `NativeCandidateAudit` 逐行计数，`_price_telemetry` 最多重建前 64 行 | 审计采样边界不同；复用公共逐批审计，不把计数相同当采样范围相同 |
-| H2 观测 | `CalibrationObservabilitySink:2672` 包装 `_StreamingCalibrationSummarySink`；按窗口 mask 后，批量 histogram/support | 原生 audit 从 scale_contract 建状态后 merge_state；指纹有额外限制 | 不同；直接使用正式观测 sink 与相同批次，本段没有可独立替换的 Python 解释器热循环时明确列为共享实现 |
-| 多签名打分 | `PairReducerSink._score_view_signature_arrays:2911`；sequence 投影，按 time/qty/price 键缓存，NumPy 按固定顺序计算 exp/power/multiply，display-only 最后 mask | N `score_candidate:649`、`score_reuse:674`；按行遍历所有签名，用 C++ scalar libm | 公式与缓存键可对应，遍历、批边界和数学库不同；先在生产批内使用 `score_many` 核查，浮点近并列须回到规范评分，不能改选择规则 |
-| local | `ArrayLocalBestPairReducer` / `LocalBestPairReducer`；score 最大，再 abs_dt、replacement seq、ID，完全并列按正式先后规则；保留胜出行 | N `NativeLocalPlan:789` / `update_local_winner:765` 融合状态，Python 最后 `_winner_frame` 再造行 | 选择键可对应，状态与收尾不同；用公共数组 reducer 的同批状态及 C++ `local_best_offsets`，沿用正式 finish |
-| split / merge | `_BoundedGroupReducer`，固定 group_max_orders，按时间差、event 差、序号、原始 ordinal 插入，有限状态 | N `GroupState:856` / `update_group_candidate:706`；分区后需再合并 | 同一有界插入算法，但分区归约不同；在公共 reducer 调 `group_update`，不分区、不归并 |
-| burst | `_ArrayBurstReducer`，候选顺序并查集，几何累计与 first-seen 归约 | N `BurstState:902` / `burst_union_one:864`；分区后再次合并 | 批内内核可复用；用公共 reducer、同顺序 `burst_union`，保持公共 finish |
-| 普通 transform | `PairReducerSink.bind_context:2011`、`consume_view:2121`；公共数组/legacy 分支，单 factor 异常单独保留 | N `TransformSpec:936`、`transform_score`，局部赢家在 C++ 中选择，最后重建 | 不同；共用正式 transform 函数与错误隔离，计算/选择分别计时，不能漏掉 legacy fallback |
-| 响应动作 | `ResponseBatchEvaluator._batch_action_profiles:4606`，按参数签名缓存，公开变体调用 public_response_profiles | 融合 `response_profile` 每候选计算；非融合 `response_profiles` 是同公式批内内核 | 不同；用正式参数分组与批次、复用批内 C++ profile，记录准备和转换 |
-| 响应去重与剪枝 | `evaluate:5573`、`_evaluate_signature_frame:5619`；零动作、输出上界、可选 adaptive pilot 都按正式条件；`_time_weighted_batch_lookup:4036` 用整批唯一范围、按 action/winner 连续 run 去重 | N `NativePairPlan::consume_responses:1417` 逐候选逐规则；非融合 `_native_time_weighted_batch_lookup:4307` 也绕过 NumPy unique/run 路径 | 不同；复用正式 evaluate 与 lookup 的整批组织，C++ 查询只在原 NumPy/Numba 叶内核边界替换，不进入逐候选缓存入口 |
-| 响应 RMQ / 排除 | `_time_weighted_batch_rule_range_winners_no_exclusion:3588`；完整 block 的 sparse argmax 加两个边界扫描，最新位置赢同分；触发订单排除时逐区间扫描 | `ResponseIndex::range:252`、`excluding_range:282` 已是相同算法，`query_rule` 还混有查询缓存与重算 | 叶算法一致；复用 range/excluding 内核，暴露无缓存批接口；上层 unique、fallback 和时间核顺序共用 |
-| 响应获胜者与审计 | `_response_group_scores_impl:254`、`ResponseArrayLocalBestReducer`；按原 rule 顺序和本地稳定键选取；正式 candidate state / evidence | N `ResponseWinner:1026`、原生最终 `_reduction_result` 重建赢家及来源 | 不同；复用公共批内 group reducer 与已有 `response_group_scores`，公共 finish 输出所有科学列 |
-| BBO 输入 / 动作分组 | `BboResponseInputs.prepare_pairs:1125`、`prepare_zero_penalty_actions:1177`，按旧单和 action_ts/seq 分组，按各分支合同排序幅度与来源 | `BboState::consume:1190` 每候选准备；几何缓存仅复用相邻键 | 不同；直接复用正式 prepare 与分组，保留 source ordinal、公开 profile 和变体身份 |
-| BBO 零罚支持 | `_consume_grouped:1522`、`_consume_actions:1533`；组内幅度最大值、严格正乘积计数 | N 每行处理和最大幅度递增后重扫窗口 | 不同；正式组内归约、同一窗口列表与批次；C++ 叶归约仅接收已准备的核和幅度，避免另算几何 |
-| 沪市 px/act 共用窗口 | `consume_zero_penalty_variants:1367`；`_positive_window_products:1290` 与 `_counted_response_windows:1311`；100000 窗口对阈值，65536 action 块、250ms 桶，保留下溢 fallback | N 共享 BboGeometry，但每变体依然逐候选更新，不执行树剪枝与正计数分支 | 不同；沿用同一正式共享遍历与剪枝，不能以原生逐行 window 缓存代替 |
-| BBO 完整图分支 | `_consume_actions`：候选数 ≥1000000 且允许 range index、核单调、密度 ≥16 时用 `BboRangeIndex`；否则 ≥65536 用 event 分组，余下 direct；interval accumulator 的能力标记也参与分支 | N `BboState` 一律逐候选逐窗口写完整图 | 不同；直接复用正式分支及 `BboEdgeAccumulator` / `BboIntervalAccumulator`，三个累加叶循环已有 C++ 对应；range index 的层次树须补齐相同内核，不能改阈值 |
-| BBO 正边、同分与全局匹配 | `_product_ranges`、graph 的 (event, side, replacement) 整数键、来源 tie；`.match:571` 规范节点排序，256 节点内 dense，超过用原稀疏 solver | N `OwnedBboGraph:1031` 最后导出；相同 Python 节点与匹配入口，稀疏 solver 有 C++ 同算法移植 | 匹配算法已相同；共用正式图布局、容量和来源顺序，复用已有 C++ 三种写图接口与 solver |
-| F40 候选 | `formal_structural_calibration._f40_weighted_blocks:707`；p=1 且尺度有限时 `linear_candidate_blocks`，原始候选块 `_F40_CANDIDATE_PAIR_BATCH`，线性上界剪枝，最终 log/exp 在 NumPy 批量计算；否则 ragged fallback | `formal_f40_candidates.native_candidate_blocks:119` 改 workspace bound，并把最终 log/exp 放入 scalar C++ | 不同；复用正式窗口、块大小、分支条件、NumPy 最终权重；C++ 只替换同样的 linear-features 或 eligible 叶循环 |
-| F40 在两市场的边界 | 深市正式评分在配对流之后；沪市 H3 `collect_structural(staged_f40=True)` 只输出 F40 source，候选与匹配在后续 staged 消费 | 只比较配对流无法覆盖 F40；H2 根本不运行 F40 | 无直接流内对应；单列正式 F40 消费阶段，不把其 CPU 混入配对、不虚构 H2 F40 成本；沿用已有 F40 对照入口 |
-| 指纹与替换单身份 | `PairStreamSummarySink.consume_view:283` 每个实际候选批增量 hash，并合并 sorted unique 替换单 | N `PairPartition:1624` 按原始位置预分配 8 字节 hash，然后分区汇总 | 不同；直接使用同一正式流式 sink，不按总候选预分配；摘要字段与 dtype、行序按原合同核对 |
-| 股内分片 | 两市场当前关闭；一个生产流到公共 finish | `formal_pair_native_parallel.run_native_partitions:107` 达25万估计位置即16段，单线程也归并 | 不同；本轮所有股票用一个生产流，自动分区不再固定16，不执行分区图归并 |
-| 收尾 / 最终输出 | `_PairSinkDispatcher.finish:446` 先纯内存 reducer，再发布 sink；保留 local/group/burst/transform/BBO、统计、异常和 summary | `_reduction_result:30` 先导出 native state，赢家重建，多次 BBO 图转换，最后 dispatcher.finish | 不同；共用公共 finish 和事务顺序；进入/退出 C++ 的数组转换单列，计入无插桩总配对 CPU |
+| 输入准备 | `formal_pair_stream.py:865`，`formal_pairing._prepare_order_columns:1087`、`_flatten_cancel_columns:1213`、`_build_child_event_csr:1255`；同股一次准备列数组与 CSR | 共享同一准备函数及CSR；不另建输入模型。 | 一致；共享编排或同算法叶内核 |
+| 区段、价差、tick 投影 | `formal_pair_stream.py:902`，`_encode_segments:1334`、`_prepare_spread_lookup:1453`、`_prepare_pair_tick_projection:2851` | 共享区段、价差和tick投影；ctypes连续数组准备计入原生总量。 | 一致；共享编排或同算法叶内核 |
+| 撤单块与输出批边界 | `formal_pairing._iter_candidate_pair_windows:1774`、`_iter_grouped_time_pair_windows:1711`；先按 cancel_batch_size，再按 max_pairs_per_batch 对原始遍历位置切块，保留门槛后的候选批 | 同一正式窗口迭代器及批次驱动；workspace不足报错，不内部切批。 | 一致；共享编排或同算法叶内核 |
+| 枚举与基础排除 | 同侧同区段时间索引；条件满足时走 grouped-time，完整审计时复用 `formal_pair_counts.complete_enumeration_counts`，一般分支按时间/seq 较短窗口选取并恢复规范位置序 | 共享索引、grouped-time条件与fallback；原数组叶循环用 `formal_pair_native.filter_window:427`。 | 一致；共享编排或同算法叶内核 |
+| 数量、价格门槛 | `_candidate_record_batch:3433` 调 `_evaluate_candidate_gates_vectorized:2871`；NumPy 双数量参照、普通/特殊通道、按固定顺序记拒绝数 | `gate_many:509` / N `pair_gate_many_production:2559`；同批、同拒绝顺序、同数学内核。 | 一致；共享编排或同算法叶内核 |
+| overlap 与 sequence | `_candidate_record_batch` 用相同 child lookup 查询，保留 cancel_first 与存活/成交过的 replace_first | 直接复用公共批内overlap、sequence与价格可观测性判断。 | 一致；共享编排或同算法叶内核 |
+| Arrow / 数组视图 | `formal_pair_stream.py:1137`；所有 sink 有 consume_view 时不编码 Arrow，否则用相同投影 schema | 共享正式view/Arrow分支和投影schema，物化成本完整计入。 | 一致；共享编排或同算法叶内核 |
+| 价格审计 | `_merge_price_tick_accumulator` 汇总每个生产批的直方图、lane 与 scalar reconciliation | 共享逐批价格审计、直方图、lane和scalar reconciliation。 | 一致；共享编排或同算法叶内核 |
+| H2 观测 | `CalibrationObservabilitySink:2672` 包装 `_StreamingCalibrationSummarySink`；按窗口 mask 后，批量 histogram/support | 共享正式观测sink、mask、histogram及support；本段不宣称移植C++。 | 一致；共享编排或同算法叶内核 |
+| 多签名打分 | `PairReducerSink._score_view_signature_arrays:2911`；sequence 投影，按 time/qty/price 键缓存，NumPy 按固定顺序计算 exp/power/multiply，display-only 最后 mask | `score_many:350` / N `pair_score_many_production:2366`；同sequence、缓存键、有效行和运算顺序；生产只读标签减少绑定扫描。 | 一致；共享编排或同算法叶内核 |
+| local | `ArrayLocalBestPairReducer` / `LocalBestPairReducer`；score 最大，再 abs_dt、replacement seq、ID，完全并列按正式先后规则；保留胜出行 | 公共数组reducer状态与finish；同批 `local_best_offsets:406`，相同tie键。 | 一致；共享编排或同算法叶内核 |
+| split / merge | `_BoundedGroupReducer`，固定 group_max_orders，按时间差、event 差、序号、原始 ordinal 插入，有限状态 | 公共有界状态与finish，同序 `group_update:550`；不分区归并。 | 一致；共享编排或同算法叶内核 |
+| burst | `_ArrayBurstReducer`，候选顺序并查集，几何累计与 first-seen 归约 | 公共并查集状态与finish，同序 `burst_union:574`。 | 一致；共享编排或同算法叶内核 |
+| 普通 transform | `PairReducerSink.bind_context:2011`、`consume_view:2121`；公共数组/legacy 分支，单 factor 异常单独保留 | 共享正式数组/legacy函数及单factor异常隔离，不另造transform定义。 | 一致；共享编排或同算法叶内核 |
+| 响应动作 | `ResponseBatchEvaluator._batch_action_profiles:4606`，按参数签名缓存，公开变体调用 public_response_profiles | 共享正式参数签名及action分组；`response_profiles:627`只替换数组叶循环。 | 一致；共享编排或同算法叶内核 |
+| 响应去重与剪枝 | `evaluate:5573`、`_evaluate_signature_frame:5619`；零动作、输出上界、可选 adaptive pilot 都按正式条件；`_time_weighted_batch_lookup:4036` 用整批唯一范围、按 action/winner 连续 run 去重 | 共享正式evaluate/lookup的整批unique、run去重、零动作、adaptive及上界分支。 | 一致；共享编排或同算法叶内核 |
+| 响应 RMQ / 排除 | `_time_weighted_batch_rule_range_winners_no_exclusion:3588`；完整 block 的 sparse argmax 加两个边界扫描，最新位置赢同分；触发订单排除时逐区间扫描 | `formal_pair_native_batch.response_range_winners:48`、`response_excluding_winners:69`；N `pair_response_range:2979` / `pair_response_excluding:3002`，同RMQ、边界扫描及排除逻辑。 | 一致；共享编排或同算法叶内核 |
+| 响应获胜者与审计 | `_response_group_scores_impl:254`、`ResponseArrayLocalBestReducer`；按原 rule 顺序和本地稳定键选取；正式 candidate state / evidence | 共享批内归约、稳定键、完整证据及finish；`response_group_scores:644`复用同叶算法。 | 一致；共享编排或同算法叶内核 |
+| BBO 输入 / 动作分组 | `BboResponseInputs.prepare_pairs:1125`、`prepare_zero_penalty_actions:1177`，按旧单和 action_ts/seq 分组，按各分支合同排序幅度与来源 | 直接复用正式prepare、旧单/action分组、source ordinal及变体身份。 | 一致；共享编排或同算法叶内核 |
+| BBO 零罚支持 | `_consume_grouped:1522`、`_consume_actions:1533`；组内幅度最大值、严格正乘积计数 | 共享组内最大幅度、窗口和严格正计数组织；N `pair_bbo_weighted_support:3025`只接公共已计算核。 | 一致；共享编排或同算法叶内核 |
+| 沪市 px/act 共用窗口 | `consume_zero_penalty_variants:1367`；`_positive_window_products:1290` 与 `_counted_response_windows:1311`；100000 窗口对阈值，65536 action 块、250ms 桶，保留下溢 fallback | 共享100000窗口对、65536 action块、250ms桶及下溢fallback，保留px/act双输出。 | 一致；共享编排或同算法叶内核 |
+| BBO 完整图分支 | `_consume_actions`：候选数 ≥1000000 且允许 range index、核单调、密度 ≥16 时用 `BboRangeIndex`；否则 ≥65536 用 event 分组，余下 direct；interval accumulator 的能力标记也参与分支 | 共享候选数1000000/65536、密度16、单调核及能力标记分支；三个公共累加器接C++写图叶；N `pair_bbo_range_query:3054`保持原树访问、上界与tie。 | 一致；共享编排或同算法叶内核 |
+| BBO 正边、同分与全局匹配 | `_product_ranges`、graph 的 (event, side, replacement) 整数键、来源 tie；`.match:571` 规范节点排序，256 节点内 dense，超过用原稀疏 solver | 共享图键、节点序、来源tie及256节点dense/稀疏分支；复用既有相同solver及N `pair_bbo_graph_ranges:2187`等写图接口。 | 一致；共享编排或同算法叶内核 |
+| F40 候选 | `formal_structural_calibration._f40_weighted_blocks:707`；p=1 且尺度有限时 `linear_candidate_blocks`，原始候选块 `_F40_CANDIDATE_PAIR_BATCH`，线性上界剪枝，最终 log/exp 在 NumPy 批量计算；否则 ragged fallback | 共享生产p=1分支、原始候选块、线性剪枝及NumPy最终权重；N `pair_f40_linear_features:3118`替换同features循环，其余走共同fallback。 | 一致；共享编排或同算法叶内核 |
+| F40 在两市场的边界 | 深市正式评分在配对流之后；沪市 H3 `collect_structural(staged_f40=True)` 只输出 F40 source，候选与匹配在后续 staged 消费 | 深市配对后生产F40、沪市H3 staged F40单列测量；H2无F40。 | 一致；共享编排或同算法叶内核 |
+| 指纹与替换单身份 | `PairStreamSummarySink.consume_view:283` 每个实际候选批增量 hash，并合并 sorted unique 替换单 | 共享正式逐批流式hash与替换单身份，不按原始位置预分配。 | 一致；共享编排或同算法叶内核 |
+| 股内分片 | 两市场当前关闭；一个生产流到公共 finish | 两市场一个生产流；threads=1，logical_partitions=1；自动分区不再固定16。 | 一致；共享编排或同算法叶内核 |
+| 收尾 / 最终输出 | `_PairSinkDispatcher.finish:446` 先纯内存 reducer，再发布 sink；保留 local/group/burst/transform/BBO、统计、异常和 summary | 共享dispatcher.finish、内存reducer/发布事务顺序及全部科学输出；绑定和重建均计入。 | 一致；共享编排或同算法叶内核 |
 
-**实现边界。** 对齐路径复用现有生产 Python 批次和状态编排，在同一数组叶内核边界调用 C++。共享的索引准备、NumPy 数学和输出重建明确算入两侧公共成本，不把它们称为已移植到 C++；分段表同时标注实际执行后端。这能保持所有批次、剪枝和分支一致，避免再维护另一份融合算法。已有不同算法的融合路径不作为第三轮的性能参照。对应测试优先复用 `test_formal_pair_native.py`、`test_formal_pair_stream.py`、BBO range/interval/window、response engine 和 F40 candidates 的现有边界样例；只补新叶接口及同批调用合同检查。
+对齐路径为默认关闭的 `PairNativeExecution.production_algorithms`，要求 `fused_stock=False`、threads=1、logical_partitions为0或1。原批放不进workspace即明确报错，不改变批边界。旧诊断接口仍允许显式指定分区，本轮没有调用；自动分区已改为1。
 
-**计时与复用。** 两侧在 `produce_pair_candidate_stream` 相同边界取无插桩 process CPU 和墙钟。分段诊断默认关闭，开启时按批或函数调用累计 CPU，不逐事件读时钟；诊断开关前后核对输出字节。小股六次、300164 和 600584 三次，各去首遍取中位数。300059 一次，若落在 Python r08/r11 约3%的波动范围再测一次，并同时报告 CPU/墙钟。与第二轮相比，当前 main 已修改 Python BBO、公开输入及响应相关科学实现，必须按文件/函数和输入三表身份检查能否复用；未通过严格检查的样本重测，不能沿用旧 CPU 作为本次基线。
+多签名评分和门槛按同sequence投影、分量缓存、有效行及运算顺序执行。普通exp/log/sqrt/power借用冻结NumPy 2.4.6的float64 ufunc loop；特殊价格衰减沿用 `positive_exponential_decay_array → exponential_array_exact` 的标量libm exp。绑定检查 `numpy_1.24_ufunc_call_info` capsule ABI、dtype和无GIL条件，持有capsule覆盖C++调用；环境不符即拒绝。没有修改科学门槛、打分公式或选择键。
 
-**资源与留存。** 两账户各 `/tmp/<账户>-pair-engine-r3-20261029` 临时稀疏检出和构建合计上限1 GiB；公司 S3 每账户本轮派生凭证上限64 MiB。原始三表和候选图只驻内存；复用现有 `heavy_task`、16核账户预算和100 GiB guard，实际只在途一股、一个计算线程。两运行副本当前存在市场线任务，保持原位不更新；`/tmp` 为 tmpfs，分别计入内存。只保留计时、输入/代码/参数身份、比较结论、必要差异与guard收据，读取方为本轮比较及离散翻转复核；阶段验收持久回读后清理本任务新建临时文件，最晚2026-11-29复查。第二轮40个被拒绝删除的本机文件不在本次清理范围。
+### 计时、复用与等价口径
 
-**本阶段状态。** 逐段静态清单完成，算法对齐尚未实施；没有第三轮性能或等价结论。本机已切到上述 main，清单待本项提交与GitHub推送；服务器仅完成两账户只读检查，尚未创建本轮临时检出、同步或运行。后续继续对齐，不等回复。
+`scripts/benchmark_pair_native_round3.py` 在相同 `produce_pair_candidate_stream` 边界测无插桩process CPU和墙钟，Python/原生交替并重建sink状态。小股六次、300164和600584三次，各去首遍取中位数；独立再跑一次分段诊断。可测收益采用保守判据：中位数差值大于两侧保留范围宽度之和。300059按计划单次，只有落入Python约3%重复波动内才追加；本次21.98%不触发追加。单次结果不称为重复稳定性证明。
 
-### 生产算法对齐代码与组件验收
+Python科学实现及计时边界已有变动，未复用第二轮CPU，所有指定对照重新计时。深市四股配对的三表原始行序身份、runtime和输出域均与旧参照相同，新Python输出字节也相同。两侧使用同次内存输入；所有非计时流计数、E1表、离散输出、后端重复字节、独立诊断字节、生产批行数及身份哈希通过。跨后端最终输出也逐位相同，沪市包含px/act匹配与支持。
 
-对齐开关为默认关闭的 `PairNativeExecution.production_algorithms`。启用时必须 `fused_stock=False`、`threads=1`、逻辑分区为0或1；继续使用正式 `produce_pair_candidate_stream` 的批次和公共 sink。工作空间不足以容纳原批时明确报错，不再内部切批。旧融合入口的自动分区也改为1；历史显式16分区诊断接口保留，但第三轮禁止使用。
+[派生汇总](2026-10-27-pair-native-engine-evidence/round3-final-analysis.json.gz)绑定19份原始测量文件SHA，含28个阶段记录；[完整分段CPU](2026-10-27-pair-native-engine-evidence/round3-stage-cpu.csv.gz)列出993条观测，保留inclusive/exclusive CPU、调用次数、后端和原始来源。缺失分支表示该样本没有触发，不填造CPU；同阈值组件检查覆盖这些分支。判定只用无插桩总量，分段表只作诊断。
 
-响应保留正式 `evaluate` 的整批 range unique、action run 去重、零动作、上界和 adaptive 分支；新增无缓存批内接口直接复用 `ResponseIndex::range/excluding_range`，不再进入逐候选 query-cache 路径。BBO 复用正式动作分组、正乘积检查、counted/pruned 支持遍历及三个完整图分支。新增 C++ 支持归约接收公共 NumPy 已计算的权重，乘法和下溢计数逐项沿用原合同；层次树查询移植原 `_query_nodes` 的上界、访问顺序及 tie。F40 p=1 的原始块边界、线性上界和 NumPy 最终权重保留，C++ 只替换同样的 features 循环；其他分支继续共用正式 fallback。指纹、观测、普通 transform、输出和事务收尾共用正式实现，已经移植的 group/burst/local、门槛和多签名评分内核在相同批次调用。共享 NumPy/Numba 准备成本与真正进入 C++ 的成本分别列出。
+### 同算法配对结果
 
-对齐源码快照 `076b74f86eb33655765fc919e4c91e11abc93b70` 已由 `8306c9387b015135d881f501d3abcba0d65d28a9` 合入本机 main，并核对 GitHub main 包含。两临时检出均同步该已发布提交，各约37 MiB；未更新正在供市场线使用的正式运行目录。wangly 在共享 `heavy_task`、16核/100 GiB、swap 0 guard 中完成 GCC 构建与37项检查，全部通过，pytest 10.98秒，构建凭证位于 `/tmp/wangly-pair-engine-r3-20261029/build-r01/BUILD.json`；guard 规范记录为 `/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-r3-build-r01_20261029T020105Z_7cdbb62fcbf14e46918383eefcc85b17.json`。wenjie 的同项构建在已有市场线重任务后等待。
+以下均为秒，源码 `318d836cd380a64bb58031e8f3ac4af4e527a03f` / `build-r03`，在两账户实际运行；专属优化结果另列。
 
-Windows 的三个单流配置检查、五个受影响 Python 分支检查和两个测量入口检查通过。首次测量入口检查遇到系统 pytest 临时目录 `WinError 5`，未作为通过；指定本任务新建的 `.artifacts/pytest-round3-r01` 后两个检查通过，没有处理第二轮遗留文件。C++ 检查覆盖 int32/int64 RMQ、触发订单排除、BBO counted/pruned 与下溢分支、range index 完整 float64 赢家、interval/indexed 图的来源计数、F40 权重字节与批次，以及 local/group/burst；没有做线程矩阵。
-
-计时入口 `scripts/benchmark_pair_native_round3.py` 独立运行无插桩总配对，再运行一次诊断。普通重复按 Python/原生交替，保留每遍数据；诊断累计 inclusive/exclusive CPU、C++ 调用及绑定层准备成本，逐批记录行数与离散身份哈希，强制核对生产批边界、全部非计时流计数及插桩前后输出字节。每次从正式上下文复制 sink 的执行与审计选项，不复写科学算法。两市场都保存本次三表原始行序身份。第二轮参照未直接复用，当前 Python 科学实现已有变动，且本轮判断改用无诊断插桩总量。
-
-本节是代码与组件检查点，真实样本的离散等价、近并列是否消失及 CPU 收益尚未测定；继续执行指定样本，不将此处组件通过当成真实股票签收。测量入口及本节待本项提交、推送与服务器同步；服务器目前仅运行过上述构建和组件检查。
-
-### 首个真实样本与 F40 测量边界
-
-测量入口及组件检查点已由 `b2887a6886bd6e83a592f94b01e695d3aca0057b` / main 合入 `c231a6d81c1a5ef7d019cd6bf45ddbfee954565a` 提交、推送并同步两台临时检出。wenjie 的同一构建及37项检查也全部通过，pytest 10.69秒，规范 guard 为 `pair-r3-build-r01_20261029T020641Z_26893b177cb147b799229f2358b84bda.json`。两账户冻结参数的10个文件共11,615,791字节重新逐文件验 SHA；规范包在 wenjie 公司存储完整回读仍为 `a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380`。传输采用现有 SSH 的旧 SCP 协议；首次 SFTP 上传失败，没有当作上传成功。
-
-603322 / 2026-06-30 在上述提交执行，每遍3423条候选、1批。两侧各六次，剔除第一次后的无插桩 CPU 如下；波动范围为保留遍的最小至最大值，不能把首遍编译时间当收益。
-
-| 阶段 | Python CPU 中位数 / 范围（秒） | 原生 CPU 中位数 / 范围（秒） | 判定 |
-|---|---|---|---|
-| H2 | 0.005675 / 0.005131–0.007562 | 0.005330 / 0.005214–0.005642 | 差值被重复波动覆盖，未证实收益 |
-| H3 | 0.010039 / 0.009409–0.012486 | 0.010638 / 0.010271–0.011818 | 未证实收益 |
-
-两阶段的所有重复、全部流计数和批统计、离散结果及 E1 浮点检查通过；生产批次哈希相同，独立诊断与无插桩输出字节相同。三表原始行序身份本次已完整保存。原文为 [round3-wenjie-603322-r01.json.gz](2026-10-27-pair-native-engine-evidence/round3-wenjie-603322-r01.json.gz)，规范 guard 为 `pair-r3-603322-r01_20261029T021229Z_905b6a3db9b6464bbcfe9470f30a50cd.json`。600584 与深市样本继续按共享锁排队；尚不作 R8 全样本判断。
-
-F40 不在配对流内，单独使用 `--f40-only` 测量。深市从本次正式 runtime 的六核和 `f40_matching_gates/lambda40` 构造相同冻结参数，调用公共 episode、匹配与 path 函数。沪市复用 H3 的规范 L 单及被动成交事实准备方式，在内存中交给正式 `_collect_f40_frames`；episode/anchor/cost/match 各段参数直接读取已完成 Python 测量 `r11-raw6-r01/f40/f40_stages.json`，本次完整回读 SHA 为 `e29f7f830f8597fb4e91dbfcec9217555a646bf60a3d70ecb0c729a6a5f9e959`，不在单股样本上重新估门槛。两侧参数、输入和阶段调用相同，单线程、单边执行；候选内存沿用深市1 GiB、沪市512 MiB，图预算48 GiB，全部在100 GiB scope内。只保存输出身份、计数、支持比较及计时，不写原始事实与完整候选图。三个 Windows 测量合同检查通过；F40 真实计时尚未执行。本项 F40 入口和本节待提交、推送，服务器目前仍执行 `c231a6d8`。
-
-### 600584 真实对照
-
-F40 测量入口和首股原文已由快照 `56c809ef0b77cb1b8304b47809c83e6d9ba54b7f`、main 合入 `8ac3474a1833abc83f9f4a6fb2893f4c2cfcdeab` 提交并推送；wenjie 临时检出已同步该提交，F40 检查与测量在共享锁后等待。wangly 的300076仍按 `c231a6d8` 排队，不改变其已登记的运行版本。后续 main 的 `535f63b1` 只改变响应 evaluator 构造时的触发反向索引准备，尚未用于本节测量；不把不同提交混称同一版本。
-
-600584 / 2026-06-30 的 H2、H3 均在 `c231a6d81c1a5ef7d019cd6bf45ddbfee954565a` 运行，各自78,249,935个原始窗口位置、20,868,545条最终候选、89个生产批；最大原始/最终批为368,080/367,081行。两侧各三次，剔除首遍后的结果如下。
-
-| 阶段 | Python 无插桩 CPU 中位数（秒） | 原生无插桩 CPU 中位数（秒） | 保留遍 CPU 范围：Python / 原生（秒） |
-|---|---:|---:|---|
-| H2 | 4.764991 | 4.515482 | 4.678084–4.851898 / 4.493111–4.537852 |
-| H3 | 13.988503 | 14.946357 | 13.975361–14.001644 / 14.808761–15.083954 |
-
-H2 差值0.249510秒（5.24%）大于两侧保留遍范围宽度之和0.218555秒；H3 原生增加0.957855秒（6.85%）。本轮采用保守的“中位数差值大于两侧范围宽度之和”作为重复波动判定。H2 的最终候选吞吐为 Python 438万、原生462万行/CPU秒，H3 为149万/140万；原始窗口位置含拒绝项，不能与最终候选吞吐混用。R8 仍在全部必做对齐和指定样本完成后才执行。
-
-本股 H2/H3 的所有 E1 表、离散结果、科学计数、批统计、生产批次哈希、每种后端的重复输出字节和独立诊断输出字节全部通过，没有边界翻转。原文 [round3-wenjie-600584-r01.json.gz](2026-10-27-pair-native-engine-evidence/round3-wenjie-600584-r01.json.gz)，35,350字节，SHA `0b246a1f97bcf221e0bc77fdb55483ae87f4b63c8ef0bdf01f0de65c29f4b67b`；三表完整输入身份随原文保存。
-
-以下为独立诊断的 exclusive CPU 秒；嵌套阶段已扣去单列子阶段，不能再把 inclusive 合计相加。
-
-| 阶段 | Python | 原生 | 说明 |
-|---|---:|---:|---|
-| H2 门槛包装与数组准备 | 1.5307 | 1.1222 | 原生另有 C++ gate 0.2999秒；同一正式 gate 批边界 |
-| H2 枚举 | 0.4412 | 0.0461 | 原生另有 C++ filter 0.2823秒 |
-| H2 观测派发 | 1.1211 | 1.1122 | 公共观测 sink，明确属于共享实现 |
-| H3 BBO 组准备 | 3.1457 | 3.2378 | 正式旧单/action 分组、幅度、来源准备 |
-| H3 BBO 加权窗口 | 2.6801 | 2.7208 | 公共 NumPy/Numba 窗口与数学运算 |
-| H3 counted/pruned 准备 | 1.4242 | 1.4239 | 相同阈值、树和剪枝 |
-| H3 多签名评分的 NumPy 部分 | 0.8978 | — | 正式逐签名缓存 |
-| H3 原生评分绑定准备 | — | 1.0721 | 验证、编码、数组与返回包装；另有 C++ score 0.6063秒 |
-
-H3 所有实际 C++ 调用共1.259743秒，原生诊断总配对15.198765秒；这条对齐路径的大部分成本仍在共享准备和 NumPy/Numba 中，不能将总量称为全 C++ 计算性能。绑定层和共享成本均保留在总 CPU。分段数据用于后续候选选择，性能判断仍用上表无插桩总量。
-
-[600584 guard](2026-10-27-pair-native-engine-evidence/round3-wenjie-600584-r01-guard.json) 规范原文完整回读 SHA 为 `9ccab3a780293031eb96f580b5d73e7792c0193b121b7a30501c26a30be9c38f`：scope CPU164.582034秒、墙钟170.364637秒，平均0.966057核，占16核预算6.04%，内存峰值1,776,988,160字节，swap0、无CPU节流。它包含启动、输入和两阶段所有重复，不能当成单遍配对。实际单股测量约一核是本轮指定条件，不作为16股并发性能证明。构建、603322和600584的三份规范 guard 均已回读并保存。600584 及本节待本项提交、推送；两台市场线的运行检出、开关和任务未由本线更新。
-
-600584 原文及三份规范 guard 已由 `6f1f81c19252c42c2675bc25629793852baea6a6` / main 合入 `d1f549ac1491194d0d5fc2aaf6cc4a092f3aa8ac` 提交、推送。第三轮 guard 的 Git 字节规则由 `06e67b1c0d2e3df756c03b2b89f8b9b9486ccf1d` / `ba187eda0ce33252a740266e26b326aa85c59663` 固定；已核对本机及 Git blob 的600584 guard均与公司规范 SHA相同，不让Windows换行转换改变原始凭证。
-
-F40 的输入借用点是 `_SharedArtifactBuild` 向正式 pair producer 交接处，此时保留最终可观测性投影后的完整 canonical frame；退出构造器后该 frame 仍用于同次内存对照。配对 sink 的绑定上下文尚未包含完整 canonical frame，不能用它替代 F40 规范事件。首次 `sse-f40-r01` 只通过三个 Linux 测量合同检查，在603322事实准备时因缺规范事件列失败，尚未产生F40计时；同一命令后续的600584未执行。规范失败 guard 为 `pair-r3-sse-f40-r01_20261029T023935Z_2cabceb7a592484db01dca424c86744b.json`，输出与日志在本任务 `/tmp` 中保留。交接入口已修正，四个 Windows 检查通过，包含投影 frame 在构造器清空后继续有效及异常退出后恢复 hook；代码待本项提交、推送与服务器同步，随后继续用新编号测量。
-
-### 数学内核对齐与 F40 实测
-
-F40 交接修正 `4307d34c` 已经 main 的 `c3e5753d5bc9be4dfec828aadc90c3a7f4f3e121` 合入、推送并同步到两台本任务临时检出。wenjie 在该版本通过四个测量入口检查，完成603322、600584的四阶段 F40 对照；全部支持表、离散输出、重复字节与独立诊断检查通过。下表为剔除首遍后的 CPU 中位数，秒。
-
-| 股票 | episode Python / 原生 | anchor Python / 原生 | cost Python / 原生 | match Python / 原生 |
-|---|---:|---:|---:|---:|
-| 603322 | 0.001591 / 0.001602 | 0.006119 / 0.006122 | 0.006955 / 0.007058 | 0.019922 / 0.020047 |
-| 600584 | 0.036128 / 0.036436 | 0.110090 / 0.110515 | 1.138839 / 1.120988 | 9.382078 / 8.023698 |
-
-600584 cost 和 match 的差值均大于两侧保留遍范围宽度之和；603322各阶段未证实收益。原文为 [603322 F40](2026-10-27-pair-native-engine-evidence/round3-wenjie-603322-f40-r02.json.gz) 与 [600584 F40](2026-10-27-pair-native-engine-evidence/round3-wenjie-600584-f40-r02.json.gz)。规范 guard 为 `pair-r3-sse-f40-r02_20261029T030150Z_cbc42c4965464a16b7d2c3bfffe4301f.json`。这些阶段独立于配对 CPU，不将 F40 收益计入 R8 的配对条件。
-
-wangly 的300076首项 `r01` 在取数前因稀疏检出缺少正式参数的 kernel601经验凭证而退出。补齐两个已跟踪凭证目录后，冻结参数的轻量 preflight 通过，未改参数、门槛或科学代码；`r02` 在 `c3e5753d` 完成六遍与独立诊断。836条最终候选的批边界、计数和重复字节一致；Python / 原生无插桩 CPU 中位数为0.060103 / 0.063036秒，没有可测收益。BBO有3行选择差异，浮点相对误差约3.5e-16，尚未通过本轮离散验收。原文 [300076 r02](2026-10-27-pair-native-engine-evidence/round3-wangly-300076-r02.json.gz) 如实保留，未标为通过。
-
-函数级复用核对继续以 `PairReducerSink._score_view_signature_arrays` 和 `_evaluate_candidate_gates_numpy` 为准：前者按 sequence 投影、按相同分量键缓存、对权重1跳过 power，并对有效行批量计算；后者对可观测数量和特殊价格分别压缩后执行 log/exp。标量 `score_candidate/gate_one` 的标准库数学函数不能保证与 NumPy 批量内核逐位相同，因此对齐模式新增批量接口，采用相同投影顺序、分量缓存、有效行选择及操作次序，直接借用冻结 NumPy 2.4.6 的 float64 ufunc loop。C++负责批内索引、缓存、算术和输出；普通通道的exp及log/sqrt/power使用与Python相同的NumPy已编译数学内核；特殊通道沿用 `positive_exponential_decay_array → exponential_array_exact` 的逐元素标量libm exp。绑定验证 capsule ABI、dtype及无需GIL，并将 capsule 保持到调用结束；版本或接口不符即拒绝，不静默回退。实际预算包括三个double临时向量和两个索引向量，不切生产批次。本项属于必做对齐，不计入优化停止次数。
-
-Windows 已通过四项检查，包括直接调用四个 ufunc loop 与 NumPy 的65537行逐位对照；57项需要Linux显式构建，未在Windows执行。新增 Linux 检查覆盖空批、单行、向量尾部、大批、三个序列投影、分量缓存、权重、有效行和门槛字段的逐位结果。本项源码尚待提交推送后的Linux构建和真实重测；现有实测仍对应各原文登记的旧构建，不能当成本项通过证明。
-
-数学内核对齐源码 `b0242a67` 已经本机 main 的 `947b4a3baf58368437208955d82716ee6c0422d7` 合入、推送并核对远端；两台本任务临时检出已同步此SHA。Linux构建、组件检查和配对重测正等待各账户共享锁，市场线副本不更新。
-
-以下规范 guard 已完整回读并保留原始字节。构建和失败预检均单列，失败项不算性能或等价通过。
-
-| 账户 / 运行 | guard SHA256 | scope CPU / 墙钟（秒） | 平均核 / 峰值字节 | 状态 |
-|---|---|---:|---|---|
-| wangly build-r01 | `3804c272c31747c1784aec708ef93867c699c82f5dfd6f839f79df4d2a448b8e` | 17.056686 / 21.880892 | 0.779524 / 423960576 | 原构建及37项检查通过 |
-| wangly 300076-r01 | `5660a2e2b1eedab3f1ce414f7a1374360107093918ba2a890a4788a7c5de6911` | 2.057819 / 11.884790 | 0.173147 / 332128256 | 参数凭证预检失败，未取数 |
-| wangly 300076-r02 | `2ddba49ce59e692db768c753efb032b0cb74f896ada4ad01bfe0442fa4c4a6da` | 22.985051 / 26.523840 | 0.866581 / 637788160 | 测量完成，离散差异未通过 |
-| wenjie sse-f40-r01 | `80b9b02591da7b59f0b0f3fccc0c1379e2356b2114fc0e6389fef79e52a9ce9e` | 4.069598 / 10.833999 | 0.375632 / 553754624 | 输入交接失败，无F40计时 |
-| wenjie sse-f40-r02 | `17c80c3ae4c0886e1f213b56db24336069014420c9d644d7f60e63a62c15fccc` | 91.429292 / 94.473833 | 0.967774 / 2467397632 | 两股四阶段全部通过 |
-
-五项均swap 0、CPU节流0。原文保存于本报告 evidence 目录的 `round3-<账户>-<运行>-guard.json`，单次scope总量包括启动、取数、所有重复和独立诊断，不代替单遍函数CPU。
-
-数学内核首项 Linux 检查 `math-r02` 已成功构建，54项通过、11项失败，尚未执行真实股票。6项打分逐位检查定位到特殊通道必须沿用 `exponential_array_exact` 的标量libm；门槛数学检查已通过。另1项预算检查需要在一行也放不下时保留相同“不能保持生产批次”错误，4项脚本检查因合并pytest根目录后缺少scripts导入路径失败。特殊通道及预算错误已按正式合同修正；后续检查显式设置脚本导入路径。wenjie的同版本任务在进入guard前取消排队，没有构建或实测。失败guard为 `pair-r3-math-r02_20261029T031711Z_c34021eb5b9a4266805a80ea4dc2dde3.json`，如实保留。
-
-### 逐位对齐后的五股结果
-
-特殊通道修正 `437a9d14` 已经本机main的 `318d836cd380a64bb58031e8f3ac4af4e527a03f` 合入并核对GitHub，两个临时检出均同步该SHA。两账户 `build-r03` 均完成构建，65项相关Linux检查全部通过，分别4.14/4.26秒；包括逐位数学、同批响应/BBO/F40、图分支、local/group/burst及测量合同。以下真实配对对照均在该SHA和该构建执行，只有指定的单线程、单流，不做额外分区或线程矩阵。
-
-| 股票 / 阶段 | Python CPU中位数（秒） | 原生CPU中位数（秒） | 保留遍CPU范围：Python / 原生（秒） | 结论 |
+| 股票 / 阶段 | Python CPU | 原生CPU | 保留遍范围：Python / 原生 | 判断 |
 |---|---:|---:|---|---|
 | 300076 | 0.056569 | 0.058166 | 0.056139–0.059206 / 0.057717–0.060716 | 未证实收益 |
 | 000629 | 0.128453 | 0.129601 | 0.126129–0.151302 / 0.124796–0.143095 | 未证实收益 |
 | 300164 | 11.461921 | 11.621308 | 11.425312–11.498531 / 11.501789–11.740827 | 未证实收益 |
+| 300059 | 1561.525286 | 1218.362283 | 单次 | 单次降低21.98% |
 | 603322 H2 | 0.005430 | 0.005864 | 0.005324–0.006937 / 0.005353–0.006960 | 未证实收益 |
 | 603322 H3 | 0.010159 | 0.011185 | 0.009802–0.010975 / 0.010939–0.012121 | 未证实收益 |
-| 600584 H2 | 4.648513 | 4.442221 | 4.619570–4.677457 / 4.422613–4.461828 | 降4.44%，超过重复波动 |
-| 600584 H3 | 13.939674 | 14.632201 | 13.932184–13.947165 / 14.526161–14.738241 | 增4.97% |
+| 600584 H2 | 4.648513 | 4.442221 | 4.619570–4.677457 / 4.422613–4.461828 | 降低4.44%，超过波动 |
+| 600584 H3 | 13.939674 | 14.632201 | 13.932184–13.947165 / 14.526161–14.738241 | 增加4.97% |
 
-六遍/三遍均按11.6剔除首遍。600584 H2差0.206293秒，大于两侧保留范围宽度之和0.097103秒；吞吐为Python449万、原生470万最终候选/CPU秒。五股全部E1表、离散结果、每后端重复字节、诊断字节及生产批次哈希通过；跨后端最终输出字节也完全相同，沪市含px/act匹配和支持。原文为 evidence 目录中的 `round3-wangly-300076-r03.json.gz`、`round3-wangly-000629-r01.json.gz`、`round3-wangly-300164-r01.json.gz`、`round3-wenjie-603322-r02.json.gz`、`round3-wenjie-600584-r02.json.gz`。
+600584 H2差0.206293秒，大于两侧范围宽度之和0.097103秒；吞吐约449万/470万最终候选每CPU秒。300059扫描1532664339个原始位置、输出62048820条候选、99批，最大输出批998610行；吞吐39736/50928最终候选每CPU秒。原始位置含拒绝项，不与最终候选吞吐混用。
 
-深市三股与第二轮各自完整三表身份、runtime和输出域相同，本次Python参照也与第二轮Python输出字节相同。旧近并列逐例核对如下；同股1/16分区旧CSV的案例身份集合已核对相等，不重复计数。
+300059独立诊断CPU为Python1468.779866秒、原生1151.007252秒，分别比无插桩遍低约5.9%/5.5%，存在未隔离原因的跨遍漂移；它们不作为第二次无插桩重复。该股BBO事件分组写图Python912.3089秒，普通ranges145.7967秒；原生相应公共组织42.4538/3.4602秒，C++共享 `pair_bbo_graph_ranges` 677.4792秒，另有各绑定准备成本。公共BBO动作组织140.0186/136.8913秒、加权窗口69.6902/69.3897秒、匹配重建56.9676/57.3173秒均未藏到计时边界外。
+
+实际进入C++的成本占比如下，分母均为各自独立原生诊断；共享实现及绑定不计为C++。
+
+| 股票 / 阶段 | Python诊断CPU | 原生诊断CPU | 原生C++ exclusive CPU | 占原生诊断 |
+|---|---:|---:|---:|---:|
+| 300076 | 0.060632 | 0.064677 | 0.000575 | 0.89% |
+| 000629 | 0.142104 | 0.150572 | 0.003784 | 2.51% |
+| 300164 | 11.645564 | 11.364691 | 1.190981 | 10.48% |
+| 300059 | 1468.779866 | 1151.007252 | 700.230418 | 60.84% |
+| 603322 H2 | 0.005609 | 0.005481 | 0.000159 | 2.90% |
+| 603322 H3 | 0.011706 | 0.012503 | 0.000327 | 2.61% |
+| 600584 H2 | 4.802332 | 4.591263 | 0.594826 | 12.96% |
+| 600584 H3 | 14.216809 | 14.699427 | 1.068973 | 7.27% |
+
+300059的BBO ranges占C++诊断时间96.75%。600584 H3主要成本仍为公共BBO：动作分组3.197472秒、加权窗口2.661884秒、counted/pruned准备1.418803秒；对齐版评分绑定1.081265秒高于C++评分0.403398秒，构成R8第一项的依据。
+
+原始凭证为 `round3-wangly-{300076-r03,000629-r01,300164-r01,300059-r01}.json.gz` 及 `round3-wenjie-{603322,600584}-r02.json.gz`。300059完整文件SHA `d2d410b0eaf5f4c2b45ecff6621ef6bfad530689516956a7268895f2b4a08c52`。
+
+### 已列边界逐例核对
 
 | 股票 | 旧响应案例 | 旧BBO行 | 本轮剩余差异 |
 |---|---:|---:|---:|
 | 300076 | 0 | 6 | 0 |
 | 000629 | 9 | 1 | 0 |
 | 300164 | 631 | 698 | 0 |
+| 300059 | 11325 | 3449 | 0 |
 
-[逐例核对凭证](2026-10-27-pair-native-engine-evidence/round3-boundary-resolution.json.gz) 将1345行分别绑定旧CSV、CSV字节SHA、原行号、行内容SHA及案例键，记录当前同输入、同runtime、同输出域、跨后端字节一致的证明。该凭证明确标记300059待完成，没有把它算作通过；第一轮正式因子下游表未重跑，不将组件逐位证明称为市场线集成验收。
+[逐例凭证](2026-10-27-pair-native-engine-evidence/round3-boundary-resolution.json.gz)含16119行，将旧CSV路径、字节SHA、行号、行内容SHA、案例键与当前同输入/runtime/输出域、逐位通过证明绑定。前三股旧1/16分区CSV案例集合也已核对相同，不重复计数。没有待完成股票。早期正式因子下游131/139行未重跑，不将配对域的逐位证明扩成市场集成验收。
 
-独立诊断显示600584 H3的评分绑定准备1.081265秒，真正C++评分0.403398秒；BBO分组准备3.197472秒、加权窗口2.661884秒、counted/pruned准备1.418803秒主要是公共实现。H2门槛准备1.095150秒加C++门槛0.309783秒，枚举包装0.044295秒加C++过滤0.285043秒。所有成本保留在总配对CPU；不能把本路径称为全C++计算。后续候选由这些分项决定，但300059的必做对齐测量完成前不实施专属优化。
+### F40独立结果
 
-规范 guard `math-r03` 的原文字节已回读：wangly SHA `7cae8af8a2d30decc0e7618923c4b10273a4f153c1e6be0e7d446ff90f9619e2`，scope CPU/墙钟152.682492/155.666199秒、平均0.980833核、内存峰值5067575296字节；wenjie SHA `9dde3b0d58f193c9dc6d0e684875e00e0b3686caa3808e4267a639cbbaa77b5b`，175.042094/178.948900秒、平均0.978168核、峰值1823375360字节。均swap0、节流0。失败的wangly `math-r02` 原文也已保留，SHA `f4cb3e323811a049f3f2f0e9de77daaee8e90a2f4ac099f887cde3c76b71c7fd`。
+F40使用正式episode→候选→匹配→路径计算，单线程、side/component worker为1，原图预算48 GiB。深市候选预算1 GiB；沪市按已冻结staged参数和各阶段正式配置运行，不重新定参。F40不计入配对CPU，也不作为R8触发条件。
 
-本项五股原文、逐例核对和规范收据待本项提交推送；运行源码已经如上提交、推送和同步。300059配对及四只深市F40正在相同已发布SHA、各账户共享guard内执行；没有启用市场线原生开关。
-
-### 深市 F40 完整对照
-
-五股配对和逐例凭证已由 `60e2d12a` / main `53a43f66f1992f5d4d8a55de109732f859e7c532` 提交、推送并核对远端。服务器运行仍固定 `318d836c`，没有为了文档提交改动在途任务源码。
-
-四只深市F40在wenjie的同一 `318d836c` / `build-r03` 完成。逐股两侧使用相同输入、冻结参数和生产episode→候选→匹配→路径计算，候选内存1 GiB、图预算48 GiB、side/component worker均为1。000629、300164及300059与配对或第二轮的三表身份逐项相同，四股runtime均相同。300076的order/cancel身份相同，但trade的原始行序值SHA不同；没有据此复用旧参照，也不凭行数相同推断只是重排。本次每股Python/原生始终共用同一份内存输入。没有行情或候选图落盘。下表为不插桩CPU秒，普通股按规定去首遍；300059单次。
-
-| 股票 | Python | 原生 | Python / 原生保留范围 | 输出 |
+| 股票 / F40阶段 | Python CPU | 原生CPU | 保留范围：Python / 原生 | 判断 |
 |---|---:|---:|---|---|
-| 300076 | 0.025493 | 0.025557 | 0.025470–0.026246 / 0.025472–0.026295 | 全部逐位一致 |
-| 000629 | 0.064712 | 0.064379 | 0.064053–0.070940 / 0.063599–0.091205 | 全部逐位一致 |
-| 300164 | 1.822669 | 1.803636 | 1.818558–1.826781 / 1.802185–1.805087 | 全部逐位一致 |
-| 300059 | 73.631716 | 69.246582 | 单次 | 全部逐位一致 |
+| 300076 production | 0.025493 | 0.025557 | 0.025470–0.026246 / 0.025472–0.026295 | 未证实收益 |
+| 000629 production | 0.064712 | 0.064379 | 0.064053–0.070940 / 0.063599–0.091205 | 未证实收益 |
+| 300164 production | 1.822669 | 1.803636 | 1.818558–1.826781 / 1.802185–1.805087 | 超过重复波动 |
+| 300059 production | 73.631716 | 69.246582 | 单次 | 单次降低5.96% |
+| 603322 episode | 0.001591 | 0.001602 | 0.001551–0.001623 / 0.001590–0.001631 | 未证实收益 |
+| 603322 anchor | 0.006119 | 0.006122 | 0.006038–0.006185 / 0.006055–0.006143 | 未证实收益 |
+| 603322 cost | 0.006955 | 0.007058 | 0.006934–0.007011 / 0.006982–0.007101 | 未证实收益 |
+| 603322 match_1 | 0.019922 | 0.020047 | 0.019754–0.020031 / 0.020019–0.020259 | 未证实收益 |
+| 600584 episode | 0.036128 | 0.036436 | 0.035814–0.036442 / 0.036129–0.036743 | 未证实收益 |
+| 600584 anchor | 0.110090 | 0.110515 | 0.108674–0.111506 / 0.106083–0.114946 | 未证实收益 |
+| 600584 cost | 1.138839 | 1.120988 | 1.138052–1.139626 / 1.120435–1.121540 | 超过重复波动 |
+| 600584 match_1 | 9.382078 | 8.023698 | 9.339098–9.425058 / 7.992884–8.054511 | 超过重复波动 |
 
-300164差0.019034秒，大于两侧范围宽度之和0.011125秒；300059单次减少4.385134秒（5.96%），不将单次差值称为重复稳定性证明。这些F40结果仍单列，不计入配对CPU的R8条件。独立诊断显示300059线性features循环Python20.223994秒、C++18.969611秒加绑定0.760381秒，候选块调用14596次；匹配阶段Python49.308220秒，原生公共部分22.829793秒加C++ assignment23.350151秒。每阶段按exclusive CPU列出，没有把inclusive嵌套项再次相加。
+深市四股在318d836c/build-r03运行，输出matches、scores、evidence、支持及重复/诊断字节全部通过。000629、300164、300059三表身份与配对相同。300076的order/cancel相同，但trade原始行序值SHA不同；未据行数相同推断只是重排，也未复用旧参照。本次该股两后端使用同一份内存输入，其跨运行局限保留。
 
-四份原文为 evidence 目录的 `round3-wenjie-<股票>-f40-r01.json.gz`，全部支持比较、完整匹配/分数/evidence字节、重复和诊断检查通过。规范 guard `pair-r3-szse-f40-r01_20261029T032819Z_3b30c392253a4b0db760903920800e6c.json` 的完整SHA为 `7000b63e8b5fb1c792b33a150b3031a04c000e576fa0c172197018415c181554`，scope CPU/墙钟354.456970/358.765259秒、平均0.987991核、内存峰值14057074688字节、swap0、节流0；原文字节已回读保存。本项F40凭证待本项提交推送，服务器已运行完成；300059配对仍在运行。
+沪市F40在 `c3e5753d5bc9be4dfec828aadc90c3a7f4f3e121` /build-r01运行，冻结staged参数来源 `/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages.json`，SHA `e29f7f830f8597fb4e91dbfcec9217555a646bf60a3d70ecb0c729a6a5f9e959`。候选共享最终NumPy权重；不把后续评分数学对齐改动套到该历史构建。两股四阶段所有支持、离散和字节比较通过。
 
-### 300059 无插桩对照检查点
+F40规范事件从 `_SharedArtifactBuild` 向正式producer交接处取得，保留最终可观测性投影；部分sink上下文不能替代完整frame。300059 F40为单次，不能证明重复稳定性。原文为 `round3-wenjie-<深市股票>-f40-r01.json.gz`、`round3-wenjie-<沪市股票>-f40-r02.json.gz`。
 
-深市F40及输入身份说明已进入本机main，并由GitHub main `2ffafbf0f004a0b103404bd5b979a56b2dd47fed` 发布、核对。本机工作检出也已切到该已发布提交。与服务器测量版本 `318d836c` 相比，配对及C++源码未变；共享F40模块新增的被动成交输入投影函数由市场线维护，不将其混入本次配对性能差值。
+### R8专属优化与停止条件
 
-300059 / 2024-10-10 在wangly、`318d836c` / `build-r03` 的两侧无插桩配对已完成。单线程、一个生产流，均扫描1532664339个原始位置，输出62048820条候选，共99批；实际批配置为2048撤单、1000000原始位置、250000 Parquet行组，最大输出批998610行。深市正式模型328由 `formal_engine._StockDayExecution._build_artifacts` 的 count-proxy 分支选用该配置；8192/2000000是非count-proxy默认值，本轮未采用。两侧流计数和E1表全部通过，最终24项输出身份逐位相同，Python输出也与第二轮Python逐位相同。
+必做对齐全部完成后，600584 H2及300059满足R8，才开始专属优化。每项继续使用规定重复数；仅测受影响的评分/绑定合同、600584 H3及深市普通样本。长尾已有完整对齐证据，标签最大行轴以1000003行组件覆盖，没有为绑定变化重跑300059。累计准备和检查超过一小时后，按规约缩减为这些相关检查。
 
-| 后端 | 配对CPU（秒） | 配对墙钟（秒） | 最终候选/CPU秒 |
-|---|---:|---:|---:|
-| Python | 1561.525286 | 1564.985162 | 39736 |
-| 原生 | 1218.362283 | 1220.227531 | 50928 |
+| 候选及实际源码 | 600584 H3原生CPU中位数 / 范围 | 000629原生CPU中位数 / 范围 | 决定 |
+|---|---|---|---|
+| 对齐版318d836c | 14.632201 / 14.526161–14.738241 | 0.129601 / 0.124796–0.143095 | 专属优化基线 |
+| 生产批只读标签77743304 | 14.218776 / 14.205726–14.231825 | 0.126890 / 0.125521–0.129903 | H3减少0.413425秒，超过前后范围和0.238179秒；保留 |
+| 批内价格行校验复用c8ecf4fe | 14.260151 / 13.981618–14.538683 | 0.134865 / 0.131015–0.138922 | 无可测收益，连续计数1 |
+| C++按覆盖范围初始化f664eec7 | 14.687818 / 14.540443–14.835194 | 0.127349 / 0.124970–0.131482 | 无可测收益，连续计数2，停止 |
 
-CPU减少343.163003秒（21.98%），墙钟减少344.757630秒（22.03%）；差值超过11.6规定的3%触发范围，不追加总量重复。该结论按计划使用一次长尾对照，不称为多次重复稳定性证明。原文检查点为 [300059 totals](2026-10-27-pair-native-engine-evidence/round3-wangly-300059-r01-totals-checkpoint.json.gz)，保留这两次无插桩运行、完整输出字节身份和比较结论。两侧独立分段诊断继续运行；最终三表身份、诊断批次哈希、完整逐例凭证及scope guard待整项结束后保存。此时不把尚未完成的诊断称为通过，也未实施C++专属优化。
+两项未保留候选均与标签版比较；第三项不叠加第二项。每次三表身份及全部输出字节与标签版相同，E1、离散、重复/诊断字节、生产批次哈希通过。同期Python H3分别为13.948812、14.106988、14.082376秒；未把Python跨遍漂移当原生收益。标签版300164为11.144315秒，但对齐版差0.476993秒小于两侧原生范围宽度和0.495218秒，不称为可测优化收益。
 
-wenjie的对齐证据已完成公司存储留存与完整GET/SHA回读：`/home/wenjie/hdd-store/outputs/sirui/pair-native-engine-20261029/retained-r3-alignment-r01/`，归档2372538字节、27个文件，SHA `2c88c10fbe3921839ddf3d4125187f35e3150a48a312ba4722a608beb4383b65`。它包含各波次原文、原始guard、冻结参数包及两份构建（含动态库、日志、许可证），没有行情行或完整候选图。规范manifest SHA为 `50701bf71e4a023c92d6beea28b4b563281c7907536f550a77e610f1288d824b`，原始JSON字节保存于 [retention manifest](2026-10-27-pair-native-engine-evidence/round3-wenjie-retained-alignment-r01-manifest.json.gz)。该账户仍低于本轮64 MiB留存预算；临时检出暂留供后续已授权优化使用，未宣称已清理。
+最终源码只保留 `_candidate_record_batch` 已有cancel_first/price lane生成的只读int8标签；复用view切片/筛选行轴及原 `score_many` 数学，无评分sink不生成标签，外部输入仍做原通用校验。标签不进入科学schema、Arrow或指纹。实际评分入口命中600584的89/89、000629的1/1、300164的10/10批。标签版H3评分绑定诊断降至0.370899秒，候选物化增至1.203265秒；新增准备成本已计入14.218776秒总CPU。
 
-### 对齐完成检查点
+最终生产源码 `2d0cf3463cf5d534f5ada9c48411aec76cb95b98` 与77743304的src/native逐文件相同；测试补充后续签名、其他sequence、下一批非法值和全部空位位模式的合同。wenjie实际同步最终源码，复用源SHA一致的build-r03，46项Linux检查全过（3.94秒）。原生默认 `enabled=False`、`production_algorithms=False`，两市场配置未修改。
 
-六只指定股票的配对、两市场F40及相关组件检查均已完成。300059的最终原文 [round3-wangly-300059-r01.json.gz](2026-10-27-pair-native-engine-evidence/round3-wangly-300059-r01.json.gz) SHA为 `d2d410b0eaf5f4c2b45ecff6621ef6bfad530689516956a7268895f2b4a08c52`；三表身份与第二轮相同，Python参照输出也相同。两侧所有E1表、离散值、诊断与无插桩字节及99批的行数/身份哈希全部通过。逐例凭证现已补全16119行，没有待完成股票：300076的6行BBO，000629的9处响应和1行BBO，300164的631处响应和698行BBO，300059的11325处响应和3449行BBO，均不再有跨后端差异。该结论限于已列配对输出域，未扩成正式市场因子验收。
+### 检查、运行资源与真实限制
 
-300059的独立诊断CPU为Python1468.779866秒、原生1151.007252秒，分别比无插桩遍低约5.9%/5.5%，存在跨遍漂移；不以这些插桩数字替换无插桩判定。主要exclusive CPU如下，秒。
+两账户build-r03各完成65项相关Linux检查，4.14/4.26秒，覆盖数学位模式、生产批次、响应RMQ/排除、BBO counted/pruned/下溢、range树与图来源、F40、local/group/burst及测量边界。标签版43项通过（2.48秒），第二项补跑46项通过（18.48秒），第三项46项通过（4.44秒），最终源码46项通过（3.94秒）。Windows只记实际通过的配置、view行轴、ufunc和测量合同检查；Linux专用用例跳过不计通过。
 
-| 环节 | Python | 原生公共/绑定 | 原生C++ |
-|---|---:|---:|---:|
-| BBO事件分组写图 | 912.3089 | append_event_ranges 42.4538、绑定6.4599、flush绑定4.1873 | 与普通ranges共用下列内核 |
-| BBO普通ranges写图 | 145.7967 | append_ranges 3.4602、绑定3.2482 | `pair_bbo_graph_ranges`合计677.4792 |
-| BBO动作组织 | 140.0186 | 136.8913 | — |
-| BBO加权窗口 | 69.6902 | 69.3897 | — |
-| BBO匹配与重建 | 56.9676 | 57.3173 | 本股该阶段使用公共实现 |
-| 候选审计指纹 | 15.2204 | 15.2107 | — |
-| 多签名评分 | 5.3071 | 原生绑定另计 | 5.5411 |
+保留实际未通过记录：300076-r01因临时稀疏检出缺正式参数凭证而在取数前退出；F40-r01缺完整canonical frame，未产生F40计时；300076-r02有3行BBO离散差异；math-r02为54通过/11失败。它们均不计验收，通过补齐正式凭证、使用完整交接frame、同数学内核及正确导入路径后，最终对应运行通过。R8第二项测试变量误名导致4通过/42跳过，更正后单独补跑46项全过。测量预期的ContextReady交接异常不等于失败，完成状态以error字段、比较结果和guard退出码共同判断。
 
-原生诊断的全部C++调用合计700.230418秒，占该次1151.007252秒的60.84%；其中BBO ranges内核占C++时间的96.75%。不同股票的后端占比差异很大，不能将600584 H3主要共享Python/Numba的情况套用于300059，也不能把整条路径称为纯C++。未在固定实样本中触发的分支仍以同阈值组件检查为证，不虚构实样本分段CPU。
+复用账户共享heavy_task锁、16核上限、100 GiB guard、swap0；本轮刻意单股单线程以满足R10，不能将约1核使用率写成16核计算加速。取数遵守同日/有界页和正式网关；行情三表及完整候选图只驻内存，没有原始数据落盘。代表scope如下，范围包含准备、各重复及独立诊断，不能当单次配对：
 
-本股规范guard完整回读SHA `44c099fb1cc20185f795d9cb8e105d312e553693d309f11fd77b7f88ca1925d5`：scope CPU5523.131461秒、墙钟5530.211265秒、平均0.998720核，内存峰值37989322752字节（35.38 GiB），swap0、节流0。它包括准备、比较和四次配对，不当成一次配对。原文与完整逐例凭证待本项提交推送；测量源码已在本机main和GitHub，两个临时检出同步并实际运行 `318d836c`，正式市场检出未更新。总量检查点此前已由 `e93bf5d7` / GitHub main `8bc1812488b606f0b7c18594816676226320b2ec` 发布并核对。
-
-R8已由600584 H2和300059满足，接下来进入专属优化，对齐项不计入失败次数。先处理仍有回退的600584 H3：评分绑定准备1.081265秒，高于真正C++评分的0.403398秒。函数级复用决定是沿用 `_candidate_record_batch` 已有的 `cancel_first` 和价格通道，随生产批携带只读int8标签；复用 `PairCandidateBatchView` 的切片/筛选行轴及 `score_many` 的原数学内核，减少绑定层重复字符串扫描。无评分sink不生成辅助标签，外部Arrow/数组输入继续走原通用校验。标签不进入科学schema、Arrow输出或指纹。后续以同输入无插桩总CPU及重复波动决定是否保留，不改门槛、打分、选择或市场开关。
-
-### R8：生产批标签复用
-
-源码 `77743304605ef35acd913d157c11fd4a4a612f00` 复用生产批的只读 int8 标签，89/89（600584 H3）、1/1（000629）、10/10（300164）次评分均命中该入口。标签只用于原生绑定，不进入科学 schema、Arrow 输出或指纹；无评分 sink 不生成标签。Windows 4项视图检查通过，Linux 43项相关检查通过（2.48秒），包括通用/标签入口逐位比较、实际生产装配、无评分 sink、非法输入、切片/筛选和1000003行批次。C++源码不变，核对源及库SHA后复用 `build-r03`。
-
-| 样本 | 对齐版原生 CPU | 标签复用原生 CPU | 同期 Python CPU | 判断 |
+| 运行 | CPU / 墙钟秒 | 平均有效核 | 内存峰值字节 | 规范guard SHA |
 |---|---:|---:|---:|---|
-| 600584 H2 | 4.442221 | 4.492625 | 4.692809 | 无评分，原生代码无新增标签工作 |
-| 600584 H3 | 14.632201 | 14.218776 | 13.948812 | 原生减少0.413425秒（2.83%），大于前后范围宽度之和0.238179秒，保留 |
-| 000629 | 0.129601 | 0.126890 | 0.127885 | 未超出波动 |
-| 300164 | 11.621308 | 11.144315 | 11.183121 | 前后原生范围宽度和0.495218秒，大于差值0.476993秒，未证实优化收益 |
+| wangly 300059-r01 | 5523.131461 / 5530.211265 | 0.998720 | 37989322752 | 44c099fb1cc20185f795d9cb8e105d312e553693d309f11fd77b7f88ca1925d5 |
+| wenjie szse-f40-r01 | 354.456970 / 358.765259 | 0.987991 | 14057074688 | 7000b63e8b5fb1c792b33a150b3031a04c000e576fa0c172197018415c181554 |
+| wenjie sse-f40-r02 | 91.429292 / 94.473833 | 0.967774 | 2467397632 | 17c80c3ae4c0886e1f213b56db24336069014420c9d644d7f60e63a62c15fccc |
+| wenjie 标签复用 | 295.096507 / 295.984657 | 0.996999 | 5074644992 | 87929647d50ea4906faa7af4c4171559576c6dcb0c5b4aeb89a582e879ecee2c |
+| wenjie 校验复用 | 136.594324 / 137.187367 | 0.995677 | 1816088576 | b2c243dce5411d8e732c4cc828cd3c9b5bd6f7999aae9aa605bee1c734e44297 |
+| wenjie 初始化 | 145.068187 / 146.137771 | 0.992681 | 1890664448 | 7ed04c0de6c49324285047206d6edc009144c141055d2762e192067da6a038e9 |
+| wenjie 最终源码检查 | 4.528484 / 5.713646 | 0.792573 | 1119870976 | 6f86c3ac0418d7c26bc20120924f9c9696d65e20be54a61e72a123fee805dc3e |
 
-每股三表行序身份、参数身份及新旧输出字节相同；每后端重复、E1、离散结果、诊断字节及批次哈希全部通过。600584 H3仍较同期Python慢0.269963秒；独立诊断的评分绑定exclusive CPU由1.081265降至0.370899秒，候选物化由0.993101增至1.203265秒，标签生成成本已计入总量。诊断不是总量重复。证据为 `round3-wenjie-*-score-codes-r01.json.gz`。
+上述scope均退出0、swap0、CPU节流0。guard原始字节以 `round3-*-guard.json` 保存，已核对SHA及Git换行规则。主会话配置及实际最新turn_context已核对为 `gpt-6.1-sol / xhigh`；本轮未调用其他模型或翻译入口。
 
-规范guard SHA `87929647d50ea4906faa7af4c4171559576c6dcb0c5b4aeb89a582e879ecee2c`：退出0，CPU295.096507秒、墙钟295.984657秒、平均0.996999核，内存峰值5074644992字节，swap0、节流0。本项源码已进入本机main，GitHub main `0d6a3d50e8079f18820bd765a44555918fe3d3c4` 包含该提交，wenjie临时检出同步至77743304并实际运行；共享main并发发布导致单独推送被非快进拒绝，随后核对远端已包含目标提交，不把被拒命令记为成功。
+### 留存、清理与四项交付状态
 
-后续只测与评分绑定改动相关的600584 H3及深市普通样本，不重跑F40、线程矩阵、全日、速度门或长尾300059。最大生产批行轴由有界组件检查覆盖。下一项复用同一次评分调用中已通过的价格行校验，按sequence保存成功状态；每签名的市场性尺度仍逐一核对，跨批不复用。它针对上述0.370899秒绑定成本，不改变打分或筛选规则。
+公司存储规范根为 `/home/<账户>/hdd-store/outputs/sirui/pair-native-engine-20261029/`。各包和manifest均完成完整GET/SHA回读，清理后再次核对；保存派生计时、输入/代码/参数身份、比较、必要日志、构建库及许可证，不含行情行或候选图。冻结参数包SHA `a37471e3299de761a4a88441af4c3d9736c5d1b25a80d991722e92129d413380`，展开10文件11615791字节，runtime SHA `5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb`；没有重新定参。
 
-### R8：价格行校验复用的实测决定
+| 账户 / 保留包 | 字节 | SHA256 |
+|---|---:|---|
+| wangly retained-r3-alignment-r01 | 2320644 | 9a9527124e8dee0972b77fcd7f1a0c21fda1d3fba4f4eeb9a563393388851003 |
+| wenjie retained-r3-alignment-r01 | 2372538 | 2c88c10fbe3921839ddf3d4125187f35e3150a48a312ba4722a608beb4383b65 |
+| wenjie retained-r3-r8-r01 | 772497 | 08a87b8efbf5c032da5bac4523f1b784407f770c9fc384e078202ffbf4473d70 |
 
-候选源码 `c8ecf4fe91b0a703180eefe17b2f0de9b00f4789` 在wenjie实际运行；GitHub发布合入 `8b41eae3fa96cce94329f1b83c7531db568078d2`。600584 H3原生中位数14.260151秒（13.981618–14.538683），前一保留版14.218776秒（14.205726–14.231825）；000629为0.134865秒（0.131015–0.138922），前版0.126890秒（0.125521–0.129903）。两项均无可测收益，校验实现恢复为前一保留版，连续无收益计数为1。
+wenjie包合计3145035字节，wangly2320644字节，另有小型manifest、guard及清理凭证，两账户均远低于64 MiB预算。manifest原始字节在evidence压缩保存；读者为本轮算法、边界和性能复核，最晚2026-11-29复查。GitHub保留精确源码；恢复构建和冻结输入使用保留包，原始行情仍须按正式网关重新读取。
 
-两个样本三表身份与前版相同，E1、离散、重复及诊断字节和批次哈希全部通过。启动时测试变量写错，4通过/42跳过不能计为原生验收；更正为 `PAIR_NATIVE_TEST_BUILD` 后单独在共享guard补跑，46项全部通过（18.48秒）。新的后续签名、sequence与下一批非法值合同检查保留。无收益证据为 `round3-wenjie-*-price-validate-r01.json.gz`，不将独立诊断中局部下降当总CPU收益。
+临时检出峰值清单为wangly90379644字节、wenjie155402520字节，均低于各1 GiB。清理前逐文件SHA、属主、设备、链接、已发布提交、运行引用和可写状态核对；先普通删除429/568个未跟踪及忽略文件，再对干净检出执行不带force的 `git worktree remove`。两个 `/tmp/<账户>-pair-engine-r3-20261029` 路径及注册均已消失。逻辑清理合计245782164字节，目标文件分配合计258600960字节；全盘净空间变化未测量，不能用目标分配替代账户配额净变化。清理后 `quota -w` 原字段blocks/limit分别为wangly 7392956/10000000、wenjie 6701328/10000000；工具另报tmpfs设备stat警告，未将这些系统盘读数当S3容量。
 
-下一项减少C++评分输出中紧接着会被完整覆盖的NaN预填充。函数级复用决定：继续使用 `pair_score_many_production` 的原向量数学、组件缓存和选择循环，只在必需的未选行、无价格组件及分数空位写同样NaN；不改变候选、签名或浮点运算顺序。它针对600584 H3真正C++评分0.427214秒，不触碰其他共享BBO阶段。
+systemd用户管理器maps受权限保护；已核对它早于本轮目录创建，现存unit/timer配置无本轮路径。其他任务进程的cwd、参数、maps和fd无引用，共享venv及配置无本轮路径引用。没有停止其他计算、更新正式市场检出或清理共享Git对象/运行时。清理前后凭证为 `round3-<账户>-cleanup-{preflight,result}.json.gz`；清理回执和删除清单的临时副本在持久凭证核对后移除。本机指定工作目录保留；上一轮40个被拒删除文件及其他任务材料未处理。
 
-### R8停止与保留实现
-
-第三项源码 `f664eec7134470c687296d166c57e825b10ffdef` 已由GitHub main `4884e227f28f8d6bf9b757fb96364cd8421d85ad` 发布，wenjie同步后新建 `build-r04`，46项Linux检查通过（4.44秒），包含全部未选行及无价格组件NaN位模式。600584 H3原生CPU为14.687818秒（14.540443–14.835194），000629为0.127349秒（0.124970–0.131482），均未可测优于保留版14.218776秒和0.126890秒。两股三表身份和旧输出字节相同，所有E1、离散、重复/诊断字节及批次哈希通过。
-
-连续两项无可测总CPU收益，按R8停止。最终保留生产批只读标签复用；价格行校验及C++输出初始化均沿用该保留版。合同检查仍验证后续签名、其他sequence、下一批非法输入及全部空位位模式。未改科学方法、市场入口、线程预算或默认关闭开关。`build-r04`仅作为性能比较证据保留，不作为最终运行库。
-
-第三项guard SHA `7ed04c0de6c49324285047206d6edc009144c141055d2762e192067da6a038e9`，退出0，scope CPU145.068187秒/墙钟146.137771秒、平均0.992681核、峰值1890664448字节、swap0、节流0。第二项测量与补测试guard分别为 `b2c243dce5411d8e732c4cc828cd3c9b5bd6f7999aae9aa605bee1c734e44297` 和 `0f13eb597c0c6d7fb6aa92cd4901ad24f343140f3d496803c22c9cabfdd93a1a`。原始测量和guard均在evidence目录，无收益结果按实际版本保留。
-
-wangly本轮临时检出已按429项未跟踪/忽略文件清单普通删除，再用不带force的 `git worktree remove` 移除干净检出；已核对目录及注册均消失。目标逻辑90379644字节、文件分配96624640字节，全盘净变化未测量。两份清理凭证及保留包删除前后完整回读通过；共享Git、运行环境、市场检出与旧任务目录保留。systemd用户管理器maps受权限保护，已核对它早于本轮目录创建且现存unit/timer配置无本轮路径；其他任务进程的cwd、参数、maps和fd无引用。证据为 `round3-wangly-cleanup-preflight.json.gz`、`round3-wangly-cleanup-result.json.gz`。
+| 状态 | 已核对事实 |
+|---|---|
+| 本机提交 | 最终生产源码2d0cf346已进入本机main；指定检出保留，src/native与已测77743304相同，最终46项检查通过。报告及证据按独立完整改动提交。 |
+| GitHub推送 | main的2ca9860de6d01afef8484730db694c46d9648df5包含最终源码；标签、两项无收益比较及恢复提交均可追溯。最终报告及证据提交已核对在远端。共享main并发发布导致的非快进拒绝未记为成功；未强推或改写已发布历史。 |
+| 服务器同步 | 两账户对齐测量实际同步318d836c；wenjie专属优化分别同步77743304、c8ecf4fe、f664eec7，最后同步2d0cf346。均先确认GitHub包含对应提交。正式市场检出未更新；本轮临时检出已清理。 |
+| 服务器运行 | 指定六股配对、两市场F40、逐例复核和相关组件检查完成；最终源码检查在wenjie实际通过。R8连续两项无收益后停止，无市场线接入、全日运行或部署。 |
