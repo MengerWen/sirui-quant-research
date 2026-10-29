@@ -1,0 +1,928 @@
+{
+  "revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+  "inspection": {
+    "revision": "7fb268ce49684038ab44eb8387cde4f1cb6b67ff",
+    "branch": "main",
+    "status": ""
+  },
+  "file_hash_basis": "published execution commit tree",
+  "files": [
+    {
+      "path": "scripts/run_open5m_raw_bank.py",
+      "sha256": "ab6a563c32e5653f46f57c36634aadcc247061f7c8a5379750b338745fc62e0c"
+    },
+    {
+      "path": "scripts/benchmark_corrected344_factors.py",
+      "sha256": "fe1b8923d65a8cd287a3cce4794c865176efb0f91eb47a18fffe44f341358691"
+    },
+    {
+      "path": "scripts/run_corrected344_factor_production.py",
+      "sha256": "1a774d81ddf57baa447943a1e65207149e79b6f9e09314643d005efdae9101d1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_engine.py",
+      "sha256": "4e95b9d4ae6af35da2add34d8a5cde8a75e6732ffadc4509f0c692694cf95037"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate.py",
+      "sha256": "68eebefbd3403b806a76dafb7458511844efe4a775f7b76541e3abfb4d7edee9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_event_replay.py",
+      "sha256": "209430a1d053fa9db0d02dee972fea1b408924b06dda6bcbe2e8e33f1c2711e3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_impacts.py",
+      "sha256": "f4d26c65e3987d6083e9664066004afddbc98df10325ad37efeaf3198acd7072"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_exactness.py",
+      "sha256": "6dfb4649ec4b8aa9196298a8cc43a20c0b8f0d5354468772fa3dab5e711f41cd"
+    },
+    {
+      "path": "因子/algobench/configs/szse_model328_resources_speed_v6.json",
+      "sha256": "ebd2ede5a45d9805aaa402e36417b271661ec58b25199bfd596e3a32f6c22990"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_response_audit.py",
+      "sha256": "20f3c19137fc6bec17f21b8cb1607b740b482dff4b27f0c2ba5fd10744598672"
+    },
+    {
+      "path": "因子/algobench/tests/test_formal_response_summary_arrays.py",
+      "sha256": "377d932cfdea3edb76faef2ef2c3b98a6874e66f19169bb9954a4cb2f02b5b45"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_chains.py",
+      "sha256": "fd3bb6f55ab8b54f320cc32e7eeabf3bd9b0ea9c7c6b1203f11cd55a95440f9b"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_cancel_primitives.py",
+      "sha256": "8a6bcaeba117dc6d1f458962d1a09a115d403768f3b50bc36e7f56db1a13121f"
+    },
+    {
+      "path": "scripts/_system_storage_policy.py",
+      "sha256": "d39d3e3ff7954857f2660db1944d8dd3295008a869bfc2b9f3343c9b419a1ce8"
+    },
+    {
+      "path": "scripts/run_factor_computation_z3.py",
+      "sha256": "66497eafbc7d156b895d353c4a66c38ab0836667b00a4320e4a05202aacf2e25"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_window_states_v2.py",
+      "sha256": "c57235046e5c5ce50ae330f7caad8487e17680bd875865a67292cca11168b881"
+    },
+    {
+      "path": "因子/algobench/src/algobench/algorithm_purpose_factors.py",
+      "sha256": "a922a72d63c51a1f54aa9b3102bc686ce383290416051849c7b140c110f59629"
+    },
+    {
+      "path": "scripts/benchmark_factor_speed_gate.py",
+      "sha256": "d48dadfd47ef257461200e4c733400f82d03bb18de53eb8b75a7f8aea8fe2177"
+    },
+    {
+      "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/project_day_cycles.py",
+      "sha256": "2fb4d6bea44e10a301419d799f1932555f5ba6d46e63026722e6e62c6f6c7c3a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/project_overlap_wall_clock.py",
+      "sha256": "347be808d0a0c0df5e5db2623156cd2876cf6aba7d8eeae7d3507f41abf734a9"
+    }
+  ],
+  "pre_sync": {
+    "scan": {
+      "identity": "wangly",
+      "root": "/home/wangly/src/sirui-quant-research",
+      "branch": "main",
+      "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+      "remote": "git@github.com:MengerWen/sirui-quant-research.git",
+      "status": "",
+      "ignored": "!! .local-output/\n!! .pytest_cache/\n!! .pytest_tmp/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/\n!! lv2_snapshot_workspace/tests/__pycache__/\n!! scripts/__pycache__/\n!! scripts/tests/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/.pytest_cache/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/audits/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"\n",
+      "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5\nbranch refs/heads/main\n\n",
+      "references": [],
+      "errors": [
+        {
+          "pid": "531847",
+          "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+        },
+        {
+          "pid": "531849",
+          "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+        }
+      ]
+    },
+    "permission_roles": " 531847       1 wangly   /usr/lib/systemd/systemd --user --deserialize=11\n 531849  531847 wangly   (sd-pam)\n"
+  },
+  "guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-three-inflight-r01_20261029T003732Z_47112a4f81f242609648797fdebed4e7.json",
+    "sha256": "3752a12005909b9deead605a87625d1b010004e35d98ab8be564dbe982f56892",
+    "record": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/benchmark_factor_speed_gate.py",
+        "run",
+        "--definition",
+        "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-three-inflight-r01-definition.json",
+        "--baseline-definition",
+        "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 1988.2511856313795,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/benchmark_factor_speed_gate.py",
+          "run",
+          "--definition",
+          "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-three-inflight-r01-definition.json",
+          "--baseline-definition",
+          "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+        ],
+        "end_epoch": 1793238940.8641195,
+        "exit_code": 0,
+        "raw_wall_seconds": 4688.2554422318935,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793234252.6086762
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-10-29T01:55:41.517023Z",
+      "exit_code": 0,
+      "git_revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "speed-three-inflight-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 79716089856
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.09 avg300=0.17 total=55725075665\nfull avg10=0.00 avg60=0.09 avg300=0.17 total=55383652326",
+        "start": "some avg10=0.00 avg60=0.04 avg300=0.02 total=55717664692\nfull avg10=0.00 avg60=0.04 avg300=0.02 total=55376279194"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 4.641322967586359,
+        "cpu_system_seconds": 575.525473,
+        "cpu_throttled_seconds": 13.494698,
+        "cpu_usage_seconds": 21761.954984,
+        "cpu_user_seconds": 21186.42951,
+        "io_read_bytes": 59514880,
+        "io_read_operations": 8098590,
+        "io_write_bytes": 199083824,
+        "io_write_operations": 19053361,
+        "memory_current_end_bytes": 108167168,
+        "memory_peak_bytes": 67713966080,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 4688.739640826359
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 67713966080,
+      "scope_unit": "guard-speed-three-inflight-r01-ed80afc9.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-10-29T00:37:32.525719Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 1988.7355860415846,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-29T08:57:00+08:00",
+            "missing_started": "2026-10-29T08:52:00+08:00",
+            "thaw": "2026-10-29T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [
+          {
+            "end_epoch": 1793237700.772318,
+            "seconds": 2700.004054784775,
+            "start_epoch": 1793235000.768263
+          }
+        ],
+        "frozen_seconds": 2700.004054784775,
+        "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-speed-three-inflight-r01-ed80afc9.scope.jsonl",
+        "helper_events": [
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-29T08:50:00.762633+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 2e-05,
+            "epoch": 1793235000.762633,
+            "event": "freeze_started",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-29T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-29T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-speed-three-inflight-r01-ed80afc9.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-29T08:50:00.768050+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.005437,
+            "epoch": 1793235000.76805,
+            "event": "freeze_requested",
+            "freeze_seconds": 0.000164,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-29T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-29T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-speed-three-inflight-r01-ed80afc9.scope"
+          },
+          {
+            "action": "freeze",
+            "actual_at": "2026-10-29T08:50:00.768263+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.00565,
+            "epoch": 1793235000.768263,
+            "event": "frozen",
+            "freeze_seconds": 0.000377,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-29T08:50:00+08:00",
+            "planned_thaw_at": "2026-10-29T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-speed-three-inflight-r01-ed80afc9.scope"
+          },
+          {
+            "action": "thaw",
+            "actual_at": "2026-10-29T09:35:00.772318+08:00",
+            "drain": {
+              "killed": [],
+              "seen": [],
+              "terminated": []
+            },
+            "elapsed_seconds": 0.007125,
+            "epoch": 1793237700.772318,
+            "event": "thaw",
+            "freeze_seconds": null,
+            "pause_grace_seconds": 900,
+            "planned_at": "2026-10-29T09:35:00+08:00",
+            "planned_thaw_at": "2026-10-29T09:35:00+08:00",
+            "source": "helper",
+            "test_override": false,
+            "unit": "guard-speed-three-inflight-r01-ed80afc9.scope"
+          }
+        ],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000154,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 19732817,
+          "marks": 65,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 21753079195
+        },
+        "enabled": true,
+        "idle_seconds": 3.347669342532754,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-10-29T01:55:38.153861Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "readback_guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-three-inflight-r01-readback-r01_20261029T015545Z_6ad80beb7af8417fad8c85853876030d.json",
+    "sha256": "59a29ada92ace81388a944df18a2483decf5933e2ece01855bb29f62d400de6c",
+    "record": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-c",
+        "from pathlib import Path\nimport sys, json, gzip, tempfile, time\nsys.path[:0] = ['scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src']\nfrom algobench.artifact_io import ObjectPublication\nfrom algobench.formal_factor_run_schedule import ReceiptStore, business_clock\nfrom algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE\nfrom algobench.ml.artifacts import atomic_write_json\nfrom run_factor_computation_z3 import CONTROL, HOT\nfrom cleanup_wangly_s3 import Objects\nfrom run_corrected344_factor_production import reconcile_signed_inventory, measure_registered_files\nattempt = 'speed-three-inflight-r01'\npublication = ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly')\ndefinition = json.loads((CONTROL / (attempt + '-definition.json')).read_text(encoding='utf-8'))\nresult = json.loads((CONTROL / (attempt + '-result.json')).read_text(encoding='utf-8'))\nassert result['status'] == 'accepted' and len(result['completed']) == 6\nbank = Path(definition['output_root'])\nidentity = publication.read_json(bank / 'run_identity.json')\nstore = ReceiptStore(bank, HOT / attempt, identity, load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication)\nanswer = dict(definition=definition, result=result, days=[], comparisons=[])\nfor day in definition['dates']:\n    receipt = store.load(day, 'old')\n    raw = bank / 'old256/runs' / day / receipt['attempt']\n    runner = publication.read_json(raw / 'result.json')\n    reference = runner['factor_manifests'][0]['manifest_reference']\n    with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n        local = Path(temporary) / 'manifest'\n        publication.stage_verified(reference['path'], local, expected_sha256=reference['sha256'], maximum_bytes=512 * 1024 ** 2)\n        data = local.read_bytes()\n        manifest = json.loads(gzip.decompress(data) if reference.get('compression') == 'gzip' else data)\n    depth = store.load(day, 'depth')\n    telemetry = publication.read_json(next((row['path'] for row in depth['artifacts'] if Path(row['path']).name == 'telemetry.json')))\n    acceptance = publication.read_json(next((row['path'] for row in receipt['artifacts'] if Path(row['path']).name == 'acceptance.json')))\n    stocks = telemetry['stock_metrics']\n    phase = manifest['stock_day_phase_timing_seconds']\n    answer['days'].append(dict(date=day, worker_cpu=store.read_json(Path('production_days') / day / 'worker_cpu.json'), stock_phase_sums={key: value['sum'] for key, value in phase.items()}, stock_phase_max={key: value['max'] for key, value in phase.items()}, timing_seconds=manifest['timing_seconds'], scorer_phase_seconds=manifest['scorer_phase_seconds'], cache_counts=manifest['cache_counts'], query_numeric=[{key: value for key, value in row.items() if isinstance(value, (int, float, bool))} for row in telemetry['query']], shared_replay=dict(stocks=len(stocks), reused=sum((bool(row.get('shared_replay_reused')) for row in stocks)), book_replays=sum((row.get('native_book_replays') or 0 for row in stocks)), replay_plan_builds=sum((row.get('replay_plan_builds') or 0 for row in stocks)), maximum_array_bytes=max((row.get('shared_replay_array_bytes') or 0 for row in stocks))), order_audits=[{key: row.get(key) for key in ('date', 'row_counts', 'order_audit_storage', 'memory_summary_sha256', 'verification_workers', 'verification_wall_seconds')} for row in acceptance['order_audits']]))\n    if day in definition.get('comparison_dates', definition['dates']):\n        proof = json.loads((CONTROL / (attempt + '-' + day + '-comparison.json')).read_text(encoding='utf-8'))\n        assert proof['passed'] is True\n        answer['comparisons'].append(proof)\nimport pyarrow.parquet as pq\nfrom algobench.formal_tolerance import table_tolerance_comparison\nbaseline = json.loads((CONTROL / 'speed-baseline-r02-definition.json').read_text(encoding='utf-8'))\nbaseline_root = Path(baseline['output_root'])\nbaseline_store = ReceiptStore(baseline_root, HOT / baseline['attempt'], publication.read_json(baseline_root / 'run_identity.json'), load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication)\nanswer['structural_tolerance_panels'] = []\nfor day in definition.get('comparison_dates', definition['dates']):\n    tables = []\n    with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n        for number, sample_store in enumerate((baseline_store, store)):\n            receipt = sample_store.load(day, 'model328')\n            artifact = next((row for row in receipt['artifacts'] if row['role'] == 'panel'))\n            path = Path(temporary) / (str(number) + '.parquet')\n            publication.stage_verified(artifact['path'], path, expected_sha256=artifact['sha256'], maximum_bytes=64 * 1024 ** 2)\n            tables.append(pq.ParquetFile(path).read())\n        compared = table_tolerance_comparison(*tables, key_columns=('date', 'code'), ordered=True)\n    assert compared['passed'] is True and (not compared['boundary_flips'])\n    answer['structural_tolerance_panels'].append(dict(date=day, result=compared))\nobjects = Objects(timeout=20)\nlast = definition['dates'][-1]\nstarted = business_clock()\nreconcile_signed_inventory(objects, store, last, result['finalizations'][last]['inventory'], [attempt])\nreconciliation = business_clock() - started\nmonths = {day[:7] for day in definition['dates']}\npaths = {bank / name for name in ('run_identity.json', 'attempt_registry.json', 'speed_progress.json', 'production_pipeline.json')}\npaths.update((bank / 'production_audits' / (month + '.json') for month in months))\nstarted = business_clock()\nglobal_rows = measure_registered_files(objects, store.root, paths, set(), {})\nglobal_seconds = business_clock() - started\nanswer['inventory_probe'] = dict(reconciliation_seconds=reconciliation, global_inventory=dict(wall_seconds=global_seconds, objects=len(global_rows), bytes=sum((row['bytes'] for row in global_rows))))\nanswer['guard'] = publication.read_json(Path((CONTROL / (attempt + '-guard.path')).read_text().strip()))\nanswer['preparation_guard'] = publication.read_json(Path((CONTROL / 'speed-three-inflight-prepare-r01-guard.path').read_text().strip()))\natomic_write_json(CONTROL / (attempt + '-readback.json'), answer)\nprint(json.dumps(dict(status='saved', path=str(CONTROL / (attempt + '-readback.json')), days=len(answer['days']), comparisons=[x['passed'] for x in answer['comparisons']])))"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 58.311000568792224,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "from pathlib import Path\nimport sys, json, gzip, tempfile, time\nsys.path[:0] = ['scripts', '因子/algobench/src', 'lv2_snapshot_workspace/src']\nfrom algobench.artifact_io import ObjectPublication\nfrom algobench.formal_factor_run_schedule import ReceiptStore, business_clock\nfrom algobench.formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE\nfrom algobench.ml.artifacts import atomic_write_json\nfrom run_factor_computation_z3 import CONTROL, HOT\nfrom cleanup_wangly_s3 import Objects\nfrom run_corrected344_factor_production import reconcile_signed_inventory, measure_registered_files\nattempt = 'speed-three-inflight-r01'\npublication = ObjectPublication('/home/wangly/hdd-store', 'sirui-wangly/wangly')\ndefinition = json.loads((CONTROL / (attempt + '-definition.json')).read_text(encoding='utf-8'))\nresult = json.loads((CONTROL / (attempt + '-result.json')).read_text(encoding='utf-8'))\nassert result['status'] == 'accepted' and len(result['completed']) == 6\nbank = Path(definition['output_root'])\nidentity = publication.read_json(bank / 'run_identity.json')\nstore = ReceiptStore(bank, HOT / attempt, identity, load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication)\nanswer = dict(definition=definition, result=result, days=[], comparisons=[])\nfor day in definition['dates']:\n    receipt = store.load(day, 'old')\n    raw = bank / 'old256/runs' / day / receipt['attempt']\n    runner = publication.read_json(raw / 'result.json')\n    reference = runner['factor_manifests'][0]['manifest_reference']\n    with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n        local = Path(temporary) / 'manifest'\n        publication.stage_verified(reference['path'], local, expected_sha256=reference['sha256'], maximum_bytes=512 * 1024 ** 2)\n        data = local.read_bytes()\n        manifest = json.loads(gzip.decompress(data) if reference.get('compression') == 'gzip' else data)\n    depth = store.load(day, 'depth')\n    telemetry = publication.read_json(next((row['path'] for row in depth['artifacts'] if Path(row['path']).name == 'telemetry.json')))\n    acceptance = publication.read_json(next((row['path'] for row in receipt['artifacts'] if Path(row['path']).name == 'acceptance.json')))\n    stocks = telemetry['stock_metrics']\n    phase = manifest['stock_day_phase_timing_seconds']\n    answer['days'].append(dict(date=day, worker_cpu=store.read_json(Path('production_days') / day / 'worker_cpu.json'), stock_phase_sums={key: value['sum'] for key, value in phase.items()}, stock_phase_max={key: value['max'] for key, value in phase.items()}, timing_seconds=manifest['timing_seconds'], scorer_phase_seconds=manifest['scorer_phase_seconds'], cache_counts=manifest['cache_counts'], query_numeric=[{key: value for key, value in row.items() if isinstance(value, (int, float, bool))} for row in telemetry['query']], shared_replay=dict(stocks=len(stocks), reused=sum((bool(row.get('shared_replay_reused')) for row in stocks)), book_replays=sum((row.get('native_book_replays') or 0 for row in stocks)), replay_plan_builds=sum((row.get('replay_plan_builds') or 0 for row in stocks)), maximum_array_bytes=max((row.get('shared_replay_array_bytes') or 0 for row in stocks))), order_audits=[{key: row.get(key) for key in ('date', 'row_counts', 'order_audit_storage', 'memory_summary_sha256', 'verification_workers', 'verification_wall_seconds')} for row in acceptance['order_audits']]))\n    if day in definition.get('comparison_dates', definition['dates']):\n        proof = json.loads((CONTROL / (attempt + '-' + day + '-comparison.json')).read_text(encoding='utf-8'))\n        assert proof['passed'] is True\n        answer['comparisons'].append(proof)\nimport pyarrow.parquet as pq\nfrom algobench.formal_tolerance import table_tolerance_comparison\nbaseline = json.loads((CONTROL / 'speed-baseline-r02-definition.json').read_text(encoding='utf-8'))\nbaseline_root = Path(baseline['output_root'])\nbaseline_store = ReceiptStore(baseline_root, HOT / baseline['attempt'], publication.read_json(baseline_root / 'run_identity.json'), load_corrected344_manifest(CURRENT_METHOD_SCOPE), publisher=publication)\nanswer['structural_tolerance_panels'] = []\nfor day in definition.get('comparison_dates', definition['dates']):\n    tables = []\n    with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n        for number, sample_store in enumerate((baseline_store, store)):\n            receipt = sample_store.load(day, 'model328')\n            artifact = next((row for row in receipt['artifacts'] if row['role'] == 'panel'))\n            path = Path(temporary) / (str(number) + '.parquet')\n            publication.stage_verified(artifact['path'], path, expected_sha256=artifact['sha256'], maximum_bytes=64 * 1024 ** 2)\n            tables.append(pq.ParquetFile(path).read())\n        compared = table_tolerance_comparison(*tables, key_columns=('date', 'code'), ordered=True)\n    assert compared['passed'] is True and (not compared['boundary_flips'])\n    answer['structural_tolerance_panels'].append(dict(date=day, result=compared))\nobjects = Objects(timeout=20)\nlast = definition['dates'][-1]\nstarted = business_clock()\nreconcile_signed_inventory(objects, store, last, result['finalizations'][last]['inventory'], [attempt])\nreconciliation = business_clock() - started\nmonths = {day[:7] for day in definition['dates']}\npaths = {bank / name for name in ('run_identity.json', 'attempt_registry.json', 'speed_progress.json', 'production_pipeline.json')}\npaths.update((bank / 'production_audits' / (month + '.json') for month in months))\nstarted = business_clock()\nglobal_rows = measure_registered_files(objects, store.root, paths, set(), {})\nglobal_seconds = business_clock() - started\nanswer['inventory_probe'] = dict(reconciliation_seconds=reconciliation, global_inventory=dict(wall_seconds=global_seconds, objects=len(global_rows), bytes=sum((row['bytes'] for row in global_rows))))\nanswer['guard'] = publication.read_json(Path((CONTROL / (attempt + '-guard.path')).read_text().strip()))\nanswer['preparation_guard'] = publication.read_json(Path((CONTROL / 'speed-three-inflight-prepare-r01-guard.path').read_text().strip()))\natomic_write_json(CONTROL / (attempt + '-readback.json'), answer)\nprint(json.dumps(dict(status='saved', path=str(CONTROL / (attempt + '-readback.json')), days=len(answer['days']), comparisons=[x['passed'] for x in answer['comparisons']])))"
+        ],
+        "end_epoch": 1793239003.9666002,
+        "exit_code": 0,
+        "raw_wall_seconds": 58.31098880805075,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793238945.6556096
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-10-29T01:56:44.329981Z",
+      "exit_code": 0,
+      "git_revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "speed-three-inflight-r01-readback-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 18596257792
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.04 avg300=0.13 total=55725126991\nfull avg10=0.00 avg60=0.04 avg300=0.13 total=55383703648",
+        "start": "some avg10=0.00 avg60=0.09 avg300=0.17 total=55725078782\nfull avg10=0.00 avg60=0.09 avg300=0.17 total=55383655443"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.971980202064064,
+        "cpu_system_seconds": 14.396891,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 56.967232,
+        "cpu_user_seconds": 42.570341,
+        "io_read_bytes": 0,
+        "io_read_operations": 397594,
+        "io_write_bytes": 1871872,
+        "io_write_operations": 83149,
+        "memory_current_end_bytes": 23777280,
+        "memory_peak_bytes": 5699256320,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 58.60945714637637
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 5699256320,
+      "scope_unit": "guard-speed-three-inflight-r01-readback-r01-5e95e995.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-10-29T01:55:45.549838Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 58.60945714637637,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-29T08:57:00+08:00",
+            "missing_started": "2026-10-29T08:52:00+08:00",
+            "thaw": "2026-10-29T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-speed-three-inflight-r01-readback-r01-5e95e995.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000158,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 25538667,
+          "marks": 1,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 25569927
+        },
+        "enabled": true,
+        "idle_seconds": 3.2569747027009726,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-10-29T01:56:41.058742Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "linux_test": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/three-inflight-linux-r01_20261029T003723Z_72a3440cbd8d4b2eb717ec0347c13c79.json",
+      "sha256": "e931185e96a0bb954d24c832cfcfab33497f7620ec48541d859e6cdaa995abf7",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "scripts/tests/test_factor_speed_gate.py",
+          "scripts/tests/test_factor_speed_day_cycles.py",
+          "因子/algobench/tests/test_formal_factor_day_overlap.py",
+          "因子/algobench/tests/test_formal_factor_day_pipeline.py",
+          "lv2_snapshot_workspace/tests/test_day_pipeline.py",
+          "scripts/tests/test_factor_day_prefetch.py",
+          "scripts/tests/test_factor_speed_storage.py",
+          "scripts/tests/test_factor_computation_z3.py",
+          "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_follow_certified_logical_orders",
+          "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_require_v2",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/three-inflight-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 1.6550433114171028,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "scripts/tests/test_factor_speed_gate.py",
+            "scripts/tests/test_factor_speed_day_cycles.py",
+            "因子/algobench/tests/test_formal_factor_day_overlap.py",
+            "因子/algobench/tests/test_formal_factor_day_pipeline.py",
+            "lv2_snapshot_workspace/tests/test_day_pipeline.py",
+            "scripts/tests/test_factor_day_prefetch.py",
+            "scripts/tests/test_factor_speed_storage.py",
+            "scripts/tests/test_factor_computation_z3.py",
+            "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_follow_certified_logical_orders",
+            "因子/algobench/tests/test_sse_public_adapter.py::test_public_facts_require_v2",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/three-inflight-linux-r01"
+          ],
+          "end_epoch": 1793234245.2540855,
+          "exit_code": 0,
+          "raw_wall_seconds": 1.6550057344138622,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793234243.599078
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T00:37:25.717814Z",
+        "exit_code": 0,
+        "git_revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "three-inflight-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13049901056
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.02 avg60=0.04 avg300=0.02 total=55717664266\nfull avg10=0.02 avg60=0.04 avg300=0.02 total=55376278768",
+          "start": "some avg10=0.02 avg60=0.04 avg300=0.02 total=55717664266\nfull avg10=0.02 avg60=0.04 avg300=0.02 total=55376278768"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.8021194482941041,
+          "cpu_system_seconds": 0.124944,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.616362,
+          "cpu_user_seconds": 1.491418,
+          "io_read_bytes": 6660096,
+          "io_read_operations": 8346,
+          "io_write_bytes": 811008,
+          "io_write_operations": 168,
+          "memory_current_end_bytes": 15974400,
+          "memory_peak_bytes": 195747840,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 2.015113838016987
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 195747840,
+        "scope_unit": "guard-three-inflight-linux-r01-2f27cd46.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T00:37:23.505500Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 2.015113838016987,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-three-inflight-linux-r01-2f27cd46.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000289,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 30161
+          },
+          "enabled": true,
+          "idle_seconds": 0.706096600741148,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T00:37:24.996035Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-three-inflight-linux-r01-2f27cd46.scope; invocation ID: a63e2f8dd10942f3b69ee80265a4fff4\n................................................                         [100%]\n48 passed in 1.03s\n"
+  }
+}

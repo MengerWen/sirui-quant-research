@@ -1,0 +1,97 @@
+{
+  "rows": 20000,
+  "orders": 15000,
+  "unused_columns": 50,
+  "context": {
+    "rows": [
+      {
+        "mode": "full",
+        "cpu_seconds": 0.06546298800000006,
+        "wall_seconds": 0.0654675755649805,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.04945843999999999,
+        "wall_seconds": 0.049460768699645996,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.05814722100000003,
+        "wall_seconds": 0.058151768520474434,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      },
+      {
+        "mode": "full",
+        "cpu_seconds": 0.055062626,
+        "wall_seconds": 0.05506482906639576,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      },
+      {
+        "mode": "full",
+        "cpu_seconds": 0.05089218299999998,
+        "wall_seconds": 0.05089443549513817,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.045503104000000016,
+        "wall_seconds": 0.04550669714808464,
+        "sha256": "66418c2b822c9d3a881eaa500c4fd5de269657b36ed08be9581b4c35992f51e8"
+      }
+    ],
+    "median_cpu": {
+      "full": 0.055062626,
+      "projected": 0.04945843999999999
+    }
+  },
+  "recovery": {
+    "rows": [
+      {
+        "mode": "full",
+        "cpu_seconds": 0.03209914599999997,
+        "wall_seconds": 0.032100602984428406,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.019349840999999923,
+        "wall_seconds": 0.019351160153746605,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.017923077000000065,
+        "wall_seconds": 0.01792476512491703,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      },
+      {
+        "mode": "full",
+        "cpu_seconds": 0.031877778000000134,
+        "wall_seconds": 0.031881801784038544,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      },
+      {
+        "mode": "full",
+        "cpu_seconds": 0.027865285000000073,
+        "wall_seconds": 0.027875078842043877,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      },
+      {
+        "mode": "projected",
+        "cpu_seconds": 0.02099126200000012,
+        "wall_seconds": 0.02099311538040638,
+        "sha256": "7d2ccec42313a38a7f200eac623ebca858a09cbe5ddb3069555635f617353bbf"
+      }
+    ],
+    "median_cpu": {
+      "full": 0.031877778000000134,
+      "projected": 0.019349840999999923
+    }
+  },
+  "files": {
+    "因子/algobench/src/algobench/formal_contexts.py": "0bb116a723decb983a0cff0ee120448d130314fa554d0874e4417fc819a98906",
+    "因子/algobench/src/algobench/formal_recovery.py": "40f0a04b56a0cf87507da7e9defba9448703c2d3b4eec69869ad21fd2adb8a41"
+  }
+}

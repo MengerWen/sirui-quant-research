@@ -147,7 +147,6 @@
     "passed": 19,
     "log_sha256": "184bc70399eb63f9875805f6c5a8134653e8f19621eecb808b9a2ac52242d5b7"
   },
-  "source_after_docstring_sha256": "ea815a8d697c5597547f35034c5b3c231cff212fe0739dcfd08ce768026162f7",
   "timing_resolution_probe": {
     "cases": [
       {
@@ -293,5 +292,6 @@
       }
     ],
     "source_sha256": "377af5861cac6de228aff446eb5f4a30f4b0cef3d6756dea6ba0f721f0d2f2ff"
-  }
+  },
+  "delivery_file_sha256": "ea815a8d697c5597547f35034c5b3c231cff212fe0739dcfd08ce768026162f7"
 }
