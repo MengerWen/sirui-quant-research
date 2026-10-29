@@ -1,7 +1,7 @@
 """Profile bounded F40 stock tasks from retained signed calibration facts."""
 from __future__ import annotations
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from dataclasses import asdict
 import json
 import os
@@ -24,6 +24,7 @@ from calibrate_open5m_f40_stages import _matching_pool,_bounded_map,_collect_f40
 
 NATIVE={}
 PROFILE=True
+BOUNDARY_CPU=False
 BORROW_SIDES=False
 STAGES=('cost','match')
 
@@ -37,24 +38,32 @@ def profile_stock(task):
             started=time.process_time()
             task=(path,source,stage,parameters,1.)
             worker=_collect_f40_stage_with_resources if BORROW_SIDES else collect_f40_stage
-            result=(job.profile_worker_call(stage,worker,task) if PROFILE else worker(task))
+            if BOUNDARY_CPU:
+                from benchmark_pair_native_round3 import stage_clocks
+            with stage_clocks() if BOUNDARY_CPU else nullcontext() as diagnostic:
+                result=(job.profile_worker_call(stage,worker,task) if PROFILE else worker(task))
             rows.append(dict(stage=stage,cpu_seconds=time.process_time()-started,
                 eligible={name:run.eligible_observations for name,run in result[2].items()},
                 support_identity={name:job.support_identity(run) for name,run in result[2].items()},
-                science=result[3]))
+                science=result[3],**(dict(boundary_cpu=diagnostic['phases']) if BOUNDARY_CPU else {})))
     return dict(date=source['date'],code=source['code'],stages=rows)
 
 
 def main():
-    global NATIVE,PROFILE,BORROW_SIDES,STAGES
+    global NATIVE,PROFILE,BOUNDARY_CPU,BORROW_SIDES,STAGES
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source',required=True);parser.add_argument('--build',type=Path)
     parser.add_argument('--label',default='sh6-f40-stock-profile-r01')
     parser.add_argument('--component-workers',type=int,choices=(1,2,4),default=1)
     parser.add_argument('--unprofiled',action='store_true')
+    parser.add_argument('--boundary-cpu',action='store_true')
+    parser.add_argument('--date')
     parser.add_argument('--borrow-sides',action='store_true')
     parser.add_argument('--stages',nargs='+',choices=('cost','match'),default=['cost','match'])
     args=parser.parse_args();assert os.getuid()==1005
+    if args.boundary_cpu and (not args.unprofiled or args.borrow_sides or not args.date or args.component_workers!=1):
+        parser.error('boundary CPU requires --unprofiled, one --date and single-threaded sides')
+    BOUNDARY_CPU=args.boundary_cpu
     if args.borrow_sides and (not args.unprofiled or args.component_workers!=1):
         parser.error('side borrowing uses unprofiled, single-threaded component solvers')
     BORROW_SIDES=args.borrow_sides
@@ -63,6 +72,9 @@ def main():
     from cleanup_s3_retired_trials import client
     pub=ObjectPublication('/home/wenjie/hdd-store','quota/wenjie');objects=client('wenjie')
     source_root=OUTPUT/args.source;complete=check_signed(pub.read_json(source_root/'COMPLETE.json'))
+    dates=complete['dates'] if args.date is None else [args.date]
+    if not set(dates)<=set(complete['dates']):
+        parser.error('component date must belong to the signed source')
     root=HOT/args.label;root.mkdir(exist_ok=False)
     os.environ['SIRUI_F40_TEMP_ROOT']=str(root)
     telemetry=root/'telemetry';telemetry.mkdir()
@@ -81,7 +93,7 @@ def main():
     job.STATE=dict(function_profile_root=root/'profiles') if PROFILE else {}
     sampled=[];parameters={};prepared={}
     with ExitStack() as stack:
-        for day in complete['dates']:
+        for day in dates:
             receipt=pub.read_json(source_root/'f40/f40_stages/match_1'/('date='+day)/'receipt.json')
             parameters[day]=asdict(StructuralCalibrationParameters(**receipt['parameters']))
             audit=root/(day+'-audit.jsonl')
@@ -115,6 +127,7 @@ def main():
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=revision,native_identity=native_identity,
         component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,borrow_sides=BORROW_SIDES,
+        boundary_cpu=BOUNDARY_CPU,dates=dates,
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
