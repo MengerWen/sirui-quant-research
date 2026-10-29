@@ -361,8 +361,9 @@ class ModelSources:
                 auxiliary["depth"] = (panel, audit, accepted, measured)
         audits = {}
         def order_audit(manifest):
-            from .formal_raw_bank_diagnostics import verify_published_order_audits
-            workers = self.resources.get('order_audit_workers', min(4, scheduler['compute_workers']))
+            from .formal_raw_bank_diagnostics import order_audit_worker_count, verify_published_order_audits
+            workers = order_audit_worker_count(manifest,
+                workers=self.resources.get('order_audit_workers', min(4, scheduler['compute_workers'])))
             shared = getattr(self.args, 'shared_compute', None)
             with shared.external(workers) if shared is not None else nullcontext():
                 return verify_published_order_audits(root, manifest, workers=workers,

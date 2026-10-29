@@ -1,0 +1,188 @@
+{
+  "schema_version": "szse-committed-order-audit-worker-evidence-v1",
+  "configured_worker_reservation": 12,
+  "source": "ModelSources.old.order_audit / SharedCompute.external",
+  "runs": [
+    {
+      "attempt": "speed-window-identity-trigger-r01",
+      "readback": {
+        "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/speed-window-identity-trigger-r01-readback.json",
+        "sha256": "b56d718d372ed0bf8d7aedcbb4c9c346b55e43e2a67dae7029180cfd0ea401aa"
+      },
+      "days": [
+        {
+          "date": "2024-03-20",
+          "order_audits": [
+            {
+              "date": "2024-03-20",
+              "memory_summary_sha256": "04250c49571e43011fc07b3d171216e5d406a7635273d45d3b2f737aaf622908",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 1800359,
+                "f63_scale_comparison": 6440029,
+                "raw_consensus_orders": 32200145,
+                "response_template_winners": 14730076
+              },
+              "verification_wall_seconds": 57.77520993538201,
+              "verification_workers": 12
+            }
+          ]
+        },
+        {
+          "date": "2026-03-19",
+          "order_audits": [
+            {
+              "date": "2026-03-19",
+              "memory_summary_sha256": "de5a509cc7c143b3b9725f40c3ff2daa3cafeebe29c21961563d02272a0f6c2a",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 3527548,
+                "f63_scale_comparison": 11476470,
+                "raw_consensus_orders": 57382350,
+                "response_template_winners": 33231136
+              },
+              "verification_wall_seconds": 50.474926467984915,
+              "verification_workers": 12
+            }
+          ]
+        },
+        {
+          "date": "2026-06-15",
+          "order_audits": [
+            {
+              "date": "2026-06-15",
+              "memory_summary_sha256": "4bdccdfde5dbdefff5350f657036cf85916b5a21d8324f2ca295c3f0e45cd3fa",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 4758292,
+                "f63_scale_comparison": 14788681,
+                "raw_consensus_orders": 73943405,
+                "response_template_winners": 46244681
+              },
+              "verification_wall_seconds": 53.284513268619776,
+              "verification_workers": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "attempt": "speed-source-buffer-r01",
+      "readback": {
+        "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/speed-source-buffer-r01-readback.json",
+        "sha256": "c985d887431554386b96c25cc9f8c73d396e93a55792799c447b27f6bf5529d1"
+      },
+      "days": [
+        {
+          "date": "2024-03-19",
+          "order_audits": [
+            {
+              "date": "2024-03-19",
+              "memory_summary_sha256": "57fbe3395d5019063180aa6b322fc66e1529be8290a6ef116f47cbf5b9e9593f",
+              "order_audit_storage": "summary",
+              "row_counts": {
+                "f40_matching_edges": 2115557,
+                "f63_scale_comparison": 7314184,
+                "raw_consensus_orders": 36570920,
+                "response_template_winners": 16653035
+              },
+              "verification_wall_seconds": 20.046966994181275,
+              "verification_workers": 1
+            }
+          ]
+        },
+        {
+          "date": "2024-03-20",
+          "order_audits": [
+            {
+              "date": "2024-03-20",
+              "memory_summary_sha256": "04250c49571e43011fc07b3d171216e5d406a7635273d45d3b2f737aaf622908",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 1800359,
+                "f63_scale_comparison": 6440029,
+                "raw_consensus_orders": 32200145,
+                "response_template_winners": 14730076
+              },
+              "verification_wall_seconds": 73.73896885104477,
+              "verification_workers": 12
+            }
+          ]
+        },
+        {
+          "date": "2026-03-18",
+          "order_audits": [
+            {
+              "date": "2026-03-18",
+              "memory_summary_sha256": "5ad0a91521aaa33e3766223eb1c844ccbd59e362ab4d0dd82e076a3a38a7bc3e",
+              "order_audit_storage": "summary",
+              "row_counts": {
+                "f40_matching_edges": 3440424,
+                "f63_scale_comparison": 11080804,
+                "raw_consensus_orders": 55404020,
+                "response_template_winners": 31402997
+              },
+              "verification_wall_seconds": 22.47871706262231,
+              "verification_workers": 1
+            }
+          ]
+        },
+        {
+          "date": "2026-03-19",
+          "order_audits": [
+            {
+              "date": "2026-03-19",
+              "memory_summary_sha256": "de5a509cc7c143b3b9725f40c3ff2daa3cafeebe29c21961563d02272a0f6c2a",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 3527548,
+                "f63_scale_comparison": 11476470,
+                "raw_consensus_orders": 57382350,
+                "response_template_winners": 33231136
+              },
+              "verification_wall_seconds": 40.77881365455687,
+              "verification_workers": 12
+            }
+          ]
+        },
+        {
+          "date": "2026-06-12",
+          "order_audits": [
+            {
+              "date": "2026-06-12",
+              "memory_summary_sha256": "a0a7dc9f4ae6b9505df98bfbff23525ae091a6a39548b524435f8cb6c7352b61",
+              "order_audit_storage": "summary",
+              "row_counts": {
+                "f40_matching_edges": 4247508,
+                "f63_scale_comparison": 13410167,
+                "raw_consensus_orders": 67050835,
+                "response_template_winners": 41222091
+              },
+              "verification_wall_seconds": 24.854878233745694,
+              "verification_workers": 1
+            }
+          ]
+        },
+        {
+          "date": "2026-06-15",
+          "order_audits": [
+            {
+              "date": "2026-06-15",
+              "memory_summary_sha256": "4bdccdfde5dbdefff5350f657036cf85916b5a21d8324f2ca295c3f0e45cd3fa",
+              "order_audit_storage": "both",
+              "row_counts": {
+                "f40_matching_edges": 4758292,
+                "f63_scale_comparison": 14788681,
+                "raw_consensus_orders": 73943405,
+                "response_template_winners": 46244681
+              },
+              "verification_wall_seconds": 53.14930140040815,
+              "verification_workers": 12
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "caveat": "Existing committed verification wall and actual worker count; no new timing or full-period saving measured."
+}

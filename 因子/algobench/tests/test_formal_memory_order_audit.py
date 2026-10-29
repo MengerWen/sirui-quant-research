@@ -97,7 +97,8 @@ def test_committed_summary_retains_complete_checks_and_samples_compare_readback(
         date=DAY, window_token=WINDOW, bucket_count=1)
     manifest = dict(date=DAY, factor_window_token=WINDOW, stock_proxy_bank_telemetry=[stock],
         expected_codes=[CODE], no_evidence_codes=[], order_audit_storage=mode)
-    result = verify_published_order_audits(tmp_path/'out', manifest)
+    result = verify_published_order_audits(tmp_path/'out', manifest, workers=12 if mode == 'summary' else 1)
+    assert result['verification_workers'] == 1
     assert result['row_counts'] == expected['row_counts']
     assert result['evidence_sha256'] == expected['evidence_sha256']
     assert validate_order_audit_verification(tmp_path/'out', manifest, result) == result

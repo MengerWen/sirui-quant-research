@@ -177,6 +177,13 @@ def _verify_order_audit_component(job):
             staged.unlink(missing_ok=True)
 
 
+def order_audit_worker_count(manifest, *, workers):
+    """Reserve the inline summary verifier or the configured detail workers."""
+    if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= 12:
+        raise ValueError("order audit workers must be between one and twelve")
+    return 1 if manifest.get('order_audit_storage', 'full') == 'summary' else workers
+
+
 def verify_published_order_audits(output_root, manifest, *, workers=1, object_publication=None,
                                  staging_root=None, maximum_component_bytes=512*1024**2):
     """Read each committed bucket once and verify every stock's audit evidence."""
@@ -185,8 +192,7 @@ def verify_published_order_audits(output_root, manifest, *, workers=1, object_pu
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
     from .formal_raw_bank_startup import file_identity
 
-    if not isinstance(workers, int) or isinstance(workers, bool) or not 1 <= workers <= 12:
-        raise ValueError("order audit workers must be between one and twelve")
+    workers = order_audit_worker_count(manifest, workers=workers)
     if bool(object_publication) != bool(staging_root) or maximum_component_bytes <= 0:
         raise ValueError("direct order audit requires bounded task-local staging")
     if staging_root:
