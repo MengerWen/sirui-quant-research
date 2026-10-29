@@ -29,6 +29,8 @@ def main():
     revision = subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if revision != args.expected_revision:
         raise ValueError('exactness component revision differs')
+    if args.output.exists():
+        raise FileExistsError(args.output)
     args.hot.mkdir(parents=True, exist_ok=False)
     native = load_exact_object_library(str(args.build_manifest))
     reference = purpose._cancel_price_association

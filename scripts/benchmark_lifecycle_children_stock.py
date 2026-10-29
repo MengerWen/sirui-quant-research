@@ -41,6 +41,8 @@ def main():
     revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
     if revision != args.expected_revision:
         raise ValueError('lifecycle child component revision differs')
+    if args.output.exists():
+        raise FileExistsError(args.output)
     args.hot.mkdir(parents=True,exist_ok=False)
     native=load_lifecycle_children_library(str(args.build_manifest))
     reference=lifecycle.materialize_lifecycle_children
