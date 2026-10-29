@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import _bootstrap
 from benchmark_pair_native_stock import run_szse, json_value
-from algobench import event_prestate_accel as accel
+from algobench import event_prestate_accel as accel, formal_exactness as exactness
 import time
 from algobench.formal_pair_native import PairNativeExecution
 from snapshot.resource_ledger import ResourceLedger
@@ -31,13 +31,19 @@ def main():
     reference = accel.build_event_prestate_accelerated
     records=[]
     def capture(windows,events,**options):
+        # 同一输入先预热一次，排除首次 Numba 载入和字典缓存准备。
+        warmup=reference(windows,events,**options)
+        del warmup
         phases={}
         stack=[dict(children=0.)]
         originals={}
-        for name in ('_prepare_inputs','_prepare_episodes','_compiled_replay','_materialize',
-                '_attach_post_state','attach_replay_metadata'):
-            original=getattr(accel,name)
-            originals[name]=original
+        boundaries=[(accel,name) for name in ('_prepare_inputs','_prepare_episodes','_compiled_replay',
+            '_materialize','_topn_lists','_attach_post_state','attach_replay_metadata')]
+        boundaries += [(exactness,name) for name in ('numeric_sequence_column_hashes',
+            'constant_string_column_hashes','dictionary_string_column_hashes')]
+        for module,name in boundaries:
+            original=getattr(module,name)
+            originals[(module,name)]=original
             def boundary(*args,name=name,original=original,**kwargs):
                 frame=dict(children=0.)
                 stack.append(frame)
@@ -51,17 +57,17 @@ def main():
                     row=phases.setdefault(name,dict(calls=0,cpu_seconds=0.,exclusive_cpu_seconds=0.))
                     row['calls']+=1;row['cpu_seconds']+=cpu
                     row['exclusive_cpu_seconds']+=cpu-frame['children']
-            setattr(accel,name,boundary)
+            setattr(module,name,boundary)
         started,wall=time.thread_time(),time.perf_counter()
         try:
             result=reference(windows,events,**options)
             cpu,wall=time.thread_time()-started,time.perf_counter()-wall
             records.append(dict(input_rows=len(events),output_rows=None if result is None else len(result),
-                thread_cpu_seconds=cpu,wall_seconds=wall,parent_exclusive_cpu_seconds=cpu-stack[0]['children'],
+                thread_cpu_seconds=cpu,wall_seconds=wall,warmup_calls=1,parent_exclusive_cpu_seconds=cpu-stack[0]['children'],
                 phases=phases))
             return result
         finally:
-            for name,original in originals.items():setattr(accel,name,original)
+            for (module,name),original in originals.items():setattr(module,name,original)
     accel.build_event_prestate_accelerated=capture
     stock = SimpleNamespace(**vars(args), bounded_python=False, reference_only=True,
         counterfactual=False, profile_pair=False)
