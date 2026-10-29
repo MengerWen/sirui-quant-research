@@ -118,8 +118,8 @@ def test_archive_validation_and_extraction_share_one_complete_read(tmp_path, mon
             return getattr(self.handle, name)
 
     @contextmanager
-    def counted(path):
-        with original(path) as handle:
+    def counted(path, **kwargs):
+        with original(path, **kwargs) as handle:
             yield Reader(handle)
 
     monkeypatch.setattr(stages, "_archive_reader", counted)
