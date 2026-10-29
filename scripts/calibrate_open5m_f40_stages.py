@@ -153,40 +153,6 @@ def _stage_worker_resources(result, started):
     return day, code, supports, telemetry
 
 
-def small_cost_task_batches(tasks):
-    """Keep expensive tasks separate and bound the serial work in small batches."""
-    batch=[]
-    total_work=total_episodes=total_bytes=0
-    for task in tasks:
-        row=task[1]
-        counts=tuple(row.get(name) for name in ('orders','episodes','bytes'))
-        bounded=all(type(value) is int and value>=0 for value in counts)
-        orders,episodes,size=counts if bounded else (0,0,0)
-        work=orders*episodes
-        small=bounded and work<=250_000 and episodes<=4096 and size<=256*1024
-        if batch and (not small or len(batch)>=32 or total_work+work>1_000_000
-                or total_episodes+episodes>4096 or total_bytes+size>8*1024**2):
-            yield tuple(batch)
-            batch=[]
-            total_work=total_episodes=total_bytes=0
-        if not small:
-            yield (task,)
-            continue
-        batch.append(task)
-        total_work+=work;total_episodes+=episodes;total_bytes+=size
-    if batch:
-        yield tuple(batch)
-
-
-def _collect_f40_cost_batch(tasks):
-    return [_collect_f40_stage_with_resources(task) for task in tasks]
-
-
-def _bounded_cost_map(pool,tasks):
-    for results in _bounded_map(pool,small_cost_task_batches(tasks),_collect_f40_cost_batch):
-        yield from results
-
-
 def _bounded_map(pool, tasks, worker=collect_f40_stage):
     pending = set()
     iterator = iter(tasks)

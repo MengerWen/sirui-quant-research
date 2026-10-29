@@ -60,10 +60,7 @@ def main():
     parser.add_argument('--date')
     parser.add_argument('--borrow-sides',action='store_true')
     parser.add_argument('--stages',nargs='+',choices=('cost','match'),default=['cost','match'])
-    parser.add_argument('--prewarm-candidates',action='store_true')
     args=parser.parse_args();assert os.getuid()==1005
-    if args.prewarm_candidates and (not args.unprofiled or not args.date or args.component_workers!=1):
-        parser.error('candidate preparation comparison requires one unprofiled date and sixteen workers')
     if args.boundary_cpu and (not args.unprofiled or args.borrow_sides or not args.date or args.component_workers!=1):
         parser.error('boundary CPU requires --unprofiled, one --date and single-threaded sides')
     BOUNDARY_CPU=args.boundary_cpu
@@ -116,12 +113,6 @@ def main():
         selected=[sampled[i] for i in sorted(indices)]
         tasks=[(*prepared[row['date']][row['code']],parameters[row['date']]) for row in reversed(selected)]
         before=scope_sample();start=time.monotonic()
-        preparation={}
-        if args.prewarm_candidates:
-            from algobench.formal_f40_candidates import prepare_f40_candidate_kernel
-            warm_wall,warm_cpu=time.perf_counter(),time.process_time()
-            prepare_f40_candidate_kernel()
-            preparation=dict(wall_seconds=time.perf_counter()-warm_wall,cpu_seconds=time.process_time()-warm_cpu)
         with _matching_pool(16//args.component_workers,args.component_workers,process_context='fork',borrow_sides=BORROW_SIDES) as pool:
             results=list(_bounded_map(pool,tasks,profile_stock))
         seconds=time.monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
@@ -136,8 +127,7 @@ def main():
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=revision,native_identity=native_identity,
         component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,borrow_sides=BORROW_SIDES,
-        boundary_cpu=BOUNDARY_CPU,dates=dates,candidate_preparation=preparation,
-        prewarm_candidates=args.prewarm_candidates,preparation_included_in_component_timing=True,
+        boundary_cpu=BOUNDARY_CPU,dates=dates,
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
