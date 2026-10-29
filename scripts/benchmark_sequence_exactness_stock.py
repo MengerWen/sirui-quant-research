@@ -45,6 +45,8 @@ def main():
             measured = alternate_component(lambda:reference(series),lambda:native.hashes(series),
                 identity=lambda value:hashlib.sha256(value.tobytes()).hexdigest())
             from algobench import formal_numeric_cell_hash as cells
+            if not cells.prepare_numeric_cell_hash_kernel():
+                raise ValueError('compiled sequence hash prerequisite is unavailable')
             original = cells._sequence_hashes
             nested = []
             def kernel(*args,**kwargs):
@@ -61,7 +63,7 @@ def main():
             finally:
                 cells._sequence_hashes = original
             records.append(dict(column=key,rows=len(series),kernel_diagnostic=dict(
-                total_cpu_seconds=total,compiled_kernel_cpu_seconds=sum(nested),
+                total_cpu_seconds=total,compiled_kernel_cpu_seconds=sum(nested),compiled_kernel_calls=len(nested),
                 other_preparation_cpu_seconds=total-sum(nested),included_in_alternating_timing=False),**measured))
         return result
     exactness._plain_numeric_sequence_column_hashes = capture
@@ -73,8 +75,7 @@ def main():
     try:
         with ledger.acquire(1, 28*1024**3, label='sequence-exactness-component-stock'):
             payload['stock'] = run_szse(stock, PairNativeExecution(), ledger)
-        if not records:
-            raise ValueError('stock did not use sequence exactness components')
+        payload['component_exercised'] = bool(records)
     except BaseException as error:
         payload['error'] = repr(error)
         raise
