@@ -79,6 +79,16 @@ def verify_order_audit(frame, audit):
 
 
 def value_summary(values, *, histogram_domain=None):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if (settings.enabled and settings.audit_summary_manifest and histogram_domain is None
+            and np.ndim(values)==1 and len(values)<=settings.audit_summary_maximum_rows):
+        from .formal_audit_summary_native import load_audit_summary_library
+        return load_audit_summary_library(settings.audit_summary_manifest).summary(values)
+    return _value_summary_python(values,histogram_domain=histogram_domain)
+
+
+def _value_summary_python(values, *, histogram_domain=None):
     values = np.asarray(values, dtype=float)
     population = len(values)
     values = np.sort(values[np.isfinite(values)])

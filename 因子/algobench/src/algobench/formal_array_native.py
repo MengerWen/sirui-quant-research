@@ -23,6 +23,8 @@ class ArrayNativeExecution:
     cancel_price: bool = False
     cancel_price_minimum_rows: int = 0
     object_hash_manifest: str | None = None
+    audit_summary_manifest: str | None = None
+    audit_summary_maximum_rows: int = 0
     event_identity_manifest: str | None = None
     trade_payload_manifest: str | None = None
     trade_execution_minimum_events: int = 0
@@ -39,7 +41,7 @@ class ArrayNativeExecution:
             raise ValueError('native factor arrays require a boolean switch and a frozen build')
         if type(self.cancel_price_minimum_rows) is not int or self.cancel_price_minimum_rows < 0:
             raise ValueError('native cancel-price row threshold must be a nonnegative integer')
-        if any(type(value) is not int or value < 0 for value in (self.trade_execution_minimum_events,self.trade_aggressive_minimum_orders,self.directional_minimum_c_cells,
+        if any(type(value) is not int or value < 0 for value in (self.audit_summary_maximum_rows,self.trade_execution_minimum_events,self.trade_aggressive_minimum_orders,self.directional_minimum_c_cells,
                 self.directional_minimum_f_rows,self.directional_f_columns)):
             raise ValueError('native shape and count limits must be nonnegative integers')
 
@@ -83,6 +85,9 @@ def array_native_identity(resources):
     if settings.event_identity_manifest:
         from .formal_event_identity_native import load_event_identity_library
         result['event_identity_build'] = load_event_identity_library(settings.event_identity_manifest).identity
+    if settings.audit_summary_manifest:
+        from .formal_audit_summary_native import load_audit_summary_library
+        result['audit_summary_build'] = load_audit_summary_library(settings.audit_summary_manifest).identity
     return result
 
 
