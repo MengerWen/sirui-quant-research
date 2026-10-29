@@ -1053,11 +1053,17 @@ class Calibration:
         self.f40_inventory_pending=False
         known=sum(row['bytes'] for row in inventory)
         count=len(inventory)
+        retained_dates={phase:set() for phase in phase_bytes}
+        calendar=set(self.identity['dates'])
+        receipt_name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
         for row in inventory:
             if row['key'].startswith(current_prefix):
                 relative=row['key'][len(current_prefix):]
                 phase='kernel' if relative.startswith('kernel/') or relative in kernel_files else 'structural'
                 phase_bytes[phase]+=row['bytes']
+                parts=relative.split('/')
+                if len(parts)==3 and parts[0] in retained_dates and parts[1] in calendar and parts[2]==receipt_name:
+                    retained_dates[parts[0]].add(parts[1])
         if not hasattr(self,'h1_retained_bytes'):
             frozen,digest=self.pub.read_json(PHASE_ROOT/'complete.json',with_sha256=True)
             if (digest!='a3ec954eefd4c72526f3aca9e06c02abcd407aaa4739baf0e95b090468af564e'
@@ -1086,10 +1092,12 @@ class Calibration:
             selected = [row for row in receipts if row['phase']==phase]
             fixed=h1_bytes if phase=='kernel' else 0
             size = phase_bytes[phase]+fixed
-            forecast = storage_forecast(phase_bytes[phase],len(selected),len(self.identity['dates']),fixed) if len(selected)>=5 else None
-            preview=storage_forecast(phase_bytes[phase],len(selected),601,fixed) if selected else None
+            coverage=len(retained_dates[phase] | {row['date'] for row in selected})
+            forecast = storage_forecast(phase_bytes[phase],coverage,len(self.identity['dates']),fixed) if coverage>=5 else None
+            preview=storage_forecast(phase_bytes[phase],coverage,601,fixed) if coverage else None
             result[phase] = dict(written_bytes=size,current_run_bytes=phase_bytes[phase],
-                frozen_projection_bytes=fixed,forecast_bytes=forecast,full_period_preview_bytes=preview,envelope_bytes=limit)
+                frozen_projection_bytes=fixed,forecast_bytes=forecast,full_period_preview_bytes=preview,
+                forecast_coverage_dates=coverage,envelope_bytes=limit)
             if size>limit or (forecast is not None and forecast>limit):
                 raise ValueError('SSE calibration five-date forecast exceeds envelope')
         result['active_wall_seconds']=active_monotonic()-started
