@@ -1,0 +1,231 @@
+{
+  "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+  "reference_file_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe",
+  "current_file_sha256": "1d4d7ae375210e09d4308076e1d5c590441e72cb47ad8ea46d05903980806fe4",
+  "cases": [
+    {
+      "dataframe_rows": 2,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 64,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.875,
+          "wall_seconds": 0.8676903000014136,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.109375,
+          "wall_seconds": 0.1059057000093162,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.09375,
+          "wall_seconds": 0.09876500000245869,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.984375,
+          "wall_seconds": 0.9986084999982268,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.21875,
+          "wall_seconds": 1.2295623999962118,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.140625,
+          "wall_seconds": 0.1373377999989316,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.15625,
+          "wall_seconds": 0.16686709999339655,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.40625,
+          "wall_seconds": 1.4156020999944303,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.3125,
+          "wall_seconds": 1.3152957999991486,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.15625,
+          "wall_seconds": 0.1589490000042133,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 1.21875,
+        "array_total": 0.140625
+      }
+    },
+    {
+      "dataframe_rows": 2000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 8,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.984375,
+          "wall_seconds": 0.9809565000032308,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.8125,
+          "wall_seconds": 0.8171834000095259,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.765625,
+          "wall_seconds": 0.7706263000000035,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.03125,
+          "wall_seconds": 1.0427189000038197,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.921875,
+          "wall_seconds": 0.9120724000094924,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.625,
+          "wall_seconds": 0.6262800000113202,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.640625,
+          "wall_seconds": 0.6431480000028387,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.828125,
+          "wall_seconds": 0.8564737999986392,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.0,
+          "wall_seconds": 0.998218499997165,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.71875,
+          "wall_seconds": 0.7200125999952434,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.984375,
+        "array_total": 0.71875
+      }
+    },
+    {
+      "dataframe_rows": 20000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 4,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 3.84375,
+          "wall_seconds": 3.8519741000054637,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 3.75,
+          "wall_seconds": 3.785628199999337,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 3.75,
+          "wall_seconds": 3.7428516000072705,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 3.609375,
+          "wall_seconds": 3.627506099990569,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 3.671875,
+          "wall_seconds": 3.7423023999872385,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 3.859375,
+          "wall_seconds": 3.8616198000090662,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 3.671875,
+          "wall_seconds": 3.695987300001434,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 3.84375,
+          "wall_seconds": 3.8588477000012062,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 3.640625,
+          "wall_seconds": 3.6826288999873213,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 3.625,
+          "wall_seconds": 3.6193844999943394,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 3.671875,
+        "array_total": 3.75
+      }
+    }
+  ],
+  "unit_checks": {
+    "passed": 83,
+    "log": ".artifacts/z3-speed-20261027/cache-arrays-unit-r01.log.json"
+  },
+  "decision": "候选组件；Linux 与实际三日尚未完成，不计全期收益"
+}

@@ -19,6 +19,8 @@ from typing import Callable, Iterable, Iterator, Mapping, TypeVar
 
 import numpy as np
 import pandas as pd
+from pandas._libs import lib as pandas_lib
+from pandas.compat import PYPY
 
 try:
     import pyarrow as pa
@@ -538,7 +540,7 @@ def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
     seen.add(identity)
     if isinstance(value, pd.DataFrame):
         frame = pd.DataFrame(value, copy=False) if value.attrs else value
-        return int(frame.memory_usage(index=True, deep=True).sum())
+        return _dataframe_payload_bytes(frame)
     if isinstance(value, pd.Series):
         return int(value.memory_usage(index=True, deep=True))
     if pa is not None and isinstance(value, (pa.Table, pa.RecordBatch)):
@@ -567,6 +569,24 @@ def _retained_payload_bytes(value: object, seen: set[int] | None = None) -> int:
             _retained_payload_bytes(item, seen) for item in attributes.values()
         )
     return 0
+
+
+
+def _dataframe_payload_bytes(frame: pd.DataFrame) -> int:
+    """Sum pandas' deep column payloads without constructing column Series."""
+    if type(frame) is not pd.DataFrame:
+        return int(frame.memory_usage(index=True, deep=True).sum())
+    total = frame.index.memory_usage(deep=True)
+    # pandas 2.3's iterator exposes read-only views of the stored column arrays.
+    # Match Series._memory_usage, including extension arrays and object leaves.
+    for values in frame._iter_column_arrays():
+        if hasattr(values, "memory_usage"):
+            total += values.memory_usage(deep=True)
+        else:
+            total += values.nbytes
+            if values.dtype == object and not PYPY:
+                total += pandas_lib.memory_usage_of_objects(values)
+    return int(total)
 
 
 def clone_scorer_output(value: object) -> object:
