@@ -91,6 +91,7 @@ def install():
     from algobench import formal_engine as engine, formal_chains as chains
     from algobench import formal_exactness as exactness, formal_contexts as contexts
     from algobench import formal_impacts as impacts
+    from algobench import formal_scorers as scorers
     from snapshot.replay.szse import ReplayPlan
 
     targets = []
@@ -100,9 +101,12 @@ def install():
             '_reduce_outputs', '_assemble_result')),
         (engine._SharedArtifactBuild, ('_prepare_events', '_build_graph', '_capture_exactness', '_assemble_artifacts')),
         (chains, ('build_order_chains', 'build_aggressive_clusters')),
-        (contexts, ('build_order_context_matrix',)),
+        (contexts, ('build_order_context_matrix', '_frontloaded_vectors')),
         (impacts, ('build_market_impacts',)),
         (exactness, ('frame_exactness_identities', '_hashable_series')),
+        (engine, ('build_event_prestate', 'build_formal_event_replay', '_produce_pair_candidate_source')),
+        (scorers, tuple(name for name, value in vars(scorers).items()
+            if name.startswith('score_') and inspect.isfunction(value) and value.__module__ == scorers.__name__)),
     ):
         for name in names:
             original = getattr(owner, name)
