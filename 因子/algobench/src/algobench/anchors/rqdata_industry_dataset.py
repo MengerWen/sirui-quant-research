@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import socket
 import time
+import traceback
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -64,8 +65,9 @@ class SocketBudget:
 class PacedSocket:
     def __init__(self, sock, budget):
         self.sock, self.budget = sock, budget
+        self._io_refs, self._closed = 0, False
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
-        if hasattr(socket, "TCP_WINDOW_CLAMP"):
+        if hasattr(socket, "TCP_WINDOW_CLAMP") and getattr(sock, "family", socket.AF_INET) in (socket.AF_INET, socket.AF_INET6):
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_WINDOW_CLAMP, 8192)
         budget.receive_buffers.append(sock.getsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF))
 
@@ -102,7 +104,18 @@ class PacedSocket:
             data = data[sent:]
 
     def makefile(self, *args, **kwargs):
-        raise RuntimeError("RQData industry transport must use paced socket operations")
+        return socket.socket.makefile(self, *args, **kwargs)
+
+    def close(self):
+        self._closed = True
+        if self._io_refs == 0:
+            self.sock.close()
+
+    def _decref_socketios(self):
+        if self._io_refs > 0:
+            self._io_refs -= 1
+        if self._closed:
+            self.close()
 
 
 def _load_paced_client(budget):
@@ -176,7 +189,8 @@ def download_industries(*, panel: pd.DataFrame, root: Path, revision: str,
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             client = client if client is not None else _load_paced_client(budget)
     except Exception as exc:
-        raise RuntimeError("RQData initialization failed: " + type(exc).__name__) from None
+        sites = ">".join(f"{row.name}:{row.lineno}" for row in traceback.extract_tb(exc.__traceback__))
+        raise RuntimeError("RQData initialization failed: " + type(exc).__name__ + " at " + sites) from None
     manifest["rqdatac_version"] = version or importlib.metadata.version("rqdatac")
     manifest["revision"] = revision
     manifest["batch_size"] = batch_size

@@ -1,4 +1,5 @@
 import json
+import socket
 from types import SimpleNamespace
 
 import pandas as pd
@@ -153,3 +154,18 @@ def test_socket_byte_budget_limits_chunks_and_records_actual_payload():
     assert state["received_payload_bytes"] / state["elapsed_seconds"] <= 65536
     assert state["sent_payload_bytes"] / state["elapsed_seconds"] <= 16384
     assert sock.fileno() == 17
+
+
+def test_socket_file_reader_consumes_paced_receive_budget():
+    left, right = socket.socketpair()
+    budget = SocketBudget(sleep=lambda _: None)
+    paced = PacedSocket(right, budget)
+    try:
+        left.sendall(b"hello")
+        with paced.makefile("rb", buffering=0) as stream:
+            assert stream.read(5) == b"hello"
+        assert budget.bytes["recv"] == 5
+        assert budget.calls["recv"] == 1
+    finally:
+        paced.close()
+        left.close()
