@@ -484,6 +484,26 @@ def reduce_count_directional_matrix(
     maximum: float = 1.0,
     preserve_column_sum_order: bool = False,
 ) -> CountDirectionalProjection:
+    """Apply the directional contract with the selected array backend."""
+    from .formal_array_native import current_array_native_execution
+    settings=current_array_native_execution()
+    if settings.enabled and settings.directional_reduction_manifest:
+        from .formal_directional_native import load_directional_library
+        return load_directional_library(settings.directional_reduction_manifest).reduce(
+            context,contributions,minimum=minimum,maximum=maximum,
+            preserve_column_sum_order=preserve_column_sum_order)
+    return _reduce_count_directional_matrix_reference(context,contributions,minimum=minimum,maximum=maximum,
+        preserve_column_sum_order=preserve_column_sum_order)
+
+
+def _reduce_count_directional_matrix_reference(
+    context: AggregationContext,
+    contributions: np.ndarray,
+    *,
+    minimum: float = 0.0,
+    maximum: float = 1.0,
+    preserve_column_sum_order: bool = False,
+) -> CountDirectionalProjection:
     """Reduce many order contributions with one buy/sell grouped sum.
 
     The denominator is always the stock-day count base, never a factor-specific

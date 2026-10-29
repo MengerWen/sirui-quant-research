@@ -24,6 +24,7 @@ class ArrayNativeExecution:
     cancel_price_minimum_rows: int = 0
     object_hash_manifest: str | None = None
     lifecycle_children_manifest: str | None = None
+    directional_reduction_manifest: str | None = None
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
@@ -63,6 +64,9 @@ def array_native_identity(resources):
     if settings.lifecycle_children_manifest:
         from .formal_lifecycle_children_native import load_lifecycle_children_library
         result['lifecycle_children_build'] = load_lifecycle_children_library(settings.lifecycle_children_manifest).identity
+    if settings.directional_reduction_manifest:
+        from .formal_directional_native import load_directional_library
+        result['directional_reduction_build'] = load_directional_library(settings.directional_reduction_manifest).identity
     return result
 
 
