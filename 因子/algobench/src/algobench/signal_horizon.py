@@ -76,11 +76,7 @@ def audit_minute_bars(bars: pd.DataFrame, *, expected_codes: Sequence[str],
                       alignment: str = "end") -> tuple[dict, pd.DataFrame]:
     work = minute_frame(bars, alignment=alignment)
     counts = work.groupby("code").size().reindex(list(expected_codes), fill_value=0)
-    valid = work["traded"]
-    tolerance_low = work["low"] * (1 - 1e-4) - 1e-8
-    tolerance_high = work["high"] * (1 + 1e-4) + 1e-8
-    bad = valid & (~work["vwap"].between(tolerance_low, tolerance_high) |
-                   ~np.isfinite(work["close"]) | work["close"].le(0))
+    price_audit, _, _ = minute_price_diagnostics(work)
     starts = work["minute_start"].dt.hour * 60 + work["minute_start"].dt.minute
     expected_grid = set(range(570, 690)) | set(range(780, 900))
     off_grid = int((~starts.isin(expected_grid)).sum())
@@ -88,11 +84,41 @@ def audit_minute_bars(bars: pd.DataFrame, *, expected_codes: Sequence[str],
     return {
         "rows": len(work), "expected_codes": len(expected_codes), "observed_codes": work["code"].nunique(),
         "zero_bar_codes": int(counts.eq(0).sum()), "incomplete_codes": int(counts.between(1, 239).sum()),
-        "overfull_codes": int(counts.gt(240).sum()), "traded_bars": int(valid.sum()),
-        "out_of_price_range_bars": int(bad.sum()), "off_grid_bars": off_grid,
+        "overfull_codes": int(counts.gt(240).sum()), **price_audit, "off_grid_bars": off_grid,
         "first_timestamp": str(work["timestamp"].min()), "last_timestamp": str(work["timestamp"].max()),
-        "passed_units": not bool(bad.any()),
     }, anomalies
+
+
+def minute_price_diagnostics(bars: pd.DataFrame) -> tuple[dict, pd.DataFrame, np.ndarray]:
+    """价格越界仅作诊断；单位检查识别相对报价的系统性数量级错误。"""
+    volume, amount, low, high, close = (bars[c].to_numpy(dtype=float) for c in
+                                      ("volume", "total_turnover", "low", "high", "close"))
+    traded = np.isfinite(volume) & (volume > 0) & np.isfinite(amount) & (amount > 0)
+    vwap = np.full(len(bars), np.nan)
+    np.divide(amount, volume, out=vwap, where=traded)
+    below = traded & (vwap < low * (1 - 1e-4) - 1e-8)
+    above = traded & (vwap > high * (1 + 1e-4) + 1e-8)
+    invalid_close = traded & (~np.isfinite(close) | (close <= 0))
+    bad = below | above
+    ratios = vwap[traded & ~invalid_close] / close[traded & ~invalid_close]
+    median_ratio = float(np.median(ratios)) if len(ratios) else math.nan
+    # 元/分、股/手错误至少为 100 倍；两侧数量级的几何中点为 0.1 和 10。
+    passed_units = bool(.1 < median_ratio < 10 and not invalid_close.any())
+    stamps = pd.to_datetime(bars["timestamp"])
+    minutes = (stamps.dt.hour * 60 + stamps.dt.minute).to_numpy()
+    counts = {"bars": np.bincount(minutes, minlength=1440),
+              "traded_bars": np.bincount(minutes[traded], minlength=1440),
+              "out_of_range_bars": np.bincount(minutes[bad], minlength=1440),
+              "below_low_bars": np.bincount(minutes[below], minlength=1440),
+              "above_high_bars": np.bincount(minutes[above], minlength=1440)}
+    by_clock = pd.DataFrame(counts).rename_axis("clock_minute").reset_index()
+    by_clock = by_clock.loc[by_clock["bars"].gt(0)].copy()
+    gaps = np.maximum((low[bad] - vwap[bad]) / low[bad],
+                      (vwap[bad] - high[bad]) / high[bad]) * 1e4
+    result = dict(traded_bars=int(traded.sum()), out_of_price_range_bars=int(bad.sum()),
+                  invalid_traded_close_bars=int(invalid_close.sum()),
+                  vwap_close_median_ratio=median_ratio, passed_units=passed_units)
+    return result, by_clock, gaps
 
 
 def eligible_panel(panel: pd.DataFrame) -> pd.DataFrame:

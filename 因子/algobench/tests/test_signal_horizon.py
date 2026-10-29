@@ -6,7 +6,8 @@ import pandas as pd
 import pytest
 
 from algobench.signal_horizon import (audit_minute_bars, build_exit_prices, eligible_panel, evaluate_day,
-                                     holding_minutes, prior_market_turnover_ratio, stock_daily_features, tail_metrics, terciles)
+                                     holding_minutes, minute_price_diagnostics, opening_stock_features,
+                                     prior_market_turnover_ratio, stock_daily_features, tail_metrics, terciles)
 from algobench.anchors.rqdata_minute_dataset import (DownloadWindowClosed, assert_download_window,
                                                    quota_remaining)
 
@@ -77,6 +78,30 @@ def test_units_audit_detects_lots_and_keeps_zero_trade_minutes_separate():
     result, _ = audit_minute_bars(frame, expected_codes=["000001"])
     assert not result["passed_units"]
     assert result["out_of_price_range_bars"] == 6
+
+
+def test_price_range_diagnostics_preserve_rates_and_distances_with_valid_units():
+    frame = bars()
+    frame.loc[0, "total_turnover"] = 1002.
+    frame.loc[1, "total_turnover"] = 1996.
+    frame.loc[2, "volume"] = 0.
+    result, clocks, gaps = minute_price_diagnostics(frame)
+    assert result["passed_units"]
+    assert result["out_of_price_range_bars"] == 2
+    assert result["traded_bars"] == 5
+    assert sorted(gaps) == pytest.approx([20., 20.])
+    assert clocks["out_of_range_bars"].sum() == 2
+    assert clocks["below_low_bars"].sum() == clocks["above_high_bars"].sum() == 1
+
+
+def test_opening_amount_includes_first_auction_bar_and_exactly_five_end_stamps():
+    frame = bars()
+    frame["timestamp"] = pd.date_range("2025-10-09 09:31", periods=6, freq="min")
+    frame["total_turnover"] = [200000., 10., 20., 30., 40., 900000.]
+    row = opening_stock_features(frame, alignment="end").iloc[0]
+    assert row.opening_turnover == 200100.
+    assert row.opening_first == 10
+    assert row.opening_last == 50
 
 
 def test_fixed_tie_order_then_side_exclusion_and_survivor_mean():

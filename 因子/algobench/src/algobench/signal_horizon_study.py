@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -16,8 +17,8 @@ from .anchors.rqdata_minute_dataset import MinuteDataset, assert_download_window
 from .durable_control import durable_json
 from .formal_sse_calibration_records import cleaned
 from .signal_horizon import (EXIT_TIMES, GROUP_TIMES, audit_minute_bars, build_exit_prices,
-                             eligible_panel, evaluate_day, grouped_day, opening_market_quotes, opening_stock_features,
-                             prior_market_turnover_ratio, stock_daily_features, summarize_daily, terciles)
+                             eligible_panel, evaluate_day, grouped_day, minute_price_diagnostics, opening_market_quotes, opening_stock_features,
+                             prior_market_turnover_ratio, stock_daily_features, summarize_daily, tail_metrics, terciles)
 
 SIGNAL_SHA = "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab"
 
@@ -64,7 +65,7 @@ def download(*, signal: Path, root: Path, revision: str, phase: str,
 
 
 def verify_dataset(root: Path) -> dict:
-    manifest = json.loads((root / "manifest.json").read_text())
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     for item in manifest["files"]:
         path = root / item["path"]
         if not path.is_file() or path.stat().st_size != item["bytes"] or _sha256_file(path) != item["sha256"]:
@@ -107,12 +108,14 @@ def probe_minute_source(*, signal: Path, root: Path, output: Path, is_trading_da
     return result
 
 
-def check_k1(*, signal: Path, root: Path, output: Path) -> dict:
+def check_k1(*, signal: Path, root: Path, output: Path, reuse: Path | None = None) -> dict:
     panel = read_signal(signal)
     manifest = verify_dataset(root)
     if not manifest["complete"]:
         raise ValueError("full dataset is incomplete")
-    codes = [x.split(".")[0] for x in json.loads((root / "codes.json").read_text())]
+    if reuse is not None:
+        return _supplement_k1(panel=panel, root=root, output=output, reuse=reuse)
+    codes = [x.split(".")[0] for x in json.loads((root / "codes.json").read_text(encoding="utf-8"))]
     suspension = pd.concat([pd.read_parquet(p) for p in sorted((root / "reference/suspension_reference").glob("*.parquet"))], ignore_index=True)
     suspension["code"] = suspension["rq_code"].str.split(".").str[0]
     summary, anomalies = [], []
@@ -142,6 +145,65 @@ def check_k1(*, signal: Path, root: Path, output: Path) -> dict:
     return result
 
 
+def _supplement_k1(*, panel: pd.DataFrame, root: Path, output: Path, reuse: Path) -> dict:
+    started, cpu = time.perf_counter(), time.process_time()
+    source = reuse / "k1-first-round.json"
+    if not source.exists():
+        source = reuse / "k1.json"
+    original = json.loads(source.read_text(encoding="utf-8"))
+    manifest_sha = _sha256_file(root / "manifest.json")
+    if original["manifest_sha256"] != manifest_sha:
+        raise ValueError("prior K1 dataset identity mismatch")
+    daily = pd.read_csv(reuse / "k1-daily.csv")
+    days = sorted(panel["date"].unique())
+    if daily["date"].tolist() != days or int(daily["rows"].sum()) != original["rows"]:
+        raise ValueError("prior K1 date or row coverage mismatch")
+    output.mkdir(parents=True, exist_ok=True)
+    preserved = output / "k1-first-round.json"
+    if not preserved.exists():
+        preserved.write_bytes(source.read_bytes())
+    if output.resolve() != reuse.resolve():
+        for name in ("k1-daily.csv", "k1-stock-anomalies.parquet"):
+            (output / name).write_bytes((reuse / name).read_bytes())
+    clocks, gaps, units = [], [], []
+    for row in daily.to_dict("records"):
+        day = row["date"]
+        bars = pd.read_parquet(root / "stocks" / f"{day}.parquet",
+                               columns=["timestamp", "volume", "total_turnover", "low", "high", "close"])
+        audit, counts, distances = minute_price_diagnostics(bars)
+        if len(bars) != row["rows"] or audit["out_of_price_range_bars"] != row["out_of_price_range_bars"]:
+            raise ValueError(f"prior K1 range count mismatch: {day}")
+        clocks.append(counts)
+        gaps.append(distances)
+        units.append(dict(date=day, **audit))
+        print(json.dumps(dict(date=day, phase="k1-price-diagnostics", **audit)), flush=True)
+    by_clock = pd.concat(clocks).groupby("clock_minute", as_index=False).sum()
+    by_clock["clock"] = by_clock["clock_minute"].map(lambda x: f"{x // 60:02}:{x % 60:02}")
+    by_clock["fraction_all_bars"] = by_clock["out_of_range_bars"] / by_clock["bars"]
+    by_clock["fraction_traded_bars"] = by_clock["out_of_range_bars"] / by_clock["traded_bars"].replace(0, np.nan)
+    by_clock.to_csv(output / "k1-minute-clock.csv", index=False)
+    pd.DataFrame(units).to_csv(output / "k1-unit-daily.csv", index=False)
+    distances = np.concatenate(gaps)
+    range_result = dict(out_of_price_range_bars=len(distances),
+        fraction_all_bars=len(distances) / int(daily["rows"].sum()),
+        fraction_traded_bars=len(distances) / int(daily["traded_bars"].sum()),
+        gap_bp_quantiles={str(q): float(v) for q, v in zip((0, .01, .25, .5, .75, .9, .95, .99, 1),
+            np.quantile(distances, (0, .01, .25, .5, .75, .9, .95, .99, 1)))}) if len(distances) else dict(out_of_price_range_bars=0)
+    durable_json(output / "k1-price-range.json", cleaned(range_result))
+    structural = (daily["off_grid_bars"].eq(0) & daily["overfull_codes"].eq(0) &
+                  daily["incomplete_codes"].eq(0) & daily["eligible_entry_coverage"].ge(.95) &
+                  daily["eligible_full_bar_coverage"].ge(.95)).all()
+    result = dict(schema="signal-horizon-k1-d9-v1", passed=bool(structural and all(x["passed_units"] for x in units)),
+        days=len(days), rows=int(daily["rows"].sum()), out_of_price_range_bars=len(distances),
+        min_eligible_entry_coverage=float(daily["eligible_entry_coverage"].min()), manifest_sha256=manifest_sha,
+        signal_sha256=SIGNAL_SHA, prior_evidence_sha256={name: _sha256_file(output / name) for name in
+            ("k1-first-round.json", "k1-daily.csv", "k1-stock-anomalies.parquet")},
+        unit_check="daily median VWAP/close between 0.1 and 10, finite positive traded closes; range diagnostic only",
+        wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu)
+    durable_json(output / "k1.json", cleaned(result))
+    return result
+
+
 def _market_state(root: Path, day: str, dominant: dict, contracts: dict) -> dict:
     indices = opening_market_quotes(pd.read_parquet(root / "indices" / f"{day}.parquet")).set_index("code")
     futures = opening_market_quotes(pd.read_parquet(root / "futures" / f"{day}.parquet")).set_index("code")
@@ -161,14 +223,86 @@ def _market_state(root: Path, day: str, dominant: dict, contracts: dict) -> dict
     return values
 
 
-def _label_baseline(frame: pd.DataFrame) -> dict:
-    work = eligible_panel(frame).sort_values(["score", "code"], ascending=[False, True])
-    k = math.ceil(.2 * len(work))
-    long = work.iloc[:k].loc[lambda x: ~x["no_long"], "raw_return"]
-    short = work.iloc[-k:].loc[lambda x: ~x["no_short"], "raw_return"]
-    return dict(date=work["date"].iloc[0], L=float(long.mean()), S=-float(short.mean()),
-                A=float((long.mean() - short.mean()) / 2),
-                missing_long=int(long.isna().sum()), missing_short=int(short.isna().sum()))
+def _checked_identity(*, signal: Path, root: Path, output: Path) -> tuple[pd.DataFrame, dict]:
+    k1 = json.loads((output / "k1.json").read_text(encoding="utf-8"))
+    manifest_sha = _sha256_file(root / "manifest.json")
+    if not k1["passed"] or k1["manifest_sha256"] != manifest_sha:
+        raise ValueError("K1 is not passed for this dataset")
+    verify_dataset(root)
+    return read_signal(signal), dict(signal_sha256=SIGNAL_SHA, dataset_manifest_sha256=manifest_sha)
+
+
+def check_k2(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
+    started, cpu = time.perf_counter(), time.process_time()
+    panel, identity = _checked_identity(signal=signal, root=root, output=output)
+    daily, compared = [], []
+    columns = ["rq_code", "timestamp", "volume", "total_turnover", "close"]
+    for day, scores in panel.groupby("date", sort=True):
+        bars = pd.read_parquet(root / "stocks" / f"{day}.parquet", columns=columns,
+            filters=[("timestamp", "<=", pd.Timestamp(day + " 09:46"))])
+        for alignment in ("end", "start"):
+            prices = build_exit_prices(bars, codes=scores["code"], alignment=alignment, exits=("09:45",))
+            joined = eligible_panel(scores).merge(prices, on=["date", "code"], validate="one_to_one")
+            joined["minute_return"] = joined["price_09:45"] / joined["entry_price"] - 1
+            valid = (np.isfinite(joined["raw_return"]) & np.isfinite(joined["minute_return"]) &
+                     np.isfinite(joined["entry_price"]) & joined["entry_price"].gt(0))
+            common = joined.loc[valid].copy()
+            raw = tail_metrics(common, quantile=.2, return_column="raw_return")
+            minute = tail_metrics(common, quantile=.2, return_column="minute_return")
+            keys = common.sort_values("code")["code"].tolist()
+            daily.append(dict(date=day, alignment=alignment, signal_eligible=len(joined), paired_rows=len(common),
+                omitted_rows=int((~valid).sum()), common_codes_sha256=hashlib.sha256("\n".join(keys).encode()).hexdigest(),
+                **{f"raw_{key}": raw[key] for key in ("L", "S", "A", "spread")},
+                **{f"minute_{key}": minute[key] for key in ("L", "S", "A", "spread")}))
+            compared.append(common[["date", "code", "raw_return", "minute_return"]].assign(alignment=alignment))
+    rows = pd.DataFrame(daily)
+    rows.to_csv(output / "k2-daily.csv", index=False)
+    comparisons = []
+    for alignment, part in pd.concat(compared, ignore_index=True).groupby("alignment"):
+        changes = (part["minute_return"] - part["raw_return"]) * 1e4
+        day_rows = rows.loc[rows["alignment"].eq(alignment)]
+        minute_a, raw_a = (float(day_rows[c].mean() * 1e4) for c in ("minute_A", "raw_A"))
+        comparisons.append(dict(alignment=alignment, paired_rows=len(part), omitted_rows=int(day_rows["omitted_rows"].sum()),
+            pearson=float(part[["raw_return", "minute_return"]].corr().iloc[0, 1]),
+            differences_bp={str(q): float(v) for q, v in changes.quantile([0, .01, .1, .5, .9, .99, 1]).items()},
+            mean_difference_bp=float(changes.mean()), q20_A_bp=minute_a, raw_return_q20_A_bp=raw_a,
+            q20_A_difference_bp=minute_a - raw_a,
+            direct_level_reading=abs(minute_a - raw_a) <= 1,
+            reading="收益水平可直接读" if abs(minute_a - raw_a) <= 1 else "各时点水平可能有同向偏差，以相对10分钟的曲线形状为主"))
+    chosen = next(x for x in comparisons if x["alignment"] == "end")
+    result = cleaned(dict(**identity, revision=revision, chosen_alignment="end",
+        reason="供应商以结束时刻标记，09:36 对应 [09:35,09:36)", comparison=comparisons,
+        raw_return_q20_A_bp=chosen["raw_return_q20_A_bp"], q20_A_difference_bp=chosen["q20_A_difference_bp"],
+        direct_level_reading=chosen["direct_level_reading"], reading=chosen["reading"],
+        wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu))
+    durable_json(output / "k2.json", result)
+    return result
+
+
+def check_k3(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
+    started, cpu = time.perf_counter(), time.process_time()
+    panel, identity = _checked_identity(signal=signal, root=root, output=output)
+    k2 = json.loads((output / "k2.json").read_text(encoding="utf-8"))
+    if any(k2[k] != v for k, v in identity.items()) or k2["chosen_alignment"] != "end":
+        raise ValueError("K2 input identity or alignment mismatch")
+    days = sorted(panel["date"].unique())
+    checks = []
+    for day in sorted({days[0], days[len(days) // 2], days[-1]}):
+        bars = pd.read_parquet(root / "stocks" / f"{day}.parquet",
+                               columns=["rq_code", "timestamp", "volume", "total_turnover", "close"])
+        scores = panel.loc[panel["date"].eq(day)]
+        prices = build_exit_prices(bars, codes=scores["code"], exits=("10:05",))
+        measured, _, _ = evaluate_day(scores, prices, exits=("10:05",), quantiles=(.2,))
+        independent = _independent_check(scores, bars)
+        vector = measured.iloc[0]
+        errors = {key: abs(independent[key] - vector[key]) / max(abs(independent[key]), 1e-300)
+                  for key in ("L", "S", "A")}
+        checks.append(dict(date=day, independent=independent, vector={k: float(vector[k]) for k in independent},
+                           relative_errors=errors, passed=all(x <= 1e-12 for x in errors.values())))
+    result = cleaned(dict(**identity, revision=revision, passed=all(x["passed"] for x in checks), checks=checks,
+        wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu))
+    durable_json(output / "k3.json", result)
+    return result
 
 
 def _independent_check(panel: pd.DataFrame, bars: pd.DataFrame) -> dict:
@@ -207,17 +341,19 @@ def _independent_check(panel: pd.DataFrame, bars: pd.DataFrame) -> dict:
     return dict(L=l, S=s, A=(l + s) / 2)
 
 
-def analyze(*, signal: Path, root: Path, output: Path, revision: str,
-            opening_amount_available: bool = True) -> dict:
+def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
     started, cpu = time.perf_counter(), time.process_time()
     started_at = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
-    if not json.loads((output / "k1.json").read_text())["passed"]:
-        raise ValueError("K1 is not passed")
-    manifest = verify_dataset(root)
-    panel = read_signal(signal)
+    panel, identity = _checked_identity(signal=signal, root=root, output=output)
+    for name in ("k2", "k3"):
+        checked = json.loads((output / f"{name}.json").read_text(encoding="utf-8"))
+        if any(checked[k] != v for k, v in identity.items()):
+            raise ValueError(f"{name.upper()} input identity mismatch")
+        if name == "k3" and not checked["passed"]:
+            raise ValueError("K3 is not passed")
     reference = pd.concat([pd.read_parquet(p) for p in sorted((root / "reference/price_reference").glob("*.parquet"))])
     caps = pd.concat([pd.read_parquet(p) for p in sorted((root / "reference/circulating_market_cap").glob("*.parquet"))])
-    calendar = json.loads((root / "reference_calendar.json").read_text())
+    calendar = json.loads((root / "reference_calendar.json").read_text(encoding="utf-8"))
     features = stock_daily_features(reference, caps, calendar)
     feature_days = {day: part for day, part in features.groupby("date", sort=False)}
     turnover = reference.assign(code=reference["rq_code"].str.split(".").str[0]).pivot(
@@ -225,11 +361,10 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str,
     index = pd.read_parquet(root / "reference/index_daily.parquet").sort_values("date")
     index["M2"] = (index["close"] / index["prev_close"] - 1).shift(1).rolling(20, min_periods=20).std(ddof=1)
     m2 = index.set_index("date")["M2"]
-    dominant = json.loads((root / "dominant_contracts.json").read_text())
-    contracts = json.loads((root / "contract_information.json").read_text())
-    daily, groups, states, diagnostics, comparisons, baseline, k3 = [], [], [], [], [], [], []
+    dominant = json.loads((root / "dominant_contracts.json").read_text(encoding="utf-8"))
+    contracts = json.loads((root / "contract_information.json").read_text(encoding="utf-8"))
+    daily, groups, states, diagnostics = [], [], [], []
     days = sorted(panel["date"].unique())
-    check_days = {days[0], days[len(days) // 2], days[-1]}
     phase_seconds = {"verify_and_reference": time.perf_counter() - started,
                      "minute_read": 0., "price_build": 0., "price_write": 0., "metrics": 0.}
     (output / "exit_prices").mkdir(parents=True, exist_ok=True)
@@ -244,8 +379,6 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str,
         measured, diagnostic, priced = evaluate_day(scores, prices)
         daily.append(measured)
         opening = opening_stock_features(bars, alignment="end")
-        if not opening_amount_available:
-            opening["opening_turnover"] = np.nan
         feature = feature_days[day].merge(opening, on="code", how="left", validate="one_to_one")
         grouped, state, group_diagnostic = grouped_day(scores, prices, feature)
         state["M7"] = prior_market_turnover_ratio(turnover, trade_date=day, codes=priced["code"])
@@ -253,20 +386,6 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str,
         states.append(dict(date=day, M2=float(m2.loc[day]), **state, **_market_state(root, day, dominant, contracts)))
         diagnostics.append(dict(date=day, **{**diagnostic, **group_diagnostic},
                                 wall_seconds=time.perf_counter() - stamp))
-        baseline.append(_label_baseline(scores))
-        for alignment in ("end", "start"):
-            alternative = prices if alignment == "end" else build_exit_prices(bars, codes=scores["code"], alignment="start", exits=("09:45",))
-            comparison, _, _ = evaluate_day(scores, alternative, quantiles=(.2,), exits=("09:45",))
-            join = eligible_panel(scores).merge(alternative, on=["date", "code"], how="left", validate="one_to_one")
-            join["minute_return"] = join["price_09:45"] / join["entry_price"] - 1
-            comparisons.append(join[["date", "code", "raw_return", "minute_return"]].assign(alignment=alignment))
-            baseline[-1][f"{alignment}_A"] = float(comparison["A"].iloc[0])
-        if day in check_days:
-            independent = _independent_check(scores, bars)
-            vector = measured.loc[measured["exit"].eq("10:05") & measured["q"].eq(.2)].iloc[0]
-            errors = {key: abs(independent[key] - vector[key]) / max(abs(independent[key]), 1e-300) for key in ("L", "S", "A")}
-            k3.append(dict(date=day, independent=independent, vector={k: float(vector[k]) for k in independent},
-                           relative_errors=errors, passed=all(x <= 1e-12 for x in errors.values())))
         timings = dict(minute_read=read_done - stamp, price_build=build_done - read_done,
                        price_write=write_done - build_done, metrics=time.perf_counter() - write_done)
         for key, value in timings.items():
@@ -303,20 +422,6 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str,
         subperiod["period"] = subperiod["date"].str[:7] if period == "month" else np.where(subperiod["date"].lt("2026-03"), "2025-10..2026-02", "2026-03..2026-06")
         period_tables.append(summarize_daily(subperiod, keys=("period", "exit", "minutes", "q")).assign(period_type=period))
     pd.concat(period_tables).to_csv(output / "periods.csv", index=False)
-    compared = pd.concat(comparisons, ignore_index=True)
-    k2 = []
-    for alignment, part in compared.groupby("alignment"):
-        finite = part.replace([np.inf, -np.inf], np.nan).dropna(subset=["raw_return", "minute_return"])
-        differences = finite["minute_return"] - finite["raw_return"]
-        k2.append(dict(alignment=alignment, paired_rows=len(finite), omitted_rows=len(part) - len(finite),
-                       pearson=float(finite[["raw_return", "minute_return"]].corr().iloc[0, 1]),
-                       differences_bp={str(q): float(v * 1e4) for q, v in differences.quantile([0, .01, .1, .5, .9, .99, 1]).items()},
-                       mean_difference_bp=float(differences.mean() * 1e4),
-                       q20_A_bp=float(np.mean([row[f"{alignment}_A"] for row in baseline]) * 1e4)))
-    pd.DataFrame(baseline).to_csv(output / "k2-daily.csv", index=False)
-    durable_json(output / "k2.json", cleaned(dict(chosen_alignment="end", reason="供应商以结束时刻标记，09:36 对应 [09:35,09:36)",
-                 comparison=k2, raw_return_q20_A_bp=float(np.mean([x["A"] for x in baseline]) * 1e4))))
-    durable_json(output / "k3.json", cleaned(dict(passed=all(row["passed"] for row in k3), checks=k3)))
     durable_json(output / "diagnostics.json", dict(days=diagnostics, state_coverage=state_audit))
     phase_seconds["summarize_write"] = time.perf_counter() - summarize_started
     result = dict(revision=revision, signal_sha256=SIGNAL_SHA, dataset_run_id=root.name,
@@ -324,8 +429,8 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str,
                   started_at=started_at, ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
                   wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu,
                   phase_seconds=phase_seconds,
-                  opening_amount_available=opening_amount_available,
-                  K3_passed=all(row["passed"] for row in k3),
+                  opening_amount_definition="09:31–09:35 five end-stamped bars including opening auction, divided by prior-20-day ADV",
+                  K3_passed=True,
                   peaks=[row for row in summary.loc[summary["metric"].eq("A") & summary["q"].isin((.05, .1, .2))]
                          .sort_values("mean", ascending=False).groupby("q").head(1).to_dict("records")])
     result = cleaned(result)

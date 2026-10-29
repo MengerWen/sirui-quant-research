@@ -9,8 +9,7 @@ from algobench import signal_horizon_study as study
 from algobench.signal_horizon import EXIT_TIMES
 
 
-@pytest.mark.parametrize("opening_amount_available", [True, False])
-def test_complete_synthetic_study_includes_all_states_groups_and_independent_check(tmp_path, monkeypatch, opening_amount_available):
+def test_complete_synthetic_study_includes_all_states_groups_and_independent_check(tmp_path, monkeypatch):
     root, output = tmp_path / "dataset", tmp_path / "analysis"
     root.mkdir()
     dates = ["2025-10-09", "2025-10-10", "2025-10-13"]
@@ -70,8 +69,22 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     (root / "manifest.json").write_text(json.dumps(dict(complete=True, files=inventory)))
     k1 = study.check_k1(signal=tmp_path / "signal", root=root, output=output)
     assert k1["passed"] and k1["rows"] == 3 * 20 * 240
-    result = study.analyze(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40,
-                           opening_amount_available=opening_amount_available)
+    supplement = study.check_k1(signal=tmp_path / "signal", root=root, output=output, reuse=output)
+    assert supplement["passed"]
+    assert len(pd.read_csv(output / "k1-minute-clock.csv")) == 240
+    assert json.loads((output / "k1-price-range.json").read_text())["out_of_price_range_bars"] == 0
+    panel.loc[panel["date"].eq(dates[0]) & panel["code"].eq(codes[-1]), "raw_return"] = np.nan
+    k2 = study.check_k2(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40)
+    assert set(x["alignment"] for x in k2["comparison"]) == {"end", "start"}
+    assert k2["direct_level_reading"] == (abs(k2["q20_A_difference_bp"]) <= 1)
+    assert all(x["paired_rows"] == 59 and x["omitted_rows"] == 1 for x in k2["comparison"])
+    first = pd.read_csv(output / "k2-daily.csv").iloc[0]
+    from algobench.signal_horizon import tail_metrics
+    expected = tail_metrics(panel.loc[panel["date"].eq(dates[0]) & panel["raw_return"].notna()],
+                            quantile=.2, return_column="raw_return")
+    assert first.raw_A == pytest.approx(expected["A"])
+    study.check_k3(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40)
+    result = study.analyze(signal=tmp_path / "signal", root=root, output=output, revision="a" * 40)
     assert result["K3_passed"] and result["days"] == 3
     summary = pd.read_csv(output / "summary.csv")
     assert set(summary.exit) == set(EXIT_TIMES)
@@ -82,11 +95,11 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert values.loc[dates[0], "M3_IM"] == pytest.approx((6125 / 6100 - 1) * 365 / 8)
     assert values.loc[dates[0], "M5"] == 0
     groups = pd.read_csv(output / "stock_groups.csv")
-    assert set(groups.grouping) == {"C1", "C2", "C3", "C4"} | ({"C5"} if opening_amount_available else set())
+    assert set(groups.grouping) == {"C1", "C2", "C3", "C4", "C5"}
     diagnostics = json.loads((output / "diagnostics.json").read_text())
-    assert all(d["missing_groups"]["C5"] == (0 if opening_amount_available else 20) for d in diagnostics["days"])
+    assert all(d["missing_groups"]["C5"] == 0 for d in diagnostics["days"])
     assert json.loads((output / "k3.json").read_text())["passed"]
-    assert set(pd.read_csv(output / "k2-daily.csv").columns) >= {"end_A", "start_A", "A"}
+    assert set(pd.read_csv(output / "k2-daily.csv").columns) >= {"alignment", "raw_A", "minute_A", "paired_rows"}
     assert len(list((output / "exit_prices").glob("*.parquet"))) == 3
     coverage = pd.read_csv(output / "price_coverage.csv")
     assert set(coverage.exit) == set(EXIT_TIMES)
@@ -121,7 +134,7 @@ def test_source_probe_preserves_supplier_range_anomaly_and_compares_all_fields(t
                                        is_trading_day=lambda _: False)
     assert result["all_fields_equal"] and result["same_keys"]
     assert result["fresh_response_audit"]["out_of_price_range_bars"] == 1
-    assert not result["fresh_response_audit"]["passed_units"]
+    assert result["fresh_response_audit"]["passed_units"]
     assert result["sample"][0]["vwap"] == 10.1
 
 

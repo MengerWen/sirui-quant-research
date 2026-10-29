@@ -14,21 +14,20 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
-from algobench.signal_horizon_study import analyze, check_k1, download, probe_minute_source
+from algobench.signal_horizon_study import analyze, check_k1, check_k2, check_k3, download, probe_minute_source
 from sirui_trading_window import is_trading_day
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "download", "k1", "probe", "analyze"))
+    parser.add_argument("phase", choices=("pilot", "download", "k1", "k2", "k3", "probe", "analyze"))
     parser.add_argument("--signal", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--reference-cache", type=Path, action="append", default=[])
     parser.add_argument("--stock-batch-size", type=int, default=256)
-    parser.add_argument("--opening-amount-unavailable", action="store_true",
-                        help="首根集合竞价额无法拆出时，将严格连续交易开盘成交额记为缺失")
+    parser.add_argument("--reuse-k1", type=Path, help="复用与数据 manifest 绑定的首轮根数、覆盖和停牌检查")
     args = parser.parse_args(argv)
     actual_revision = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if args.revision != actual_revision:
@@ -44,12 +43,16 @@ def main(argv=None):
         result = probe_minute_source(signal=args.signal, root=args.root, output=args.output, is_trading_day=is_trading_day)
         print(json.dumps(result, default=str), flush=True)
     elif args.phase == "k1":
-        result = check_k1(signal=args.signal, root=args.root, output=args.output)
+        result = check_k1(signal=args.signal, root=args.root, output=args.output, reuse=args.reuse_k1)
         print(json.dumps(result), flush=True)
         return 0 if result["passed"] else 2
+    elif args.phase in {"k2", "k3"}:
+        function = check_k2 if args.phase == "k2" else check_k3
+        result = function(signal=args.signal, root=args.root, output=args.output, revision=args.revision)
+        print(json.dumps(result, default=str), flush=True)
+        return 0 if result.get("passed", True) else 2
     else:
-        result = analyze(signal=args.signal, root=args.root, output=args.output, revision=args.revision,
-                         opening_amount_available=not args.opening_amount_unavailable)
+        result = analyze(signal=args.signal, root=args.root, output=args.output, revision=args.revision)
         print(json.dumps(result, default=str), flush=True)
         return 0 if result["K3_passed"] else 2
     return 0
