@@ -20,11 +20,12 @@ def sha256(path):
         return hashlib.file_digest(source, 'sha256').hexdigest()
 
 
-def build(source: Path, output_root: Path, compiler='g++'):
+def build(source: Path, output_root: Path, compiler='g++', *,
+          library_name='libalgobench_pair.so', schema_version='formal-pair-native-build-v1'):
     source = source.resolve(strict=True)
     output_root = output_root.resolve()
     output_root.mkdir(parents=True, exist_ok=False)
-    library = output_root / 'libalgobench_pair.so'
+    library = output_root / library_name
     compiler_version = subprocess.check_output([compiler, '--version'], text=True).strip()
     command = [compiler, *FROZEN_FLAGS, '-o', str(library), str(source)]
     process = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -40,7 +41,7 @@ def build(source: Path, output_root: Path, compiler='g++'):
         notice = output_root / 'THIRD_PARTY_NOTICE.txt'
         notice.write_text(source_text[notice_start+3:source_text.index('*/', notice_start)].strip()+'\n', encoding='utf-8')
         notices[notice.name] = sha256(notice)
-    manifest = dict(schema_version='formal-pair-native-build-v1', abi=1,
+    manifest = dict(schema_version=schema_version, abi=1,
         source_sha256=sha256(source), source=str(source), library=library.name,
         library_sha256=sha256(library), compiler=compiler, compiler_version=compiler_version,
         flags=list(FROZEN_FLAGS), linked_libraries=linked, platform=platform.platform(),

@@ -124,11 +124,7 @@ def _tied_member_bitmap(record, canonical_members):
     return bits
 
 
-def maximum_audit(order_ids, members, columns, observables, base_mask, side_masks, *, evidence_sink=None):
-    """Retain every tied member set as a lossless counted category per side."""
-    count = len(order_ids)
-    if not 0 < len(members) <= 63 or len(set(members)) != len(members):
-        raise ValueError("maximum audit requires 1 to 63 unique canonical members")
+def _maximum_primitives(columns, observables, members, count):
     maximum = np.full(count, -np.inf)
     second = np.full(count, -np.inf)
     ties = np.zeros(count, dtype=np.uint64)
@@ -146,6 +142,15 @@ def maximum_audit(order_ids, members, columns, observables, base_mask, side_mask
         ties = np.where(greater, bit, np.where(equal, ties | bit, ties))
         maximum = np.maximum(maximum, value)
         observed_count += valid
+    return maximum, second, ties, observed_count
+
+
+def maximum_audit(order_ids, members, columns, observables, base_mask, side_masks, *, evidence_sink=None):
+    """Retain every tied member set as a lossless counted category per side."""
+    count = len(order_ids)
+    if not 0 < len(members) <= 63 or len(set(members)) != len(members):
+        raise ValueError("maximum audit requires 1 to 63 unique canonical members")
+    maximum, second, ties, observed_count = _maximum_primitives(columns, observables, members, count)
     gap = np.full(count, np.nan)
     usable = observed_count >= 2
     gap[usable] = maximum[usable] - second[usable]
