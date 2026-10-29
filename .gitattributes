@@ -41,3 +41,4 @@ reports/2026-10/2026-10-25-sse-p75-performance-evidence/*.txt -text whitespace=c
 reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-gates.json -text
 reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-guard.json -text
 reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/v2-server-tests-guard.json -text
+reports/2026-10/2026-10-27-pair-native-engine-evidence/round3-*-guard.json -text
