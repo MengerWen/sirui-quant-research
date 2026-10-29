@@ -1,0 +1,37 @@
+{
+  "schema_version": "window-purpose-quote-projection-component-v1",
+  "rows": 50000,
+  "unused_list_columns": 4,
+  "list_width": 5,
+  "boundary": "synthetic deferred post-state materialization plus complete window-state and cancel-endpoint calls",
+  "full_cpu_seconds": [
+    0.21875,
+    0.203125,
+    0.1875,
+    0.203125,
+    0.1875,
+    0.203125
+  ],
+  "projected_cpu_seconds": [
+    0.046875,
+    0.046875,
+    0.046875,
+    0.046875,
+    0.046875,
+    0.0625
+  ],
+  "identity_sha256": "008888d9adf5d386933e152fe08e05066047c0324adc02882d92418c7c74e566",
+  "bitwise_equal": true,
+  "median_full_cpu_seconds": 0.203125,
+  "median_projected_cpu_seconds": 0.046875,
+  "files": [
+    {
+      "path": "因子/algobench/src/algobench/formal_window_states_v2.py",
+      "sha256": "c57235046e5c5ce50ae330f7caad8487e17680bd875865a67292cca11168b881"
+    },
+    {
+      "path": "因子/algobench/src/algobench/algorithm_purpose_factors.py",
+      "sha256": "a922a72d63c51a1f54aa9b3102bc686ce383290416051849c7b140c110f59629"
+    }
+  ]
+}
