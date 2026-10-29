@@ -491,3 +491,52 @@ r11 的长尾响应计数为：62,048,820 条候选、48,325,692 次实际查询
 留存及删除凭证：[wangly 最终核对](2026-10-27-pair-native-engine-evidence/round2-wangly-final-closeout.json)、[wenjie 最终核对](2026-10-27-pair-native-engine-evidence/round2-wenjie-final-closeout.json)、[wangly 清理结果](2026-10-27-pair-native-engine-evidence/round2-wangly-cleanup-result.json)、[wenjie 清理结果](2026-10-27-pair-native-engine-evidence/round2-wenjie-cleanup-result.json)，同目录保留两份完整清单、预检和留存回执。Windows 原始检查日志按原字节压缩在 [检查包](2026-10-27-pair-native-engine-evidence/round2-windows-checks.json.gz)，26 个文件共 25,010 字节，包 7,808 字节，SHA `0ff2d4e23f826150eeacc240d947400d8f4cd5cba6a88e6742367a980bb54236`。
 
 本机按要求保留 `D:\MG\pair-native-engine-20261027`。其中 40 个本轮测试夹具、参数重复副本和中间日志的 PowerShell 普通删除请求，在创建进程前被工具返回 `blocked by policy`；工具未给具体匹配规则或自动审批记录。复查 40 个文件全部仍在、SHA 未变，20 个目录仍在，删除为 0，待处理逻辑字节 1,479,368。当前审批策略为 `never`，没有正式审批路径；默认配置未改，也未换方式重试。见[本机计划](2026-10-27-pair-native-engine-evidence/round2-local-cleanup-plan.json)及[拒绝与复查结果](2026-10-27-pair-native-engine-evidence/round2-local-cleanup-result.json)。这部分本机清理未完成，不影响已推送源码、公司存储证据和已完成的服务器清理。
+
+## 第三轮：同算法对照
+
+### 逐段清单与函数级复用评核（2026-10-29）
+
+执行依据为 `PLAN/2026-10-27-factor-speedup.md` 工作区中的 11.6。开始核对时，GitHub main 为 `f3559ef18bfd362c4db06613aad53f62704fce15`，该提交尚未包含 11.6；本线不提交市场线正在修订的 PLAN。以下行号均以该提交为准，路径相对 `因子/algobench/`，`N` 表示 `native/pair_engine.cpp`。本机沿用 `D:\MG\pair-native-engine-20261027`，已切到此提交的 detached HEAD；主会话配置及实际 `turn_context` 均为 `gpt-6.1-sol / xhigh`。
+
+本轮先完成算法对齐，再判断是否进入 R8 的专属优化。对齐项全部属于必做项。测量只覆盖指定六只股票，股票单线程、单遍且单股在途；不做线程矩阵、001391、全日或速度门。原生开关继续默认关闭，不修改两市场运行入口或资源配置。
+
+**正式装配。** 深市 `formal_engine.py:3830–3964` 用正式 plan、数组 local、响应 evaluator、两个 BBO collector；`formal_engine.py:3520` 仅在分片配置启用时进入股内分片。`szse_model328_resources_speed_v6.json`、`v7.json` 的 `pair_batch_workers=1`，`production_pair_sharding.enabled=false`，不能把已实现的分片入口当作当前生产行为。沪市 `formal_sse_calibration._build` 采用 `COUNT_PROXY_PAIR_BATCH_CONFIG`，3.11 秒窗口、无 event horizon、数量门槛 .10、无普通价格硬门槛、`full_pair_enumeration_audit=False`，不走股内分片。H2 `collect_kernels` 只有观测 sink；H3 `collect_structural` 用结构 plan，px/act 双变体由 `_PublicDualVariantReducer` 共享窗口，F40 为 staged。两个市场批次都由正式入口传入；默认 `PairCandidateBatchConfig` 为 8192 个撤单、最多 2,000,000 个位置，count-proxy 配置为 2048 个撤单、最多 1,000,000 个位置，不能相互替换。
+
+| 段 | Python 现行生产算法及入口 | 第二轮融合 C++ / 适配入口 | 核对与本轮复用决定 |
+|---|---|---|---|
+| 输入准备 | `formal_pair_stream.py:865`，`formal_pairing._prepare_order_columns:1087`、`_flatten_cancel_columns:1213`、`_build_child_event_csr:1255`；同股一次准备列数组与 CSR | 同一生产函数先完成准备，`formal_pair_native_stream.py:133` 接收相同数组 | 一致；直接复用，单列公共准备 CPU |
+| 区段、价差、tick 投影 | `formal_pair_stream.py:902`，`_encode_segments:1334`、`_prepare_spread_lookup:1453`、`_prepare_pair_tick_projection:2851` | 同一 Python 准备，再由 `NativeCandidateCursor` 转为 ctypes 输入 | 科学准备一致，C++ 另有转换；复用共同准备，转换计入原生总成本 |
+| 撤单块与输出批边界 | `formal_pairing._iter_candidate_pair_windows:1774`、`_iter_grouped_time_pair_windows:1711`；先按 cancel_batch_size，再按 max_pairs_per_batch 对原始遍历位置切块，保留门槛后的候选批 | `PairPartition::run/advance` 内每 1024 原始位置处理一组；固定分区还改变撤单块 | 不同；原生复用生产窗口迭代与批次驱动，C++ 只替换批内计算内核，禁止另外按 workspace 切批 |
+| 枚举与基础排除 | 同侧同区段时间索引；条件满足时走 grouped-time，完整审计时复用 `formal_pair_counts.complete_enumeration_counts`，一般分支按时间/seq 较短窗口选取并恢复规范位置序 | `NativeCandidateCursor._window_plan:50`、N `CandidateCursor:524` 建另一窗口计划并逐候选推进 | 不同；复用 Python 索引、选择条件与 fallback，已有 `filter_window` 是 `_filter_time_pair_window_chunk:1657` 的同循环移植，可直接复用 |
+| 数量、价格门槛 | `_candidate_record_batch:3433` 调 `_evaluate_candidate_gates_vectorized:2871`；NumPy 双数量参照、普通/特殊通道、按固定顺序记拒绝数 | N `evaluate_candidate_gates` 及 `CandidateCursor` 的逐行 gate；非融合 `gate_many` 已可接同一批 | 算法可对应，融合批次不同；沿用正式批内准备与 `gate_many`，专项检查 log 舍入和边界 |
+| overlap 与 sequence | `_candidate_record_batch` 用相同 child lookup 查询，保留 cancel_first 与存活/成交过的 replace_first | `CandidateCursor` 中按 CSR 查前驱后逐行判断 | 科学判定可对应，批量查找不同；直接复用公共批内 overlap、sequence 和价格审计 |
+| Arrow / 数组视图 | `formal_pair_stream.py:1137`；所有 sink 有 consume_view 时不编码 Arrow，否则用相同投影 schema | 融合路径只给最终赢家重建 view | 不同；沿用正式 view/Arrow 分支，公共物化成本两侧均计入 |
+| 价格审计 | `_merge_price_tick_accumulator` 汇总每个生产批的直方图、lane 与 scalar reconciliation | `NativeCandidateAudit` 逐行计数，`_price_telemetry` 最多重建前 64 行 | 审计采样边界不同；复用公共逐批审计，不把计数相同当采样范围相同 |
+| H2 观测 | `CalibrationObservabilitySink:2672` 包装 `_StreamingCalibrationSummarySink`；按窗口 mask 后，批量 histogram/support | 原生 audit 从 scale_contract 建状态后 merge_state；指纹有额外限制 | 不同；直接使用正式观测 sink 与相同批次，本段没有可独立替换的 Python 解释器热循环时明确列为共享实现 |
+| 多签名打分 | `PairReducerSink._score_view_signature_arrays:2911`；sequence 投影，按 time/qty/price 键缓存，NumPy 按固定顺序计算 exp/power/multiply，display-only 最后 mask | N `score_candidate:649`、`score_reuse:674`；按行遍历所有签名，用 C++ scalar libm | 公式与缓存键可对应，遍历、批边界和数学库不同；先在生产批内使用 `score_many` 核查，浮点近并列须回到规范评分，不能改选择规则 |
+| local | `ArrayLocalBestPairReducer` / `LocalBestPairReducer`；score 最大，再 abs_dt、replacement seq、ID，完全并列按正式先后规则；保留胜出行 | N `NativeLocalPlan:789` / `update_local_winner:765` 融合状态，Python 最后 `_winner_frame` 再造行 | 选择键可对应，状态与收尾不同；用公共数组 reducer 的同批状态及 C++ `local_best_offsets`，沿用正式 finish |
+| split / merge | `_BoundedGroupReducer`，固定 group_max_orders，按时间差、event 差、序号、原始 ordinal 插入，有限状态 | N `GroupState:856` / `update_group_candidate:706`；分区后需再合并 | 同一有界插入算法，但分区归约不同；在公共 reducer 调 `group_update`，不分区、不归并 |
+| burst | `_ArrayBurstReducer`，候选顺序并查集，几何累计与 first-seen 归约 | N `BurstState:902` / `burst_union_one:864`；分区后再次合并 | 批内内核可复用；用公共 reducer、同顺序 `burst_union`，保持公共 finish |
+| 普通 transform | `PairReducerSink.bind_context:2011`、`consume_view:2121`；公共数组/legacy 分支，单 factor 异常单独保留 | N `TransformSpec:936`、`transform_score`，局部赢家在 C++ 中选择，最后重建 | 不同；共用正式 transform 函数与错误隔离，计算/选择分别计时，不能漏掉 legacy fallback |
+| 响应动作 | `ResponseBatchEvaluator._batch_action_profiles:4606`，按参数签名缓存，公开变体调用 public_response_profiles | 融合 `response_profile` 每候选计算；非融合 `response_profiles` 是同公式批内内核 | 不同；用正式参数分组与批次、复用批内 C++ profile，记录准备和转换 |
+| 响应去重与剪枝 | `evaluate:5573`、`_evaluate_signature_frame:5619`；零动作、输出上界、可选 adaptive pilot 都按正式条件；`_time_weighted_batch_lookup:4036` 用整批唯一范围、按 action/winner 连续 run 去重 | N `NativePairPlan::consume_responses:1417` 逐候选逐规则；非融合 `_native_time_weighted_batch_lookup:4307` 也绕过 NumPy unique/run 路径 | 不同；复用正式 evaluate 与 lookup 的整批组织，C++ 查询只在原 NumPy/Numba 叶内核边界替换，不进入逐候选缓存入口 |
+| 响应 RMQ / 排除 | `_time_weighted_batch_rule_range_winners_no_exclusion:3588`；完整 block 的 sparse argmax 加两个边界扫描，最新位置赢同分；触发订单排除时逐区间扫描 | `ResponseIndex::range:252`、`excluding_range:282` 已是相同算法，`query_rule` 还混有查询缓存与重算 | 叶算法一致；复用 range/excluding 内核，暴露无缓存批接口；上层 unique、fallback 和时间核顺序共用 |
+| 响应获胜者与审计 | `_response_group_scores_impl:254`、`ResponseArrayLocalBestReducer`；按原 rule 顺序和本地稳定键选取；正式 candidate state / evidence | N `ResponseWinner:1026`、原生最终 `_reduction_result` 重建赢家及来源 | 不同；复用公共批内 group reducer 与已有 `response_group_scores`，公共 finish 输出所有科学列 |
+| BBO 输入 / 动作分组 | `BboResponseInputs.prepare_pairs:1125`、`prepare_zero_penalty_actions:1177`，按旧单和 action_ts/seq 分组，按各分支合同排序幅度与来源 | `BboState::consume:1190` 每候选准备；几何缓存仅复用相邻键 | 不同；直接复用正式 prepare 与分组，保留 source ordinal、公开 profile 和变体身份 |
+| BBO 零罚支持 | `_consume_grouped:1522`、`_consume_actions:1533`；组内幅度最大值、严格正乘积计数 | N 每行处理和最大幅度递增后重扫窗口 | 不同；正式组内归约、同一窗口列表与批次；C++ 叶归约仅接收已准备的核和幅度，避免另算几何 |
+| 沪市 px/act 共用窗口 | `consume_zero_penalty_variants:1367`；`_positive_window_products:1290` 与 `_counted_response_windows:1311`；100000 窗口对阈值，65536 action 块、250ms 桶，保留下溢 fallback | N 共享 BboGeometry，但每变体依然逐候选更新，不执行树剪枝与正计数分支 | 不同；沿用同一正式共享遍历与剪枝，不能以原生逐行 window 缓存代替 |
+| BBO 完整图分支 | `_consume_actions`：候选数 ≥1000000 且允许 range index、核单调、密度 ≥16 时用 `BboRangeIndex`；否则 ≥65536 用 event 分组，余下 direct；interval accumulator 的能力标记也参与分支 | N `BboState` 一律逐候选逐窗口写完整图 | 不同；直接复用正式分支及 `BboEdgeAccumulator` / `BboIntervalAccumulator`，三个累加叶循环已有 C++ 对应；range index 的层次树须补齐相同内核，不能改阈值 |
+| BBO 正边、同分与全局匹配 | `_product_ranges`、graph 的 (event, side, replacement) 整数键、来源 tie；`.match:571` 规范节点排序，256 节点内 dense，超过用原稀疏 solver | N `OwnedBboGraph:1031` 最后导出；相同 Python 节点与匹配入口，稀疏 solver 有 C++ 同算法移植 | 匹配算法已相同；共用正式图布局、容量和来源顺序，复用已有 C++ 三种写图接口与 solver |
+| F40 候选 | `formal_structural_calibration._f40_weighted_blocks:707`；p=1 且尺度有限时 `linear_candidate_blocks`，原始候选块 `_F40_CANDIDATE_PAIR_BATCH`，线性上界剪枝，最终 log/exp 在 NumPy 批量计算；否则 ragged fallback | `formal_f40_candidates.native_candidate_blocks:119` 改 workspace bound，并把最终 log/exp 放入 scalar C++ | 不同；复用正式窗口、块大小、分支条件、NumPy 最终权重；C++ 只替换同样的 linear-features 或 eligible 叶循环 |
+| F40 在两市场的边界 | 深市正式评分在配对流之后；沪市 H3 `collect_structural(staged_f40=True)` 只输出 F40 source，候选与匹配在后续 staged 消费 | 只比较配对流无法覆盖 F40；H2 根本不运行 F40 | 无直接流内对应；单列正式 F40 消费阶段，不把其 CPU 混入配对、不虚构 H2 F40 成本；沿用已有 F40 对照入口 |
+| 指纹与替换单身份 | `PairStreamSummarySink.consume_view:283` 每个实际候选批增量 hash，并合并 sorted unique 替换单 | N `PairPartition:1624` 按原始位置预分配 8 字节 hash，然后分区汇总 | 不同；直接使用同一正式流式 sink，不按总候选预分配；摘要字段与 dtype、行序按原合同核对 |
+| 股内分片 | 两市场当前关闭；一个生产流到公共 finish | `formal_pair_native_parallel.run_native_partitions:107` 达25万估计位置即16段，单线程也归并 | 不同；本轮所有股票用一个生产流，自动分区不再固定16，不执行分区图归并 |
+| 收尾 / 最终输出 | `_PairSinkDispatcher.finish:446` 先纯内存 reducer，再发布 sink；保留 local/group/burst/transform/BBO、统计、异常和 summary | `_reduction_result:30` 先导出 native state，赢家重建，多次 BBO 图转换，最后 dispatcher.finish | 不同；共用公共 finish 和事务顺序；进入/退出 C++ 的数组转换单列，计入无插桩总配对 CPU |
+
+**实现边界。** 对齐路径复用现有生产 Python 批次和状态编排，在同一数组叶内核边界调用 C++。共享的索引准备、NumPy 数学和输出重建明确算入两侧公共成本，不把它们称为已移植到 C++；分段表同时标注实际执行后端。这能保持所有批次、剪枝和分支一致，避免再维护另一份融合算法。已有不同算法的融合路径不作为第三轮的性能参照。对应测试优先复用 `test_formal_pair_native.py`、`test_formal_pair_stream.py`、BBO range/interval/window、response engine 和 F40 candidates 的现有边界样例；只补新叶接口及同批调用合同检查。
+
+**计时与复用。** 两侧在 `produce_pair_candidate_stream` 相同边界取无插桩 process CPU 和墙钟。分段诊断默认关闭，开启时按批或函数调用累计 CPU，不逐事件读时钟；诊断开关前后核对输出字节。小股六次、300164 和 600584 三次，各去首遍取中位数。300059 一次，若落在 Python r08/r11 约3%的波动范围再测一次，并同时报告 CPU/墙钟。与第二轮相比，当前 main 已修改 Python BBO、公开输入及响应相关科学实现，必须按文件/函数和输入三表身份检查能否复用；未通过严格检查的样本重测，不能沿用旧 CPU 作为本次基线。
+
+**资源与留存。** 两账户各 `/tmp/<账户>-pair-engine-r3-20261029` 临时稀疏检出和构建合计上限1 GiB；公司 S3 每账户本轮派生凭证上限64 MiB。原始三表和候选图只驻内存；复用现有 `heavy_task`、16核账户预算和100 GiB guard，实际只在途一股、一个计算线程。两运行副本当前存在市场线任务，保持原位不更新；`/tmp` 为 tmpfs，分别计入内存。只保留计时、输入/代码/参数身份、比较结论、必要差异与guard收据，读取方为本轮比较及离散翻转复核；阶段验收持久回读后清理本任务新建临时文件，最晚2026-11-29复查。第二轮40个被拒绝删除的本机文件不在本次清理范围。
+
+**本阶段状态。** 逐段静态清单完成，算法对齐尚未实施；没有第三轮性能或等价结论。本机已切到上述 main，清单待本项提交与GitHub推送；服务器仅完成两账户只读检查，尚未创建本轮临时检出、同步或运行。后续继续对齐，不等回复。
