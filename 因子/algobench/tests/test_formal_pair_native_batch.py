@@ -56,6 +56,9 @@ def test_production_scores_preserve_cached_component_and_selection_bits(aligned,
             projected_columns={name: values[mask] for name, values in data.items()}, component_cache=cache)
         for name, values in actual[spec].items():
             np.testing.assert_array_equal(values[mask].view(np.uint64), expected.array(name).view(np.uint64))
+            np.testing.assert_array_equal(values[~mask].view(np.uint64), np.full((~mask).sum(), np.nan).view(np.uint64))
+        if not spec.include_price:
+            np.testing.assert_array_equal(actual[spec]['price_similarity'].view(np.uint64), np.full(rows, np.nan).view(np.uint64))
 
 
 def test_production_auxiliary_codes_follow_view_selection_without_entering_the_schema():
