@@ -2124,6 +2124,8 @@ class PairReducerSink:
             tile_rows = settings.maximum_workspace_bytes // score_workspace_bytes(1, len(self.plan.signatures),
                 production_algorithms=settings.production_algorithms)
             if tile_rows < 1:
+                if settings.production_algorithms:
+                    raise MemoryError('native workspace cannot preserve the production pair batch boundary')
                 raise MemoryError("native pair score cannot fit one row in the configured workspace")
             if view.num_rows > tile_rows:
                 if settings.production_algorithms:

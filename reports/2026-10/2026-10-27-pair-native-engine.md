@@ -619,7 +619,7 @@ F40 交接修正 `4307d34c` 已经 main 的 `c3e5753d5bc9be4dfec828aadc90c3a7f4f
 
 wangly 的300076首项 `r01` 在取数前因稀疏检出缺少正式参数的 kernel601经验凭证而退出。补齐两个已跟踪凭证目录后，冻结参数的轻量 preflight 通过，未改参数、门槛或科学代码；`r02` 在 `c3e5753d` 完成六遍与独立诊断。836条最终候选的批边界、计数和重复字节一致；Python / 原生无插桩 CPU 中位数为0.060103 / 0.063036秒，没有可测收益。BBO有3行选择差异，浮点相对误差约3.5e-16，尚未通过本轮离散验收。原文 [300076 r02](2026-10-27-pair-native-engine-evidence/round3-wangly-300076-r02.json.gz) 如实保留，未标为通过。
 
-函数级复用核对继续以 `PairReducerSink._score_view_signature_arrays` 和 `_evaluate_candidate_gates_numpy` 为准：前者按 sequence 投影、按相同分量键缓存、对权重1跳过 power，并对有效行批量计算；后者对可观测数量和特殊价格分别压缩后执行 log/exp。标量 `score_candidate/gate_one` 的标准库数学函数不能保证与 NumPy 批量内核逐位相同，因此对齐模式新增批量接口，采用相同投影顺序、分量缓存、有效行选择及操作次序，直接借用冻结 NumPy 2.4.6 的 float64 ufunc loop。C++负责批内索引、缓存、算术和输出；exp/log/sqrt/power使用与Python相同的已编译数学内核。绑定验证 capsule ABI、dtype及无需GIL，并将 capsule 保持到调用结束；版本或接口不符即拒绝，不静默回退。实际预算包括三个double临时向量和两个索引向量，不切生产批次。本项属于必做对齐，不计入优化停止次数。
+函数级复用核对继续以 `PairReducerSink._score_view_signature_arrays` 和 `_evaluate_candidate_gates_numpy` 为准：前者按 sequence 投影、按相同分量键缓存、对权重1跳过 power，并对有效行批量计算；后者对可观测数量和特殊价格分别压缩后执行 log/exp。标量 `score_candidate/gate_one` 的标准库数学函数不能保证与 NumPy 批量内核逐位相同，因此对齐模式新增批量接口，采用相同投影顺序、分量缓存、有效行选择及操作次序，直接借用冻结 NumPy 2.4.6 的 float64 ufunc loop。C++负责批内索引、缓存、算术和输出；普通通道的exp及log/sqrt/power使用与Python相同的NumPy已编译数学内核；特殊通道沿用 `positive_exponential_decay_array → exponential_array_exact` 的逐元素标量libm exp。绑定验证 capsule ABI、dtype及无需GIL，并将 capsule 保持到调用结束；版本或接口不符即拒绝，不静默回退。实际预算包括三个double临时向量和两个索引向量，不切生产批次。本项属于必做对齐，不计入优化停止次数。
 
 Windows 已通过四项检查，包括直接调用四个 ufunc loop 与 NumPy 的65537行逐位对照；57项需要Linux显式构建，未在Windows执行。新增 Linux 检查覆盖空批、单行、向量尾部、大批、三个序列投影、分量缓存、权重、有效行和门槛字段的逐位结果。本项源码尚待提交推送后的Linux构建和真实重测；现有实测仍对应各原文登记的旧构建，不能当成本项通过证明。
 
@@ -636,3 +636,5 @@ Windows 已通过四项检查，包括直接调用四个 ufunc loop 与 NumPy �
 | wenjie sse-f40-r02 | `17c80c3ae4c0886e1f213b56db24336069014420c9d644d7f60e63a62c15fccc` | 91.429292 / 94.473833 | 0.967774 / 2467397632 | 两股四阶段全部通过 |
 
 五项均swap 0、CPU节流0。原文保存于本报告 evidence 目录的 `round3-<账户>-<运行>-guard.json`，单次scope总量包括启动、取数、所有重复和独立诊断，不代替单遍函数CPU。
+
+数学内核首项 Linux 检查 `math-r02` 已成功构建，54项通过、11项失败，尚未执行真实股票。6项打分逐位检查定位到特殊通道必须沿用 `exponential_array_exact` 的标量libm；门槛数学检查已通过。另1项预算检查需要在一行也放不下时保留相同“不能保持生产批次”错误，4项脚本检查因合并pytest根目录后缺少scripts导入路径失败。特殊通道及预算错误已按正式合同修正；后续检查显式设置脚本导入路径。wenjie的同版本任务在进入guard前取消排队，没有构建或实测。失败guard为 `pair-r3-math-r02_20261029T031711Z_c34021eb5b9a4266805a80ea4dc2dde3.json`，如实保留。
