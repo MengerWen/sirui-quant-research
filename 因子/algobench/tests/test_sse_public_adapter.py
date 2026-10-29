@@ -119,26 +119,6 @@ def adapt_tables(raw, **kwargs):
     return build_public_input(build_event_stream(*raw), window_spec=WINDOW, channel_index=index, **kwargs)
 
 
-@pytest.mark.parametrize('projection',[dict(kernel_projection=True),dict(calibration_projection=True)])
-@pytest.mark.parametrize('residual_qty',[0,400])
-def test_certified_public_event_block_matches_full_normalization_and_preserves_owner(projection,residual_qty):
-    from algobench.sse_public_adapter import certified_public_event_block
-    from algobench.event_windows import canonicalize_event_block
-    from test_sse_order_flow import tables,book
-    orders=book()+([(6,'09:30:00',10,'B',residual_qty,10.)] if residual_qty else [])
-    value,_=adapt_tables(tables(orders,[(5,'09:30:00',10,2,'B',600,10.)],[]),**projection)
-    before=value.events.copy(deep=True)
-    actual=certified_public_event_block(value,WINDOW)
-    expected=canonicalize_event_block(value.events,window_spec=WINDOW)
-    assert actual is not None
-    pd.testing.assert_frame_equal(actual.frame,expected.frame,check_exact=True)
-    pd.testing.assert_frame_equal(value.events,before,check_exact=True)
-    for name in ('context_positions','evidence_positions','future_positions'):
-        np.testing.assert_array_equal(getattr(actual,name),getattr(expected,name))
-    value.events.loc[0,'price_tick']+=.5
-    assert certified_public_event_block(value,WINDOW) is None
-
-
 @pytest.mark.parametrize('kind', ['pure', 'residual', 'resting'])
 def test_public_factor_input_has_v5_entry_and_native_prestate(kind, monkeypatch):
     from test_sse_order_flow import tables, book

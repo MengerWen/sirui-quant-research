@@ -122,28 +122,6 @@ def _sequence_positions(axis,keys):
     return positions
 
 
-def certified_public_event_block(value,window_spec):
-    """沿用公开适配器的整数值域和稳定次序，交付既有规范事件接口。"""
-    from types import SimpleNamespace
-    from .event_windows import attach_numeric_events
-    if (not value.options.public_order_behavior or value.options.public_definition!='v5'
-            or value.event_prestate.attrs.get('sse_calibration_projection') not in ('pair_kernel_v1','structural_v1')
-            or not isinstance(value.events,pd.DataFrame) or value.events.empty):
-        return None
-    frame=value.events
-    if 'received_ts' in frame and (not pd.api.types.is_datetime64_dtype(frame.received_ts.dtype)):
-        return None
-    prices=frame.price_tick.to_numpy()
-    if prices.dtype!=np.dtype('int64'):
-        if (not np.issubdtype(prices.dtype,np.floating) or not np.isfinite(prices).all()
-                or np.any(prices!=np.floor(prices)) or np.any(prices<-2**63) or np.any(prices>=2**63)):
-            return None
-        frame=frame.copy(deep=False)
-        frame['price_tick']=prices.astype(np.int64)
-    block=_certified_source_block(SimpleNamespace(events=frame,channel_no=frame.channel_no.iloc[0]),window_spec)
-    return None if block is None else attach_numeric_events(block)
-
-
 def build_public_input(events, *, window_spec, channel_index, variant='px', top_n=5,
                        reconstruction=None, phase=None, accelerated=True, kernel_projection=False,
                        calibration_projection=False,reuse_certified_source=True):
