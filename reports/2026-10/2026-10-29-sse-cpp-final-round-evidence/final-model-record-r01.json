@@ -1,0 +1,20 @@
+{
+  "schema_version": "sse-final-model-record-v1",
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T14-58-06-01a18673-9d41-7ce2-b60b-a9d7ead1ffa6.jsonl",
+  "thread_id": "01a18673-9d41-7ce2-b60b-a9d7ead1ffa6",
+  "last_turn_context": {
+    "timestamp": "2026-10-29T11:22:00.914Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "observed_primary_turn_contexts": [
+    {
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "count": 5
+    }
+  ],
+  "additional_model_requests_started": false,
+  "subagents_started": false,
+  "translation_requests_started": false
+}
