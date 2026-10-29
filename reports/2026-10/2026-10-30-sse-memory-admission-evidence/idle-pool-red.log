@@ -1,0 +1,19 @@
+{"console_isolated": true, "console_pids": [51112], "pid": 51112, "console_signal_audit": true}
+....FF                                                                   [100%]
+================================== FAILURES ===================================
+______ test_idle_worker_pool_is_rebuilt_and_closed_after_memory_pressure ______
+scripts\tests\test_sse_adapter_pool_memory_admission.py:131: in test_idle_worker_pool_is_rebuilt_and_closed_after_memory_pressure
+    rows, timing = adapter.pool_run(process_identity, ['600000', '600001'],
+scripts\run_sse_adapter_acceptance.py:124: in pool_run
+    raise MemoryError('scope exceeds admission after reclaim')
+E   MemoryError: scope exceeds admission after reclaim
+_____ test_idle_memory_wait_has_one_rebuild_until_computation_progresses ______
+scripts\tests\test_sse_adapter_pool_memory_admission.py:153: in test_idle_memory_wait_has_one_rebuild_until_computation_progresses
+    rows, timing = adapter.pool_run(lambda code: code, ['600000'],
+scripts\run_sse_adapter_acceptance.py:124: in pool_run
+    raise MemoryError('scope exceeds admission after reclaim')
+E   MemoryError: scope exceeds admission after reclaim
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_adapter_pool_memory_admission.py::test_idle_worker_pool_is_rebuilt_and_closed_after_memory_pressure
+FAILED scripts/tests/test_sse_adapter_pool_memory_admission.py::test_idle_memory_wait_has_one_rebuild_until_computation_progresses
+2 failed, 4 passed in 12.74s
