@@ -1,0 +1,497 @@
+{
+  "schema_version": "sse-local-synthetic-test-retirement-v1",
+  "targets": [
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r02",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r01",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05",
+    "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06"
+  ],
+  "files": [
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r02\\test_control_inputs_remain_ava0\\control\\workload.json",
+      "bytes": 40,
+      "sha256": "ADC528F8A18C4492059EC6CE614FCB76C00462E43730077EC03A04E51CC5CE69"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r02\\test_failed_readback_preserves0\\control\\component.json",
+      "bytes": 17,
+      "sha256": "7DC24029C919D7D6FBCC60C9EF21D0B4285BF9A1677DBCA85723F4FD1CB4DCB3"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r02\\test_verified_evidence_retains0\\control\\component.json",
+      "bytes": 53,
+      "sha256": "81DDE762296E591B4D55A4A00C002820F1A6D022DE711F8544CD99BDD2DB5202"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_daily_pack_keeps_every_st0\\day.arrow",
+      "bytes": 10562,
+      "sha256": "CC6BB5291DF3C32F890394D5E39B9512E69A48E322D07A155B1A0011502BB5F8"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_external_cpu_and_memory_l0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+      "bytes": 117,
+      "sha256": "C991862EB04B4D51CC27E1F6E00ACAF633A1FF74FA223B003BE469241C4CC29F"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_identity_workers_can_use_0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_identity_workers_can_use_0\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_identity_workers_can_use_1\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_identity_workers_can_use_1\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03\\test_worker_function_profile_a0\\stock-14248.pstats",
+      "bytes": 261,
+      "sha256": "607E695EB3A2E0BDEE5D0AB7032694022607020DB6A3EDADDEE1097861639C64"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_daily_pack_keeps_every_st0\\day.arrow",
+      "bytes": 10562,
+      "sha256": "CC6BB5291DF3C32F890394D5E39B9512E69A48E322D07A155B1A0011502BB5F8"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_external_cpu_and_memory_l0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+      "bytes": 117,
+      "sha256": "C991862EB04B4D51CC27E1F6E00ACAF633A1FF74FA223B003BE469241C4CC29F"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_identity_workers_can_use_0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_identity_workers_can_use_0\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_identity_workers_can_use_1\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_identity_workers_can_use_1\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01\\test_worker_function_profile_a0\\stock-75032.pstats",
+      "bytes": 261,
+      "sha256": "607E695EB3A2E0BDEE5D0AB7032694022607020DB6A3EDADDEE1097861639C64"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r01\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07\\test_control_inputs_remain_ava0\\control\\workload.json",
+      "bytes": 40,
+      "sha256": "ADC528F8A18C4492059EC6CE614FCB76C00462E43730077EC03A04E51CC5CE69"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07\\test_failed_readback_preserves0\\control\\component.json",
+      "bytes": 17,
+      "sha256": "7DC24029C919D7D6FBCC60C9EF21D0B4285BF9A1677DBCA85723F4FD1CB4DCB3"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07\\test_verified_evidence_retains0\\control\\component.json",
+      "bytes": 53,
+      "sha256": "81DDE762296E591B4D55A4A00C002820F1A6D022DE711F8544CD99BDD2DB5202"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_daily_pack_keeps_every_st0\\day.arrow",
+      "bytes": 10562,
+      "sha256": "CC6BB5291DF3C32F890394D5E39B9512E69A48E322D07A155B1A0011502BB5F8"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_external_cpu_and_memory_l0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+      "bytes": 117,
+      "sha256": "C991862EB04B4D51CC27E1F6E00ACAF633A1FF74FA223B003BE469241C4CC29F"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_identity_workers_can_use_0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_identity_workers_can_use_0\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_identity_workers_can_use_1\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_identity_workers_can_use_1\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04\\test_worker_function_profile_a0\\stock-50768.pstats",
+      "bytes": 261,
+      "sha256": "607E695EB3A2E0BDEE5D0AB7032694022607020DB6A3EDADDEE1097861639C64"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_daily_pack_keeps_every_st0\\day.arrow",
+      "bytes": 10562,
+      "sha256": "CC6BB5291DF3C32F890394D5E39B9512E69A48E322D07A155B1A0011502BB5F8"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_external_cpu_and_memory_l0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+      "bytes": 117,
+      "sha256": "C991862EB04B4D51CC27E1F6E00ACAF633A1FF74FA223B003BE469241C4CC29F"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_identity_workers_can_use_0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_identity_workers_can_use_0\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_identity_workers_can_use_1\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_identity_workers_can_use_1\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_policy_binds_execution_th0\\policy.json",
+      "bytes": 246,
+      "sha256": "D32DCCBE6777F4526CEEE7BB7D634345BA1F765FE853BEBDF8D92B93214B87DA"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_projection_keeps_the_larg0\\workload.json",
+      "bytes": 150,
+      "sha256": "2B88B67B20BF1061534E326CA1C2D1F702E87A0DBC21BF084EEFAE4B45042795"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_projection_keeps_the_larg1\\workload.json",
+      "bytes": 150,
+      "sha256": "2B88B67B20BF1061534E326CA1C2D1F702E87A0DBC21BF084EEFAE4B45042795"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05\\test_worker_function_profile_a0\\stock-67228.pstats",
+      "bytes": 261,
+      "sha256": "607E695EB3A2E0BDEE5D0AB7032694022607020DB6A3EDADDEE1097861639C64"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native0\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native1\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native2\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_anchor_uses_formal_native3\\HOT\\anchor\\anchor-resource-ledger\\state.json",
+      "bytes": 108,
+      "sha256": "2101E078A08CF9A0E17427E4B25639510ADEC585B5F0AE9C548DD61D3B81D26E"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_daily_pack_keeps_every_st0\\day.arrow",
+      "bytes": 10562,
+      "sha256": "CC6BB5291DF3C32F890394D5E39B9512E69A48E322D07A155B1A0011502BB5F8"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_external_cpu_and_memory_l0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_external_cpu_and_memory_l0\\ledger\\state.json",
+      "bytes": 117,
+      "sha256": "C991862EB04B4D51CC27E1F6E00ACAF633A1FF74FA223B003BE469241C4CC29F"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_identity_workers_can_use_0\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_identity_workers_can_use_0\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_identity_workers_can_use_1\\ledger\\lock",
+      "bytes": 1,
+      "sha256": "5FECEB66FFC86F38D952786C6D696C79C2DBC239DD4E91B46729D73A27FB57E9"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_identity_workers_can_use_1\\ledger\\state.json",
+      "bytes": 119,
+      "sha256": "EE23ADD022240BC0DE4E5829F096A92B30F96FC7B21C0C1E4BDC993A1FA4ADC4"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_policy_binds_execution_th0\\policy.json",
+      "bytes": 246,
+      "sha256": "D32DCCBE6777F4526CEEE7BB7D634345BA1F765FE853BEBDF8D92B93214B87DA"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_v2_rejects_parent_scope0\\wrong.yaml",
+      "bytes": 2143,
+      "sha256": "BDDFB67613A72CF69237E48E2BC4DD0BE4165FEE5FE9B92BE27FF106DA8F5F1A"
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06\\test_worker_function_profile_a0\\stock-28992.pstats",
+      "bytes": 261,
+      "sha256": "607E695EB3A2E0BDEE5D0AB7032694022607020DB6A3EDADDEE1097861639C64"
+    }
+  ],
+  "reason": "Completed synthetic pytest basetemps of this SSE task; code, logs and result evidence remain",
+  "checked_exclusive_file_open": true
+}

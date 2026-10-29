@@ -1,0 +1,41 @@
+{
+  "schema_version": "sse-local-synthetic-tests-retired-v1",
+  "plan_sha256": "085BAFADCE772A14F88DB298EEE78DA420EA487E031DA2F09F8E9AF179C7A1E8",
+  "targets": [
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r02",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-object-integration-local-r03",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-final-components-local-r01",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r01",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.artifacts\\sse-cpp-final-unit-20261029-r07",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r04",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r05",
+      "exists": false
+    },
+    {
+      "path": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\sse-cpp-final-unit-20261029-r06",
+      "exists": false
+    }
+  ],
+  "files": 96,
+  "removed_bytes": 71955.0,
+  "complete": true
+}
