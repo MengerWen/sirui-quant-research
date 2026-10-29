@@ -31,7 +31,7 @@ class NativeDirectionalLibrary:
         self.library.factor_directional_sums.restype=ct.c_int
         self.identity=dict(manifest=str(path),manifest_sha256=_sha(path),**payload)
 
-    def reduce(self,context,contributions,*,minimum=0.,maximum=1.,preserve_column_sum_order=False):
+    def reduce(self,context,contributions,*,minimum=0.,maximum=1.,preserve_column_sum_order=False,execution=None):
         from .formal_aggregation import AggregationContext,CountDirectionalProjection,_reduce_count_directional_matrix_reference
         if not isinstance(context,AggregationContext):
             raise TypeError('context must be an AggregationContext')
@@ -43,6 +43,12 @@ class NativeDirectionalLibrary:
         if preserve_column_sum_order or matrix.shape[1]<=1:
             return _reduce_count_directional_matrix_reference(context,contributions,minimum=minimum,
                 maximum=maximum,preserve_column_sum_order=preserve_column_sum_order)
+        if execution is not None:
+            selected=(matrix.size>=execution.directional_minimum_c_cells if matrix.flags.c_contiguous
+                else matrix.flags.f_contiguous and matrix.shape[1]==execution.directional_f_columns
+                    and len(matrix)>=execution.directional_minimum_f_rows)
+            if not selected:
+                return _reduce_count_directional_matrix_reference(context,contributions,minimum=minimum,maximum=maximum)
         try:
             lower,upper=float(minimum),float(maximum)
         except (ValueError,TypeError,OverflowError):

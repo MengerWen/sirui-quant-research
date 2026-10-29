@@ -25,6 +25,9 @@ class ArrayNativeExecution:
     object_hash_manifest: str | None = None
     lifecycle_children_manifest: str | None = None
     directional_reduction_manifest: str | None = None
+    directional_minimum_c_cells: int = 0
+    directional_minimum_f_rows: int = 0
+    directional_f_columns: int = 0
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
@@ -32,6 +35,9 @@ class ArrayNativeExecution:
             raise ValueError('native factor arrays require a boolean switch and a frozen build')
         if type(self.cancel_price_minimum_rows) is not int or self.cancel_price_minimum_rows < 0:
             raise ValueError('native cancel-price row threshold must be a nonnegative integer')
+        if any(type(value) is not int or value < 0 for value in (self.directional_minimum_c_cells,
+                self.directional_minimum_f_rows,self.directional_f_columns)):
+            raise ValueError('native directional shape limits must be nonnegative integers')
 
 
 def current_array_native_execution():

@@ -491,7 +491,7 @@ def reduce_count_directional_matrix(
         from .formal_directional_native import load_directional_library
         return load_directional_library(settings.directional_reduction_manifest).reduce(
             context,contributions,minimum=minimum,maximum=maximum,
-            preserve_column_sum_order=preserve_column_sum_order)
+            preserve_column_sum_order=preserve_column_sum_order,execution=settings)
     return _reduce_count_directional_matrix_reference(context,contributions,minimum=minimum,maximum=maximum,
         preserve_column_sum_order=preserve_column_sum_order)
 

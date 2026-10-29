@@ -69,3 +69,27 @@ def test_explicit_column_sum_order_keeps_numpy_reference(native):
     after=native.reduce(ctx,matrix,preserve_column_sum_order=True)
     assert before.buy.tobytes()==after.buy.tobytes()
     assert before.sell.tobytes()==after.sell.tobytes()
+
+
+def test_directional_shape_policy_selects_only_measured_layout_classes(native,monkeypatch):
+    from algobench import formal_aggregation as aggregation
+    from algobench.formal_array_native import ArrayNativeExecution
+    settings=ArrayNativeExecution(True,'unused',directional_reduction_manifest=native.identity['manifest'],
+        directional_minimum_c_cells=100,directional_minimum_f_rows=17,directional_f_columns=7)
+    count=dict(python=0,native=0)
+    reference=aggregation._reduce_count_directional_matrix_reference
+    primitive=native.library.factor_directional_sums
+    def old(*args,**kwargs):
+        count['python']+=1
+        return reference(*args,**kwargs)
+    def compiled(*args):
+        count['native']+=1
+        return primitive(*args)
+    monkeypatch.setattr(aggregation,'_reduce_count_directional_matrix_reference',old)
+    monkeypatch.setattr(native.library,'factor_directional_sums',compiled)
+    for rows,columns,layout in ((19,7,'C'),(10,7,'C'),(19,7,'F'),(19,8,'F')):
+        ctx=context(rows);matrix=np.zeros((rows,columns),order=layout)
+        expected=reference(ctx,matrix)
+        actual=native.reduce(ctx,matrix,execution=settings)
+        assert expected.buy.tobytes()==actual.buy.tobytes()
+    assert count==dict(python=2,native=2)

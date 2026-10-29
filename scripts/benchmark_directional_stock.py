@@ -32,6 +32,9 @@ def main():
     for name in ('parameter-sources','object-hash-manifest','lifecycle-children-manifest'):
         parser.add_argument('--'+name,type=Path)
     parser.add_argument('--full-stock-check',action='store_true')
+    parser.add_argument('--minimum-c-cells',type=int,default=7983962)
+    parser.add_argument('--minimum-f-rows',type=int,default=8847)
+    parser.add_argument('--f-columns',type=int,default=7)
     for name in ('date','code','expected-revision'):parser.add_argument('--'+name,required=True)
     args=parser.parse_args()
     revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
@@ -56,7 +59,8 @@ def main():
         native_array_build_manifest=args.array_build_manifest if args.full_stock_check else None,
         native_object_hash_manifest=str(args.object_hash_manifest) if args.object_hash_manifest else None,
         native_lifecycle_children_manifest=str(args.lifecycle_children_manifest) if args.lifecycle_children_manifest else None,
-        native_directional_manifest=str(args.build_manifest))
+        native_directional_manifest=str(args.build_manifest),native_directional_minimum_c_cells=args.minimum_c_cells,
+        native_directional_minimum_f_rows=args.minimum_f_rows,native_directional_f_columns=args.f_columns)
     ledger=ResourceLedger(str(args.hot/'ledger'),16,80*1024**3)
     payload=dict(revision=revision,date=args.date,code=args.code,build=native.identity,
         components=records,raw_data_persisted=False,boundary_flips=[])

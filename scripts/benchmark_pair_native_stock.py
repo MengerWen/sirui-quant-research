@@ -290,7 +290,10 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
                 cancel_price=getattr(args, 'native_array_cancel_price', False),
                 object_hash_manifest=getattr(args, 'native_object_hash_manifest', None),
                 lifecycle_children_manifest=getattr(args, 'native_lifecycle_children_manifest', None),
-                directional_reduction_manifest=getattr(args, 'native_directional_manifest', None))
+                directional_reduction_manifest=getattr(args, 'native_directional_manifest', None),
+                directional_minimum_c_cells=getattr(args, 'native_directional_minimum_c_cells', 0),
+                directional_minimum_f_rows=getattr(args, 'native_directional_minimum_f_rows', 0),
+                directional_f_columns=getattr(args, 'native_directional_f_columns', 0))
                 if array_build else current_array_native_execution())
             with pair_native_execution(settings if mode == 'native' else PairNativeExecution()), array_native_execution(arrays):
                 runners[mode] = consumer(mode)
