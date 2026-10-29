@@ -40,8 +40,16 @@ def read_reference(item):
         document = publisher.read_json(guard_path) if publisher else json.loads(guard_path.read_text())
         if guard_business_acceptance(document, value["identity"]) != value["business_wall_seconds"]:
             raise ValueError("sample complete-process clock differs from guard")
-        manifest = (load_corrected344_manifest() if len(value['columns']) == 344 else
-                    load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json"))
+        if len(value['columns']) == 344:
+            expected_scope = value['identity']['scientific_identity']['feature_manifest_sha256']
+            candidates = [ROOT / f'因子/algobench/configs/open5m_corrected_344_scope_v{version}.json'
+                for version in (1, 2, 3)]
+            matched = [path for path in candidates if json.loads(path.read_text(encoding='utf-8')).get('content_sha256') == expected_scope]
+            if len(matched) != 1:
+                raise ValueError('sample requires one exact registered corrected344 scope')
+            manifest = load_corrected344_manifest(matched[0])
+        else:
+            manifest = load_feature_manifest(ROOT / "因子/algobench/configs/szse_model328_feature_manifest_v1.json")
         store = ReceiptStore(value["output_root"], value["hot_root"], value["identity"], manifest, publisher=publisher)
         if store._hash(store.root / "resource_history.json") != value["resource_history_sha256"]:
             raise ValueError("sample hot staging evidence changed")

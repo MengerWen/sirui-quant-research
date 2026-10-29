@@ -182,16 +182,22 @@ def test_continuation_writes_execution_proof_without_changing_original_identity(
     assert json.loads((args.state_root/'progress.json').read_text(encoding='utf-8'))['status']=='held_source_gap'
 
 
-def test_complete_process_reader_uses_the_corrected_scope(tmp_path,monkeypatch):
+@pytest.mark.parametrize('scope_version', [1, 2, 3])
+def test_complete_process_reader_uses_the_corrected_scope(tmp_path,monkeypatch,scope_version):
     import json
     import build_szse_model328_performance_gate as gate
     guard=tmp_path/'guard.json';guard.write_text('{}')
+    scope=gate.ROOT/f'因子/algobench/configs/open5m_corrected_344_scope_v{scope_version}.json'
+    scope_sha=json.loads(scope.read_text(encoding='utf8'))['content_sha256']
     sample=dict(schema_version='szse-model328-complete-process-sample-v1',columns=[f'f{i}' for i in range(344)],
-        identity={},business_wall_seconds=388.,guard=dict(path=str(guard),sha256=m.sha256_file(guard)),
+        identity={'scientific_identity':{'feature_manifest_sha256':scope_sha}},business_wall_seconds=388.,guard=dict(path=str(guard),sha256=m.sha256_file(guard)),
         output_root=str(tmp_path/'bank'),hot_root=str(tmp_path/'hot'),resource_history_sha256='history',
         date='2026-03-19',source_receipts={'old':'source'},merged_receipt_sha256='merged')
     path=tmp_path/'sample.json';path.write_text(json.dumps(sample))
-    monkeypatch.setattr(gate,'load_corrected344_manifest',lambda:{'corrected':True})
+    def selected(path):
+        assert path==scope
+        return {'corrected':True}
+    monkeypatch.setattr(gate,'load_corrected344_manifest',selected)
     monkeypatch.setattr(gate,'load_feature_manifest',lambda _:pytest.fail('wrong scope'))
     monkeypatch.setattr(gate,'guard_business_acceptance',lambda *a:388.)
     seen=[]
