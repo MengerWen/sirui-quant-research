@@ -540,3 +540,17 @@ r11 的长尾响应计数为：62,048,820 条候选、48,325,692 次实际查询
 **资源与留存。** 两账户各 `/tmp/<账户>-pair-engine-r3-20261029` 临时稀疏检出和构建合计上限1 GiB；公司 S3 每账户本轮派生凭证上限64 MiB。原始三表和候选图只驻内存；复用现有 `heavy_task`、16核账户预算和100 GiB guard，实际只在途一股、一个计算线程。两运行副本当前存在市场线任务，保持原位不更新；`/tmp` 为 tmpfs，分别计入内存。只保留计时、输入/代码/参数身份、比较结论、必要差异与guard收据，读取方为本轮比较及离散翻转复核；阶段验收持久回读后清理本任务新建临时文件，最晚2026-11-29复查。第二轮40个被拒绝删除的本机文件不在本次清理范围。
 
 **本阶段状态。** 逐段静态清单完成，算法对齐尚未实施；没有第三轮性能或等价结论。本机已切到上述 main，清单待本项提交与GitHub推送；服务器仅完成两账户只读检查，尚未创建本轮临时检出、同步或运行。后续继续对齐，不等回复。
+
+### 生产算法对齐代码与组件验收
+
+对齐开关为默认关闭的 `PairNativeExecution.production_algorithms`。启用时必须 `fused_stock=False`、`threads=1`、逻辑分区为0或1；继续使用正式 `produce_pair_candidate_stream` 的批次和公共 sink。工作空间不足以容纳原批时明确报错，不再内部切批。旧融合入口的自动分区也改为1；历史显式16分区诊断接口保留，但第三轮禁止使用。
+
+响应保留正式 `evaluate` 的整批 range unique、action run 去重、零动作、上界和 adaptive 分支；新增无缓存批内接口直接复用 `ResponseIndex::range/excluding_range`，不再进入逐候选 query-cache 路径。BBO 复用正式动作分组、正乘积检查、counted/pruned 支持遍历及三个完整图分支。新增 C++ 支持归约接收公共 NumPy 已计算的权重，乘法和下溢计数逐项沿用原合同；层次树查询移植原 `_query_nodes` 的上界、访问顺序及 tie。F40 p=1 的原始块边界、线性上界和 NumPy 最终权重保留，C++ 只替换同样的 features 循环；其他分支继续共用正式 fallback。指纹、观测、普通 transform、输出和事务收尾共用正式实现，已经移植的 group/burst/local、门槛和多签名评分内核在相同批次调用。共享 NumPy/Numba 准备成本与真正进入 C++ 的成本分别列出。
+
+对齐源码快照 `076b74f86eb33655765fc919e4c91e11abc93b70` 已由 `8306c9387b015135d881f501d3abcba0d65d28a9` 合入本机 main，并核对 GitHub main 包含。两临时检出均同步该已发布提交，各约37 MiB；未更新正在供市场线使用的正式运行目录。wangly 在共享 `heavy_task`、16核/100 GiB、swap 0 guard 中完成 GCC 构建与37项检查，全部通过，pytest 10.98秒，构建凭证位于 `/tmp/wangly-pair-engine-r3-20261029/build-r01/BUILD.json`；guard 规范记录为 `/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/pair-r3-build-r01_20261029T020105Z_7cdbb62fcbf14e46918383eefcc85b17.json`。wenjie 的同项构建在已有市场线重任务后等待。
+
+Windows 的三个单流配置检查、五个受影响 Python 分支检查和两个测量入口检查通过。首次测量入口检查遇到系统 pytest 临时目录 `WinError 5`，未作为通过；指定本任务新建的 `.artifacts/pytest-round3-r01` 后两个检查通过，没有处理第二轮遗留文件。C++ 检查覆盖 int32/int64 RMQ、触发订单排除、BBO counted/pruned 与下溢分支、range index 完整 float64 赢家、interval/indexed 图的来源计数、F40 权重字节与批次，以及 local/group/burst；没有做线程矩阵。
+
+计时入口 `scripts/benchmark_pair_native_round3.py` 独立运行无插桩总配对，再运行一次诊断。普通重复按 Python/原生交替，保留每遍数据；诊断累计 inclusive/exclusive CPU、C++ 调用及绑定层准备成本，逐批记录行数与离散身份哈希，强制核对生产批边界、全部非计时流计数及插桩前后输出字节。每次从正式上下文复制 sink 的执行与审计选项，不复写科学算法。两市场都保存本次三表原始行序身份。第二轮参照未直接复用，当前 Python 科学实现已有变动，且本轮判断改用无诊断插桩总量。
+
+本节是代码与组件检查点，真实样本的离散等价、近并列是否消失及 CPU 收益尚未测定；继续执行指定样本，不将此处组件通过当成真实股票签收。测量入口及本节待本项提交、推送与服务器同步；服务器目前仅运行过上述构建和组件检查。
