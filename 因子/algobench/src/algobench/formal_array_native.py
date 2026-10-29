@@ -23,6 +23,7 @@ class ArrayNativeExecution:
     cancel_price: bool = False
     cancel_price_minimum_rows: int = 0
     object_hash_manifest: str | None = None
+    lifecycle_children_manifest: str | None = None
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
@@ -59,6 +60,9 @@ def array_native_identity(resources):
     if settings.object_hash_manifest:
         from .formal_exactness_native import load_exact_object_library
         result['object_build'] = load_exact_object_library(settings.object_hash_manifest).identity
+    if settings.lifecycle_children_manifest:
+        from .formal_lifecycle_children_native import load_lifecycle_children_library
+        result['lifecycle_children_build'] = load_lifecycle_children_library(settings.lifecycle_children_manifest).identity
     return result
 
 

@@ -179,3 +179,5 @@ P75 订单材料释放已通过独立 guard 从已有四来源及 COMMIT 恢复�
 生命周期收益超过两侧极差；事件表没有进入对象 C++ 内核，其数值序列和字符串快路径继续复用。实际命中的 `trade_events`、`cancel_events` 全部由原生编码，无 fallback；两股所有整表 v1 身份相同。边界翻转为零。[000629](2026-10-29-szse-cpp-final-round-evidence/exact-object-r02-stock-000629-r01.json)、[300164](2026-10-29-szse-cpp-final-round-evidence/exact-object-r02-stock-300164-r01.json)。最新原生对象及另一市场最小检查 **18 项通过**，覆盖任意浮点位型、Unicode、超范围整数回退、Timestamp、NumPy 数值、投影和引用平衡；此前通用构建回归 215 项通过。
 
 v11 将该路径与已保留的数组内核及重股配对分流合并。先完成组合的完整股票比较，再运行一次累计三日与 R4 外推；没有用组件百分比更新全期数值，尚未启动 601 日。
+
+回放阶段后续复用决定：`formal_lifecycle_accel.clean_lifecycle` 已由 Numba `_replay` 生成精确数量、索引和分类。保留该数值内核、清洁账本准入及所有列合同；仅考察其成交/撤单子事件列表、字典的 Python 物化循环。C++ 接收相同数组和已规范化 vendor 值，按原事件与角色顺序创建相同 Python 对象；原 Python 循环保留为参照。组件实际没有命中或收益不稳定时，不启用该候选。

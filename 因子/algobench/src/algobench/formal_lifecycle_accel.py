@@ -193,36 +193,17 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
         last_child, before, after, reasons, aggressors) = output
     target = np.full(len(ids), -1, dtype=np.int64)
     target[selected] = np.arange(len(selected))
-    trades, cancels = ([[] for _ in selected] for _ in range(2))
     timestamps = events.ts.tolist() if materialize_children else events.ts.to_numpy('datetime64[ns]')
-    if materialize_children:
-        seq_values, quantity_values, ids_values = seq.tolist(), quantities.tolist(), ids.tolist()
-        price_values = events.price_tick.tolist()
     vendor_trade = ([reference._optional_vendor_side(value) for value in events.vendor_aggressor_side_raw.iloc[trade_pos]]
         if materialize_children and "vendor_aggressor_side_raw" in events else [None] * len(trade_pos))
-    for pos, vendor in (zip(trade_pos, vendor_trade) if materialize_children else ()):
-        a, b = bid[pos], ask[pos]
-        if target[a] < 0 and target[b] < 0:
-            continue
-        candidate = aggressors[pos]
-        determined = candidate >= 0
-        formal = dict(formal_aggressor_determined=bool(determined),
-            formal_aggressor_order_id=ids_values[candidate] if determined else None,
-            formal_aggressor_side=str(side[candidate]) if determined else "",
-            formal_aggressor_reason=_REASONS[reasons[pos]])
-        agreement = reference._vendor_agrees_formal(vendor, formal)
-        for role, index, other in ((0, a, b), (1, b, a)):
-            if target[index] >= 0:
-                trades[target[index]].append(dict(seq=seq_values[pos], ts=timestamps[pos], qty=quantity_values[pos],
-                    price_tick=price_values[pos], side_role="bid" if role == 0 else "ask",
-                    counterparty_order_id=ids_values[other], remaining_before=int(before[pos, role]),
-                    remaining_after=int(after[pos, role]), **formal, vendor_aggressor_side_raw=vendor,
-                    vendor_agrees_formal=agreement))
-    for pos, vendor in (zip(cancel_pos, vendor_cancel) if materialize_children else ()):
-        index = target[owner[pos]]
-        if index >= 0:
-            cancels[index].append(dict(seq=seq_values[pos], ts=timestamps[pos], qty=quantity_values[pos],
-                remaining_before=int(before[pos, 0]), remaining_after=int(after[pos, 0]), vendor_cancel_side_raw=vendor))
+    if materialize_children:
+        trades,cancels = materialize_lifecycle_children(selected_count=len(selected),target=target,
+            trade_pos=trade_pos,cancel_pos=cancel_pos,bid=bid,ask=ask,owner=owner,aggressors=aggressors,
+            seq=seq,quantities=quantities,prices=events.price_tick.to_numpy(dtype=np.int64,copy=False),
+            ids=ids,before=before,after=after,reason_codes=reasons,timestamps=timestamps,
+            side=side,vendor_trade=vendor_trade,vendor_cancel=vendor_cancel)
+    else:
+        trades,cancels = ([[] for _ in selected] for _ in range(2))
     def nullable(values):
         values = values[selected]
         return pd.arrays.IntegerArray(values.copy(), values == _NA)
@@ -290,3 +271,45 @@ def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None, mater
             code=constant_string_column_hashes(code, len(selected)),
             anomaly_reasons=empty_sequence_column_hashes(len(selected)))
     return result
+
+
+def materialize_lifecycle_children(**arguments):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if settings.enabled and settings.lifecycle_children_manifest:
+        from .formal_lifecycle_children_native import load_lifecycle_children_library
+        return load_lifecycle_children_library(settings.lifecycle_children_manifest).materialize(**arguments)
+    return materialize_lifecycle_children_python(**arguments)
+
+
+def materialize_lifecycle_children_python(*, selected_count, target, trade_pos, cancel_pos, bid, ask, owner,
+        aggressors, seq, quantities, prices, ids, before, after, reason_codes, timestamps,
+        side, vendor_trade, vendor_cancel):
+    from . import formal_lifecycle as reference
+    trades,cancels = ([[] for _ in range(selected_count)] for _ in range(2))
+    seq_values,quantity_values,ids_values = seq.tolist(),quantities.tolist(),ids.tolist()
+    price_values = prices.tolist()
+    for pos, vendor in zip(trade_pos, vendor_trade):
+        a, b = bid[pos], ask[pos]
+        if target[a] < 0 and target[b] < 0:
+            continue
+        candidate = aggressors[pos]
+        determined = candidate >= 0
+        formal = dict(formal_aggressor_determined=bool(determined),
+            formal_aggressor_order_id=ids_values[candidate] if determined else None,
+            formal_aggressor_side=str(side[candidate]) if determined else "",
+            formal_aggressor_reason=_REASONS[reason_codes[pos]])
+        agreement = reference._vendor_agrees_formal(vendor, formal)
+        for role, index, other in ((0, a, b), (1, b, a)):
+            if target[index] >= 0:
+                trades[target[index]].append(dict(seq=seq_values[pos], ts=timestamps[pos], qty=quantity_values[pos],
+                    price_tick=price_values[pos], side_role="bid" if role == 0 else "ask",
+                    counterparty_order_id=ids_values[other], remaining_before=int(before[pos, role]),
+                    remaining_after=int(after[pos, role]), **formal, vendor_aggressor_side_raw=vendor,
+                    vendor_agrees_formal=agreement))
+    for pos, vendor in zip(cancel_pos, vendor_cancel):
+        index = target[owner[pos]]
+        if index >= 0:
+            cancels[index].append(dict(seq=seq_values[pos], ts=timestamps[pos], qty=quantity_values[pos],
+                remaining_before=int(before[pos, 0]), remaining_after=int(after[pos, 0]), vendor_cancel_side_raw=vendor))
+    return trades,cancels
