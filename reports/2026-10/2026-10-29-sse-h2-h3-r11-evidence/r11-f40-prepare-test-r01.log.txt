@@ -1,0 +1,70 @@
+Running as unit: guard-sse-r11-f40-prepare-test-r01-9200f638.scope; invocation ID: 749ce6ccebf946c8861f8575fbcf98ce
+..................................F..                                    [100%]
+=================================== FAILURES ===================================
+________ test_archive_validation_and_extraction_share_one_complete_read ________
+
+tmp_path = PosixPath('/tmp/wenjie-r11-f40-prepare-test-r01/test_archive_validation_and_ex0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7c25ba6363c0>
+
+    def test_archive_validation_and_extraction_share_one_complete_read(tmp_path, monkeypatch):
+        source, manifest = archived_source(tmp_path / "source")
+        original = stages._archive_reader
+        read_bytes = 0
+    
+        class Reader:
+            def __init__(self, handle):
+                self.handle = handle
+    
+            def read(self, size=-1):
+                nonlocal read_bytes
+                data = self.handle.read(size)
+                read_bytes += len(data)
+                return data
+    
+            def readinto(self, buffer):
+                nonlocal read_bytes
+                count = self.handle.readinto(buffer)
+                read_bytes += count
+                return count
+    
+            def __getattr__(self, name):
+                return getattr(self.handle, name)
+    
+        @contextmanager
+        def counted(path):
+            with original(path) as handle:
+                yield Reader(handle)
+    
+        monkeypatch.setattr(stages, "_archive_reader", counted)
+>       with stages.local_f40_sources(source, manifest) as local:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_f40_remaining_stage_efficiency.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/usr/lib/python3.14/contextlib.py:141: in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_stages.py:456: in local_f40_sources
+    _extract_f40_archive(manifest_path, manifest, root)
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_f40_stages.py:484: in _extract_f40_archive
+    with _archive_reader(path,expected_sha256=archive['sha256']) as handle:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/contextlib.py:305: in helper
+    return _GeneratorContextManager(func, args, kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <contextlib._GeneratorContextManager object at 0x7c25b86af460>
+func = <function test_archive_validation_and_extraction_share_one_complete_read.<locals>.counted at 0x7c25b8729220>
+args = (PosixPath('/tmp/wenjie-r11-f40-prepare-test-r01/test_archive_validation_and_ex0/source/facts.tar'),)
+kwds = {'expected_sha256': '6f3bb097ce1286377e6975612e852b1993c3d2b544863405917e54e126696bdf'}
+
+    def __init__(self, func, args, kwds):
+>       self.gen = func(*args, **kwds)
+                   ^^^^^^^^^^^^^^^^^^^
+E       TypeError: test_archive_validation_and_extraction_share_one_complete_read.<locals>.counted() got an unexpected keyword argument 'expected_sha256'
+
+/usr/lib/python3.14/contextlib.py:109: TypeError
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_f40_remaining_stage_efficiency.py::test_archive_validation_and_extraction_share_one_complete_read
+1 failed, 36 passed in 5.12s

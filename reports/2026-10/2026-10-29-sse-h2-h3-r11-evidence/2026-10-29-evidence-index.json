@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T02:02:51.390259+00:00",
+  "created_utc": "2026-10-29T02:12:53.686672+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -93,6 +93,16 @@
       "path": "public-input-profile-r02.json",
       "bytes": 2019682,
       "sha256": "bb4331a8491e75b0c17c219263de6739d0063c40fc90d7e7581544eb91752a2f"
+    },
+    {
+      "path": "r11-anchor-one-r01-guard.json",
+      "bytes": 6550,
+      "sha256": "daf5ba20e6b8fc6193e65d313a7ad8dd533de81026890aca5532db1bc83bdb36"
+    },
+    {
+      "path": "r11-anchor-one-r01.log.txt",
+      "bytes": 409937,
+      "sha256": "62dcc84fa3a82d34ccea6c96e6e0e82e3b4e6959d18d8b24c4ee59204fbfe1ad"
     },
     {
       "path": "r11-buffer-dispatch-r01--result.json",
@@ -188,6 +198,21 @@
       "path": "r11-buffer-test-r01.log.txt",
       "bytes": 4809,
       "sha256": "70d9afe0f6ddd2a9d088005b28558cb6828e70b2b31d5028a25bcdebc56a28fb"
+    },
+    {
+      "path": "r11-certified-public-stock-r01-guard.json",
+      "bytes": 6593,
+      "sha256": "cc7c81e7603b4420d6b302f2290fabf5a4da0cefcb735e969ce4c046e4e48153"
+    },
+    {
+      "path": "r11-certified-public-stock-r01.json",
+      "bytes": 882779,
+      "sha256": "1a0ce3b98801576b7e39eb8efe86191f1fdd6f638968e228368862d70e659be0"
+    },
+    {
+      "path": "r11-certified-public-stock-r01.log.txt",
+      "bytes": 222,
+      "sha256": "07a3555eda27e0afe59d858ead1218a0c5185717d0a77f42e90b63ad568bfc12"
     },
     {
       "path": "r11-certified-public-szse-unit-r01.json.json",
@@ -520,6 +545,16 @@
       "sha256": "b2443e13e81bd4d576fce2406bb11cc676c34741aa724fe5da8a8a0dee6c069e"
     },
     {
+      "path": "r11-day-slots-unit-r01.json.json",
+      "bytes": 881,
+      "sha256": "e200a00806aa0d827e1b09be26c36c2d6be4948b6b9c57f8166a666a4ce3c816"
+    },
+    {
+      "path": "r11-day-slots-unit-r01.json.txt",
+      "bytes": 291,
+      "sha256": "5b36a3205a2fc23aa663a41160a19511fcd316e745b4e4f073c4d81774c85a02"
+    },
+    {
       "path": "r11-dispatch-test-r01-guard.json",
       "bytes": 6563,
       "sha256": "c40ee50c211027c5c37b305ab41ecc6d790e4049ffe8633d8d6f3b34f64921e4"
@@ -685,6 +720,16 @@
       "sha256": "a7327a0cdabe620557c544d330ee877cb534cc83689c9127b8720219fad15853"
     },
     {
+      "path": "r11-f40-prepare-test-r01-guard.json",
+      "bytes": 6419,
+      "sha256": "3e869dbac534f31d7b33d2b7cda48c43cb42df063a8174670dec167d72c550cf"
+    },
+    {
+      "path": "r11-f40-prepare-test-r01.log.txt",
+      "bytes": 3589,
+      "sha256": "e6ae3ef0b072bedac18c712cc8aa5a5ea8918fbb91ebd4f46d785d7718bd2129"
+    },
+    {
       "path": "r11-f40-prepared-encoding-r01-guard.json",
       "bytes": 6459,
       "sha256": "feb493e403e5ef8973a0dcb8a4e71afe0e49efb8e118589b7d93a8f6510280c5"
@@ -698,6 +743,16 @@
       "path": "r11-f40-prepared-encoding-r01.log.txt",
       "bytes": 573759,
       "sha256": "253e80f1869cdaf5c526e6f7de473eac9d726465d8e96a660d2419167296f518"
+    },
+    {
+      "path": "r11-f40-reader-unit-r01.json.json",
+      "bytes": 706,
+      "sha256": "be58306a8a03830e9b487a1ec2280083fa3eadc02704351479fbfba4769d7c73"
+    },
+    {
+      "path": "r11-f40-reader-unit-r01.json.txt",
+      "bytes": 196,
+      "sha256": "2722756323520eba93fa3826be52184064d14617786b5857c602a18223785085"
     },
     {
       "path": "r11-f40-six-test-r01-guard.json",
@@ -940,6 +995,16 @@
       "sha256": "b7fca23bc891278df74a53fadb7f3c435129e3611c429a0fe105a7dc74f7ec46"
     },
     {
+      "path": "r11-inventory-slices-unit-r01.json.json",
+      "bytes": 720,
+      "sha256": "b54337297042ce9f97e30ea4b962c1caa250ecae22813e5290d5e7f14ddbdf83"
+    },
+    {
+      "path": "r11-inventory-slices-unit-r01.json.txt",
+      "bytes": 209,
+      "sha256": "a2f40e068d32463b091332b0f82f97e1f83a8d9fa4695bd827eef9fbd9064c0f"
+    },
+    {
       "path": "r11-liquidity-r01--COMPLETE.json",
       "bytes": 991,
       "sha256": "b09a0411a3cb6ca65ce8b21feccc2f8577970c83022eba81065b530400427747"
@@ -1108,6 +1173,16 @@
       "path": "r11-public-input-profile-r02.log.txt",
       "bytes": 220,
       "sha256": "ac0e2aafc447ae7e17ec173593dca88542f63cfe2b6a377fa1e04cdce85a99ab"
+    },
+    {
+      "path": "r11-public-path-unit-r01.json.json",
+      "bytes": 892,
+      "sha256": "4bd8e7d0f99b4d7601c5595036af4419d3e008fd2084ec63b588b46681afbf3f"
+    },
+    {
+      "path": "r11-public-path-unit-r01.json.txt",
+      "bytes": 4829,
+      "sha256": "cf3ec1ae474b2a9a929b46fc36517b66350c74d8aae9e25c018c389e2463bc2f"
     },
     {
       "path": "r11-public-pruning-scale-unit-r01.json.json",

@@ -1,0 +1,25 @@
+{
+  "started_at": "2026-10-29T02:10:20.928067+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "lv2_snapshot_workspace/tests/test_day_pipeline.py",
+    "scripts/tests/test_sse_day_cycles.py",
+    "scripts/tests/test_sse_public340_calibration.py",
+    "因子/algobench/tests/test_formal_factor_day_overlap.py",
+    "--basetemp",
+    ".artifacts/r11-day-slots-unit-r01-tmp",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 59520,
+  "exit_code": 0,
+  "wall_seconds": 7.436999999990803
+}
