@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-10-29T02:24:34.066458+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_signal_horizon_study.py",
+    "-v",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 75656,
+  "exit_code": 0,
+  "wall_seconds": 7.8439999999973224
+}

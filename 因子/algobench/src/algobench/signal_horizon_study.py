@@ -228,7 +228,9 @@ def _checked_identity(*, signal: Path, root: Path, output: Path) -> tuple[pd.Dat
     manifest_sha = _sha256_file(root / "manifest.json")
     if not k1["passed"] or k1["manifest_sha256"] != manifest_sha:
         raise ValueError("K1 is not passed for this dataset")
-    verify_dataset(root)
+    # K1 已逐文件核对 SHA；后续阶段复用同一封存数据的验收身份。
+    if not json.loads((root / "manifest.json").read_text(encoding="utf-8"))["complete"]:
+        raise ValueError("full dataset is incomplete")
     return read_signal(signal), dict(signal_sha256=SIGNAL_SHA, dataset_manifest_sha256=manifest_sha)
 
 
