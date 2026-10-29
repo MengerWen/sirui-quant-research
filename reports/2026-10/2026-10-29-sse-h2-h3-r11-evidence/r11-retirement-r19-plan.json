@@ -1,0 +1,3815 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55783526,
+        "etag": "\"eacca0290fbc7baeb9c1fb969b8a5498-4\"",
+        "modified": "Thu, 29 Oct 2026 02:18:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e016bf25e95c90d6728da740a24d479ebf4b66c0f0b79e8abca2f866d2c3cbb7",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79671688,
+        "etag": "\"e33616f354aced634a22c5a70f54a8ea-5\"",
+        "modified": "Thu, 29 Oct 2026 02:18:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1bf8a52da742734419f60da45a7a1ef20a3beb37617354fe13a91de223dff4ab",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108493244,
+        "etag": "\"7c0e4cf94d270d838306cbee54790f62-7\"",
+        "modified": "Thu, 29 Oct 2026 02:19:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "66df35543c12f9e720769e81cf815eac99d2eccf972ddded49831ae42927e034",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481477,
+        "etag": "\"423a1f0aa7e864a2054415285b2ebd07\"",
+        "modified": "Thu, 29 Oct 2026 02:18:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "664df1e7dc19aad4f5affaa99a4d9025c071d66a82d8f70575bef63574ecf5ae",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:18:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483940,
+        "etag": "\"059f3a4b226b3bc5ca7885ef06fbf9be\"",
+        "modified": "Thu, 29 Oct 2026 02:18:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a54fcc912041aebfce835f9871bd86a64ccf5147be80ec40d5954dd949ed6811",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:18:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491991,
+        "etag": "\"40bf126ee5b1b50ce244dfa76c1e5015\"",
+        "modified": "Thu, 29 Oct 2026 02:19:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "36fc8a311d177f792b48fbd7859827c8212977744384f7105200d1e5c43795fe",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:19:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55802003,
+        "etag": "\"e8687056767d3a8cb697458f9d8afb23-4\"",
+        "modified": "Thu, 29 Oct 2026 02:19:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "76bce5b3cb2ce6c9d42fd8f196ef7704cf0f800afe7660f7537d1b57b20d96d1",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79672726,
+        "etag": "\"a1dc28c48b7744f3790b91b10c778639-5\"",
+        "modified": "Thu, 29 Oct 2026 02:19:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d591862f9d8b71de9e517dee12f75a7daf10235535c9c51af90242e068b7aebe",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108485714,
+        "etag": "\"6b9bddf0fe77a8bd6184a96ad4237d0e-7\"",
+        "modified": "Thu, 29 Oct 2026 02:19:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2925493c0163356e3ebf2eda76647c73fefe08a2cc4992b2a641f0c3c03981f5",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481539,
+        "etag": "\"1be1ac934ebc9deb039001a2ca871f50\"",
+        "modified": "Thu, 29 Oct 2026 02:19:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0819404b0606216db446f723248ecdf19a4e61cb0604d00d5a3ef24c5fb75cb0",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:19:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483920,
+        "etag": "\"2abde204d5546847e067bdabf5a1b3f1\"",
+        "modified": "Thu, 29 Oct 2026 02:19:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ad63dde59783cecde1161429475e201d6c1d5ed7af9a1e2b416600162956dca9",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:19:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491970,
+        "etag": "\"7cbed836b3b8e5536bd12e5bf07ad553\"",
+        "modified": "Thu, 29 Oct 2026 02:19:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cc9e0ef3bc5bae01a3bfb2beae62b808b86948b771026a9c19fad720088eb44b",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:19:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55790324,
+        "etag": "\"5210f9679182a9699240d5b8e5fe2fd5-4\"",
+        "modified": "Thu, 29 Oct 2026 02:19:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1e20ab6328185266003c63a527cd49a29e502b643e17d03a4783f7ad50c8db1f",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79667679,
+        "etag": "\"5c43660c14f56d569af50d597e510765-5\"",
+        "modified": "Thu, 29 Oct 2026 02:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a971ff220755fbbd31418090eb5869c9d62102da250170ce02d6446236c9a487",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108485781,
+        "etag": "\"58ba06ca42b41f242d6ce7564ae07228-7\"",
+        "modified": "Thu, 29 Oct 2026 02:20:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fbb7f7c215a1f6f821453ccab1a0c45a60a7cf7b75448a1d90569c7c21f310ae",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481547,
+        "etag": "\"ec9f67283eb2af85d53330df3ebf155a\"",
+        "modified": "Thu, 29 Oct 2026 02:19:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "073f3f94fd94a3ac0cc7c988da7d4f2170fafabe1d73e9e83dee95f3003fad7f",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:19:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483939,
+        "etag": "\"dc5c233e0f9af6d0e3539fb5ea6eeba5\"",
+        "modified": "Thu, 29 Oct 2026 02:20:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c38c5d7e2ec95c9d0804bf1a17ebf550c543cbba20e47d4f226b245c4e9f3cc2",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:20:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491993,
+        "etag": "\"47debdaac4977d009ce379e232ea1a6c\"",
+        "modified": "Thu, 29 Oct 2026 02:20:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a70ce284feb644b2f1a04dd9b0f725989d00d641779d43206403c43d28ad6065",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:20:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55792430,
+        "etag": "\"b393af4dfa8d1c9770b6dc71c8b89173-4\"",
+        "modified": "Thu, 29 Oct 2026 02:20:30 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "82b0de468f94203e4b3afff3e429ec5ffc148ab459885f2b72992b57b3090d8a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79668829,
+        "etag": "\"8596182c2056a6e10232bcd9d2c51990-5\"",
+        "modified": "Thu, 29 Oct 2026 02:20:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d51f498d4322ad0fbc9e3cd3e5b163342afaa54060987732d24fc902e9c4d715",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108494020,
+        "etag": "\"384d5eb2927e28c80810632d7df4c2ec-7\"",
+        "modified": "Thu, 29 Oct 2026 02:20:58 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b828ad650b92abffad3c54f66ae358d766120f0228652792f60adb17a72b4322",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481502,
+        "etag": "\"85c4c6c0aac6091272a67e684e878b2a\"",
+        "modified": "Thu, 29 Oct 2026 02:20:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "14a44b5b87e49e7c700aa25ecfc8d7b7491741e0d092e9244ec4ae6e8f1dfba1",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:20:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483943,
+        "etag": "\"7c60efaf92c26a2881d7ef6f56f99cbf\"",
+        "modified": "Thu, 29 Oct 2026 02:20:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fb26cd5dee297f0a766e88014b718f37c23e1e14b2fdc67999e9d3aa558ac998",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:20:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491997,
+        "etag": "\"9fc38681e2b41fc87c4292abf28abf49\"",
+        "modified": "Thu, 29 Oct 2026 02:21:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "db3c6f2f1cc21ebfe83380cec85ad0d21f403cb8823b508bddfe5854a6f25d98",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:21:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55797336,
+        "etag": "\"d1f355f04e0e4ee43de4f6b27df4ae5a-4\"",
+        "modified": "Thu, 29 Oct 2026 02:21:12 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4b48d4848b59b4efe67dfa01737965476592a3b4fcafb698045517b51a21e1f7",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79670059,
+        "etag": "\"8119a8a8f265f8823e8f84a074b3c347-5\"",
+        "modified": "Thu, 29 Oct 2026 02:21:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a92c2c38d454c030929dda3a27546da5afff0d79695e26604818322b375e023c",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108476068,
+        "etag": "\"5b08d781a6ea938420f8e7b34f007d23-7\"",
+        "modified": "Thu, 29 Oct 2026 02:21:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "59b83c86800ec4f578dcb8da696c6171228bbe2e0bb9e2913583198c56d32bac",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481543,
+        "etag": "\"830cec8fd500e20f38f69e1b96ecf38b\"",
+        "modified": "Thu, 29 Oct 2026 02:21:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ae8c2a1cbed080cbe8a8cd237f05894532d32dae32e7be0f57c7006a874718a8",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:21:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483975,
+        "etag": "\"62715f0b4718413e8e656127804cd07c\"",
+        "modified": "Thu, 29 Oct 2026 02:21:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cfc576238d93ea16b40442cc19a3228965ebedb6975469176b85b202b8e8c414",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:21:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491989,
+        "etag": "\"f82bccff98d10599792cc29472866364\"",
+        "modified": "Thu, 29 Oct 2026 02:21:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e2c33709694a65c6f1a8aa68d1705770016030473ac2a6d5b9dd67ce10610288",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:21:37 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55788158,
+        "etag": "\"c67608eab46882af73726147d71371f1-4\"",
+        "modified": "Thu, 29 Oct 2026 02:21:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "478930d16f250188ac561b90e2ea49055b1e0ae65d9e2812866cdef27d82775a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79684379,
+        "etag": "\"b31ebed0d81a5f041faa9a8d6b0371d4-5\"",
+        "modified": "Thu, 29 Oct 2026 02:21:50 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d566d243791b49f033ec6b9b8b1229011c4bca71d5d3840c53f8715b042ef376",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108511200,
+        "etag": "\"9aaaad26fb911f4669a5724fd8b8d5a8-7\"",
+        "modified": "Thu, 29 Oct 2026 02:22:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0d625cc3e3102a7433d7dd0e790af2c4c186602d07acafc943f0fdb679c2816e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481539,
+        "etag": "\"342cceb466f1b35381835258fe5b70be\"",
+        "modified": "Thu, 29 Oct 2026 02:21:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3d460dbd0aca10f4ae2fa55059ce1c77421e48dd529c7ddd1753856be7b631f4",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 02:21:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483963,
+        "etag": "\"ccef0fcbc05124ae32f79e183881360b\"",
+        "modified": "Thu, 29 Oct 2026 02:21:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3003e610b96cb36cda2db66d83eef87fe06a88d7f41673306d23708d9c76a2d7",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 02:21:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491976,
+        "etag": "\"9b11412b0f741b7a9847b99dc06492f8\"",
+        "modified": "Thu, 29 Oct 2026 02:22:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ed4dbf79be81875d1be585556d6d7bb257cc759ba100f8b1d268f082bce141b2",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 02:22:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed all 18 anchor component comparisons; repeated prepared archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/result.json",
+        "bytes": 129254,
+        "etag": "\"6a44c42f3ced33d93d5ef4a8d230ae89\"",
+        "modified": "Thu, 29 Oct 2026 02:22:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ea97b5edf015068b6e5a83c273c8a99c3e47039967e909cbcb97cf26c749aedc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "bytes": 989,
+        "etag": "\"1275102b88269ff6075438d10f629854\"",
+        "modified": "Thu, 29 Oct 2026 00:43:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50fe48da1b6aef1ada658a9813ff3e3afda1ce3fb03551cebf4d9a0adfa27e03"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "bytes": 2608,
+        "etag": "\"b6012df9df42f18fdfc36534a307a275\"",
+        "modified": "Thu, 29 Oct 2026 00:44:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "11b82fcbebeccc834b09f0d3f534cab7e0724fe362a806f64856e3e6e823ea22"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"65f21586b88c2d6e1b647ea8f1d25a17\"",
+        "modified": "Wed, 28 Oct 2026 22:01:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6277484a2d7674c94bf05a849680f829384991214ac65bf840af1274da92edd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "bytes": 2292,
+        "etag": "\"9006f74f35ad9d7691aa584b065b7437\"",
+        "modified": "Wed, 28 Oct 2026 22:01:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "85bf49c55c218ae2ae6bef0ec208fd03e9e12e0e7fd0c3572fdc6ce76423a175"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-projection-v3.json",
+        "bytes": 7047,
+        "etag": "\"f4ae15196af33f2f23360c36a755fcb2\"",
+        "modified": "Wed, 28 Oct 2026 22:01:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3d8501639bf1985dc2035c6f7788cce311c6a8ce6890e28b69e94c14295a1bdc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"98df3434bc9a88e0a9ecafcca365dfab\"",
+        "modified": "Wed, 28 Oct 2026 19:52:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "57d98949cc3e0722bb16d78bf63949d8519d02561fbe1162dd5477617f5dc0c8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "bytes": 2295,
+        "etag": "\"95fa626b9373f39b432ea56a0f72c9e1\"",
+        "modified": "Wed, 28 Oct 2026 19:55:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d2a8b87c114805919894d11baae731bb5b8b9346966c6958f14875cbfa77ca81"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v4.json",
+        "bytes": 16430,
+        "etag": "\"a8a94a5b52fd3b255001fa5bf2fd79d7\"",
+        "modified": "Wed, 28 Oct 2026 19:59:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c7807a03a6cde491ca7c78eb928865af929e927113ec9227f27b60e3dcc49f8d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"07925aa6fe0ac80663c3d5b4265101b1\"",
+        "modified": "Wed, 28 Oct 2026 16:19:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50c85d6a7e2943d6e94b478acd7b9baf4c7901f5ba116754005ac97ad854121a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-comparison.json",
+        "bytes": 2299,
+        "etag": "\"97459697c9e05301f949ab7a3961625e\"",
+        "modified": "Wed, 28 Oct 2026 16:20:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2b3f75067049bee3e7ff08f3e1a172689cb6fbe4f6472298297787a8b0a00c56"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Thu, 29 Oct 2026 00:42:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385396,
+        "etag": "\"8a9241e4775013d48265785c05ded3dc\"",
+        "modified": "Thu, 29 Oct 2026 00:42:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "208434f9ffd31ca3fe1302a96273da5176139dfb6a875a094c126e2220137e4e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387366,
+        "etag": "\"3c6168dcc19ecbba49df2cea73015676\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "49d66bdf40e86f0e1a842cc78ddd7a7fda157bc22340936d81caa352b5aa8051"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393841,
+        "etag": "\"33b6351d0a31e0a0a019df3655283b57\"",
+        "modified": "Thu, 29 Oct 2026 00:42:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ad0b948880f89586769a1635c33addc763e5521e42aa994d66ca84c939a420fb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481534,
+        "etag": "\"2703b72d6edc00a718f411ae72b5cdf2\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e33d4c2d62eaea9136950cdec3816168c49a8112256c6907d010775c94de1914"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483952,
+        "etag": "\"d73b0d53545c39a0cf556eee47f5913d\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "417dbbf0deb6d57d26655aee3a3fe5f61765cc051eeb0674c0598b3d0d74ec58"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 00:42:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492034,
+        "etag": "\"9c9125af8e977351a2d39ebcfbe438b4\"",
+        "modified": "Thu, 29 Oct 2026 00:42:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aa5665a3910cb248ad982196ff1ef2310abe7e64fe97c5ea310d10f44f125c20"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494716,
+        "etag": "\"8752b0dbda1f6f1abbd745c5574e643b\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fbf6e8ad982180832b29c6655861450c818ee8c552912227309dc1221f512f0e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498086,
+        "etag": "\"a78adad4c66a570e90b4c1429e753214\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "701412d7cbb7c1cf08ec72a8fd53ebc4e594a8f16fc5f088859e4c39e81365bf"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Thu, 29 Oct 2026 00:42:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506768,
+        "etag": "\"bdaf3e9e0adf5d5cabcde71b89cc37d8\"",
+        "modified": "Thu, 29 Oct 2026 00:42:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e60deb77875b1c3a2cbddcf398cb82b16003f526cba915702ad1e7ce5a0836fa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303369,
+        "etag": "\"0717fb074532f72107ad9c247b674439\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "61c7169c62c91af42ef3a5da24c2b945f4610fbc0222947c39cfaa7b7b9716e7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Thu, 29 Oct 2026 00:43:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771819,
+        "etag": "\"bc00b96b9d9b7e2339a4fd14dca4d0a9\"",
+        "modified": "Thu, 29 Oct 2026 00:43:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a9da1d2c4efc7f2a03924afa5536d56acd891136bba45b00acfdb8241ac22ab4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602888,
+        "etag": "\"176f14f76f8ec8b52f71a885d283b6ba\"",
+        "modified": "Thu, 29 Oct 2026 00:43:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "64b73e3f31fea860438f57195be19870b798fdf281569dd28e2e600ceaab266d"
+    }
+  ],
+  "created_utc": "2026-10-29T02:38:05.898506+00:00",
+  "lifecycle": "Retire only checked repeated component payloads. Keep unique source supports and audits, parameters, receipts, error evidence, baseline facts and current verified facts. Loss of intermediate-run resume/archive recovery is explicit; no raw data involved.",
+  "execution_revision": "b3144f350021cda0566a9c9c198e9d50186797a8",
+  "max_delete_bytes": 1484819339
+}

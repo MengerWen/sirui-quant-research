@@ -1,0 +1,27 @@
+Running as unit: guard-sse-r11-retirement-apply-r19-80475c3c.scope; invocation ID: c2276e28e9f5441a8b11eff3f10272ac
+{"stage": "deleted", "utc": "2026-10-29T02:41:33.266996+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar", "bytes": 55783526, "removed_bytes": 55783526}
+{"stage": "deleted", "utc": "2026-10-29T02:41:37.007177+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar", "bytes": 79671688, "removed_bytes": 135455214}
+{"stage": "deleted", "utc": "2026-10-29T02:41:44.120940+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar", "bytes": 108493244, "removed_bytes": 243948458}
+{"stage": "deleted", "utc": "2026-10-29T02:41:48.976862+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl", "bytes": 481477, "removed_bytes": 244429935}
+{"stage": "deleted", "utc": "2026-10-29T02:41:52.188629+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2024-02-22/supports.npz", "bytes": 518580, "removed_bytes": 244948515}
+{"stage": "deleted", "utc": "2026-10-29T02:41:56.641432+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl", "bytes": 483940, "removed_bytes": 245432455}
+{"stage": "deleted", "utc": "2026-10-29T02:42:00.573653+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2025-02-10/supports.npz", "bytes": 680500, "removed_bytes": 246112955}
+{"stage": "deleted", "utc": "2026-10-29T02:42:04.724078+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl", "bytes": 491991, "removed_bytes": 246604946}
+{"stage": "deleted", "utc": "2026-10-29T02:42:06.917886+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-0/f40_stages/anchor/date=2026-06-10/supports.npz", "bytes": 857492, "removed_bytes": 247462438}
+{"stage": "deleted", "utc": "2026-10-29T02:42:11.023053+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar", "bytes": 55802003, "removed_bytes": 303264441}
+{"stage": "deleted", "utc": "2026-10-29T02:42:17.713328+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar", "bytes": 79672726, "removed_bytes": 382937167}
+{"stage": "deleted", "utc": "2026-10-29T02:42:22.593372+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/cycle-1/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar", "bytes": 108485714, "removed_bytes": 491422881}
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_s3_retired_trials.py", line 198, in apply
+    result = storage.apply(objects, plan_path, receipt_path, expected_sha,
+                           reference_check=references, entry_validator=validate, receipt_writer=receipt)
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py", line 553, in apply
+    reference_check(roots)
+    ~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_s3_retired_trials.py", line 192, in references
+    no_references(roots, login_user=account)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/cleanup_calibration_storage.py", line 107, in no_references
+    raise UnverifiedProcessReferences(matches=matches, unreadable=errors)
+cleanup_calibration_storage.UnverifiedProcessReferences: unverified process references: matches=[], unreadable=['2857885']

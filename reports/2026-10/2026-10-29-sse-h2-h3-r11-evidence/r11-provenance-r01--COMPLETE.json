@@ -1,0 +1,28 @@
+{
+  "schema_version": "sse-public340-calibration-complete-v1",
+  "timing_only": true,
+  "revision": "b3144f350021cda0566a9c9c198e9d50186797a8",
+  "identity_sha256": "e23c08b55e166dbd83656f3fa0b2e135eebc3b6922ce90dc8fd06be2b7e2e788",
+  "runtime": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01/runtime_parameters.json",
+    "sha256": "528e888d333d418288fb1d53d488c929597a16c64300daa566f1da4fe9cf17f3",
+    "bytes": 868629
+  },
+  "acceptance": {
+    "passed": true,
+    "stock_days": 6854,
+    "dates": 3
+  },
+  "dates": [
+    "2024-02-22",
+    "2025-02-10",
+    "2026-06-10"
+  ],
+  "active_wall_seconds": 614.2474356479943,
+  "cpu_seconds": 3046.399759,
+  "memory_peak_bytes": 28623286272,
+  "timings": [],
+  "engineering_kernel_used_for_second_pass": "4856863f8fdc851a7a3dea437b5868badbfb208f1796f9f098f092fa38eaf947",
+  "formal_601_days_started": false,
+  "content_sha256": "8ec1e1ecabde64d28968ab46ff67797d816ecf9e8a229b8ab856c1750ee977aa"
+}

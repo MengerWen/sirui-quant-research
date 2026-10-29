@@ -1,0 +1,105 @@
+{
+  "schema_version": "sse-f40-parent-preparation-comparison-v1",
+  "source_revision": "da6ede94626cf6329823fc32547776be517cfc64",
+  "candidate_revision": "da6ede94626cf6329823fc32547776be517cfc64",
+  "inputs": [
+    {
+      "path": "r11-f40-prepare-base-r01.json",
+      "sha256": "0fc1bda9726acc7de8a1892855d350a3fb54f62e4d41bd3be3ede4b6660119c7"
+    },
+    {
+      "path": "r11-f40-prepare-parent-r01.json",
+      "sha256": "edb620a8fceb4a8c9540aafad7c6880b5140b6c5972124b0e29c0babf756ca59"
+    }
+  ],
+  "excluded_runtime_fields": [
+    "worker_pid",
+    "worker_process_peak_rss_bytes",
+    "worker_wall_seconds"
+  ],
+  "checks": [
+    {
+      "date": "2024-02-22",
+      "code": "600409",
+      "passed": true
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600668",
+      "passed": true
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600737",
+      "passed": true
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600740",
+      "passed": true
+    },
+    {
+      "date": "2024-02-22",
+      "code": "600853",
+      "passed": true
+    },
+    {
+      "date": "2024-02-22",
+      "code": "603823",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600120",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600572",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "600839",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603179",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "603616",
+      "passed": true
+    },
+    {
+      "date": "2025-02-10",
+      "code": "688209",
+      "passed": true
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600136",
+      "passed": true
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600397",
+      "passed": true
+    },
+    {
+      "date": "2026-06-10",
+      "code": "600522",
+      "passed": true
+    },
+    {
+      "date": "2026-06-10",
+      "code": "688313",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "comparison": "same_bits_supports_counts_matching_and_complete_scientific_audit",
+  "content_sha256": "1a7e81ec072ba8cdf7bf11edcf8c807fc68d347bc5c0e4d89a6fe3328b7c54c2"
+}
