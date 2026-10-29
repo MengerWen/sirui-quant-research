@@ -1,0 +1,27 @@
+{
+  "schema": "trial-summary-budget-v1",
+  "production_launch": {
+    "schema_version": "szse-v6-production-launch-v1",
+    "pid": 1389604,
+    "revision": "8554824496939f9f3913f41d3d3398c1641b7d1e",
+    "scientific_basis": "521c509dd45d41b55b30a0ebccf80325767562ba",
+    "started_utc": "2026-10-29T16:06:36.105917+00:00",
+    "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+    "hot": "/tmp/wangly-corrected344-v3-production-20261029T160636Z",
+    "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "baseline_bytes": 410773425621,
+    "planned_peak_bytes": 498773425621,
+    "sample_sha256": "0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e",
+    "monitor_automation_created": false
+  },
+  "summary_and_certificate_envelope_bytes": 536870912,
+  "conservative_peak_with_maintenance": 499310296533,
+  "hard_quota_bytes": 500000000000,
+  "system_quota_used_kib": 5506708,
+  "system_quota_limit_kib": 10000000,
+  "system_remaining_bytes": 4601131008,
+  "known_sample_summaries": 11,
+  "known_sample_bytes": 56001756,
+  "account_summary_bytes": 294985893870,
+  "account_summary_has_content_watermark": false
+}

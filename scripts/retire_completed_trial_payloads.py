@@ -83,8 +83,8 @@ def small_document(objects, key, *, optional=False):
 def check_budget(control):
     size = sum(path.stat().st_size for root in (control, policy.registry()) if root.exists()
                for path in root.rglob("*") if path.is_file())
-    if size > 256 * 1024**2:
-        raise ValueError("试跑摘要与控制文件超过256MiB预算")
+    if size > 512 * 1024**2:
+        raise ValueError("试跑摘要与控制文件超过512MiB预算")
     return size
 
 
@@ -274,8 +274,8 @@ def verify_readers(objects, control, plan):
     from algobench.formal_artifact_commit import resolve_artifact_components
     from algobench.formal_artifact_retirement import HistoricalArtifactRetiredError
     from algobench.formal_model328_sources import source_panel_frame
-    from release_model328_order_audits import CleanupPublication
-    publisher = CleanupPublication(policy.MOUNT.rstrip("/"), "sirui-wangly/wangly", objects)
+    from algobench.artifact_io import ObjectPublication
+    publisher = ObjectPublication(policy.MOUNT.rstrip("/"), "sirui-wangly/wangly")
     result = dict(telemetry=0, retired_bucket_reads=0, panels=0, receipt_artifact_bindings=0)
     for row in plan["entries"]:
         if row["proof"]["category"] != "telemetry":
