@@ -188,7 +188,7 @@ def test_act_pruning_preserves_zero_price_move_with_positive_activity():
     kernel = ResponseKernelSignature(theta_wall_seconds=1.,theta_events=100.,p=1.)
     rule = ResponseRuleSpec(strength,'aggressive','best_quote')
     group = ResponseComputeGroup('public_pruning','market_impact_exact_v1',pair_key,kernel,
-        ResponseActionProfileSignature('replacement_action_profile_v1',1.,1.,1.),(rule,))
+        ResponseActionProfileSignature('replacement_action_profile_v1',1.,1.,1.,theta_marketability_ticks=1.),(rule,))
     identity = ('public-pruning-output',)
     plan = ResponseReductionPlan(kernel_signatures=(kernel,),rule_specs=(rule,),compute_groups=(group,),
         outputs=(ResponseOutputSpec(identity,'public_pruning','public_pruning',group),))

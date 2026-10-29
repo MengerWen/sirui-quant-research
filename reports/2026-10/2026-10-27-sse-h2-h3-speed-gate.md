@@ -859,7 +859,7 @@ F40 六股、每档三次对照共 54 项回读通过。全部字典的写/读 C
 
 候选复用 `_certified_source_block` 的 schema、股票、频道、序号和字典值域检查，以及 `_window_position_arrays`、`CanonicalEventBlock` 和 `attach_numeric_events`。浮点存储的整数价格先核对有限性、整数性及 int64 范围，再只转换该列；不满足证明时走原通用规范化。包含非原生 received_ts 类型时也沿用通用入口。没有修改深市引擎文件或任何回放、配对、评分公式。
 
-完整帧、dtype、窗口分区与 source owner 检查已通过；相关本机检查 77 项通过、9 项因缺少 Numba 跳过。共享输入最小回归 7 项通过；`test_act_pruning_preserves_zero_price_move_with_positive_activity` 的既有夹具未提供 `theta_marketability_ticks`，在未改动的 `public_response_profiles` 中失败，其 AST 与 `4eb4dc42` 均为 `83e3519dba40557726320038e41fdff21bfc54ca61e7e058bd09ae7c7aa0c2ff`，不算本候选的通过项。服务器签收仍待指定版本检查。
+完整帧、dtype、窗口分区与 source owner 检查已通过；相关本机检查 77 项通过、9 项因缺少 Numba 跳过。共享输入回归 8 项通过，公开 act 剪枝夹具显式给出市场性尺度；生产 `public_response_profiles` 的 AST 与 `4eb4dc42` 均为 `83e3519dba40557726320038e41fdff21bfc54ca61e7e058bd09ae7c7aa0c2ff`。服务器签收仍待指定版本检查。
 
 单股组件先预热，再按原通用入口/认证块入口交错三轮，并单独采集候选 cProfile；同一原始输入只取一次，所有轮次核对支持、两种 BBO 变体、完整 F40 科学列和 lineage。计时只用于选择候选，最终仍以三日逐位和 R4 周期判断。
 
