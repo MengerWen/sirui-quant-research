@@ -153,3 +153,14 @@ P75 订单材料释放已通过独立 guard 从已有四来源及 COMMIT 恢复�
 `formal_exactness.frame_exactness_identities` 已复用 Numba 数值哈希、数值序列 token 和字符串唯一值编码。本次只新增对象规范化的 C++ 路径，覆盖内置整数、浮点、字符串、布尔、列表、元组及字符串键字典；保留相同 v1 JSON token、float.hex、SipHash 键和后续数值混合。数值序列和字符串快路径继续优先；其他类型、过深或过大对象逐格回退 `_canonical_cell`，不改变 dtype、null mask、行序和投影。
 
 原生模块使用不透明的 CPython Stable ABI 函数，未读取对象内存布局；GIL 和借用引用按 [Python 对象接口](https://docs.python.org/3.14/c-api/object.html)、[字典接口](https://docs.python.org/3.14/c-api/dict.html) 与 [PyDLL 文档](https://docs.python.org/3.14/library/ctypes.html)核对。声明与源码均纳入冻结构建身份，不增加 Python 开发头文件依赖。本机相关检查 130 项通过、44 项原生构建检查跳过，Linux 构建、真实整表及完整股票验收待执行；尚不启用该候选路径。
+
+## 撤单价格关联组件验收
+
+执行 SHA `a0058cf9` 在本机、GitHub、wangly 均已核对，冻结数组构建为 [array-build-r02](2026-10-29-szse-cpp-final-round-evidence/array-build-r02-BUILD.json)。Linux 原生数值、既有目的因子和另一市场最小检查 **97 项通过**。
+
+| 样本 | 生命周期行 / 事件行 | Python 中位数秒 | C++ 中位数秒 | 决定 |
+|---|---:|---:|---:|---|
+| 000629 | 8,847 / 20,593 | 0.009448223 | 0.008622132 | 中位收益小于 Python 极差，保留 Python |
+| 300164 | 81,469 / 205,875 | 0.091283785 | 0.075700682 | 降 17.07%，超过两侧极差，启用 |
+
+两股各五遍交替对照均覆盖完整表准备、键转换、端点及数值收尾。全部值、覆盖与截断数组字节一致，边界翻转为零。[000629](2026-10-29-szse-cpp-final-round-evidence/cancel-price-stock-000629-r01.json)、[300164](2026-10-29-szse-cpp-final-round-evidence/cancel-price-stock-300164-r01.json)。v10 先对生命周期不少于 81,469 行的规模启用该内核，小股沿用 Python；保留最大值审计和 C3 配对分流。完整股票验收与累计三日仍待执行，最新完整 R4 仍为 46.329598 小时，未达到 32 小时。

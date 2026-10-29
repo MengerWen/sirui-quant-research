@@ -60,7 +60,8 @@
   "native_array_engine": {
     "enabled": true,
     "build_manifest": "/tmp/wangly-szse-cpp-final-20261029/array-build-r02/BUILD.json",
-    "cancel_price": false
+    "cancel_price": true,
+    "cancel_price_minimum_rows": 81469
   },
   "native_pair_engine": {
     "enabled": true,
