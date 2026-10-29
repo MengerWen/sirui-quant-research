@@ -21,6 +21,44 @@ from benchmark_sse_h2_h3_speed import HOT,CONTROL,persist
 from run_sse_public340_calibration import signed
 
 BOUNDARY_CPU=False
+PRIORITY_BUILD=None
+
+
+def priority_call(function):
+    from algobench import formal_structural_calibration as structural
+    from algobench.formal_calibration_priority_native import load_calibration_priority
+    from benchmark_sse_f40_native import summary
+    native=load_calibration_priority(str(PRIORITY_BUILD))
+    original=structural.build_f16_priority_primitives
+    components=[]
+    def compare(*args,**kwargs):
+        rows=[]
+        expected=None
+        selected=None
+        for repeat in range(6):
+            for mode in (('python','native') if repeat%2==0 else ('native','python')):
+                started,cpu=time.perf_counter(),time.process_time()
+                result=(original if mode=='python' else native.primitives)(*args,**kwargs)
+                timing=dict(cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started)
+                if result is None:
+                    components.append(dict(applicable=False,reason='reference_domain_fallback'))
+                    return original(*args,**kwargs)
+                if mode=='native':selected=result
+                if expected is None:expected=result
+                for name in expected.__dataclass_fields__:
+                    left,right=getattr(expected,name),getattr(result,name)
+                    if left.dtype!=right.dtype or left.shape!=right.shape or left.tobytes()!=right.tobytes():
+                        raise ValueError('F16 priority component differs: '+name)
+                rows.append(dict(mode=mode,repeat=repeat,timing=timing))
+        components.append(dict(applicable=True,input_rows=[len(frame) for frame in args],
+            records=rows,bitwise_passed=True,**summary(rows)))
+        return selected
+    structural.build_f16_priority_primitives=compare
+    try:
+        result=function()
+    finally:
+        structural.build_f16_priority_primitives=original
+    return result,dict(priority_components=components,priority_native_identity=native.identity)
 
 
 def boundary_call(function):
@@ -104,13 +142,15 @@ def profile_collectors(value,local,*,date,code,scales):
     quote=resolve_quote_tick_metadata(date=date,code=code,exchange='XSHG')
     results=[]
     with pair_native_execution(PairNativeExecution()):
-        for mode in ('timing','boundaries' if BOUNDARY_CPU else 'profile'):
+        diagnostic_mode='priority_components' if PRIORITY_BUILD else 'boundaries' if BOUNDARY_CPU else 'profile'
+        for mode in ('timing',diagnostic_mode):
             telemetry={};source=local/(mode+'-f40.parquet')
             def collect():
                 return collect_structural(value,window_spec=SPEC,quote=quote,scales=scales,
                     f40_source_path=source,telemetry_out=telemetry,method_version=3)
             start=time.perf_counter();cpu=time.process_time()
             output,cost=(profile_call(collect) if mode=='profile' else
+                         priority_call(collect) if mode=='priority_components' else
                          boundary_call(collect) if mode=='boundaries' else (collect(),{}))
             measured=dict(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
             result,facts,lineage,variants=output
@@ -120,11 +160,12 @@ def profile_collectors(value,local,*,date,code,scales):
             results.append(dict(mode=mode,timing=measured,execution=telemetry,science=science,**cost))
     if results[0]['science']!=results[1]['science']:
         raise ValueError('collector profiling changes scientific output')
-    return dict(passed=True,profile_timer=('thread_time function boundaries' if BOUNDARY_CPU else 'process_time'),runs=results)
+    return dict(passed=True,profile_timer=('process_time component calls' if PRIORITY_BUILD else
+        'thread_time function boundaries' if BOUNDARY_CPU else 'process_time'),runs=results)
 
 
 def main():
-    global BOUNDARY_CPU
+    global BOUNDARY_CPU,PRIORITY_BUILD
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--label',required=True)
@@ -132,11 +173,15 @@ def main():
     parser.add_argument('--codes',nargs='+',default=['600839','603322'])
     parser.add_argument('--collectors',action='store_true')
     parser.add_argument('--boundary-cpu',action='store_true')
+    parser.add_argument('--priority-build',type=Path)
     parser.add_argument('--reference-revision')
     args=parser.parse_args()
     if args.boundary_cpu and not args.collectors:
         parser.error('boundary CPU requires collector mode')
+    if args.priority_build and (not args.collectors or args.boundary_cpu):
+        parser.error('priority comparison requires collector mode without boundary timing')
     BOUNDARY_CPU=args.boundary_cpu
+    PRIORITY_BUILD=args.priority_build
     if args.reference_revision and (args.collectors or not re.fullmatch('[0-9a-f]{40}',args.reference_revision)):
         parser.error('input comparison requires a full reference revision and no collector profiling')
     if not re.fullmatch('[a-z0-9-]{1,64}',args.label) or not 1<=len(args.codes)<=2:
@@ -211,7 +256,8 @@ def main():
         pair_native_enabled=False,raw_data_persisted=False,complete_day_receipt=False,
         boundary_cpu=BOUNDARY_CPU,
         cyclic_gc_enabled_during_stock=False,
-        purpose=('single_stock_input_revision_comparison_excluded_from_speed_projection' if args.reference_revision else
+        purpose=('single_stock_priority_component_comparison_excluded_from_speed_projection' if PRIORITY_BUILD else
+            'single_stock_input_revision_comparison_excluded_from_speed_projection' if args.reference_revision else
             'single_stock_collector_call_attribution_excluded_from_speed_projection' if args.collectors else
             'single_stock_input_call_attribution_excluded_from_speed_projection')))
     persist(args.label+'.json',result)
