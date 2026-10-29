@@ -1,0 +1,258 @@
+{
+  "source": "r11-raw6-r01",
+  "revision": "0bf24865d27fd1b005a94d38bb43f3644064de76",
+  "sources": [
+    {
+      "path": "kernel/2024-02-22.json.gz",
+      "bytes": 2086312,
+      "sha256": "3a964ba50c9654a299e78af051e6f43bce1d89e2cdcb4ba95324ecee18ae172d"
+    },
+    {
+      "path": "kernel/2025-02-10.json.gz",
+      "bytes": 2108011,
+      "sha256": "0d213a717f2422db17000a0f9aaf72d7e7d36c83702367bc4c005d7f86b92ad1"
+    },
+    {
+      "path": "kernel/2026-06-10.json.gz",
+      "bytes": 2169136,
+      "sha256": "a140400c3076729c90ef047663646f1b6a6dffc83d8ce7624544ec68ed05b1b5"
+    },
+    {
+      "path": "structural/2024-02-22.json.gz",
+      "bytes": 3347674,
+      "sha256": "17d30a5998b617ac728f2792c330c49b8f659f11a2a357e3480a4c02a15d7d7e"
+    },
+    {
+      "path": "structural/2025-02-10.json.gz",
+      "bytes": 3405831,
+      "sha256": "b9dead9f49aca16acdbd5f2fa13e699e99e9b73f42031d551d19142ff883577f"
+    },
+    {
+      "path": "structural/2026-06-10.json.gz",
+      "bytes": 3514937,
+      "sha256": "6581b2a6ad214a95a2d3ecf7192aaa89e15fcd28c2b76bf9ea484206a453b12a"
+    }
+  ],
+  "metrics": {
+    "kernel": {
+      "stock_cpu": 829.4249800419973,
+      "stock_wall.normalize_seconds": 83.23041403852403,
+      "stock_wall.public_input_seconds": 482.5592272952199,
+      "stock_wall.kernel_collect_seconds": 232.48751673474908,
+      "stock_wall.structural_collect_seconds": 0,
+      "stock_wall.d9_seconds": 0,
+      "adapter_cpu.reconstruction": 61.43427156500014,
+      "adapter_cpu.facts": 10.823051579999918,
+      "adapter_cpu.prestate": 135.71105988399955,
+      "adapter_cpu.input_construction": 261.459478386,
+      "adapter_component_cpu.source_and_births": 53.41419148299987,
+      "adapter_component_cpu.public_events": 29.93348496699997,
+      "adapter_component_cpu.public_states": 22.474787707999948,
+      "adapter_component_cpu.lifecycle": 95.18359227700026,
+      "adapter_component_cpu.public_fields": 48.02020859499997,
+      "adapter_component_cpu.qualification": 12.40616078500008
+    },
+    "structural": {
+      "stock_cpu": 1326.501370250007,
+      "collector_cpu.artifacts": 445.5813780660013,
+      "collector_cpu.structural_supports": 94.45305397799996,
+      "collector_cpu.f40_source": 78.75733015900039,
+      "collector_cpu.lineage_and_release": 0.8926156600002179,
+      "collector_cpu.variant_supports": 0.9163578189999333,
+      "collector_wall.edge_reduction": 0.3120922837406397,
+      "collector_wall.f16": 17.52671118453145,
+      "collector_wall.f42": 0.05407250113785267,
+      "collector_wall.p03": 34.701635709032416,
+      "collector_wall.f31": 6.383338052779436,
+      "collector_wall.support_reduction": 9.248999524861574,
+      "collector_wall.total": 94.46105470694602,
+      "artifact_wall.event_window_prepare": 45.59017524495721,
+      "artifact_wall.event_prestate_build": 0.0,
+      "artifact_wall.lifecycle_build": 0.0,
+      "artifact_wall.event_replay_total": 0.0,
+      "artifact_wall.event_replay_shadow_legacy": 0.0,
+      "artifact_wall.event_replay_shadow_fused": 0.0,
+      "artifact_wall.pair_prepare": 18.88984165713191,
+      "artifact_wall.pair_parquet_write": 0.0,
+      "artifact_wall.pair_stream_prepare": 18.88984165713191,
+      "artifact_wall.pair_window_enumeration": 11.314445596188307,
+      "artifact_wall.pair_overlap_lookup": 5.120128491893411,
+      "artifact_wall.pair_arrow_encode": 8.048286436125636,
+      "artifact_wall.pair_dispatch_total": 105.46672118641436,
+      "artifact_wall.pair_dispatch_remainder": 1.2762803360819817,
+      "artifact_wall.pair_parquet_consume": 0.0,
+      "artifact_wall.pair_summary_consume": 0.02684595435857773,
+      "artifact_wall.pair_calibration_derive": 0.0,
+      "artifact_wall.pair_calibration_hash": 0.0,
+      "artifact_wall.pair_calibration_reduce": 0.0,
+      "artifact_wall.pair_score_derive": 96.21244276687503,
+      "artifact_wall.pair_score_reduce": 7.951152129098773,
+      "artifact_wall.pair_sink_finish": 13.289791172370315,
+      "artifact_wall.pair_fingerprint": 0.0,
+      "artifact_wall.market_impacts_build": 0.0,
+      "artifact_wall.shared_exactness_identity": 0.0,
+      "artifact_wall.shared_artifact_unattributed": 0.0,
+      "stock_wall.normalize_seconds": 72.17798603512347,
+      "stock_wall.public_input_seconds": 516.8580424189568,
+      "stock_wall.kernel_collect_seconds": 0,
+      "stock_wall.structural_collect_seconds": 639.1897680982947,
+      "stock_wall.d9_seconds": 64.7526615653187,
+      "adapter_cpu.reconstruction": 62.734249934,
+      "adapter_cpu.facts": 9.40867595799995,
+      "adapter_cpu.prestate": 132.61745549400052,
+      "adapter_cpu.input_construction": 299.81108433699944,
+      "adapter_component_cpu.source_and_births": 36.34126799899999,
+      "adapter_component_cpu.public_events": 49.74290128499992,
+      "adapter_component_cpu.public_states": 36.669384955999874,
+      "adapter_component_cpu.lifecycle": 93.87841313500007,
+      "adapter_component_cpu.public_fields": 70.2366819019997,
+      "adapter_component_cpu.qualification": 12.913812188000021
+    }
+  },
+  "heaviest": [
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600487",
+      "cpu": 13.360305753,
+      "components": {
+        "artifacts": 11.190944236,
+        "structural_supports": 0.22645887100000017,
+        "f40_source": 0.2375798729999996,
+        "lineage_and_release": 0.013494940000001066,
+        "variant_supports": 0.0019085909999994044
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600522",
+      "cpu": 13.261593134,
+      "components": {
+        "artifacts": 10.550226384999998,
+        "structural_supports": 0.26437030299999975,
+        "f40_source": 0.38292039799999955,
+        "lineage_and_release": 0.013226681999999101,
+        "variant_supports": 0.0018534419999998164
+      }
+    },
+    {
+      "date": "2025-02-10.json.gz",
+      "code": "600839",
+      "cpu": 7.160409313,
+      "components": {
+        "artifacts": 2.9381567479999995,
+        "structural_supports": 0.2334712019999996,
+        "f40_source": 0.44060614099999995,
+        "lineage_and_release": 0.012242921999999545,
+        "variant_supports": 0.0012294479999992447
+      }
+    },
+    {
+      "date": "2025-02-10.json.gz",
+      "code": "600120",
+      "cpu": 6.962201189,
+      "components": {
+        "artifacts": 3.2121815099999997,
+        "structural_supports": 0.22931299399999983,
+        "f40_source": 0.39834678899999965,
+        "lineage_and_release": 0.012342939999999913,
+        "variant_supports": 0.0011736589999999936
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600584",
+      "cpu": 4.924014278,
+      "components": {
+        "artifacts": 3.610855372,
+        "structural_supports": 0.13283589599999956,
+        "f40_source": 0.13100543399999953,
+        "lineage_and_release": 0.012606007999999669,
+        "variant_supports": 0.0007264329999996377
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "605358",
+      "cpu": 4.612442281,
+      "components": {
+        "artifacts": 1.3443849230000002,
+        "structural_supports": 0.10202066400000032,
+        "f40_source": 0.1079985059999995,
+        "lineage_and_release": 0.014007714999999976,
+        "variant_supports": 0.0010759590000004593
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600183",
+      "cpu": 4.4519999519999995,
+      "components": {
+        "artifacts": 2.9442926279999995,
+        "structural_supports": 0.11536737499999994,
+        "f40_source": 0.1815438760000001,
+        "lineage_and_release": 0.013645358000000662,
+        "variant_supports": 0.0012308580000004454
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600378",
+      "cpu": 4.273545556,
+      "components": {
+        "artifacts": 2.5492659040000003,
+        "structural_supports": 0.13094762400000004,
+        "f40_source": 0.40958100099999983,
+        "lineage_and_release": 0.01519667300000016,
+        "variant_supports": 0.001213788000000271
+      }
+    },
+    {
+      "date": "2025-02-10.json.gz",
+      "code": "600186",
+      "cpu": 3.89836426,
+      "components": {
+        "artifacts": 1.616630066,
+        "structural_supports": 0.1529839609999999,
+        "f40_source": 0.34059161699999985,
+        "lineage_and_release": 0.012706308000000277,
+        "variant_supports": 0.0007767919999999151
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "601208",
+      "cpu": 3.884069303,
+      "components": {
+        "artifacts": 2.215235853,
+        "structural_supports": 0.11913840799999997,
+        "f40_source": 0.36781907400000025,
+        "lineage_and_release": 0.013155632999999778,
+        "variant_supports": 0.00124915800000025
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "688126",
+      "cpu": 3.74899184,
+      "components": {
+        "artifacts": 1.284152875,
+        "structural_supports": 0.10938444300000016,
+        "f40_source": 0.3704523690000001,
+        "lineage_and_release": 0.013240201999999979,
+        "variant_supports": 0.0008704210000001211
+      }
+    },
+    {
+      "date": "2026-06-10.json.gz",
+      "code": "600667",
+      "cpu": 3.4904089309999997,
+      "components": {
+        "artifacts": 0.7943404510000001,
+        "structural_supports": 0.09468634399999987,
+        "f40_source": 0.33897786299999977,
+        "lineage_and_release": 0.012959654999999959,
+        "variant_supports": 0.0004793849999997768
+      }
+    }
+  ]
+}

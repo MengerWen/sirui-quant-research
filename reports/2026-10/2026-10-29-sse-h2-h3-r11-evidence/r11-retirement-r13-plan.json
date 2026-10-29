@@ -1,0 +1,854 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 84167363,
+        "etag": "\"0bdb812612258ff01e785647473af80c\"",
+        "modified": "Wed, 28 Oct 2026 17:57:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 129298709,
+        "etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+        "modified": "Wed, 28 Oct 2026 17:57:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 180078711,
+        "etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+        "modified": "Wed, 28 Oct 2026 17:57:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"9866349ba7c13a77d046aa8fac5a94a7\"",
+        "modified": "Wed, 28 Oct 2026 17:54:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eca9792558b65c4985a0bcfe93257a52fa666ea13d2964148f1f8273988c185e",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"0c79c7e21d890509d99c0f6134b9907e\"",
+        "modified": "Wed, 28 Oct 2026 17:55:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bd50848ef1c6c172f0038083c673eb643f908e6dbc1f5036f65e2307f7445d2f",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"be8f9d0bc9a951de9a00e634f790b538\"",
+        "modified": "Wed, 28 Oct 2026 17:55:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aebfd1568ae593b8a72ac179189cd8a20538353d7b56a0ab890fc100ec721d60",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"014ba02c334cef40e5b265f3205b712f\"",
+        "modified": "Wed, 28 Oct 2026 17:57:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9bc569bd2796cc2e62d0caf5624b2c4523cd3460d509e87f2bcd781f856e418d",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"009d2af69f5c8b236477710152ce3749\"",
+        "modified": "Wed, 28 Oct 2026 17:57:10 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "dcc7d515fccce6865406344824e3ec62d6dadeb250ca7941426498e061b0be51",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"5b8b60280509b50be01e97679284ce05\"",
+        "modified": "Wed, 28 Oct 2026 17:57:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b648ee4625213fdee95f2a5f86578f79b19687ddcb891993b88c3425c9ef9a3d",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"b2ccc6d57cae3ef06901411d6505cd89\"",
+        "modified": "Wed, 28 Oct 2026 17:03:58 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "46ef984b29767dae30dc75cba997cb6db50b29dc36b7b5d1004776d61e9829ff",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"2eaa72b328a5fa33ed769247e31eb6a4\"",
+        "modified": "Wed, 28 Oct 2026 17:03:53 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e8fac3b6fd42d79fc90b2f7009a86f2a848ac64652caf09ef6419a8c4ac0ab7f",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"e62de52aeebec64e5dc3071f66c396fe\"",
+        "modified": "Wed, 28 Oct 2026 17:03:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b0078726a565b1b8f44c7a017784308c27008138ed5de5483b1c52e59b5b8390",
+      "classification": "obsolete",
+      "reason": "Completed historical R11 Python side and native object diagnostics; superseded by the accepted full four-day source; retain all stock metadata, supports, parameters and audits",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/COMPLETE.json",
+        "bytes": 994,
+        "etag": "\"a3a8186833e0eea087f1b9466bf0e659\"",
+        "modified": "Wed, 28 Oct 2026 17:58:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "76d075715d868807798c3769ec53a956030aaac7c6858a31cfb3769e40bb04c4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01-comparison.json",
+        "bytes": 2294,
+        "etag": "\"1eac8d9adb877f1b1c3b2e088f2a848f\"",
+        "modified": "Wed, 28 Oct 2026 18:13:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "947ed47b8653c59b6b402f8c129103d2d165a881d67cebe32a8799dce2ea438a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/COMPLETE.json",
+        "bytes": 989,
+        "etag": "\"acd04dbe82d972d8c7716c782897d7f4\"",
+        "modified": "Wed, 28 Oct 2026 17:08:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6f0d28b16024c495b19d5b8347a6bfa860d2fcb152fcbc3b5ad660e3e5ad3de9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01-comparison.json",
+        "bytes": 2296,
+        "etag": "\"ada1e2c0bd3020f6c31e1ac404234d8b\"",
+        "modified": "Wed, 28 Oct 2026 17:10:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8adbfc69c27bf6c12542c50d034efb6270d9fe3212c2d1f1a249f2b03434b49b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-projection-v5.json",
+        "bytes": 23470,
+        "etag": "\"6bdc142c3c92a2b3c97b9a24111238c9\"",
+        "modified": "Wed, 28 Oct 2026 22:33:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3ba1fd594108fab7e6959ab47e5a0b0119f8598ca12db9e4c4e6e2b334aae204"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "bytes": 991,
+        "etag": "\"2d41eb8c38f4026970dcc4a15dcdbb9c\"",
+        "modified": "Wed, 28 Oct 2026 22:58:50 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f3eecb17195801860f4028f2d37e9d0f7ed44382035e8bd42f2de7d3b699d574"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "bytes": 2298,
+        "etag": "\"a1bacc46042da20d24528df709524899\"",
+        "modified": "Wed, 28 Oct 2026 22:59:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cf868319ea615e9ea914128b824e68bba94189fc5c6f48d897b6e745dca1a557"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"65f21586b88c2d6e1b647ea8f1d25a17\"",
+        "modified": "Wed, 28 Oct 2026 22:01:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6277484a2d7674c94bf05a849680f829384991214ac65bf840af1274da92edd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "bytes": 2292,
+        "etag": "\"9006f74f35ad9d7691aa584b065b7437\"",
+        "modified": "Wed, 28 Oct 2026 22:01:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "85bf49c55c218ae2ae6bef0ec208fd03e9e12e0e7fd0c3572fdc6ce76423a175"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-projection-v3.json",
+        "bytes": 7047,
+        "etag": "\"f4ae15196af33f2f23360c36a755fcb2\"",
+        "modified": "Wed, 28 Oct 2026 22:01:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3d8501639bf1985dc2035c6f7788cce311c6a8ce6890e28b69e94c14295a1bdc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"98df3434bc9a88e0a9ecafcca365dfab\"",
+        "modified": "Wed, 28 Oct 2026 19:52:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "57d98949cc3e0722bb16d78bf63949d8519d02561fbe1162dd5477617f5dc0c8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "bytes": 2295,
+        "etag": "\"95fa626b9373f39b432ea56a0f72c9e1\"",
+        "modified": "Wed, 28 Oct 2026 19:55:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d2a8b87c114805919894d11baae731bb5b8b9346966c6958f14875cbfa77ca81"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v4.json",
+        "bytes": 16430,
+        "etag": "\"a8a94a5b52fd3b255001fa5bf2fd79d7\"",
+        "modified": "Wed, 28 Oct 2026 19:59:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c7807a03a6cde491ca7c78eb928865af929e927113ec9227f27b60e3dcc49f8d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"07925aa6fe0ac80663c3d5b4265101b1\"",
+        "modified": "Wed, 28 Oct 2026 16:19:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50c85d6a7e2943d6e94b478acd7b9baf4c7901f5ba116754005ac97ad854121a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-comparison.json",
+        "bytes": 2299,
+        "etag": "\"97459697c9e05301f949ab7a3961625e\"",
+        "modified": "Wed, 28 Oct 2026 16:20:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2b3f75067049bee3e7ff08f3e1a172689cb6fbe4f6472298297787a8b0a00c56"
+    }
+  ],
+  "created_utc": "2026-10-28T23:47:16.329272+00:00",
+  "lifecycle": "Retire only completed intermediate-run derived payloads. Keep all supports, audits, parameters, receipts, error evidence, baseline facts and current verified facts. Loss of intermediate-run resume/archive recovery is explicit; no raw data involved.",
+  "execution_revision": "0bf24865d27fd1b005a94d38bb43f3644064de76",
+  "max_delete_bytes": 619407425
+}

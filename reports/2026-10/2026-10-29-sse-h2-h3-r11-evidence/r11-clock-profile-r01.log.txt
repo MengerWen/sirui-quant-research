@@ -1,0 +1,2 @@
+Running as unit: guard-sse-r11-clock-profile-r01-d9a4d629.scope; invocation ID: b8d15503e54e4f88852949dcc8d3ab20
+{"passed": true, "channel": 1, "content_sha256": "4634750d68bab4138e65d942e456b4b3b0568c0467d7404223e5ecb6fffcffe3", "timings": [{"mode": "gc-enabled", "wall_seconds": 2.8520005848258734, "cpu_seconds": 2.8532037149999994}, {"mode": "gc-disabled", "wall_seconds": 2.2239728309214115, "cpu_seconds": 2.223783952999998}, {"mode": "profile", "wall_seconds": 2.4474260043352842, "cpu_seconds": 2.447202864000001}]}

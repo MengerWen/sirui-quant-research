@@ -1,0 +1,307 @@
+{"console_isolated": true, "console_pids": [18112], "pid": 18112, "console_signal_audit": true}
+.........................FF.....F....................ss......sssssss...  [100%]
+================================== FAILURES ===================================
+_ test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[None] _
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...atching_calibrati0/f40_episode_cache/date=2026-04-22/6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13')
+mode = 511, parents = True, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 206] 文件名或扩展名太长。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_single_matching_calibrati0\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-f40-plain-unit-r01-tmp/test_single_matching_calibrati0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000290C2BE3A10>
+compression = None
+
+    @pytest.mark.parametrize("compression", [None, "zstd"])
+    def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path, monkeypatch, compression):
+        scripts = Path(__file__).resolve().parents[3] / "scripts"
+        sys.path.insert(0, str(scripts))
+        import calibrate_open5m_f40_stages as stages_module
+        from calibrate_open5m_f40_stages import calibrate_f40_stages
+        from contextlib import contextmanager
+        active = []
+        entries = []
+        executor = stages_module.ProcessPoolExecutor
+        quantiles = stages_module.equal_date_quantiles
+    
+        @contextmanager
+        def stage_pool(**kwargs):
+            entries.append(kwargs)
+            with executor(**kwargs) as pool:
+                active.append(pool)
+                yield pool
+            active.clear()
+    
+        def quantiles_after_workers_exit(runs, probabilities, **kwargs):
+            assert not active
+            return quantiles(runs, probabilities, **kwargs)
+    
+        monkeypatch.setattr(stages_module, "ProcessPoolExecutor", stage_pool)
+        monkeypatch.setattr(stages_module, "equal_date_quantiles", quantiles_after_workers_exit)
+        day = "2026-04-22"
+        root = tmp_path / "daily_supports" / f"date={day}"
+        _, source = write_source(root / "f40_sources")
+        manifest = {"date": day, "business_revision": "rev", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [source]}
+        manifest["archive"] = archive_f40_sources(root / "f40_sources", root / "facts.tar", [source], compression=compression)
+        manifest_path = root / "f40_sources.json"
+        manifest_path.write_text(json.dumps(manifest))
+        (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
+>       result = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_f40_stages.py:394: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:603: in calibrate_f40_stages
+    return _calibrate_f40_stages(input_cache=cache, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:525: in _calibrate_f40_stages
+    for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:460: in _bounded_days
+    yield day, future.result()
+               ^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+D:\miniconda\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:520: in run_day
+    result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:401: in _day_stage
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:233: in _prepared_day
+    cache.mkdir(parents=True, exist_ok=True)
+D:\miniconda\Lib\pathlib.py:1316: in mkdir
+    self.mkdir(mode, parents=False, exist_ok=exist_ok)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...atching_calibrati0/f40_episode_cache/date=2026-04-22/6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13')
+mode = 511, parents = False, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 206] 文件名或扩展名太长。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_single_matching_calibrati0\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[zstd] _
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...atching_calibrati1/f40_episode_cache/date=2026-04-22/6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13')
+mode = 511, parents = True, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 206] 文件名或扩展名太长。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_single_matching_calibrati1\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-f40-plain-unit-r01-tmp/test_single_matching_calibrati1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000290C2B9DD90>
+compression = 'zstd'
+
+    @pytest.mark.parametrize("compression", [None, "zstd"])
+    def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path, monkeypatch, compression):
+        scripts = Path(__file__).resolve().parents[3] / "scripts"
+        sys.path.insert(0, str(scripts))
+        import calibrate_open5m_f40_stages as stages_module
+        from calibrate_open5m_f40_stages import calibrate_f40_stages
+        from contextlib import contextmanager
+        active = []
+        entries = []
+        executor = stages_module.ProcessPoolExecutor
+        quantiles = stages_module.equal_date_quantiles
+    
+        @contextmanager
+        def stage_pool(**kwargs):
+            entries.append(kwargs)
+            with executor(**kwargs) as pool:
+                active.append(pool)
+                yield pool
+            active.clear()
+    
+        def quantiles_after_workers_exit(runs, probabilities, **kwargs):
+            assert not active
+            return quantiles(runs, probabilities, **kwargs)
+    
+        monkeypatch.setattr(stages_module, "ProcessPoolExecutor", stage_pool)
+        monkeypatch.setattr(stages_module, "equal_date_quantiles", quantiles_after_workers_exit)
+        day = "2026-04-22"
+        root = tmp_path / "daily_supports" / f"date={day}"
+        _, source = write_source(root / "f40_sources")
+        manifest = {"date": day, "business_revision": "rev", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [source]}
+        manifest["archive"] = archive_f40_sources(root / "f40_sources", root / "facts.tar", [source], compression=compression)
+        manifest_path = root / "f40_sources.json"
+        manifest_path.write_text(json.dumps(manifest))
+        (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
+>       result = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_f40_stages.py:394: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:603: in calibrate_f40_stages
+    return _calibrate_f40_stages(input_cache=cache, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:525: in _calibrate_f40_stages
+    for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:460: in _bounded_days
+    yield day, future.result()
+               ^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+D:\miniconda\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:520: in run_day
+    result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:401: in _day_stage
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:233: in _prepared_day
+    cache.mkdir(parents=True, exist_ok=True)
+D:\miniconda\Lib\pathlib.py:1316: in mkdir
+    self.mkdir(mode, parents=False, exist_ok=exist_ok)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...atching_calibrati1/f40_episode_cache/date=2026-04-22/6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13')
+mode = 511, parents = False, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 206] 文件名或扩展名太长。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_single_matching_calibrati1\\f40_episode_cache\\date=2026-04-22\\6d1fd5d6d451bfd19e80123082ae733fd7776db20f7395b4d0edefa34ca8bc13'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+____ test_interleaved_dates_preserve_frozen_parameters_and_exact_supports _____
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...d_dates_preserv0/1/f40_episode_cache/date=2026-04-21/4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd')
+mode = 511, parents = True, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-f40-plain-unit-r01-tmp/test_interleaved_dates_preserv0')
+
+    def test_interleaved_dates_preserve_frozen_parameters_and_exact_supports(tmp_path):
+        from calibrate_open5m_f40_stages import calibrate_f40_stages
+        source = tmp_path / "source"
+        dates = ["2026-04-21", "2026-04-22"]
+        for day in dates:
+            root = source / "daily_supports" / f"date={day}"
+            orders = lifecycle_case()
+            shift = pd.Timestamp(day) - pd.Timestamp("2026-04-22")
+            orders["submit_ts"] += shift
+            for trades in orders.trade_events:
+                for trade in trades:
+                    trade["ts"] += shift
+            replay = SimpleNamespace(lifecycle=orders, canonical_events=None, quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
+            receipt = write_f40_source(root / "f40_sources/000001.parquet", replay, date=day, code="000001")
+            manifest = {"date": day, "business_revision": "source", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [receipt]}
+            path = root / "f40_sources.json"
+            path.write_text(json.dumps(manifest))
+            (root / "receipt.json").write_text(json.dumps({"business_revision": "source", "universe_hash": "u", "f40_sources_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}))
+        outputs = []
+        for concurrency in (1, 2):
+            root = tmp_path / str(concurrency)
+>           outputs.append(calibrate_f40_stages(output_root=root, dates=dates, revision="run", dates_sha256="dates", workers=2,
+                source_root=source, source_revision="source", day_concurrency=concurrency))
+
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_f40_stages.py:536: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:603: in calibrate_f40_stages
+    return _calibrate_f40_stages(input_cache=cache, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:525: in _calibrate_f40_stages
+    for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(date_resources[stage], len(dates))):
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:460: in _bounded_days
+    yield day, future.result()
+               ^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+D:\miniconda\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:520: in run_day
+    result=_day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:401: in _day_stage
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root, reuse_roots=reuse_roots, input_cache=input_cache, defer_archive_validation=True, collect_anchor_out=anchors)
+                                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\calibrate_open5m_f40_stages.py:233: in _prepared_day
+    cache.mkdir(parents=True, exist_ok=True)
+D:\miniconda\Lib\pathlib.py:1316: in mkdir
+    self.mkdir(mode, parents=False, exist_ok=exist_ok)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/.artifacts/r11-...d_dates_preserv0/1/f40_episode_cache/date=2026-04-21/4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd')
+mode = 511, parents = False, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\.artifacts\\r11-f40-plain-unit-r01-tmp\\test_interleaved_dates_preserv0\\1\\f40_episode_cache\\date=2026-04-21\\4ab17bb4d180faab989046e1c8fda6a9e80785cadae6bdd6efe7806e3fd065dd'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+============================== warnings summary ===============================
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_f40_stages.py::test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[None]
+FAILED 因子\algobench\tests\test_formal_f40_stages.py::test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[zstd]
+FAILED 因子\algobench\tests\test_formal_f40_stages.py::test_interleaved_dates_preserve_frozen_parameters_and_exact_supports
+3 failed, 59 passed, 9 skipped, 6 warnings in 14.97s

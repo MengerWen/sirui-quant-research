@@ -1,0 +1,1019 @@
+{
+  "plan_sha256": "615aa6fdfcac9b204584295c4738d7d78cf10305faa996d3472fa5f2d81b7473",
+  "started_utc": "2026-10-28T23:02:05.970293+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 84167363,
+      "sha256": "c318071aa889b9875d87555a16dd8efb98b596b035ab15023de3d16d8a2b51be",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 129298709,
+      "sha256": "936320be446de8f57c65d4f0a48c2998bb3f7dfd114bd9167ae10556a4853417",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 180078711,
+      "sha256": "3323db4dcbea98ec6c9624545743d694d8c6579850888a586535607fdf618bfc",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_episode_cache/date=2024-02-22/03065e6623361ba52aaac0dabe984114a271991ff91e0db352cb73ede54a7c2f/episodes.tar",
+      "bytes": 62715041,
+      "sha256": "81214cd5dbd90853b776e634dfc1a077cdf0392016e78550257400f60b54a83f",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_episode_cache/date=2025-02-10/3c91d1b54400c1518c2694441fa28d05a80187b819b5c464420be20fd9f4b289/episodes.tar",
+      "bytes": 94099449,
+      "sha256": "e2b7a9e1e17d5ce114c01a19f1f2fc1830090f2f0271eb57c2cfbd9b5ebde790",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_episode_cache/date=2026-06-10/790f827cb54b28a92bc82e1b8f594fbdab21a5506abe228a89cae85ab518c93d/episodes.tar",
+      "bytes": 131732615,
+      "sha256": "df71243d1882263cd896f89b6c809fb736b3d1d21b7b443e8d76c1a65faebb93",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "0f47e3abcbc0df4f8c36899abf16c8cb3d0aa29b2baf7d12bd25402f073f8849",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "7d8fd7ec739f37da4fda0c67e1de805e9b114c6949cbf866ced3c87fbbb8604c",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "bcaf0003028ab84181f8737e0bd0db8b34a1e06a745609c97b656693ecff9efb",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "5d68c08267fdb2bd27d40eb463195462c09551945a727c54e8c3ec6dfa39ed9d",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "acc93ffae6b74ec24b9d7e934ec33637586fcef1dee9202e79bc62e697780e13",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "e6cd9e1d906aeb41051abbb9c5f0f29fdb3c13e768d59e9a66c76ebf65d036ab",
+      "retained_source": null,
+      "reason": "Complete four-day candidate matched all eighteen checks; repeated F40 support vectors already matched all 72 checks. Keep unique source supports/audits and both complete scientific comparisons.",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+        "lost_capability": "Prior derived daily archives and repeated probe support bytes; Python baseline, four-day candidate and unique F40 supports/audits remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 1440376968,
+  "completed_utc": "2026-10-28T23:03:20.241580+00:00",
+  "retained_verified_utc": "2026-10-28T23:03:20.572152+00:00"
+}

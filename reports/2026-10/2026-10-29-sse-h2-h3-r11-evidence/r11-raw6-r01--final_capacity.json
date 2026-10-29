@@ -1,0 +1,106 @@
+{
+  "account": {
+    "name": "wenjie",
+    "size": 164446002127,
+    "objects": 218046,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 115483,
+      "BETWEEN_1024_B_AND_64_KB": 85761,
+      "BETWEEN_10_MB_AND_64_MB": 3183,
+      "BETWEEN_128_MB_AND_512_MB": 82,
+      "BETWEEN_1_MB_AND_10_MB": 13767,
+      "BETWEEN_256_KB_AND_512_KB": 4215,
+      "BETWEEN_512_KB_AND_1_MB": 6519,
+      "BETWEEN_64_KB_AND_256_KB": 18988,
+      "BETWEEN_64_MB_AND_128_MB": 139,
+      "GREATER_THAN_512_MB": 7,
+      "LESS_THAN_1024_B": 85385
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 218046
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".cache": 0,
+      ".cache/": 0,
+      ".venvs": 5702372844,
+      ".venvs/": 0,
+      "bin": 66144008,
+      "bin/": 0,
+      "data/": 0,
+      "outputs": 158182367751,
+      "outputs/": 0,
+      "python-envs": 163568796,
+      "python-envs/": 0,
+      "scratch": 59134966,
+      "scratch/": 0,
+      "sirui-quant-research": 190880428,
+      "sirui-quant-research-a4f9d35": 32379764,
+      "sirui-quant-research-a4f9d35/": 0,
+      "sirui-quant-research-zero-pair": 29054485,
+      "sirui-quant-research-zero-pair/": 0,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+      "sirui-quant-research/": 0,
+      "tmp/": 0
+    },
+    "created": "2026-07-13T07:29:58.833312257Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "known_write_bytes": 18185124675,
+  "objects": 3225,
+  "envelope_bytes": 20000000000,
+  "inventory_method": "registered-object-head-v1",
+  "inventory_identity_sha256": "5d2a114cf2ee24a5e33837f3accd75ceeafcabad0a8098ba44cedfb975568688",
+  "conservative_peak_bytes": 274631126802,
+  "hard_quota_bytes": 644245094400,
+  "system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6606144  10000000 10000000          129052       0       0        \n",
+    "available_bytes": 3475308544
+  },
+  "control_bytes": 42722951,
+  "hot_bytes": 226192703,
+  "control_limit_bytes": 67108864,
+  "required_system_free_bytes": 1098127737,
+  "completed": 3,
+  "kernel": {
+    "written_bytes": 98499084,
+    "current_run_bytes": 16011003,
+    "frozen_projection_bytes": 82488081,
+    "forecast_bytes": null,
+    "full_period_preview_bytes": 4087907331.5,
+    "envelope_bytes": 5000000000
+  },
+  "structural": {
+    "written_bytes": 1012370773,
+    "current_run_bytes": 1012370773,
+    "frozen_projection_bytes": 0,
+    "forecast_bytes": null,
+    "full_period_preview_bytes": 253261421712.16663,
+    "envelope_bytes": 320000000000
+  },
+  "active_wall_seconds": 1.5049268435686827,
+  "cpu_seconds": 1.7589081910000033
+}

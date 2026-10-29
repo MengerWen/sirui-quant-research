@@ -1,0 +1,13 @@
+Running as unit: guard-sse-r11-raw6-review-r01-56810dbd.scope; invocation ID: a7303626d51e4a9aa56ab8d04ff9e414
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 1021, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 1011, in main
+    compare(args)
+    ~~~~~~~^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 306, in compare
+    checks=compare_daily_outputs(publication,roots,dates)
+  File "/home/wenjie/src/sirui-quant-research/scripts/benchmark_sse_h2_h3_speed.py", line 287, in compare_daily_outputs
+    raise ValueError('F40 fact identities differ: '+day)
+ValueError: F40 fact identities differ: 2024-02-22

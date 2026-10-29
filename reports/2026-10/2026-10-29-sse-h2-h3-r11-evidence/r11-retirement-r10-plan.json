@@ -1,0 +1,4795 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481915,
+        "etag": "\"c6547135b363f7cb5ce50d9eb860605f\"",
+        "modified": "Wed, 28 Oct 2026 22:08:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a4c606be0bfbb6cab1cb806c3b6b43524ba6a704039e65254e1c2aa44913d3ad",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 484405,
+        "etag": "\"0e27d63462a81944811a27df7c497b54\"",
+        "modified": "Wed, 28 Oct 2026 22:08:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "31bb21363ffe7dbb244277f16cc2e43c10e2ab55b4caa75067247493e8df8694",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492480,
+        "etag": "\"c97d767c704e8e4813c69748c45edfbd\"",
+        "modified": "Wed, 28 Oct 2026 22:08:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1636a54331c73f7720c5fe91bc2a46874502b6c51785169327840c6e13bbb089",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496911,
+        "etag": "\"4e69f95c1bfda6c87193672c398835b2\"",
+        "modified": "Wed, 28 Oct 2026 22:09:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2b23ced9a534ae93a87f24faec4f0498c5f54ec000c4d7ae031c542886c63246",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500287,
+        "etag": "\"5a22f1cbceb54db807bd4a5084d6b1bb\"",
+        "modified": "Wed, 28 Oct 2026 22:10:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d9f8f33ddae4c732fdf55fec72ee3c790b294eb46d94a522fa55756436481f77",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 508996,
+        "etag": "\"38f9e6551ec0cbfb1fca3fb2bd9c5afe\"",
+        "modified": "Wed, 28 Oct 2026 22:10:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "962adc7cb9ec8b18cd3ea9bb8ea8c1fa9c9e14bf9d260120486eea561ed184ac",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385346,
+        "etag": "\"ccadae45125a483b822022e80ac7e0ab\"",
+        "modified": "Wed, 28 Oct 2026 22:08:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eebd4989a9feead425c6ba784c0eb1c6bd06e4b1157c72d32fe7b57718877e6b",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387291,
+        "etag": "\"e8430201155d207c9c63b702b85d9a82\"",
+        "modified": "Wed, 28 Oct 2026 22:08:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8604a232d271ee801be5dd3e354099bf2910f3b52a7c9d463d3d00baf4c73613",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393784,
+        "etag": "\"100cb971be0073a0a6c18544381b4ecb\"",
+        "modified": "Wed, 28 Oct 2026 22:08:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3fe06396a6b0d708ea082e38241281cf3c25b7c540f7681ae8599351254bee4c",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303361,
+        "etag": "\"8be8816a273550c07336e09b25a1f19e\"",
+        "modified": "Wed, 28 Oct 2026 22:11:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "720da7285886034c64d72ce47b8f5688b0dec72a2ed8394d39d70956c510efd7",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771857,
+        "etag": "\"ca7ddbef9efad709b329d54f2c4fe37b\"",
+        "modified": "Wed, 28 Oct 2026 22:11:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9ae3490df0d4bc2023941618b393fcb440884d428ad613215f7d4ada7b3b6c8c",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602871,
+        "etag": "\"c2e4f10eb77fcaff42ba8753277dcbeb\"",
+        "modified": "Wed, 28 Oct 2026 22:11:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e4e7814370304d59572c1f73ec1cb428c366f8d08d8192f8487685a892935c28",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-0/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481789,
+        "etag": "\"829802448d7c67d2cd3baff39032f477\"",
+        "modified": "Wed, 28 Oct 2026 22:08:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e00000dd8365a143c6ca8628a23712c6b4ccca38e951e4fd7fb9b3f330fb58ac",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 484443,
+        "etag": "\"9e3b9452afd20743f9f9a528270e89bb\"",
+        "modified": "Wed, 28 Oct 2026 22:08:58 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a2d7d55c20de1ed0b36c1bf6ccb8daa53f033f55b4f2bad5315a182c3f9ba022",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492449,
+        "etag": "\"1c618cb88e43dd1ff8f9cc50f34042ed\"",
+        "modified": "Wed, 28 Oct 2026 22:09:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3a180cc4ed794ed74ecb32ffafdb8c731ac3e8a27422b802b531d7b23c6aa10",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496961,
+        "etag": "\"49ac0a2d28f39dd4206002f6aacf478b\"",
+        "modified": "Wed, 28 Oct 2026 22:09:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f966556629bdfe3a85eb60ed312a4929fbc16dc3f2bad630aad499f441c4b631",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500345,
+        "etag": "\"60bfd4ebd771adfc186dfa27e9a93cc5\"",
+        "modified": "Wed, 28 Oct 2026 22:10:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2538a78fdb38b34422420fd5e2591d75886105870670b55bbc4349de247f5dfb",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509008,
+        "etag": "\"2fa0f3f5b4bfd3ab6c54885b8847c99a\"",
+        "modified": "Wed, 28 Oct 2026 22:10:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ad3fe8fd2b98a925db75b9c0fb8aa68f1f5babf8c4bd7736eb309997d82b2849",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385339,
+        "etag": "\"e1489e0bfba0a5840cb2372fcdb37a05\"",
+        "modified": "Wed, 28 Oct 2026 22:08:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7272d4a743b3d2923d49d72ac4c4a1a50f3aa5dd47e26ec9537c876322ba0030",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387334,
+        "etag": "\"c0ceddac5d4e98325817f4c5379db776\"",
+        "modified": "Wed, 28 Oct 2026 22:08:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "008e5706acb9af12cc000084629c25d3a852378618eef789d60b6d8b9acb69e7",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393675,
+        "etag": "\"f854f9ae23e302cf6b6f9d58a0ec31d1\"",
+        "modified": "Wed, 28 Oct 2026 22:08:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0b6aefe52ff982f6fe37f71a847a792aac18842bdb8fde4a3ed1c9d49840f93a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303316,
+        "etag": "\"975631ef01d68b94a8839e49c6a6710e\"",
+        "modified": "Wed, 28 Oct 2026 22:11:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6f79e1b49158556f4a2d85a22dbb5e92488b4f3ff88f4817c4b39a314aa9cce1",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771809,
+        "etag": "\"43a529f334b5489991963daba2aaac59\"",
+        "modified": "Wed, 28 Oct 2026 22:11:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "15c6792ae4d9b4209fca6170f1d2397cda4f92de3c892682de267303dd714d24",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602806,
+        "etag": "\"e034768877923ede283451fae0067a46\"",
+        "modified": "Wed, 28 Oct 2026 22:11:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3e67194945a294049c7cf0de2e469097765901be0c16ea4b823de190d89b95f2",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 482513,
+        "etag": "\"76cc9d43e0fa0d550e7fe1749e3dc583\"",
+        "modified": "Wed, 28 Oct 2026 22:09:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "78b464631ae7abdad85566549f1573461e6a2de4addf38211f7e0525fd83dd84",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 485606,
+        "etag": "\"af5631c02f803f7911f3ae33a0fd91a7\"",
+        "modified": "Wed, 28 Oct 2026 22:09:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c91e5364148c408a5fac4589e538e97632112cb43f718daf1e9a0bd417e8eba3",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 493814,
+        "etag": "\"3c2eaa946c51057eed90c373f92a26c8\"",
+        "modified": "Wed, 28 Oct 2026 22:09:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b426c93ca7c7e6c68ac1a09c8565c607ba4c2401ec050d4d5b5d051937fbfbe4",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496859,
+        "etag": "\"005abb882256f44286af039abf3b34fe\"",
+        "modified": "Wed, 28 Oct 2026 22:10:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3efa5ff53f3da4da4d68f2f80552a0d03a855056135873b33d6c27c7fb5b151a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500344,
+        "etag": "\"f58339db4b0fa5905322f9ed8c0dfc88\"",
+        "modified": "Wed, 28 Oct 2026 22:10:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4b068487118f4117ffdafda8852296541959d88e049cedad221b2d5996dfb328",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509057,
+        "etag": "\"e47a9d109a18d1f3753e21580dd3b13c\"",
+        "modified": "Wed, 28 Oct 2026 22:10:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9b5059ae22f6aef544054d895511a23f54cf99a281f2815d2b6c2abf207fb8a9",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385403,
+        "etag": "\"b28a24da47775b7491fe3cfa32df1eb8\"",
+        "modified": "Wed, 28 Oct 2026 22:08:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f5556bca0b028fb4f41724badd6483092ed8dcc9ee3a1fdb44481b4974f76495",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387402,
+        "etag": "\"51acf96bea0e4d31332de4250c958ff5\"",
+        "modified": "Wed, 28 Oct 2026 22:08:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "8ce0f713ceb7bf12ba5fbdfff4ab4cf86e1162d1b47564eea84e111c9ef840b2",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393767,
+        "etag": "\"c0ec1b5dfda414fea921cbfae5f27172\"",
+        "modified": "Wed, 28 Oct 2026 22:08:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "68cabc68fa4fdb7ea47735b1db5b9e89810fd7c5747643cfb423f33611c2c6a4",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303292,
+        "etag": "\"2af71ffdc4053c09e5de956aee8d1344\"",
+        "modified": "Wed, 28 Oct 2026 22:12:13 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "87a486d6ab2e804fc661554b668c8c0330845ab7a0ad16131a707bf46e3de20a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771816,
+        "etag": "\"a135ba0de63e62a7efa9617589dac0ba\"",
+        "modified": "Wed, 28 Oct 2026 22:12:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2c12f9af4fc4811810b80ad73a864accf48677b9634e4e49d6ddca59b6c8d4ec",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602876,
+        "etag": "\"e443753ca7ab4272f2dc9c09b78c6efe\"",
+        "modified": "Wed, 28 Oct 2026 22:12:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "96580c96a488d29cb39cb1e33c0f86c1e20d791f50949c8274e37dc17ad3a585",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-2/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 483245,
+        "etag": "\"8d8805d489654134096d3dd918dc1db2\"",
+        "modified": "Wed, 28 Oct 2026 22:09:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b73e944fd7c29ee3a9235825cfacb7beb402cc19bb5698d872bff21212a31b9d",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 485968,
+        "etag": "\"19024e1bdc4ca67a4a72b76e4b562527\"",
+        "modified": "Wed, 28 Oct 2026 22:09:20 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "95484734403bf806bd367a9c668b3b9f3b8588549333beed1687dbef93e04c10",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 494147,
+        "etag": "\"91032003c9962e7fd608980694dda424\"",
+        "modified": "Wed, 28 Oct 2026 22:09:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "220ec835b760796c2efc7ffe6c5c2f4065894e99315457312f9c9441b515ea92",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496918,
+        "etag": "\"be86626597ccf120264c5e02c16598ee\"",
+        "modified": "Wed, 28 Oct 2026 22:10:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0d83e9fb944aa92ff2848101a07c5d0ede679ce378ce46470c3f2bb5f0c9628f",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500333,
+        "etag": "\"2b9bf05a59315f43f7643c7a1ab53b31\"",
+        "modified": "Wed, 28 Oct 2026 22:10:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "831980df4193cc1dc7a1027bdb2543ee0622d7c2a5baa068c3b6e6414c9b87d1",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509054,
+        "etag": "\"5790b041fdf3c3c05b45aadf02c457b9\"",
+        "modified": "Wed, 28 Oct 2026 22:10:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "38e70e2bbf92f239920b15572828807e7d63a5d4e61576794e9c942c202016c2",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385416,
+        "etag": "\"a4247ee7369b0d2d3d722eb862b32e95\"",
+        "modified": "Wed, 28 Oct 2026 22:08:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "77b80343943cfd215378d4777aff17b0edb9c518e49532b0b9ea7e57739563ed",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387296,
+        "etag": "\"1997489867bc3dbd8c3037f76f582994\"",
+        "modified": "Wed, 28 Oct 2026 22:08:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "545df4e8c36e8d31307c13703956b5b8f98fdbd2e87c54182f7e78db2833ae56",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393645,
+        "etag": "\"16b03701e0ed48194dce60beb2e7dfb0\"",
+        "modified": "Wed, 28 Oct 2026 22:08:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a7ee209cf9229884206796ce7ddc74be5bd0b035cc54f8b6ea2381141b96a899",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303320,
+        "etag": "\"aff1e731126be43776013ffbe997a7d2\"",
+        "modified": "Wed, 28 Oct 2026 22:12:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "fe104f61d8213ab1baa0eee2f1a970d56288b1861c97ca4c8af563848365de44",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771831,
+        "etag": "\"59b8a53ee0ef4d08d91f21e6c9f29879\"",
+        "modified": "Wed, 28 Oct 2026 22:12:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "71ae6b2f74eac194c84e0640058028710b17c0c7d40fca0db2ec38986cedee1f",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602862,
+        "etag": "\"0bbc51810061b55ed1f9289a2bca5852\"",
+        "modified": "Wed, 28 Oct 2026 22:12:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6c073e19a91f61c6df8fc044af287304b2bcddb0cb94d5fd71560c16004be4a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-3/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 483778,
+        "etag": "\"7f2abd0ad3469c15078770c7c764ac9b\"",
+        "modified": "Wed, 28 Oct 2026 22:09:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "544eb8f8cd18937e26a73e82a1255098ebe2d56900039e14a09172a23e8e2418",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 486168,
+        "etag": "\"d32c8d99420af002966b31d1328f5170\"",
+        "modified": "Wed, 28 Oct 2026 22:09:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9d61a280d52d67fc90f8bb082268829e1f31cfe796b3daed16655f405c3c898b",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 494260,
+        "etag": "\"2e7dfac06ecdf9f5d6876944ac81b2c4\"",
+        "modified": "Wed, 28 Oct 2026 22:09:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eaadf22bd9eb156dcf2cf687236215fa1776b10ac51d77c8d8b8a476e6c66a81",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496954,
+        "etag": "\"35e18ce78ddf335d3aabd6528b89a394\"",
+        "modified": "Wed, 28 Oct 2026 22:10:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d68ceddabe033fe5dcbbb5aa45b2e943972a6e407b262753b786ca821707155a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500292,
+        "etag": "\"7698bcd873b0123fc1a3f73fb46fc9da\"",
+        "modified": "Wed, 28 Oct 2026 22:10:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5e83f738172fbcbebd43e13d43fd087ba2494d9c445040993394ee8921707a95",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509097,
+        "etag": "\"7ea957cbdbf7b5b8df7d03a6cf6cd489\"",
+        "modified": "Wed, 28 Oct 2026 22:10:30 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "73a5ab49f2acf2816454f3f3128cc8508b99c5c7f306a8dbff55883c532dc94c",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385447,
+        "etag": "\"1dbc60a912218ca51aa6e42a17ff1f5a\"",
+        "modified": "Wed, 28 Oct 2026 22:08:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4358620ac0134ede6ba84131d4a93aed068dbedbc859e59bab02562e6269f0b2",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387287,
+        "etag": "\"9f13bb04dbcc9e3d1dead1b3c4180763\"",
+        "modified": "Wed, 28 Oct 2026 22:08:25 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ef6f355a7991e5caec7e4c2a473d69c60a3f937f0925e55c8ca48aa29772d9fc",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393699,
+        "etag": "\"ca5fc0a544fdf84dcbfe9949a43cf9a6\"",
+        "modified": "Wed, 28 Oct 2026 22:08:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b27231e1de788da9d996e7812427284454b6487f8a9b6f4c465d603a72c5ec4d",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303371,
+        "etag": "\"c2094799f2fee70c1d1dd927b51887b2\"",
+        "modified": "Wed, 28 Oct 2026 22:13:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "606061e382a1edde5663f9d09e60ffde761c11fe8d9a5659ae650ecc4ae91a32",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771772,
+        "etag": "\"945dbc0433ecc27897460ab602d00886\"",
+        "modified": "Wed, 28 Oct 2026 22:13:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "090ca7f5a088fe7f8baad591e0ac44884e52933e2371a58179a4bd410f18b0b0",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602891,
+        "etag": "\"91aa3ea1591615e9e2743e9464aab253\"",
+        "modified": "Wed, 28 Oct 2026 22:13:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4f969dd47d48b7b953c8d233091ebdc0c61b84f52f1505b8a4ed6d07fbaea6a7",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-4/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 483789,
+        "etag": "\"e3740d57573be1d3bb69e70e900d44f4\"",
+        "modified": "Wed, 28 Oct 2026 22:09:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9a974e1362ee07b9d967bbf9f60d32ad00a0614c34e8d9325b372b94f8578e99",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 486173,
+        "etag": "\"e79f59476c52858ddb1c663acbe5e838\"",
+        "modified": "Wed, 28 Oct 2026 22:09:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "feb991553df70702dd8e6adab964394055d8329b1484c3085f6b6b024400b5f4",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 494309,
+        "etag": "\"473679f72ff10e653ac3e751fdf09e95\"",
+        "modified": "Wed, 28 Oct 2026 22:09:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a199ca32ff7a72f2a573fe0db259f387c848bc5a47f0af67d30315bb154b56ff",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 496940,
+        "etag": "\"89855d2b1f8c97b90cc3738ba81e87ee\"",
+        "modified": "Wed, 28 Oct 2026 22:10:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "087c103e5dec13013cf55f9aa71d485b2f881087c3551146e0ff66523dcf6413",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 500360,
+        "etag": "\"5993ef69b89cedb93c55d9a1a260b164\"",
+        "modified": "Wed, 28 Oct 2026 22:10:30 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "950b5d6d5e8ab9f07cd8b6df862c9cae3c767016da448334bd69d40b2d70ef07",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 509066,
+        "etag": "\"b89a19b30d36d3120dd1c0ecf170ff51\"",
+        "modified": "Wed, 28 Oct 2026 22:10:31 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9d32ba858b4abb5a831ef4559039eb352cf047a14d54c0a5cb08b0a47c596095",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385388,
+        "etag": "\"368d379ed65396e72e33f6bf9d049c6f\"",
+        "modified": "Wed, 28 Oct 2026 22:08:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "21696092aa3788795b1c04c5a32bcfd369f52c95cef5d1e56c741d2b6abf120c",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387313,
+        "etag": "\"bd1d28b7b5e9d7c45be5ae795812f290\"",
+        "modified": "Wed, 28 Oct 2026 22:08:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2d6a62336804d98c8123897208110b686a17630046c919857c015e9300a57f6a",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393799,
+        "etag": "\"878c2de66fb4a01e4fd0968c08af70d0\"",
+        "modified": "Wed, 28 Oct 2026 22:08:30 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3c55ce47e84c6a780fd8b83ec0db44b237092952497fe70ba53443052da8eb5e",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303313,
+        "etag": "\"2e137a3440c120b76a16ab998e459c83\"",
+        "modified": "Wed, 28 Oct 2026 22:13:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "caa07603f213be5407c14e1b439d851ddb22c3c86585b689c47f55fd34bdb3ac",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771813,
+        "etag": "\"569edd53d05e9e26add6730c5cc1948a\"",
+        "modified": "Wed, 28 Oct 2026 22:13:04 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "030de32489312bf21128d599cdf7dd8aaf77a0f89253cabe90c40eac372f10aa",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602841,
+        "etag": "\"37b8811e9190d16fba95819f06958b54\"",
+        "modified": "Wed, 28 Oct 2026 22:13:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3388759ae9d051a62965bb9f110b767f5f3cd7457623a56bc5f8d0d525764060",
+      "classification": "obsolete",
+      "reason": "All 72 repeated-cycle stock audits matched the source; retain the twelve unique source audits, complete comparison result, supports and receipts instead of repeated audit payloads",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Repeated probe stock audit bytes; unique source stock audits and complete stage comparison evidence remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/cycle-5/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/result.json",
+        "bytes": 195763,
+        "etag": "\"16b54ee293bd39208f639fa3007861cf\"",
+        "modified": "Wed, 28 Oct 2026 22:13:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f35473871a92098c629f0b2c8cdadf6d9ba9990cb5a2f7ea71583cf403c3590e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"65f21586b88c2d6e1b647ea8f1d25a17\"",
+        "modified": "Wed, 28 Oct 2026 22:01:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6277484a2d7674c94bf05a849680f829384991214ac65bf840af1274da92edd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "bytes": 2292,
+        "etag": "\"9006f74f35ad9d7691aa584b065b7437\"",
+        "modified": "Wed, 28 Oct 2026 22:01:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "85bf49c55c218ae2ae6bef0ec208fd03e9e12e0e7fd0c3572fdc6ce76423a175"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-projection-v3.json",
+        "bytes": 7047,
+        "etag": "\"f4ae15196af33f2f23360c36a755fcb2\"",
+        "modified": "Wed, 28 Oct 2026 22:01:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3d8501639bf1985dc2035c6f7788cce311c6a8ce6890e28b69e94c14295a1bdc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"98df3434bc9a88e0a9ecafcca365dfab\"",
+        "modified": "Wed, 28 Oct 2026 19:52:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "57d98949cc3e0722bb16d78bf63949d8519d02561fbe1162dd5477617f5dc0c8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+        "bytes": 2295,
+        "etag": "\"95fa626b9373f39b432ea56a0f72c9e1\"",
+        "modified": "Wed, 28 Oct 2026 19:55:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d2a8b87c114805919894d11baae731bb5b8b9346966c6958f14875cbfa77ca81"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v4.json",
+        "bytes": 16430,
+        "etag": "\"a8a94a5b52fd3b255001fa5bf2fd79d7\"",
+        "modified": "Wed, 28 Oct 2026 19:59:44 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c7807a03a6cde491ca7c78eb928865af929e927113ec9227f27b60e3dcc49f8d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"07925aa6fe0ac80663c3d5b4265101b1\"",
+        "modified": "Wed, 28 Oct 2026 16:19:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50c85d6a7e2943d6e94b478acd7b9baf4c7901f5ba116754005ac97ad854121a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-comparison.json",
+        "bytes": 2299,
+        "etag": "\"97459697c9e05301f949ab7a3961625e\"",
+        "modified": "Wed, 28 Oct 2026 16:20:34 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2b3f75067049bee3e7ff08f3e1a172689cb6fbe4f6472298297787a8b0a00c56"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385351,
+        "etag": "\"a10d19b2b240eb99c1d73198154862cf\"",
+        "modified": "Wed, 28 Oct 2026 22:00:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "24993d63835158ca67c273e273b37d174567d3053da91d9514a254d7a1e0eaad"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387381,
+        "etag": "\"3f54881d040e2bfa140f14e746f0ec22\"",
+        "modified": "Wed, 28 Oct 2026 22:00:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "809b7210b42f167d54361aea7ff0cdfa7479465cdc15df7f4d555b16f3eeb299"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393786,
+        "etag": "\"16337f69e1836a31deafb4b442f1a1c4\"",
+        "modified": "Wed, 28 Oct 2026 22:00:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e9d436351d46cddf2e7cf9a2c8bc3458d9515106bc4b5eac6902cf995eb8af3e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481449,
+        "etag": "\"af1c5cbd807d18d653e9f7d8c828cb5d\"",
+        "modified": "Wed, 28 Oct 2026 22:00:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "93cf083005d8c4e9f388a61255fc8bdcba00c5dde7f9167f464fcf9cf2e65dc5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483909,
+        "etag": "\"aca301ebebccb5de15e3e3c2283b2426\"",
+        "modified": "Wed, 28 Oct 2026 22:00:38 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "94f5607861e02dd3295735bd89d9ac0c5d9e7b1e552a47c9c9765b6da8576ced"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491963,
+        "etag": "\"9422acb31801daad8dd041317ce85d2b\"",
+        "modified": "Wed, 28 Oct 2026 22:00:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "128c135bee61e0a80c7a42593862233252a2565aa5b76928bd13bff9a9356e68"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494693,
+        "etag": "\"0fea7651d959872397337a9b20d526d3\"",
+        "modified": "Wed, 28 Oct 2026 22:00:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "68cfddce8757d390f460b66ed5bae02afa9ae08a61594b79e44eaf3a04e64c17"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498097,
+        "etag": "\"3d989ea71c5802b3c0e1870148659d48\"",
+        "modified": "Wed, 28 Oct 2026 22:00:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "45f559a9c6fb0a279ea2216587a08d473d4ff8cff8c87d8cfb7e1dd8370f4013"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506770,
+        "etag": "\"6ac03d91cf786fedfbdaf2cb98541892\"",
+        "modified": "Wed, 28 Oct 2026 22:00:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e6926dbb8f17a3bb68a08a88928249c2fc92c27b3c358ec482c9e65593c73e21"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303361,
+        "etag": "\"1708f7fa3d3aaac1a5905d2fb60ccd88\"",
+        "modified": "Wed, 28 Oct 2026 22:01:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cc92015edd17ee8083199992f6c70bd64faff4267350626ae1e5af4edfae8697"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771816,
+        "etag": "\"4eae3d9584986ba118e871728849152e\"",
+        "modified": "Wed, 28 Oct 2026 22:01:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2592df190ce4e91a75758b7d287ac073b2db240f7f2f3d17b606fbcbe6aceabb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602857,
+        "etag": "\"4bccd51c242a0dd46a905fc5493b3d5a\"",
+        "modified": "Wed, 28 Oct 2026 22:01:14 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b07fa05f85e07c330451ebfe94f7e9d03666cdf16eeb85af2bf30f22d6050b9d"
+    }
+  ],
+  "created_utc": "2026-10-28T22:58:55.020160+00:00",
+  "lifecycle": "Retire only completed intermediate-run derived payloads. Keep all supports, audits, parameters, receipts, error evidence, baseline facts and current verified facts. Loss of intermediate-run resume/archive recovery is explicit; no raw data involved.",
+  "execution_revision": "0a4746642ab673fd272a1661d8a4e302845aaac9",
+  "max_delete_bytes": 466875682
+}

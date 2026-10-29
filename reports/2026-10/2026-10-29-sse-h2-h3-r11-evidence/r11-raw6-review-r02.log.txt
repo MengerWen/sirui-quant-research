@@ -1,0 +1,36 @@
+Running as unit: guard-sse-r11-raw6-review-r02-dff60f32.scope; invocation ID: 5238796913b54b23b2bedfa295ff5dfa
+Traceback (most recent call last):
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 1020, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 1010, in main
+    compare(args)
+    ~~~~~~~^^^^^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 301, in compare
+    checks=compare_daily_outputs(publication,roots,dates)
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/benchmark_sse_h2_h3_speed.py", line 287, in compare_daily_outputs
+    fact_proof=compare_fact_sources(publication,receipts,sources,HOT)
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/sse_f40_exactness.py", line 44, in compare_fact_sources
+    folders=[stack.enter_context(local_f40_sources(Path(receipt['artifacts']['f40_sources']['path']),source))
+             ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/contextlib.py", line 530, in enter_context
+    result = _enter(cm)
+  File "/usr/lib/python3.14/contextlib.py", line 141, in __enter__
+    return next(self.gen)
+  File "/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_f40_stages.py", line 456, in local_f40_sources
+    _extract_f40_archive(manifest_path, manifest, root)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_f40_stages.py", line 465, in _extract_f40_archive
+    observed_size=publication.object_size(path) if publication is not None else path.stat().st_size
+                  ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/object_reference_barrier.py", line 39, in synchronized
+    return function(*args, **kwargs)
+  File "/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/artifact_io.py", line 141, in object_size
+    return reader.objects.head(reader.key(path))['bytes']
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/cleanup_wangly_s3.py", line 171, in head
+    with self.request("HEAD", "/" + BUCKET + "/" + key) as response:
+         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/wenjie-sse-r11-verify-20261029/scripts/cleanup_wangly_s3.py", line 119, in request
+    raise StorageError(error.code, code) from None
+cleanup_wangly_s3.StorageError: 对象请求失败：HTTP 404，HTTPError

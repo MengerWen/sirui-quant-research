@@ -1,0 +1,502 @@
+{"console_isolated": true, "console_pids": [44004], "pid": 44004, "console_signal_audit": true}
+EEEEEEEEE.....EEEEEEEEE..EEEEEE.E............E.......ss......EEEEEEs...  [100%]
+=================================== ERRORS ====================================
+_ ERROR at setup of test_fact_and_prepared_readers_preserve_sparse_column_types[False-False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_fact_and_prepared_readers_preserve_sparse_column_types[False-True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_fact_and_prepared_readers_preserve_sparse_column_types[True-False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_fact_and_prepared_readers_preserve_sparse_column_types[True-True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_stock_fact_conversion_keeps_one_worker_and_identical_parquet_bytes _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[None] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[manifest] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[upload] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_streaming_archive_returns_cpu_capacity_while_waiting_for_sources _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+____ ERROR at setup of test_compact_source_roundtrip_and_tamper_rejection _____
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_daily_source_validation_decodes_counts_and_identity[None] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_daily_source_validation_decodes_counts_and_identity[zstd] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_______ ERROR at setup of test_anchor_pass_has_no_search_cap_dependency _______
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[None] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[archive] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[proof] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_archive_validation_decodes_bounded_parallel_members_before_receipt[False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_archive_validation_decodes_bounded_parallel_members_before_receipt[True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[None] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[zstd] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_daily_archive_preserves_source_hash_and_rejects_modified_archive[None] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_daily_archive_preserves_source_hash_and_rejects_modified_archive[zstd] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_full_period_stage_quantiles_fit_the_support_input_budget _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_archive_reads_release_completed_file_cache_and_preserve_facts _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_interleaved_dates_preserve_frozen_parameters_and_exact_supports _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+___ ERROR at setup of test_matching_node_encoding_shares_candidate_payload ____
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-False] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+_ ERROR at setup of test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-True] _
+
+self = WindowsPath('D:/MG/.tmp/sse-f40-plain-r02'), mode = 448, parents = False
+exist_ok = False
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileNotFoundError: [WinError 3] 系统找不到指定的路径。: 'D:\\MG\\.tmp\\sse-f40-plain-r02'
+
+D:\miniconda\Lib\pathlib.py:1311: FileNotFoundError
+============================== warnings summary ===============================
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_fact_and_prepared_readers_preserve_sparse_column_types[False-False]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_fact_and_prepared_readers_preserve_sparse_column_types[False-True]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_fact_and_prepared_readers_preserve_sparse_column_types[True-False]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_fact_and_prepared_readers_preserve_sparse_column_types[True-True]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_stock_fact_conversion_keeps_one_worker_and_identical_parquet_bytes
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[None]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[manifest]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_streaming_archive_captures_closed_sources_and_keeps_failed_evidence[upload]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_streaming_archive_returns_cpu_capacity_while_waiting_for_sources
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_compact_source_roundtrip_and_tamper_rejection
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_daily_source_validation_decodes_counts_and_identity[None]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_daily_source_validation_decodes_counts_and_identity[zstd]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_anchor_pass_has_no_search_cap_dependency
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[None]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[archive]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_persistent_source_verification_reuses_content_proof_and_reads_complete_bytes[proof]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_archive_validation_decodes_bounded_parallel_members_before_receipt[False]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_archive_validation_decodes_bounded_parallel_members_before_receipt[True]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[None]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_single_matching_calibration_freezes_scale_and_reuses_verified_stages[zstd]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_daily_archive_preserves_source_hash_and_rejects_modified_archive[None]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_daily_archive_preserves_source_hash_and_rejects_modified_archive[zstd]
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_full_period_stage_quantiles_fit_the_support_input_budget
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_archive_reads_release_completed_file_cache_and_preserve_facts
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_interleaved_dates_preserve_frozen_parameters_and_exact_supports
+ERROR 因子\algobench\tests\test_formal_f40_stages.py::test_matching_node_encoding_shares_candidate_payload
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-False]
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[visible-True]
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-False]
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[mixed-True]
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-False]
+ERROR 因子\algobench\tests\test_formal_sse_calibration.py::test_public_shared_windows_preserve_both_variant_supports_across_batches[pure-True]
+36 passed, 3 skipped, 6 warnings, 32 errors in 7.21s

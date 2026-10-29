@@ -1,0 +1,14 @@
+Running as unit: guard-sse-r11-retirement-apply-r13-44d2bb97.scope; invocation ID: ee7ce9bdd49d498f86f7f135362da3ee
+{"stage": "deleted", "utc": "2026-10-28T23:47:40.706021+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst", "bytes": 84167363, "removed_bytes": 84167363}
+{"stage": "deleted", "utc": "2026-10-28T23:47:42.004191+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst", "bytes": 129298709, "removed_bytes": 213466072}
+{"stage": "deleted", "utc": "2026-10-28T23:47:43.225149+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst", "bytes": 180078711, "removed_bytes": 393544783}
+{"stage": "deleted", "utc": "2026-10-28T23:47:43.786412+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2024-02-22/day_pack.arrow", "bytes": 2671058, "removed_bytes": 396215841}
+{"stage": "deleted", "utc": "2026-10-28T23:47:44.381170+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2025-02-10/day_pack.arrow", "bytes": 2788018, "removed_bytes": 399003859}
+{"stage": "deleted", "utc": "2026-10-28T23:47:45.289822+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/kernel/2026-06-10/day_pack.arrow", "bytes": 3221802, "removed_bytes": 402225661}
+{"stage": "deleted", "utc": "2026-10-28T23:47:46.191198+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2024-02-22/day_pack.arrow", "bytes": 47447250, "removed_bytes": 449672911}
+{"stage": "deleted", "utc": "2026-10-28T23:47:47.099667+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2025-02-10/day_pack.arrow", "bytes": 65958154, "removed_bytes": 515631065}
+{"stage": "deleted", "utc": "2026-10-28T23:47:47.666720+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-r01/structural/2026-06-10/day_pack.arrow", "bytes": 95095482, "removed_bytes": 610726547}
+{"stage": "deleted", "utc": "2026-10-28T23:47:48.183530+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2024-02-22/day_pack.arrow", "bytes": 2671058, "removed_bytes": 613397605}
+{"stage": "deleted", "utc": "2026-10-28T23:47:48.860701+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2025-02-10/day_pack.arrow", "bytes": 2788018, "removed_bytes": 616185623}
+{"stage": "deleted", "utc": "2026-10-28T23:47:49.673998+00:00", "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-object-r01/kernel/2026-06-10/day_pack.arrow", "bytes": 3221802, "removed_bytes": 619407425}
+{"complete": true, "removed_bytes": 619407425, "retained_verified_utc": "2026-10-28T23:47:50.215417+00:00"}
