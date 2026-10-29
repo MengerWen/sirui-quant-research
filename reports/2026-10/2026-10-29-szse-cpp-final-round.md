@@ -150,7 +150,7 @@ P75 订单材料释放已通过独立 guard 从已有四来源及 COMMIT 恢复�
 
 `algorithm_purpose_factors._cancel_price_association` 属于本轮实测 `_reduce_outputs` 的归约阶段。当前函数先复用 pandas 事件去重及报价端点，再以 Python 字典查找 `(order_id, first_cancel_seq)`，逐订单执行同一 250 ms 端点、有限值和 tanh 运算。复用其表准备、窗口与返回契约，保留 Python 数组参照，仅将键查找与端点数值循环一对一移入独立 C++ 函数；不修改 09:35 截止、覆盖判定、截断规则或 tick 尺度。组件在同一真实股票上交替比较后再决定是否接入。
 
-`formal_exactness.frame_exactness_identities` 已复用 Numba 数值哈希、数值序列 token 和字符串唯一值编码。本次只新增对象规范化的 C++ 路径，覆盖内置整数、浮点、字符串、布尔、列表、元组及字符串键字典；保留相同 v1 JSON token、float.hex、SipHash 键和后续数值混合。数值序列和字符串快路径继续优先；其他类型、过深或过大对象逐格回退 `_canonical_cell`，不改变 dtype、null mask、行序和投影。
+`formal_exactness.frame_exactness_identities` 已复用 Numba 数值哈希、数值序列 token 和字符串唯一值编码。本次只新增对象规范化的 C++ 路径，覆盖整数、浮点、字符串、布尔、列表、元组、字符串键字典、NumPy 数值及 Timestamp；保留相同 v1 JSON token、float.hex、SipHash 键和后续数值混合。数值序列和字符串快路径继续优先；其他类型、过深或过大对象逐格回退 `_canonical_cell`，不改变 dtype、null mask、行序和投影。
 
 原生模块使用不透明的 CPython Stable ABI 函数，未读取对象内存布局；GIL 和借用引用按 [Python 对象接口](https://docs.python.org/3.14/c-api/object.html)、[字典接口](https://docs.python.org/3.14/c-api/dict.html) 与 [PyDLL 文档](https://docs.python.org/3.14/library/ctypes.html)核对。声明与源码均纳入冻结构建身份，不增加 Python 开发头文件依赖。本机相关检查 130 项通过、44 项原生构建检查跳过，Linux 构建、真实整表及完整股票验收待执行；尚不启用该候选路径。
 
@@ -164,3 +164,18 @@ P75 订单材料释放已通过独立 guard 从已有四来源及 COMMIT 恢复�
 | 300164 | 81,469 / 205,875 | 0.091283785 | 0.075700682 | 降 17.07%，超过两侧极差，启用 |
 
 两股各五遍交替对照均覆盖完整表准备、键转换、端点及数值收尾。全部值、覆盖与截断数组字节一致，边界翻转为零。[000629](2026-10-29-szse-cpp-final-round-evidence/cancel-price-stock-000629-r01.json)、[300164](2026-10-29-szse-cpp-final-round-evidence/cancel-price-stock-300164-r01.json)。v10 先对生命周期不少于 81,469 行的规模启用该内核，小股沿用 Python；保留最大值审计和 C3 配对分流。完整股票验收与累计三日仍待执行，最新完整 R4 仍为 46.329598 小时，未达到 32 小时。
+
+## 精确对象身份组件验收
+
+执行 SHA `694cb23b` 已在本地、GitHub 和 wangly 核对。两股均在同一进程、同一生命周期及事件表上交替五遍；两侧各预热一次，预热和诊断类型计数不计入组件计时，调用与转换计入。每次比较完整 v1 身份，含 dtype、null mask 和顺序。冻结 [对象构建 r02](2026-10-29-szse-cpp-final-round-evidence/object-build-r02-BUILD.json) 的源码、编译器及 .so SHA 纳入业务身份。
+
+| 样本 / 表 | Python CPU 中位数秒 | C++ CPU 中位数秒 | 变化 |
+|---|---:|---:|---|
+| 000629 生命周期 | 0.074359747 | 0.024377914 | −67.22% |
+| 300164 生命周期 | 0.762138042 | 0.251525209 | −67.00% |
+| 000629 事件表 | 0.035547397 | 0.035718095 | 波动内 |
+| 300164 事件表 | 0.336284469 | 0.332110825 | 波动内 |
+
+生命周期收益超过两侧极差；事件表没有进入对象 C++ 内核，其数值序列和字符串快路径继续复用。实际命中的 `trade_events`、`cancel_events` 全部由原生编码，无 fallback；两股所有整表 v1 身份相同。边界翻转为零。[000629](2026-10-29-szse-cpp-final-round-evidence/exact-object-r02-stock-000629-r01.json)、[300164](2026-10-29-szse-cpp-final-round-evidence/exact-object-r02-stock-300164-r01.json)。最新原生对象及另一市场最小检查 **18 项通过**，覆盖任意浮点位型、Unicode、超范围整数回退、Timestamp、NumPy 数值、投影和引用平衡；此前通用构建回归 215 项通过。
+
+v11 将该路径与已保留的数组内核及重股配对分流合并。先完成组合的完整股票比较，再运行一次累计三日与 R4 外推；没有用组件百分比更新全期数值，尚未启动 601 日。

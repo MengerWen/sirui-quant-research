@@ -1,0 +1,35 @@
+{
+  "schema_version": "formal-exact-object-native-build-v1",
+  "abi": 1,
+  "source_sha256": "824a97c47817f8342771800eaec4b76ce8446633821850fa89e96fd59d830292",
+  "source": "/home/wangly/src/sirui-quant-research/因子/algobench/native/exact_object_hash.cpp",
+  "library": "libalgobench_exact_object.so",
+  "library_sha256": "3122d4509c39d1dc05086b54bcf0ede1e243a70c6c245671cf44ebfaf9ed43b1",
+  "compiler": "g++",
+  "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "flags": [
+    "-O3",
+    "-std=c++20",
+    "-fPIC",
+    "-shared",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-fast-math",
+    "-ffp-contract=off",
+    "-march=x86-64",
+    "-mtune=generic",
+    "-pthread"
+  ],
+  "linked_libraries": [
+    "\tlinux-vdso.so.1 (0x000075376a1c2000)",
+    "\tlibstdc++.so.6 => /usr/lib/x86_64-linux-gnu/libstdc++.so.6 (0x0000753769e00000)",
+    "\tlibgcc_s.so.1 => /usr/lib/x86_64-linux-gnu/libgcc_s.so.1 (0x000075376a172000)",
+    "\tlibc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x0000753769a00000)",
+    "\tlibm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x0000753769cda000)",
+    "\t/lib64/ld-linux-x86-64.so.2 (0x000075376a1c4000)"
+  ],
+  "platform": "Linux-7.0.0-27-generic-x86_64-with-glibc2.43",
+  "build_log_sha256": "1b75f664e1770102f57295992b953bbd297472bb1ee551f96a307e28dfed6f5b",
+  "third_party_notices": {}
+}
