@@ -89,6 +89,22 @@ def capacity(account, *, baseline, retained, reserve_full_run=False, reserve_rem
                 completed_dates=completed, projected_retained_bytes=forecast)
 
 
+def admission_baseline(args, account):
+    path = getattr(args, 'account_baseline', None)
+    if path is None:
+        return account['size'], None
+    evidence = json.loads(path.read_text(encoding='utf-8'))
+    baseline = evidence.get('conservative_bytes')
+    if (evidence.get('schema_version') != 'sirui-account-admission-baseline-v1'
+            or evidence.get('account') != 'wangly'
+            or evidence.get('quota_bytes') != account['details']['quota']['quota']
+            or type(baseline) is not int or baseline < 0
+            or evidence.get('content_sha256') != content_hash({k: v for k, v in evidence.items()
+                if k != 'content_sha256'})):
+        raise ValueError('production account baseline evidence differs')
+    return max(account['size'], baseline), file_identity(path)
+
+
 def current_mode(args):
     return getattr(args,'method','legacy')=='v3'
 
@@ -262,7 +278,9 @@ def prepare(args):
             or len(sample["columns"]) != 344 or sample["business_wall_seconds"] != selected["business_seconds"]):
         raise ValueError("selected complete-process acceptance differs")
     account = storage_read(Objects(timeout=20).account)
-    budget = capacity(account, baseline=account["size"], retained=0, reserve_full_run=True)
+    baseline, baseline_evidence = admission_baseline(args, account)
+    budget = capacity(account, baseline=baseline, retained=0, reserve_full_run=True)
+    budget.update(baseline_bytes=baseline, baseline_evidence=baseline_evidence)
     manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE) if current else load_corrected344_manifest()
     preflight = {**seed, "schema_version": "corrected-344-production-preflight-v1",
         "revision": args.expected_revision, "dates": dates, "stock_keys_sha256": keys,
@@ -521,7 +539,11 @@ def run(args):
     from algobench.formal_production_audit import ProductionAuditJournal
     audit_journal = ProductionAuditJournal(store)
     objects = Objects(timeout=20)
-    baseline = preflight["storage_admission"]["account_bytes"]
+    admission = preflight['storage_admission']
+    evidence = admission.get('baseline_evidence')
+    if evidence is not None and file_identity(Path(evidence['path'])) != evidence:
+        raise ValueError('production account baseline changed after admission')
+    baseline = max(admission['account_bytes'], admission.get('baseline_bytes', admission['account_bytes']))
     progress = dict(status="running", total_dates=len(preflight["dates"]), columns=len(manifest['features']),
         held_source_gap_dates=preflight["held_source_gap_dates"], accepted_dates=[], retained_bytes=0,
         revision=args.expected_revision, output_root=str(args.output_root), attempt=args.attempt)
@@ -669,6 +691,7 @@ def main():
     parser.add_argument("action",choices=("prepare","run"))
     for name in ("input-preflight","accepted-preflight","state-root","resource-config","output-root","scratch-root","hot-root"):
         parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument('--account-baseline', type=Path)
     parser.add_argument("--expected-revision",required=True)
     parser.add_argument("--attempt",required=True)
     parser.add_argument('--method', choices=('legacy', 'v3'), default='legacy')

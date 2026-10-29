@@ -163,7 +163,7 @@ def test_continuation_writes_execution_proof_without_changing_original_identity(
     monkeypatch.setattr(m,'native_allocation_environment',lambda **_:None)
     monkeypatch.setattr(m,'PRODUCTION_BANK',str(root)+'/')
     monkeypatch.setattr(m,'load_corrected344_manifest',lambda:dict(content_sha256='scope',features=[{'model_column':v} for v in columns]))
-    monkeypatch.setattr(m,'business_code_identity',lambda _:new_code)
+    monkeypatch.setattr(m,'business_code_identity',lambda _, resources=None:new_code)
     monkeypatch.setattr(m,'object_publication_settings',lambda _:None)
     monkeypatch.setattr(m,'probe_write',lambda _:dict(available=True))
     monkeypatch.setattr(m,'Objects',lambda **_:None)
@@ -295,7 +295,7 @@ def test_v3_resume_finishes_registered_source_gap_date_and_audits_each_day(tmp_p
     monkeypatch.setattr(m,'current_production_bank',lambda _:True)
     monkeypatch.setattr(m,'local_storage_checkpoint',lambda _:dict(control_bytes=0,hot_bytes=0))
     monkeypatch.setattr(m,'load_corrected344_manifest',lambda path:dict(content_sha256='scope',features=[{'model_column':'f1'}]))
-    monkeypatch.setattr(m,'business_code_identity',lambda _:{})
+    monkeypatch.setattr(m,'business_code_identity',lambda _, resources=None:{})
     monkeypatch.setattr(m,'object_publication_settings',lambda _:None)
     monkeypatch.setattr(m,'probe_write',lambda _:dict(available=True))
     monkeypatch.setattr(m,'Objects',lambda **k:SimpleNamespace(account=lambda:account(size=1)))
@@ -355,14 +355,44 @@ def test_current_selection_binds_full_execution_resource_configuration(tmp_path,
             feature_manifest_sha256='scope',replay_parameter_binding={}),business_code={'sha256':'code'},
             resource_configs=config),columns=['f1'],business_wall_seconds=100.)
     monkeypatch.setattr(m,'object_publication_settings',lambda _:SimpleNamespace(read_json=lambda *a,**k:(sample,'a'*64)))
-    monkeypatch.setattr(m,'business_code_identity',lambda _:{'sha256':'code'})
+    monkeypatch.setattr(m,'business_code_identity',lambda _, resources=None:{'sha256':'code'})
     monkeypatch.setattr(m,'load_corrected344_manifest',lambda _:dict(content_sha256='scope',features=[{'model_column':'f1'}]))
     args = SimpleNamespace(complete_process_sample='sample',expected_sample_sha256='a'*64,resource_config=resource)
     assert m.current_selection(args,seed)['business_seconds']==100.
-    monkeypatch.setattr(m,'business_code_identity',lambda _:{'sha256':'candidate'})
+    monkeypatch.setattr(m,'business_code_identity',lambda _, resources=None:{'sha256':'candidate'})
     with pytest.raises(ValueError,match='Z3-D acceptance differs'):
         m.current_selection(args,seed)
     assert m.current_selection(args,seed,expected_business_code={'sha256':'code'})['business_seconds']==100.
     resource.write_text(json.dumps({'production_pair_sharding':{'enabled':False,'max_shards':3}}))
     with pytest.raises(ValueError,match='Z3-D acceptance differs'):
         m.current_selection(args,seed,expected_business_code={'sha256':'code'})
+
+
+@pytest.mark.parametrize('observed,declared,expected', [(100, 150, 150), (200, 150, 200)])
+def test_account_admission_keeps_conservative_evidence_and_newer_observation(tmp_path, observed, declared, expected):
+    import json
+    from types import SimpleNamespace
+    evidence = dict(schema_version='sirui-account-admission-baseline-v1', account='wangly',
+        quota_bytes=500_000_000_000, conservative_bytes=declared)
+    evidence['content_sha256'] = m.content_hash(evidence)
+    path = tmp_path / 'account-baseline.json'
+    path.write_text(json.dumps(evidence))
+    baseline, identity = m.admission_baseline(SimpleNamespace(account_baseline=path), account(size=observed))
+    assert baseline == expected
+    assert identity == m.file_identity(path)
+    assert m.admission_baseline(SimpleNamespace(), account(size=observed)) == (observed, None)
+
+
+@pytest.mark.parametrize('change', [dict(account='wenjie'), dict(quota_bytes=1),
+    dict(conservative_bytes=-1), dict(conservative_bytes=True), dict(conservative_bytes=1.5)])
+def test_account_admission_rejects_incompatible_evidence(tmp_path, change):
+    import json
+    from types import SimpleNamespace
+    evidence = dict(schema_version='sirui-account-admission-baseline-v1', account='wangly',
+        quota_bytes=500_000_000_000, conservative_bytes=100)
+    evidence.update(change)
+    evidence['content_sha256'] = m.content_hash(evidence)
+    path = tmp_path / 'account-baseline.json'
+    path.write_text(json.dumps(evidence))
+    with pytest.raises(ValueError, match='baseline evidence'):
+        m.admission_baseline(SimpleNamespace(account_baseline=path), account(size=100))
