@@ -72,10 +72,11 @@ def test_production_summary_signing_compacts_details_before_inventory(monkeypatc
     monkeypatch.setattr(formal_order_audit_storage, 'summary_completion', lambda *a,**k:{'content_sha256':'accepted'})
     monkeypatch.setattr(release, 'local_release_root', lambda *a:tmp_path)
     monkeypatch.setattr(release, 'VersioningObjects', lambda:object())
+    monkeypatch.setattr(release, 'require_unversioned', lambda objects:calls.append('unversioned'))
     monkeypatch.setattr(compact_accepted_day_details, 'compact_day', lambda record,*a,**k:
         calls.append(('compact',record['content_sha256'],k['storage'])))
     assert release.finalize_accepted_day(store,'2024-01-02',shared_worker_runtime=True)['status']=='verified_summary_retained'
-    assert calls==['sign',('compact','accepted','s3')]
+    assert calls==['sign','unversioned',('compact','accepted','s3')]
 
 
 def test_day_release_checks_day_handles_and_all_bank_command_references(monkeypatch):
