@@ -553,3 +553,29 @@ def test_persistent_release_state_is_owned_private_and_below_home(tmp_path, monk
     linked.symlink_to(state, target_is_directory=True)
     with pytest.raises(ValueError, match="符号链接"):
         release.require_durable_state(linked)
+
+
+@pytest.mark.parametrize('fault', [None, 'parent', 'scope', 'command'])
+@pytest.mark.parametrize('with_worker', [False, True])
+def test_shared_pool_command_exemption_requires_its_exact_owned_forkserver(tmp_path, monkeypatch, fault, with_worker):
+    import multiprocessing
+    monkeypatch.setattr(release.sys,'platform','linux')
+    monkeypatch.setattr(multiprocessing,'forkserver',SimpleNamespace(_forkserver=SimpleNamespace(_forkserver_pid=123)),raising=False)
+    monkeypatch.setattr(multiprocessing,'active_children',lambda:[SimpleNamespace(pid=124)] if with_worker else [])
+    if with_worker:
+        child=tmp_path/'124';child.mkdir()
+        (child/'status').write_text('Pid: 124\nPPid: 123\n')
+        (child/'cmdline').write_bytes(b'python -c from multiprocessing.forkserver import main')
+        (child/'cgroup').write_text('own-scope')
+    proc=tmp_path/'123';proc.mkdir();(tmp_path/'self').mkdir()
+    parent=release.os.getpid()+1 if fault=='parent' else release.os.getpid()
+    (proc/'status').write_text(f'Pid: 123\nPPid: {parent}\n')
+    (proc/'cmdline').write_bytes(b'other-reader' if fault=='command' else b'python -c from multiprocessing.forkserver import main')
+    (proc/'cgroup').write_text('other-scope' if fault=='scope' else 'own-scope')
+    (tmp_path/'self/cgroup').write_text('own-scope')
+    real_path=Path
+    monkeypatch.setattr(release,'Path',lambda path:tmp_path if path=='/proc' else real_path(path))
+    if fault:
+        with pytest.raises(ValueError,match='same-scope forkserver'):release.owned_forkserver_command_pids()
+    else:
+        assert release.owned_forkserver_command_pids()==((123,124) if with_worker else (123,))

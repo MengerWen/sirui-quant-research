@@ -81,6 +81,42 @@ def retained_hash(objects, path):
     return hashlib.sha256(payload).hexdigest() if payload is not None else objects.hash(objects.head(key(path)))
 
 
+def owned_forkserver_command_pids():
+    """共享池继承本任务参数；只豁免已核实自有 forkserver 的命令行。"""
+    if sys.platform != 'linux':
+        return ()
+    from multiprocessing import forkserver, active_children
+    pid = forkserver._forkserver._forkserver_pid
+    if pid is None:
+        return ()
+    proc = Path('/proc')/str(pid)
+    try:
+        status = (proc/'status').read_text()
+        command = (proc/'cmdline').read_bytes()
+        group = (proc/'cgroup').read_text()
+    except FileNotFoundError:
+        return ()
+    parent = int(next(line.split()[1] for line in status.splitlines() if line.startswith('PPid:')))
+    if (parent != os.getpid() or group != (Path('/proc')/'self/cgroup').read_text()
+            or b'from multiprocessing.forkserver import main' not in command):
+        raise ValueError('shared worker command exemption requires the owned same-scope forkserver')
+    owned = [pid]
+    for worker in active_children():
+        child = Path('/proc')/str(worker.pid)
+        try:
+            status = (child/'status').read_text()
+            command = (child/'cmdline').read_bytes()
+            group = (child/'cgroup').read_text()
+        except FileNotFoundError:
+            continue
+        parent = int(next(line.split()[1] for line in status.splitlines() if line.startswith('PPid:')))
+        if (parent != pid or group != (proc/'cgroup').read_text()
+                or b'from multiprocessing.forkserver import main' not in command):
+            raise ValueError('shared worker command exemption requires its tracked same-scope worker')
+        owned.append(worker.pid)
+    return tuple(owned)
+
+
 def references(raw_root):
     ancestors, pid = [], os.getppid()
     while pid > 1:
@@ -95,7 +131,8 @@ def references(raw_root):
     with CONTROL_LOCK, publication_reference_barrier(exclusive=True):
         for attempt in range(3):
             try:
-                no_references(paths, ignored_command_pids=ancestors, command_paths=bank_commands)
+                no_references(paths, ignored_command_pids=[*ancestors, *owned_forkserver_command_pids()],
+                    command_paths=bank_commands)
                 return
             except UnverifiedProcessReferences as error:
                 if error.matches or not error.unreadable or attempt == 2:
