@@ -1,0 +1,34 @@
+{
+  "source": {
+    "schema": "signal-horizon-cleanup-complete-v1",
+    "completed_at": "2026-10-29T03:03:58.139538+00:00",
+    "root": "/tmp/wenjie-signal-horizon-20261029-r02",
+    "absent": true,
+    "deleted_logical_file_bytes": 928603224,
+    "deleted_allocated_tmpfs_file_bytes": 959602688,
+    "deleted_s3_bytes": 0,
+    "raw_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+    "analysis_sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed",
+    "first_round_checkout_absent": true,
+    "analysis_directory_files": 224,
+    "analysis_directory_bytes": 83798382
+  },
+  "target": {
+    "account": "wangly",
+    "observed_at": "2026-10-29T03:03:58.076552+00:00",
+    "raw_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+    "contract_metadata_bytes": {
+      "TRANSFER_MANIFEST.json": 74735,
+      "_SUCCESS": 196,
+      "_IMPORT_VERIFIED": 304
+    },
+    "prior_checkout_absent": true,
+    "new_checkout_created": false,
+    "runtime_checkout_sha": "535f63b176396067d8d060060390d2103004fa51"
+  },
+  "source_raw_logical_bytes": 1533588149,
+  "target_raw_logical_bytes": 1533588453,
+  "source_system_used_KiB": 6658572,
+  "target_system_used_KiB": 7349944,
+  "system_quota_KiB": 10000000
+}

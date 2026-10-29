@@ -1,0 +1,57 @@
+{
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "revision": "fef0209a29c0545d99f414b227b40ec8a952620e",
+  "chosen_alignment": "end",
+  "reason": "供应商以结束时刻标记，09:36 对应 [09:35,09:36)",
+  "comparison": [
+    {
+      "alignment": "end",
+      "paired_rows": 505388,
+      "omitted_rows": 543,
+      "pearson": 0.9995033033573565,
+      "differences_bp": {
+        "0.0": -156.95840615555733,
+        "0.01": -10.170607621050332,
+        "0.1": -2.4579636807501304,
+        "0.5": 0.0,
+        "0.9": 2.279926656944985,
+        "0.99": 10.062524073256855,
+        "1.0": 196.33868679916566
+      },
+      "mean_difference_bp": -0.049479598084992894,
+      "q20_A_bp": 4.838244764649561,
+      "raw_return_q20_A_bp": 4.765975284832751,
+      "q20_A_difference_bp": 0.07226947981680976,
+      "direct_level_reading": true,
+      "reading": "收益水平可直接读"
+    },
+    {
+      "alignment": "start",
+      "paired_rows": 505193,
+      "omitted_rows": 738,
+      "pearson": 0.915248747680533,
+      "differences_bp": {
+        "0.0": -1242.3274662881302,
+        "0.01": -120.36566799938058,
+        "0.1": -45.93568462467878,
+        "0.5": -0.7323018290550376,
+        "0.9": 45.45221091435136,
+        "0.99": 130.00368693468366,
+        "1.0": 1717.044667865213
+      },
+      "mean_difference_bp": -0.33957171908551165,
+      "q20_A_bp": 5.882064266320724,
+      "raw_return_q20_A_bp": 4.760822062529321,
+      "q20_A_difference_bp": 1.121242203791403,
+      "direct_level_reading": false,
+      "reading": "各时点水平可能有同向偏差，以相对10分钟的曲线形状为主"
+    }
+  ],
+  "raw_return_q20_A_bp": 4.765975284832751,
+  "q20_A_difference_bp": 0.07226947981680976,
+  "direct_level_reading": true,
+  "reading": "收益水平可直接读",
+  "wall_seconds": 29.84164704941213,
+  "cpu_seconds": 25.245659872
+}

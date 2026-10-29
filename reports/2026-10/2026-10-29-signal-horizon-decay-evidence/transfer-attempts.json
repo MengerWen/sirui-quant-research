@@ -1,0 +1,17 @@
+{
+  "attempts": [
+    {
+      "status": "source_service_start_failed",
+      "error": "result transfer failed: invalid HTTPS readiness response: ''; bash: line 1: /home/wenjie/lib/sirui-result-transfer/current/scripts/start_wangly_result_server.sh: Permission denied",
+      "payload_stream_started": false
+    },
+    {
+      "status": "transferred_and_verified",
+      "receipt": "transfer-r03.json",
+      "restart_partial": false
+    }
+  ],
+  "source_entry_mode": "0664",
+  "coordinator_revision": "5ccb1242723932f9b0e2c5dd873396bd4144fb05",
+  "mode_changed": false
+}

@@ -41,6 +41,7 @@ def curve(summary, root):
     if font.exists():
         plt.rcParams["font.family"] = FontProperties(fname=str(font)).get_name()
     plt.rcParams["axes.unicode_minus"] = False
+    plt.rcParams["font.size"] = 11
     fig, ax = plt.subplots(figsize=(10, 5.1), layout="constrained")
     for q, color, marker in ((.05, "#3378A5", "o"), (.1, "#D48131", "s"), (.2, "#52834D", "^")):
         part = summary.loc[summary.metric.eq("A") & summary.q.eq(q)].sort_values("minutes")
@@ -53,7 +54,7 @@ def curve(summary, root):
     ax.set_xticks([5, 10, 30, 60, 90, 115, 145, 175, 205, 235])
     ax.grid(axis="y", alpha=.2)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.legend(frameon=False, ncol=4, loc="upper left")
+    ax.legend(frameon=False, ncol=4, loc="upper left", bbox_to_anchor=(0, .92))
     fig.savefig(root / "horizon_curve.png", dpi=180)
     plt.close(fig)
 
@@ -83,24 +84,55 @@ def render(root):
     periods = pd.read_csv(root / "periods.csv")
     audit = json.loads((root / "diagnostics.json").read_text(encoding="utf-8"))
     analysis = json.loads((root / "analysis.json").read_text(encoding="utf-8"))
+    k2 = json.loads((root / "k2.json").read_text(encoding="utf-8"))
+    clocks = pd.read_csv(root / "k1-minute-clock.csv").set_index("clock")
+    ranges = json.loads((root / "k1-price-range.json").read_text(encoding="utf-8"))
+    lunch_rate = clocks.loc["13:01", "fraction_all_bars"] * 100
+    overall_rate = ranges["fraction_all_bars"] * 100
     assert len(summary) == len(EXITS) * len(QS) * 10
     a = summary.loc[summary.metric.eq("A")]
     peaks = [a.loc[a.q.eq(q)].sort_values(["mean", "minutes"], ascending=[False, True]).iloc[0] for q in (.2, .1, .05)]
     over = a.loc[a["mean"].gt(30)].sort_values(["q", "minutes"])
+    chosen = next(x for x in k2["comparison"] if x["alignment"] == k2["chosen_alignment"])
+    difference = chosen["q20_A_difference_bp"]
+    reading = ("差额绝对值不超过 1bp，按 D10 可直接读各时点的收益水平。" if k2["direct_level_reading"] else
+               "差额绝对值超过 1bp，按 D10，各时点的水平可能有同样的偏差，结论以各时点相对 10 分钟点的变化为主。")
     lines = ["# 深市信号的持有周期、集中度与状态测量", "",
-             "；".join(f"q = {r.q:.0%} 的峰值在{'收盘' if r['exit'] == 'close' else r['exit']}（{int(r.minutes)} 交易分钟），A 为 **{r['mean']:.2f}bp**" for r in peaks) + "。",
-             "", f"全期主表有 {len(over)} 个格子超过 30bp。" +
-             ("按集中度列为：" + "；".join(f"q={q:.0%}：" + "、".join("收盘" if x == "close" else x for x in part["exit"]) for q, part in over.groupby("q")) + "。" if len(over) else ""),
-             "", "这里的每笔定义为多头集合均值 L、空头集合收益取负后的均值 S，再算 A = (L + S) / 2；可能与邹哥的口径不同。多空差为 2A。全部数值为毛收益，不计成本；旧 328 列模型的已观察测试期只作选周期近似。",
-             "", "## 持有周期与集中度", "",
-             f"{analysis['days']} 个交易日按天等权。钟点为出场分钟的开始，收盘取 15:00 收盘价；午休不计入持有分钟。下表单位均为 bp，粗体表示未四舍五入值超过 30bp。", ""]
+             f"**K2：在相同股票日上，10 分钟、q=20% 的米筐 A 为 {chosen['q20_A_bp']:.4f}bp，L2 `raw_return` A 为 {chosen['raw_return_q20_A_bp']:.4f}bp，米筐减 L2 为 {difference:+.4f}bp。** " + reading +
+             ("米筐口径高估了该点收益。" if difference > 1 else "米筐口径低估了该点收益。" if difference < -1 else ""), "",
+             "。".join(f"q = {r.q:.0%} 的峰值在{'收盘' if r['exit'] == 'close' else r['exit']}（{int(r.minutes)} 交易分钟），A 为 **{r['mean']:.2f}bp**" for r in peaks) + "。",
+             "", "峰值的每笔收益如下。单位 bp，原始和超额各列 L、S、A、多空差。", ""]
+    peak_rows = []
+    for r in peaks:
+        part = summary.loc[summary["exit"].eq(r["exit"]) & summary.q.eq(r.q)].set_index("metric")
+        peak_rows.append([f"{r.q:.0%}", "收盘" if r["exit"] == "close" else "13:00*" if r["exit"] == "13:00" else r["exit"],
+                          *(number(part.loc[m, "mean"]) for m in ("L", "S", "A", "spread", "L_excess", "S_excess", "A_excess", "spread_excess"))])
+    lines.extend([table(["q", "峰值出场", "L", "S", "A", "多空差", "L超额", "S超额", "A超额", "多空差超额"], peak_rows), "",
+             f"全期主表有 {len(over)} 个（时点，q）组合的 A 超过 30bp，原始与超额对应格子相同。" +
+             ("按集中度列为：" + "；".join(f"q={q:.0%}：" + "、".join("收盘" if x == "close" else x for x in part["exit"]) for q, part in over.groupby("q")) + "。" if len(over) else ""), "",
+             f"13:00* 使用的 13:01 根越界率为 {lunch_rate:.4f}%，高于总体 {overall_rate:.4f}%，该点须连同此标记阅读。", "",
+             "这里的每笔定义为多头集合均值 L、空头集合收益取负后的均值 S，再算 A = (L + S) / 2；可能与邹哥的口径不同。多空差为 2A。全部数值为毛收益，不计成本；旧 328 列模型的已观察测试期只作选周期近似。", "",
+             "## K2 口径比较", "",
+             "每种对齐内先取标签、进场和出场收益都有效的共同股票日，再在同一股票池内排序选股。两套 A 的样本、q、方向剔除和天权重完全相同。结束时间戳用于全部正式测量。", "",
+             table(["对齐", "配对股票日", "L2 A bp", "分钟 A bp", "A差 bp", "相关系数", "个股差均值 bp", "差 P1 bp", "差中位数 bp", "差 P99 bp"],
+                   [[x["alignment"], x["paired_rows"], number(x["raw_return_q20_A_bp"], digits=4), number(x["q20_A_bp"], digits=4),
+                     number(x["q20_A_difference_bp"], digits=4), number(x["pearson"], digits=6), number(x["mean_difference_bp"], digits=4),
+                     *(number(x["differences_bp"][q], digits=4) for q in ("0.01", "0.5", "0.99"))] for x in k2["comparison"]]), "",
+             "## 持有周期与集中度", "",
+             f"{analysis['days']} 个交易日按天等权。钟点为出场分钟的开始，收盘取 15:00 收盘价；午休不计入持有分钟。下表单位均为 bp，粗体表示未四舍五入值超过 30bp。13:00* 使用 13:01 根，其 VWAP 越界率为全部根数的 {lunch_rate:.4f}%，高于总体 {overall_rate:.4f}%。", ""])
     for metric, title in (("A", "原始收益 A"), ("A_excess", "超额收益 A")):
         part = summary.loc[summary.metric.eq(metric)].pivot(index="exit", columns="q", values="mean")
         minutes = summary.drop_duplicates("exit").set_index("exit").minutes
-        rows = [["收盘" if clock == "close" else clock, int(minutes[clock]),
+        rows = [["收盘" if clock == "close" else "13:00*" if clock == "13:00" else clock, int(minutes[clock]),
                  *(number(part.loc[clock, q], highlight=True) for q in QS)] for clock in EXITS]
         lines.extend([f"### {title}", "", table(["出场", "分钟", *(f"q={q:.0%}" for q in QS)], rows), ""])
     lines.extend(["A 的原始收益与超额收益相同：L 扣去全池均值、S 加回同一个均值，在 (L + S) / 2 中抵消。L、S 的超额值仍分别保存在完整汇总 CSV 中。", "",
+                  "### 相对 10 分钟点的 A 变化", "",
+                  table(["出场", "q=20% ΔA bp", "q=10% ΔA bp", "q=5% ΔA bp"],
+                        [["收盘" if clock == "close" else clock,
+                          *(number(a.loc[a.q.eq(q) & a["exit"].eq(clock), "mean"].iloc[0] -
+                                    a.loc[a.q.eq(q) & a["exit"].eq("09:45"), "mean"].iloc[0]) for q in (.2, .1, .05))]
+                         for clock in EXITS]), "",
                   "### 多头与空头", ""])
     rows = []
     for clock in EXITS:
@@ -138,8 +170,7 @@ def render(root):
                   table(["市场状态", "缺失天数", "低 / 中 / 高天数"], [[STATES.get(x["state"], x["state"]), x["missing_days"], " / ".join(str(x["group_counts"].get(str(g), 0)) for g in (1, 2, 3))] for x in audit["state_coverage"]]), ""])
     group_missing = {label: sum(d["missing_groups"][label] for d in audit["days"]) for label in GROUPS}
     lines.extend([table(["个股分组", "缺失股票日"], [[GROUPS[k], v] for k, v in group_missing.items()]), ""])
-    if not analysis.get("opening_amount_available", True):
-        lines.extend(["C5 尚未测量：米筐首根分钟线包含开盘集合竞价，严格 09:30–09:35 的连续交易成交额无法单独取得。保留 PLAN 原定义；是否允许含集合竞价的近似值仍待用户决定。", ""])
+    lines.extend(["C5 按 D11 使用 09:31–09:35 五根分钟线成交额之和，含开盘集合竞价，除以前 20 个交易日日均成交额。", ""])
     for name, frame in (("全期", summary), ("市场状态", states), ("个股分组", groups), ("时期", periods)):
         selected = frame.loc[frame.metric.eq("A") & frame["mean"].gt(30)].copy()
         selected["table"] = name

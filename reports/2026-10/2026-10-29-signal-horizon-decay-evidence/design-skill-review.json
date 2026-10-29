@@ -1,0 +1,150 @@
+{
+  "task": "signal-horizon-decay",
+  "scope": "沿用既有研究报告渲染器，输出静态科学图和 Markdown 数值表",
+  "skills": [
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\frontend-design\\SKILL.md",
+      "sha256": "d91970639e9f5c37682ac7ab60094d35f1c7c1f38d731bd56396563aee10c1d3",
+      "bytes": 9390
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\design-taste-frontend\\SKILL.md",
+      "sha256": "3435ed963b15a1b6447746ec8844ab2cd38d8d2e8ead3451937f42df01e408c4",
+      "bytes": 39537
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\impeccable\\SKILL.md",
+      "sha256": "c26d6963fe2278f570930ea083ec89609ba094ee93b1ae825719ff5d29b9ac3c",
+      "bytes": 11762
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\ui-ux-pro-max\\SKILL.md",
+      "sha256": "ea087c341bfb5b23195c7302027268ede86da802554c18a5c4896a6017b439f9",
+      "bytes": 15969
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\emil-design-eng\\SKILL.md",
+      "sha256": "ffbe68e6007fb42cb8149f089b400a1ca007d59ba23e8948e2be4476f3175939",
+      "bytes": 27123
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\web-design-guidelines\\SKILL.md",
+      "sha256": "f4647ca866a3accf763777f83e7682954f0187cd6bea7eea0399796652414e8f",
+      "bytes": 1231
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\huashu-design\\SKILL.md",
+      "sha256": "045b2876b059aa8d70a10931ae0159d2ae21dc1a966496315a4f9a5502082bd7",
+      "bytes": 15932
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\prototype\\SKILL.md",
+      "sha256": "6d8ffe72c65e6e8db0d5456cb3180e89e70ccf573ab240c97d003939807e6554",
+      "bytes": 3395
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\figma-implement-design\\SKILL.md",
+      "sha256": "63f3d12d444547bbf68c10a12982b1f42e0f6e26fc074324564a13184d4b15ad",
+      "bytes": 11621
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\canvas-design\\SKILL.md",
+      "sha256": "a1f288079624402f30682753c1d43920b6664785698d21d3e7aa197450a6448b",
+      "bytes": 11939
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\autoglm-generate-image\\SKILL.md",
+      "sha256": "adf726d527dbb4a1bd440cba8b6f7957ffffa648ed4d0ae49c8d33d843106b19",
+      "bytes": 1673
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\autoglm-search-image\\SKILL.md",
+      "sha256": "22c92b9979935784c77c1ddc9eceac88efa2d70f870fa323327306bf7ebf6def",
+      "bytes": 1951
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\brainstorming-0.1.0\\SKILL.md",
+      "sha256": "206c63e80d38c57e6afc657296332b1d0ff75572435d75c079e7407b26762ecd",
+      "bytes": 2505
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\architecture-designer-0.1.0\\SKILL.md",
+      "sha256": "02f0cb714cd2a39d09c91a58994e58d9aeefd84e63c29a809161cb2a7d42558f",
+      "bytes": 3125
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\codebase-design\\SKILL.md",
+      "sha256": "2c2ab6bd3335c80e2de5df5d5d96eab0a5d1b3bc9a1a124f731ce9be06ff7958",
+      "bytes": 6887
+    },
+    {
+      "path": "C:\\Users\\19927\\.agents\\skills\\domain-modeling\\SKILL.md",
+      "sha256": "64d6efc60c0ad47cb12d1213f579f196ea132d28e6fbb75e4c1a59797b4b0e78",
+      "bytes": 3787
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\skills\\.system\\imagegen\\SKILL.md",
+      "sha256": "706d4d96e1d5c9e6023fe3ccabba1bb34b364024d344fd25b8515ec7d28fe3c4",
+      "bytes": 19516
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-primary-runtime\\presentations\\26.1017.22136\\skills\\presentations\\SKILL.md",
+      "sha256": "4afb86b2893225ecce1f4cf8b0d8cde5d7b7538b011ffe8536fbfbdbb6c1e1dd",
+      "bytes": 33576
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-primary-runtime\\documents\\26.1017.22136\\skills\\documents\\SKILL.md",
+      "sha256": "2412c240a6412eb8186d1daf0b92cbb828f4674069fa90d19243fb5fb58a2639",
+      "bytes": 42065
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-primary-runtime\\pdf\\26.1017.22136\\skills\\pdf\\SKILL.md",
+      "sha256": "5e14b4b8f944dc5e678ee703dfacf583010431d64d5d829902c5b2541f736c89",
+      "bytes": 7978
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-primary-runtime\\spreadsheets\\26.1017.22136\\skills\\spreadsheets\\SKILL.md",
+      "sha256": "6d8034aaba4dfb23ce8d1aec92e5bbe6fa1c5079033e2244f4a27445ef867e9b",
+      "bytes": 65788
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-primary-runtime\\template-creator\\26.1017.22136\\skills\\template-creator\\SKILL.md",
+      "sha256": "244bfef01d3e17c6013952ccf34621a90ddfee9c7828058245c3c46f51114944",
+      "bytes": 19242
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-curated-remote\\google-drive\\0.1.22\\skills\\google-slides\\SKILL.md",
+      "sha256": "f85bd1d7080becf8c043a3646b6c3a53fbcd6d2a77c62a15112b8d89e01a4b83",
+      "bytes": 15959
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-curated-remote\\sites\\1.1.2\\skills\\sites\\SKILL.md",
+      "sha256": "00750ea5ca37e2b49afd2a57fee2149d22ee4f48af40bc094e6d2cee3e7bd1ad",
+      "bytes": 12370
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-curated-remote\\work-pets\\0.1.6\\skills\\create-pet\\SKILL.md",
+      "sha256": "841354fb8116f8fdfd3b643b30828f5180196c594d3fed9b669b948b88892af1",
+      "bytes": 17353
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-curated-remote\\work-pets\\0.1.6\\skills\\update-pet\\SKILL.md",
+      "sha256": "c63c98d67b6ad781a72a8f9837ba1fb5e2d2a8054a2562e4025890a97d8a0e67",
+      "bytes": 4272
+    },
+    {
+      "path": "C:\\Users\\19927\\.codex\\plugins\\cache\\openai-bundled\\visualize\\1.0.57\\skills\\visualize\\SKILL.md",
+      "sha256": "e99b3dbd273d81a42ba20ed4b6e574435bdfa8ef4782f71f177a02fbe3871309",
+      "bytes": 33630
+    }
+  ],
+  "applicable": [
+    "ui-ux-pro-max 的图表可读性、图例和形状区分",
+    "visualize 对静态科学图使用标准绘图工具的边界"
+  ],
+  "decisions": [
+    "沿用既有 matplotlib 图形与配色，不另建网页、演示文稿或图像素材",
+    "使用已核验数值、交易分钟轴、bp 单位与 30bp 参考线，渲染后检查图片",
+    "huashu-design 的新 HTML 视觉三方向流程不适用于本轮既有静态图的数据渲染"
+  ]
+}

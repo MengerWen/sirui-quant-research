@@ -1,0 +1,2366 @@
+{
+  "days": [
+    {
+      "date": "2025-10-09",
+      "signal_eligible": 2864,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 6.462433688342571
+    },
+    {
+      "date": "2025-10-10",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 7.078347118571401
+    },
+    {
+      "date": "2025-10-13",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 7.0967452600598335
+    },
+    {
+      "date": "2025-10-14",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.7670326717197895
+    },
+    {
+      "date": "2025-10-15",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.8929960168898106
+    },
+    {
+      "date": "2025-10-16",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 7.716157991439104
+    },
+    {
+      "date": "2025-10-17",
+      "signal_eligible": 2865,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 7.534468008205295
+    },
+    {
+      "date": "2025-10-20",
+      "signal_eligible": 2869,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 2.8072002567350864
+    },
+    {
+      "date": "2025-10-21",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 2.832177020609379
+    },
+    {
+      "date": "2025-10-22",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 6.562280246987939
+    },
+    {
+      "date": "2025-10-23",
+      "signal_eligible": 2870,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.8348639011383057
+    },
+    {
+      "date": "2025-10-24",
+      "signal_eligible": 2871,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 5.878267172724009
+    },
+    {
+      "date": "2025-10-27",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 5.965517872944474
+    },
+    {
+      "date": "2025-10-28",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.975848698988557
+    },
+    {
+      "date": "2025-10-29",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.863849537447095
+    },
+    {
+      "date": "2025-10-30",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 5.295130664482713
+    },
+    {
+      "date": "2025-10-31",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.020580792799592
+    },
+    {
+      "date": "2025-11-03",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.7167954929172993
+    },
+    {
+      "date": "2025-11-04",
+      "signal_eligible": 2868,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 5.09238656423986
+    },
+    {
+      "date": "2025-11-05",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 6.0535289868712425
+    },
+    {
+      "date": "2025-11-06",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.963405640795827
+    },
+    {
+      "date": "2025-11-07",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 5.556477112695575
+    },
+    {
+      "date": "2025-11-10",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.8278110921382904
+    },
+    {
+      "date": "2025-11-11",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.848136279731989
+    },
+    {
+      "date": "2025-11-12",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.821105409413576
+    },
+    {
+      "date": "2025-11-13",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.2527861297130585
+    },
+    {
+      "date": "2025-11-14",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.8280651699751616
+    },
+    {
+      "date": "2025-11-17",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.280376803129911
+    },
+    {
+      "date": "2025-11-18",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 4.565441399812698
+    },
+    {
+      "date": "2025-11-19",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.066513262689114
+    },
+    {
+      "date": "2025-11-20",
+      "signal_eligible": 2870,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.580633666366339
+    },
+    {
+      "date": "2025-11-21",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.272576374933124
+    },
+    {
+      "date": "2025-11-24",
+      "signal_eligible": 2871,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.324244678020477
+    },
+    {
+      "date": "2025-11-25",
+      "signal_eligible": 2870,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 4.366831669583917
+    },
+    {
+      "date": "2025-11-26",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 4.755908655002713
+    },
+    {
+      "date": "2025-11-27",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.8932087905704975
+    },
+    {
+      "date": "2025-11-28",
+      "signal_eligible": 2867,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 2.898608922958374
+    },
+    {
+      "date": "2025-12-01",
+      "signal_eligible": 2864,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 2.8110192585736513
+    },
+    {
+      "date": "2025-12-02",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.072320017963648
+    },
+    {
+      "date": "2025-12-03",
+      "signal_eligible": 2870,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.943670192733407
+    },
+    {
+      "date": "2025-12-04",
+      "signal_eligible": 2869,
+      "missing_entry": 2,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.8192546889185905
+    },
+    {
+      "date": "2025-12-05",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.8382544331252575
+    },
+    {
+      "date": "2025-12-08",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 4.003503633663058
+    },
+    {
+      "date": "2025-12-09",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.9299144372344017
+    },
+    {
+      "date": "2025-12-10",
+      "signal_eligible": 2861,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.986795734614134
+    },
+    {
+      "date": "2025-12-11",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.6105409283190966
+    },
+    {
+      "date": "2025-12-12",
+      "signal_eligible": 2864,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.473734872415662
+    },
+    {
+      "date": "2025-12-15",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 6.279308699071407
+    },
+    {
+      "date": "2025-12-16",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 2.950573280453682
+    },
+    {
+      "date": "2025-12-17",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 5.503864599391818
+    },
+    {
+      "date": "2025-12-18",
+      "signal_eligible": 2869,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.20213233679533
+    },
+    {
+      "date": "2025-12-19",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.0642859917134047
+    },
+    {
+      "date": "2025-12-22",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.754271451383829
+    },
+    {
+      "date": "2025-12-23",
+      "signal_eligible": 2867,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 2,
+        "C3": 2,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.1552324183285236
+    },
+    {
+      "date": "2025-12-24",
+      "signal_eligible": 2865,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 4.244994930922985
+    },
+    {
+      "date": "2025-12-25",
+      "signal_eligible": 2866,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.0576790049672127
+    },
+    {
+      "date": "2025-12-26",
+      "signal_eligible": 2870,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 2.9878892693668604
+    },
+    {
+      "date": "2025-12-29",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.6780195869505405
+    },
+    {
+      "date": "2025-12-30",
+      "signal_eligible": 2868,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 2,
+        "C3": 2,
+        "C4": 0,
+        "C5": 7,
+        "C2": 0
+      },
+      "wall_seconds": 4.69522443972528
+    },
+    {
+      "date": "2025-12-31",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.7229921128600836
+    },
+    {
+      "date": "2026-01-05",
+      "signal_eligible": 2874,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.517876459285617
+    },
+    {
+      "date": "2026-01-06",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 4.213349211961031
+    },
+    {
+      "date": "2026-01-07",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.826031407341361
+    },
+    {
+      "date": "2026-01-08",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.9637969452887774
+    },
+    {
+      "date": "2026-01-09",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.836327478289604
+    },
+    {
+      "date": "2026-01-12",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.9499053675681353
+    },
+    {
+      "date": "2026-01-13",
+      "signal_eligible": 2870,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 2.888732695952058
+    },
+    {
+      "date": "2026-01-14",
+      "signal_eligible": 2871,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.008402459323406
+    },
+    {
+      "date": "2026-01-15",
+      "signal_eligible": 2872,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.2081120386719704
+    },
+    {
+      "date": "2026-01-16",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 4.374845530837774
+    },
+    {
+      "date": "2026-01-19",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 6.597801031544805
+    },
+    {
+      "date": "2026-01-20",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.3861641380935907
+    },
+    {
+      "date": "2026-01-21",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.7316956873983145
+    },
+    {
+      "date": "2026-01-22",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.9734512586146593
+    },
+    {
+      "date": "2026-01-23",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 4.165021512657404
+    },
+    {
+      "date": "2026-01-26",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.100603047758341
+    },
+    {
+      "date": "2026-01-27",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.0801312047988176
+    },
+    {
+      "date": "2026-01-28",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.971790611743927
+    },
+    {
+      "date": "2026-01-29",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.249529706314206
+    },
+    {
+      "date": "2026-01-30",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 0,
+        "C2": 0
+      },
+      "wall_seconds": 3.1732839439064264
+    },
+    {
+      "date": "2026-02-02",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 0,
+        "C2": 0
+      },
+      "wall_seconds": 3.2977724336087704
+    },
+    {
+      "date": "2026-02-03",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.142631094902754
+    },
+    {
+      "date": "2026-02-04",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.624569792300463
+    },
+    {
+      "date": "2026-02-05",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.104558356106281
+    },
+    {
+      "date": "2026-02-06",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.4370934125036
+    },
+    {
+      "date": "2026-02-09",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.814261022955179
+    },
+    {
+      "date": "2026-02-10",
+      "signal_eligible": 2871,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.244005363434553
+    },
+    {
+      "date": "2026-02-11",
+      "signal_eligible": 2867,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.1101952083408833
+    },
+    {
+      "date": "2026-02-12",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.897532496601343
+    },
+    {
+      "date": "2026-02-13",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.2548484597355127
+    },
+    {
+      "date": "2026-02-24",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.429919363930821
+    },
+    {
+      "date": "2026-02-25",
+      "signal_eligible": 2874,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 5.512935405597091
+    },
+    {
+      "date": "2026-02-26",
+      "signal_eligible": 2872,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 5.216860912740231
+    },
+    {
+      "date": "2026-02-27",
+      "signal_eligible": 2874,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.932740978896618
+    },
+    {
+      "date": "2026-03-02",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.0064242742955685
+    },
+    {
+      "date": "2026-03-03",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.1253554206341505
+    },
+    {
+      "date": "2026-03-04",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.280943149700761
+    },
+    {
+      "date": "2026-03-05",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.9623894039541483
+    },
+    {
+      "date": "2026-03-06",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.883109077811241
+    },
+    {
+      "date": "2026-03-09",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.9126907996833324
+    },
+    {
+      "date": "2026-03-10",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 4.328917561098933
+    },
+    {
+      "date": "2026-03-11",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 2.987566191703081
+    },
+    {
+      "date": "2026-03-12",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 4.579490760341287
+    },
+    {
+      "date": "2026-03-13",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.15278971940279
+    },
+    {
+      "date": "2026-03-16",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.3256369046866894
+    },
+    {
+      "date": "2026-03-17",
+      "signal_eligible": 2875,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.183736965060234
+    },
+    {
+      "date": "2026-03-18",
+      "signal_eligible": 2874,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.9321580175310373
+    },
+    {
+      "date": "2026-03-19",
+      "signal_eligible": 2873,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.7962314933538437
+    },
+    {
+      "date": "2026-03-20",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.167157405987382
+    },
+    {
+      "date": "2026-03-23",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.0513245444744825
+    },
+    {
+      "date": "2026-03-24",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.2803618237376213
+    },
+    {
+      "date": "2026-03-25",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.1771348044276237
+    },
+    {
+      "date": "2026-03-26",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.438152525573969
+    },
+    {
+      "date": "2026-03-27",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.362775407731533
+    },
+    {
+      "date": "2026-03-30",
+      "signal_eligible": 2871,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.5066531021147966
+    },
+    {
+      "date": "2026-03-31",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 4.355259321630001
+    },
+    {
+      "date": "2026-04-01",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.6550994515419006
+    },
+    {
+      "date": "2026-04-02",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.398838670924306
+    },
+    {
+      "date": "2026-04-03",
+      "signal_eligible": 2872,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.6075775362551212
+    },
+    {
+      "date": "2026-04-07",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 4.6054946556687355
+    },
+    {
+      "date": "2026-04-08",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.975716585293412
+    },
+    {
+      "date": "2026-04-09",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 5.500277621671557
+    },
+    {
+      "date": "2026-04-10",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 2.9477561749517918
+    },
+    {
+      "date": "2026-04-13",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 4.02255698852241
+    },
+    {
+      "date": "2026-04-14",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.2255617901682854
+    },
+    {
+      "date": "2026-04-15",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 4.446465844288468
+    },
+    {
+      "date": "2026-04-16",
+      "signal_eligible": 2880,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.0760598983615637
+    },
+    {
+      "date": "2026-04-17",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.2755659986287355
+    },
+    {
+      "date": "2026-04-20",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 4.141476284712553
+    },
+    {
+      "date": "2026-04-21",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 7,
+        "C2": 0
+      },
+      "wall_seconds": 3.5833066925406456
+    },
+    {
+      "date": "2026-04-22",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 7,
+        "C2": 0
+      },
+      "wall_seconds": 4.3608430456370115
+    },
+    {
+      "date": "2026-04-23",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.031065745279193
+    },
+    {
+      "date": "2026-04-24",
+      "signal_eligible": 2879,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.476346503943205
+    },
+    {
+      "date": "2026-04-27",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 4.565507601946592
+    },
+    {
+      "date": "2026-04-28",
+      "signal_eligible": 2878,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 4.391832299530506
+    },
+    {
+      "date": "2026-04-29",
+      "signal_eligible": 2858,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.041960308328271
+    },
+    {
+      "date": "2026-04-30",
+      "signal_eligible": 2865,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.1749119125306606
+    },
+    {
+      "date": "2026-05-06",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 5.690415279939771
+    },
+    {
+      "date": "2026-05-07",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.3436680883169174
+    },
+    {
+      "date": "2026-05-08",
+      "signal_eligible": 2877,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.026084156706929
+    },
+    {
+      "date": "2026-05-11",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.5997321493923664
+    },
+    {
+      "date": "2026-05-12",
+      "signal_eligible": 2876,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.3429935295134783
+    },
+    {
+      "date": "2026-05-13",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 4.34754559583962
+    },
+    {
+      "date": "2026-05-14",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 4.4493855107575655
+    },
+    {
+      "date": "2026-05-15",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 3.3421641997992992
+    },
+    {
+      "date": "2026-05-18",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 7,
+        "C2": 0
+      },
+      "wall_seconds": 3.3383815605193377
+    },
+    {
+      "date": "2026-05-19",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 6,
+        "C2": 0
+      },
+      "wall_seconds": 5.5071614775806665
+    },
+    {
+      "date": "2026-05-20",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.631581235677004
+    },
+    {
+      "date": "2026-05-21",
+      "signal_eligible": 2884,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 4.724609287455678
+    },
+    {
+      "date": "2026-05-22",
+      "signal_eligible": 2885,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.894140822812915
+    },
+    {
+      "date": "2026-05-25",
+      "signal_eligible": 2884,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 2.9404291082173586
+    },
+    {
+      "date": "2026-05-26",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 2.8628622852265835
+    },
+    {
+      "date": "2026-05-27",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.92317932844162
+    },
+    {
+      "date": "2026-05-28",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 3.722609642893076
+    },
+    {
+      "date": "2026-05-29",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 4.2509826347231865
+    },
+    {
+      "date": "2026-06-01",
+      "signal_eligible": 2881,
+      "missing_entry": 2,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 5,
+        "C2": 0
+      },
+      "wall_seconds": 4.465696707367897
+    },
+    {
+      "date": "2026-06-02",
+      "signal_eligible": 2879,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.414880147203803
+    },
+    {
+      "date": "2026-06-03",
+      "signal_eligible": 2884,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 2.9010915346443653
+    },
+    {
+      "date": "2026-06-04",
+      "signal_eligible": 2884,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.108727863058448
+    },
+    {
+      "date": "2026-06-05",
+      "signal_eligible": 2886,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.876394335180521
+    },
+    {
+      "date": "2026-06-08",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 5.31142495572567
+    },
+    {
+      "date": "2026-06-09",
+      "signal_eligible": 2885,
+      "missing_entry": 1,
+      "missing_groups": {
+        "C1": 1,
+        "C3": 1,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.4508416820317507
+    },
+    {
+      "date": "2026-06-10",
+      "signal_eligible": 2884,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 5.070264181122184
+    },
+    {
+      "date": "2026-06-11",
+      "signal_eligible": 2880,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 4,
+        "C2": 0
+      },
+      "wall_seconds": 3.221818771213293
+    },
+    {
+      "date": "2026-06-12",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.180961299687624
+    },
+    {
+      "date": "2026-06-15",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.158125977963209
+    },
+    {
+      "date": "2026-06-16",
+      "signal_eligible": 2885,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.0710090957581997
+    },
+    {
+      "date": "2026-06-17",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 4.417281923815608
+    },
+    {
+      "date": "2026-06-18",
+      "signal_eligible": 2881,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.9028413761407137
+    },
+    {
+      "date": "2026-06-22",
+      "signal_eligible": 2885,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.0299762412905693
+    },
+    {
+      "date": "2026-06-23",
+      "signal_eligible": 2889,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 2.878526860848069
+    },
+    {
+      "date": "2026-06-24",
+      "signal_eligible": 2888,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.010080762207508
+    },
+    {
+      "date": "2026-06-25",
+      "signal_eligible": 2886,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.2320045325905085
+    },
+    {
+      "date": "2026-06-26",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 1,
+        "C2": 0
+      },
+      "wall_seconds": 3.1405422165989876
+    },
+    {
+      "date": "2026-06-29",
+      "signal_eligible": 2882,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 3,
+        "C2": 0
+      },
+      "wall_seconds": 3.242279339581728
+    },
+    {
+      "date": "2026-06-30",
+      "signal_eligible": 2883,
+      "missing_entry": 0,
+      "missing_groups": {
+        "C1": 0,
+        "C3": 0,
+        "C4": 0,
+        "C5": 2,
+        "C2": 0
+      },
+      "wall_seconds": 3.153770372271538
+    }
+  ],
+  "state_coverage": [
+    {
+      "state": "M2",
+      "missing_days": 0,
+      "group_counts": {
+        "2": 59,
+        "1": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M1",
+      "missing_days": 0,
+      "group_counts": {
+        "2": 59,
+        "1": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M4",
+      "missing_days": 0,
+      "group_counts": {
+        "1": 59,
+        "2": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M6",
+      "missing_days": 0,
+      "group_counts": {
+        "2": 59,
+        "1": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M7",
+      "missing_days": 0,
+      "group_counts": {
+        "1": 59,
+        "2": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M3_IC",
+      "missing_days": 0,
+      "group_counts": {
+        "2": 59,
+        "1": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M3_IM",
+      "missing_days": 0,
+      "group_counts": {
+        "1": 59,
+        "2": 59,
+        "3": 58
+      }
+    },
+    {
+      "state": "M5",
+      "missing_days": 0,
+      "group_counts": {
+        "2": 59,
+        "1": 59,
+        "3": 58
+      }
+    }
+  ]
+}

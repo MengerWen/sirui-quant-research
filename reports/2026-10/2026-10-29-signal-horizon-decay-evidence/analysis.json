@@ -1,0 +1,62 @@
+{
+  "revision": "fef0209a29c0545d99f414b227b40ec8a952620e",
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_run_id": "rq1m-szse-signal-20261029-r01",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "days": 176,
+  "started_at": "2026-10-29T10:37:23.496936+08:00",
+  "ended_at": "2026-10-29T10:48:54.033818+08:00",
+  "wall_seconds": 690.5370904803276,
+  "cpu_seconds": 498.209890736,
+  "phase_seconds": {
+    "verify_and_reference": 5.305813813582063,
+    "minute_read": 23.62509986385703,
+    "price_build": 247.76937112398446,
+    "price_write": 171.27389242127538,
+    "metrics": 231.37978855520487,
+    "summarize_write": 7.355280313640833
+  },
+  "opening_amount_definition": "09:31–09:35 five end-stamped bars including opening auction, divided by prior-20-day ADV",
+  "K3_passed": true,
+  "peaks": [
+    {
+      "exit": "13:00",
+      "minutes": 115,
+      "q": 0.05,
+      "metric": "A",
+      "mean": 17.542682024728112,
+      "std": 30.726645624038163,
+      "t": 7.574207065026039,
+      "positive_fraction": 0.75,
+      "days": 176,
+      "long_trades": 25309,
+      "short_trades": 25352
+    },
+    {
+      "exit": "close",
+      "minutes": 235,
+      "q": 0.1,
+      "metric": "A",
+      "mean": 14.19054068793687,
+      "std": 28.942730675018428,
+      "t": 6.504527794923197,
+      "positive_fraction": 0.7556818181818182,
+      "days": 176,
+      "long_trades": 50537,
+      "short_trades": 50622
+    },
+    {
+      "exit": "close",
+      "minutes": 235,
+      "q": 0.2,
+      "metric": "A",
+      "mean": 11.094798150383673,
+      "std": 23.263413428156653,
+      "t": 6.3270650634639,
+      "positive_fraction": 0.7159090909090909,
+      "days": 176,
+      "long_trades": 101048,
+      "short_trades": 101186
+    }
+  ]
+}

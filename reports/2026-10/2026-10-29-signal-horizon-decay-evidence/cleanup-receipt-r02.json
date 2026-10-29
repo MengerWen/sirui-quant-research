@@ -1,0 +1,12 @@
+{
+  "schema": "signal-horizon-cleanup-complete-v1",
+  "completed_at": "2026-10-29T03:03:58.139538+00:00",
+  "root": "/tmp/wenjie-signal-horizon-20261029-r02",
+  "absent": true,
+  "deleted_logical_file_bytes": 928603224,
+  "deleted_allocated_tmpfs_file_bytes": 959602688,
+  "deleted_s3_bytes": 0,
+  "raw_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "analysis_sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed",
+  "first_round_checkout_absent": true
+}

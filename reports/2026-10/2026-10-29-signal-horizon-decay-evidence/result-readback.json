@@ -1,0 +1,120 @@
+{
+  "retrieved_at": "2026-10-29T03:05:47.786484+00:00",
+  "files": {
+    "k1-first-round.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k1-first-round.json",
+      "bytes": 238,
+      "sha256": "090e350bd46e2a0f0caba51ed07fbf74b5639a5f61291dd93ebb6486e28f2c29"
+    },
+    "k1.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k1.json",
+      "bytes": 864,
+      "sha256": "930f1d272ceb29c5c918b3bf4590d69b169eca5823fb9a83e5b333bc1a5d564c"
+    },
+    "k1-minute-clock.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k1-minute-clock.csv",
+      "bytes": 19429,
+      "sha256": "9d47c4ab141fefc0d4fb4131bb7b1aa921de6402511e3e7f7e20a8d5a8d75336"
+    },
+    "k1-unit-daily.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k1-unit-daily.csv",
+      "bytes": 6307,
+      "sha256": "c50a6393e5be2fc0e3d3caf85b33a5b6546bbdb023d6c73255cf399aad3e25da"
+    },
+    "k1-price-range.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k1-price-range.json",
+      "bytes": 438,
+      "sha256": "e018d20b4ab4e59dbeebaa296fc901c38a21ea4dff0761b9f47889282a18909b"
+    },
+    "k2.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k2.json",
+      "bytes": 2000,
+      "sha256": "8704e66602a3459e387383f9c735d55b3c1b63071d5cf4c5cc6f4abf67c49793"
+    },
+    "k2-daily.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k2-daily.csv",
+      "bytes": 95134,
+      "sha256": "27ad4dade49cd86e10e246bc4a978a7162a8f681b6dc6c93ce13dd2a81fc7c74"
+    },
+    "k3.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/k3.json",
+      "bytes": 1673,
+      "sha256": "ddfead7bce3185c95d9504ac4346cd5e0ae26afb74fffdc8ea85bddc95631686"
+    },
+    "analysis.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/analysis.json",
+      "bytes": 1840,
+      "sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed"
+    },
+    "summary.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/summary.csv",
+      "bytes": 121341,
+      "sha256": "c8774a31e2f42e30ee08de5b19025e370ae6d5299ad83e41b8a6d9618fd036df"
+    },
+    "stock_groups.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/stock_groups.csv",
+      "bytes": 126864,
+      "sha256": "c4af9ae8fff610e69d259373bc0e415fda1415ddd10338e17315cb9a41996f33"
+    },
+    "market_states.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/market_states.csv",
+      "bytes": 218081,
+      "sha256": "85065b68051e8321e44c55bab99c665b60dd8ecf4cb70e586d9574befd087451"
+    },
+    "state_values.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/state_values.csv",
+      "bytes": 34193,
+      "sha256": "080d85a217ac783907c1c222f652f7913db294510827b75960940b6517a1ae9c"
+    },
+    "periods.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/periods.csv",
+      "bytes": 105381,
+      "sha256": "4adc37d3992ad950e41f7d88a6ea9003d2041204c1c4e7ef8f01c09fb3b5b68f"
+    },
+    "price_coverage.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/price_coverage.csv",
+      "bytes": 742,
+      "sha256": "7665c904ec9812e9ed79af5f03501bf590ff5cad8c2a5cfd689e04b42e4603f0"
+    },
+    "diagnostics.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/diagnostics.json",
+      "bytes": 46472,
+      "sha256": "95e7eff4da8e7c41ad1dc0c43f80a8c80f2caa506390eda400341c14f1a444a5"
+    },
+    "cleanup-prepared-r02.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/cleanup-prepared-r02.json",
+      "bytes": 3747,
+      "sha256": "388ddbd5975a9a7b308b3fbc745f8175af79d3cb35573e05b87ad430207a8714"
+    },
+    "cleanup-receipt-r02.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/cleanup-receipt-r02.json",
+      "bytes": 518,
+      "sha256": "ccf81a4353bb661635a188be3dbf1c665375da6e5ce00a5224c93f31e6f2f3a1"
+    },
+    "k1-d9-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k1-d9-r01_20261029T022230Z_a757e8466d1a41e5a8ebf6181b61a89b.json",
+      "bytes": 7272,
+      "sha256": "95bf2f7192ee333f84a14bb3ccb7a1f3c65b0eb6d532258b57df69396448df8c"
+    },
+    "publish-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-publish-r01_20261029T022642Z_471801a2e74f4498abc96cd14ecd4c06.json",
+      "bytes": 6810,
+      "sha256": "3aa0f018a323f20ad6205c0ccff85ef805f5979cf3fb6cbd52285ab030c4264d"
+    },
+    "k2-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k2-r01_20261029T023333Z_847f36e3bcd2425eaa0b12682f64bb18.json",
+      "bytes": 7019,
+      "sha256": "711167e96d42100b738aab03cb8fa2626c90c1a737ed086d2a1ddcdafd462979"
+    },
+    "k3-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k3-r01_20261029T023602Z_0027c1667f7c4942bcfee277a0b5f83e.json",
+      "bytes": 7016,
+      "sha256": "b05e46152ebe01dff565bd79c851a1cf0a228e8bcf97e7919e8a13e587d8ca86"
+    },
+    "analyze-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-analyze-r01_20261029T023709Z_b35c150815ed4a70b594d894610e0fe2.json",
+      "bytes": 7068,
+      "sha256": "7fee38fbf9203efefd568a7aa9232dea7a7a125ffec342b367c71e113ffff0b2"
+    }
+  }
+}

@@ -1,8 +1,18 @@
 {
-  "passed": false,
+  "schema": "signal-horizon-k1-d9-v1",
+  "passed": true,
   "days": 176,
   "rows": 121490880,
   "out_of_price_range_bars": 2238933,
   "min_eligible_entry_coverage": 0.9993028929940746,
-  "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f"
+  "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "prior_evidence_sha256": {
+    "k1-first-round.json": "090e350bd46e2a0f0caba51ed07fbf74b5639a5f61291dd93ebb6486e28f2c29",
+    "k1-daily.csv": "11540ea9747443fc1333679233433b2a88b943ce2e8c4726d9733c26331b4fd3",
+    "k1-stock-anomalies.parquet": "fbba24db347788f2f520937c792f02975b28521834f0cceab7fff5aaeb67cc20"
+  },
+  "unit_check": "daily median VWAP/close between 0.1 and 10, finite positive traded closes; range diagnostic only",
+  "wall_seconds": 18.451555291190743,
+  "cpu_seconds": 11.5091573
 }

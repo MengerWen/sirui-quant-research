@@ -1,0 +1,73 @@
+{
+  "schema": "signal-horizon-cleanup-prepared-v1",
+  "prepared_at": "2026-10-29T02:58:44.487235+00:00",
+  "root": "/tmp/wenjie-signal-horizon-20261029-r02",
+  "uid": 1005,
+  "device": 37,
+  "git_revision": "fef0209a29c0545d99f414b227b40ec8a952620e",
+  "refs": [
+    "da6ede94626cf6329823fc32547776be517cfc64 refs/heads/main",
+    "da6ede94626cf6329823fc32547776be517cfc64 refs/remotes/origin/HEAD",
+    "da6ede94626cf6329823fc32547776be517cfc64 refs/remotes/origin/main"
+  ],
+  "worktree_clean": true,
+  "ignored_files": [
+    "scripts/__pycache__/cache_structural_calibration_runtime.cpython-314.pyc",
+    "scripts/__pycache__/cleanup_calibration_storage.cpython-314.pyc",
+    "scripts/__pycache__/cleanup_wangly_s3.cpython-314.pyc",
+    "因子/algobench/src/algobench/__pycache__/__init__.cpython-314.pyc",
+    "因子/algobench/src/algobench/__pycache__/artifact_io.cpython-314.pyc",
+    "因子/algobench/src/algobench/__pycache__/object_reference_barrier.cpython-314.pyc"
+  ],
+  "rebuildable_bytecode": [
+    {
+      "path": "scripts/__pycache__/cache_structural_calibration_runtime.cpython-314.pyc",
+      "source": "scripts/cache_structural_calibration_runtime.py",
+      "source_sha256": "3b71f1538a186a0d24b00fadfdeacbb934e151bf19f69211db1b94d4a854cae7",
+      "bytes": 11404
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_calibration_storage.cpython-314.pyc",
+      "source": "scripts/cleanup_calibration_storage.py",
+      "source_sha256": "422449da0d6ce2a314441d690fa0a94c6e04d1b50f6b5d74929e1ae8eff6054c",
+      "bytes": 31927
+    },
+    {
+      "path": "scripts/__pycache__/cleanup_wangly_s3.cpython-314.pyc",
+      "source": "scripts/cleanup_wangly_s3.py",
+      "source_sha256": "6cbded84f9e8607cf906ee7d709f2e9be9585bb1a22ff1c898e2531d32f70999",
+      "bytes": 56811
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/__init__.cpython-314.pyc",
+      "source": "因子/algobench/src/algobench/__init__.py",
+      "source_sha256": "083fc77570d983256b43e9688060344c10f78cdece69e4772f4dec9b0af03876",
+      "bytes": 270
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/artifact_io.cpython-314.pyc",
+      "source": "因子/algobench/src/algobench/artifact_io.py",
+      "source_sha256": "18a3f56a7ad5beff353bffa53a542ed94c09794e24f9a513a82f7556b258eef5",
+      "bytes": 33749
+    },
+    {
+      "path": "因子/algobench/src/algobench/__pycache__/object_reference_barrier.cpython-314.pyc",
+      "source": "因子/algobench/src/algobench/object_reference_barrier.py",
+      "source_sha256": "f7cf93e2e1e1d9e4abab2eeb0c082762f3e333ddfb98e292a2b8856ade59ff03",
+      "bytes": 3281
+    }
+  ],
+  "regular_files": 12482,
+  "logical_file_bytes": 928603224,
+  "allocated_file_bytes": 959602688,
+  "running_references": [],
+  "preserved_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "preserved_analysis_sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed",
+  "guard_manifests": [
+    "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k1-d9-r01_20261029T022230Z_a757e8466d1a41e5a8ebf6181b61a89b.json",
+    "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-publish-r01_20261029T022642Z_471801a2e74f4498abc96cd14ecd4c06.json",
+    "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k2-r01_20261029T023333Z_847f36e3bcd2425eaa0b12682f64bb18.json",
+    "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-k3-r01_20261029T023602Z_0027c1667f7c4942bcfee277a0b5f83e.json",
+    "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-horizon-analyze-r01_20261029T023709Z_b35c150815ed4a70b594d894610e0fe2.json"
+  ]
+}

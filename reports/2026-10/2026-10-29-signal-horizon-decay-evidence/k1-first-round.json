@@ -1,0 +1,8 @@
+{
+  "passed": false,
+  "days": 176,
+  "rows": 121490880,
+  "out_of_price_range_bars": 2238933,
+  "min_eligible_entry_coverage": 0.9993028929940746,
+  "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f"
+}

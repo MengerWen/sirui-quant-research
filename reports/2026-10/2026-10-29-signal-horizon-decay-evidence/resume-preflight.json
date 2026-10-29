@@ -1,0 +1,82 @@
+{
+  "schema": "signal-horizon-resume-preflight-v1",
+  "target_revision": "fef0209a29c0545d99f414b227b40ec8a952620e",
+  "wenjie": {
+    "s3_summary_bytes": 167160585697,
+    "s3_quota_bytes": 644245094400,
+    "system_used_KiB": 6636164,
+    "system_quota_KiB": 10000000,
+    "tmpfs_shared_available_bytes": 394771664896,
+    "account_memory_bytes": 137438953472
+  },
+  "wangly": {
+    "s3_summary_bytes": 283773843086,
+    "s3_quota_bytes": 500000000000,
+    "system_used_KiB": 7339104,
+    "system_quota_KiB": 10000000,
+    "tmpfs_shared_available_bytes": 351150612480
+  },
+  "budgets": {
+    "wenjie_pending_H2_H3_H5_bytes": 385000000000,
+    "wenjie_pending_unaccepted_bytes": 8000000000,
+    "wenjie_other_engine_allowance_bytes": 8589934592,
+    "wenjie_fault_allowance_bytes": 64000000000,
+    "wenjie_analysis_extra_budget_bytes": 268435456,
+    "wenjie_conservative_peak_bytes": 633018955745,
+    "wangly_conservative_base_bytes": 438388839695,
+    "wangly_other_envelope_bytes": 21474836480,
+    "wangly_unaccepted_bytes": 8000000000,
+    "wangly_fault_allowance_bytes": 20000000000,
+    "wangly_transfer_extra_budget_bytes": 1535000000,
+    "wangly_conservative_peak_bytes": 489398676175
+  },
+  "notes": [
+    "S3 account summaries have no current coverage watermark; they are not asserted to be live free space.",
+    "Existing pending budgets are read from the approved PLAN and original report; current speed-line outputs and queues are untouched.",
+    "No RQData request in this continuation."
+  ],
+  "transfer_runtime_observations": [
+    {
+      "account": "wenjie",
+      "observed_at": "2026-10-29T02:40:59.825364+00:00",
+      "processes": [
+        {
+          "num_threads": 1,
+          "nice": 19,
+          "name": "python3",
+          "create_time": 1793241407.44,
+          "pid": 2802489,
+          "kind": "serve",
+          "cpu_seconds": 0.05,
+          "io_class": 3
+        },
+        {
+          "num_threads": 1,
+          "nice": 19,
+          "name": "tar",
+          "create_time": 1793241410.64,
+          "pid": 2802559,
+          "kind": "tar",
+          "cpu_seconds": 0.02,
+          "io_class": 3
+        }
+      ]
+    },
+    {
+      "account": "wangly",
+      "observed_at": "2026-10-29T02:40:59.817258+00:00",
+      "processes": [
+        {
+          "create_time": 1793241410.63,
+          "num_threads": 1,
+          "nice": 19,
+          "pid": 2255939,
+          "name": "tar",
+          "kind": "tar",
+          "cpu_seconds": 0.03,
+          "io_class": 3
+        }
+      ]
+    }
+  ]
+}
