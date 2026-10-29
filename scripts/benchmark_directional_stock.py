@@ -29,7 +29,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ('runtime','build-manifest','array-build-manifest','hot','output'):
         parser.add_argument('--'+name,type=Path,required=True)
-    for name in ('parameter-sources','object-hash-manifest','lifecycle-children-manifest','trade-payload-manifest'):
+    for name in ('parameter-sources','object-hash-manifest','lifecycle-children-manifest','trade-payload-manifest','event-identity-manifest'):
         parser.add_argument('--'+name,type=Path)
     parser.add_argument('--full-stock-check',action='store_true')
     parser.add_argument('--minimum-c-cells',type=int,default=7983962)
@@ -62,7 +62,9 @@ def main():
         native_directional_manifest=str(args.build_manifest),native_directional_minimum_c_cells=args.minimum_c_cells,
         native_directional_minimum_f_rows=args.minimum_f_rows,native_directional_f_columns=args.f_columns,
         native_trade_payload_manifest=str(args.trade_payload_manifest) if args.trade_payload_manifest else None,
-        native_trade_execution_minimum_events=9857,native_trade_aggressive_minimum_orders=5000)
+        native_trade_execution_minimum_events=9857,native_trade_aggressive_minimum_orders=5000,
+        native_event_identity_manifest=str(args.event_identity_manifest) if args.event_identity_manifest else None,
+        native_event_identity_minimum_groups=154302,native_object_numeric_sequence_minimum_rows=30864)
     ledger=ResourceLedger(str(args.hot/'ledger'),16,80*1024**3)
     payload=dict(revision=revision,date=args.date,code=args.code,build=native.identity,
         components=records,raw_data_persisted=False,boundary_flips=[])

@@ -401,7 +401,8 @@ def build_market_impacts(
 def _grouped_trigger_order_ids(ids, starts, stops):
     from .formal_array_native import current_array_native_execution
     settings = current_array_native_execution()
-    if settings.enabled and settings.event_identity_manifest:
+    if (settings.enabled and settings.event_identity_manifest
+            and len(starts)>=settings.event_identity_minimum_groups):
         from .formal_event_identity_native import load_event_identity_library
         return load_event_identity_library(settings.event_identity_manifest).grouped_order_ids(ids,starts,stops)
     return _grouped_trigger_order_ids_python(ids,starts,stops)

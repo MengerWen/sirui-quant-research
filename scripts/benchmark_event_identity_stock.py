@@ -22,6 +22,7 @@ def main():
     for name in ('runtime', 'build-manifest', 'array-build-manifest', 'hot', 'output'):
         parser.add_argument('--'+name, type=Path, required=True)
     parser.add_argument('--parameter-sources', type=Path)
+    parser.add_argument('--calls-per-trial',type=int,default=1)
     for name in ('date', 'code', 'expected-revision'):
         parser.add_argument('--'+name, required=True)
     args = parser.parse_args()
@@ -38,7 +39,7 @@ def main():
         return frame_exactness_identity(pd.DataFrame(dict(ids=value)))
     def capture(ids,starts,stops):
         measured = alternate_component(lambda:reference(ids,starts,stops),
-            lambda:native.grouped_order_ids(ids,starts,stops),identity=identity)
+            lambda:native.grouped_order_ids(ids,starts,stops),identity=identity,calls_per_trial=args.calls_per_trial)
         records.append(dict(rows=len(ids),groups=len(starts),**measured))
         return reference(ids,starts,stops)
     impacts._grouped_trigger_order_ids = capture

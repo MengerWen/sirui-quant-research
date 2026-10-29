@@ -108,6 +108,9 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
                 block = series if start == 0 and len(series) <= block_rows else series.iloc[start:start+block_rows]
                 hashes = _int64_array_column_hashes(block) if object_values else None
                 if hashes is None and object_values:
+                    from .formal_exactness_native import native_numeric_sequence_column_hashes
+                    hashes = native_numeric_sequence_column_hashes(block)
+                if hashes is None and object_values:
                     hashes = _plain_numeric_sequence_column_hashes(block)
                 if hashes is None and object_values:
                     from .formal_exactness_native import native_object_column_hashes

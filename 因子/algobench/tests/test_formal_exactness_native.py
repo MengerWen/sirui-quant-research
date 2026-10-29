@@ -67,3 +67,21 @@ def test_native_borrowed_references_remain_balanced(native):
     for _ in range(100):
         native.hashes(series)
     assert before == [sys.getrefcount(value) for value in watched]
+
+
+
+def test_numeric_sequence_route_preserves_full_frame_identity(native, monkeypatch):
+    from algobench.formal_array_native import ArrayNativeExecution,array_native_execution
+    frame = pd.DataFrame(dict(cells=objects([(i,i+1) for i in range(139)])))
+    before = frame_exactness_identities(frame,dict(all=tuple(frame.columns)))
+    calls = []
+    original = native.hashes
+    def tracked(series):
+        calls.append(series.name)
+        return original(series)
+    monkeypatch.setattr(native,'hashes',tracked)
+    settings = ArrayNativeExecution(True,'unused',object_hash_manifest=native.identity['manifest'],
+        object_numeric_sequence_minimum_rows=128)
+    with array_native_execution(settings):
+        after = frame_exactness_identities(frame,dict(all=tuple(frame.columns)))
+    assert before == after and calls == ['cells']

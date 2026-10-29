@@ -96,3 +96,17 @@ def native_object_column_hashes(series):
             return None
         break
     return (native or load_exact_object_library(manifest)).hashes(series)
+
+
+
+def native_numeric_sequence_column_hashes(series):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if (not settings.enabled or not settings.object_hash_manifest
+            or not settings.object_numeric_sequence_minimum_rows
+            or len(series)<settings.object_numeric_sequence_minimum_rows):
+        return None
+    first = series.iloc[0]
+    if type(first) not in (list,tuple) or not first or type(first[0]) not in (int,float):
+        return None
+    return load_exact_object_library(settings.object_hash_manifest).hashes(series)
