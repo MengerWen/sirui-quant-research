@@ -1,0 +1,41 @@
+{
+  "schema": "model-runtime-audit-v1",
+  "thread_id": "01a1885b-c53e-7303-9c73-fb0e1172b1ed",
+  "runtime_contexts": [
+    {
+      "timestamp": "2026-10-29T15:52:06.676Z",
+      "turn_id": "01a1885c-7ebc-7c23-96db-c535331bb7a3",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "collaboration_settings": {
+        "model": "gpt-6.1-sol",
+        "reasoning_effort": "xhigh"
+      }
+    },
+    {
+      "timestamp": "2026-10-29T16:09:10.756Z",
+      "turn_id": "01a1886c-22f1-7710-a866-1052116fbe65",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "collaboration_settings": {
+        "model": "gpt-6.1-sol",
+        "reasoning_effort": "xhigh"
+      }
+    },
+    {
+      "timestamp": "2026-10-29T17:20:16.258Z",
+      "turn_id": "01a1886c-22f1-7710-a866-1052116fbe65",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "collaboration_settings": {
+        "model": "gpt-6.1-sol",
+        "reasoning_effort": "xhigh"
+      }
+    }
+  ],
+  "configured_model": "gpt-6.1-sol",
+  "configured_effort": "xhigh",
+  "subagents": 0,
+  "additional_model_api_calls": 0,
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T23-51-18-01a1885b-c53e-7303-9c73-fb0e1172b1ed.jsonl"
+}

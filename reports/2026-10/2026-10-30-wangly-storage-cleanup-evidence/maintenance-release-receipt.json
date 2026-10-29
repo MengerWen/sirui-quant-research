@@ -1,0 +1,8 @@
+{
+  "schema": "owned-maintenance-checkout-release-result-v1",
+  "utc": "2026-10-29T18:14:58.041525+00:00",
+  "path": "/home/wangly/src/sirui-trial-retirement-20261030",
+  "absent": true,
+  "allocated_bytes_deleted": 379256832,
+  "guard_records_preserved": 10
+}

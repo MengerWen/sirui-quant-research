@@ -1,0 +1,20 @@
+Running as unit: guard-wangly-trial-retention-apply-r01-548014fc.scope; invocation ID: 9b61b06caa5f4a82a48ad8c8d8fec1bb
+Traceback (most recent call last):
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/retire_completed_trial_payloads.py", line 425, in <module>
+    main()
+    ~~~~^^
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/retire_completed_trial_payloads.py", line 419, in main
+    receipt = retire(objects, args.control, args.plan_sha256)
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/retire_completed_trial_payloads.py", line 381, in retire
+    result = apply(CheckedObjects(), path, control / "receipt.json", plan_sha, reference_check=references,
+                   entry_validator=checked, receipt_writer=receipt_writer)
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/cleanup_wangly_s3.py", line 538, in apply
+    reference_check(roots)
+    ~~~~~~~~~~~~~~~^^^^^^^
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/retire_completed_trial_payloads.py", line 374, in references
+    no_references(roots)
+    ~~~~~~~~~~~~~^^^^^^^
+  File "/home/wangly/src/sirui-trial-retirement-20261030/scripts/cleanup_calibration_storage.py", line 107, in no_references
+    raise UnverifiedProcessReferences(matches=matches, unreadable=errors)
+cleanup_calibration_storage.UnverifiedProcessReferences: unverified process references: matches=[], unreadable=['2190035']
+GUARD_MANIFEST=/home/wangly/src/sirui-trial-retirement-20261030/.local-output/outputs/algobench/reports/guard/wangly-trial-retention-apply-r01_20261029T172305Z_2b748febae4d4ce6a0e0cfe1c541d71c.json

@@ -1,0 +1,2 @@
+Running as unit: guard-wangly-trial-retention-apply-r02-2487c6a5.scope; invocation ID: acc9dba4eb8d489ea1dc48b7dd04f9ad
+GUARD_MANIFEST=/home/wangly/src/sirui-trial-retirement-20261030/.local-output/outputs/algobench/reports/guard/wangly-trial-retention-apply-r02_20261029T175417Z_800429328dd940e68ecbb607e383a884.json

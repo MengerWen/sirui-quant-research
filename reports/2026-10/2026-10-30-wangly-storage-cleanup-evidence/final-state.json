@@ -1,0 +1,76 @@
+{
+  "schema": "wangly-storage-cleanup-final-state-v1",
+  "utc": "2026-10-29T18:14:58.058027+00:00",
+  "removed_paths": [
+    {
+      "path": "/home/wangly/src/sirui-quant-research-v16-retained-20261029",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wangly-szse-v6-migration-20261029",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wangly-trial-retirement-20261030",
+      "absent": true
+    },
+    {
+      "path": "/home/wangly/src/sirui-trial-retirement-20261030",
+      "absent": true
+    }
+  ],
+  "quota": {
+    "used_kib": 5483020,
+    "limit_kib": 10000000,
+    "used_bytes": 5614612480,
+    "free_bytes": 4625387520,
+    "initial_used_kib": 6111648,
+    "net_observed_bytes_reduced": 643715072,
+    "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5483020  10000000 10000000           58098       0       0        \n",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "production_progress": {
+    "status": "running",
+    "total_dates": 601,
+    "columns": 344,
+    "held_source_gap_dates": 0,
+    "accepted_dates": 24,
+    "retained_bytes": 1565815467,
+    "revision": "5752e648fc094fd866d0c7801430bd84c745557a",
+    "output_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "attempt": "production-r06",
+    "local_storage": 3,
+    "current_date": "2024-02-02",
+    "phase": "day_complete",
+    "storage": 10,
+    "completed_dates": 24,
+    "last_inventory": 6,
+    "global_inventory": 3,
+    "measured_new_dates": 19,
+    "measured_day_boundary_seconds": 3798.5970540437847,
+    "projected_run_seconds": 120155.62290247207,
+    "projection_boundary": "source collection through publication, daily audit and storage checks; active clock"
+  },
+  "production_resources": {
+    "guard-szse-v6-production-run-r07-bac4c3d3.scope": {
+      "memory.current": "25567821824",
+      "memory.peak": "30405771264",
+      "memory.swap.current": "0",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "cpu.stat": "usage_usec 44056597617\nuser_usec 43371245167\nsystem_usec 685352450\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 40365\nnr_throttled 7864\nthrottled_usec 17260529\nnr_bursts 0\nburst_usec 0"
+    }
+  },
+  "running_scopes": [
+    "guard-szse-v6-production-run-r07-bac4c3d3.scope"
+  ],
+  "maintenance_release": {
+    "schema": "owned-maintenance-checkout-release-result-v1",
+    "utc": "2026-10-29T18:14:58.041525+00:00",
+    "path": "/home/wangly/src/sirui-trial-retirement-20261030",
+    "absent": true,
+    "allocated_bytes_deleted": 379256832,
+    "guard_records_preserved": 10
+  },
+  "current_runtime_head": "5752e648fc094fd866d0c7801430bd84c745557a",
+  "authority_registry_preserved": true
+}

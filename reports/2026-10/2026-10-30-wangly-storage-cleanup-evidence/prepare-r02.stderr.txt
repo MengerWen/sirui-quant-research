@@ -1,0 +1,4 @@
+Running as unit: guard-wangly-trial-retention-tests-r04-1ca227ce.scope; invocation ID: 4f4783d3d1dd46d8b26e536968e2589c
+GUARD_MANIFEST=/home/wangly/src/sirui-trial-retirement-20261030/.local-output/outputs/algobench/reports/guard/wangly-trial-retention-tests-r04_20261029T170155Z_40d9438968cb44f19372686bc5883b76.json
+Running as unit: guard-wangly-trial-retention-prepare-r02-7ed2660d.scope; invocation ID: 9d552f08577040a583338858085dd263
+GUARD_MANIFEST=/home/wangly/src/sirui-trial-retirement-20261030/.local-output/outputs/algobench/reports/guard/wangly-trial-retention-prepare-r02_20261029T170158Z_b8a4a2fcc4bd45079e2c5cdf509996b1.json

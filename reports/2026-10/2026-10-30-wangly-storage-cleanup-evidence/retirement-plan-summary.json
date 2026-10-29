@@ -1,0 +1,137 @@
+{
+  "sha256": "0cd86770ca37efbfef2a9c03431d6ed8e0eed4289699e2a48904f8edd8fe1c76",
+  "original_objects": 516,
+  "original_bytes": 22771630423,
+  "categories": {
+    "order_details": {
+      "objects": 432,
+      "bytes": 13115192151
+    },
+    "telemetry": {
+      "objects": 84,
+      "bytes": 9656438272
+    }
+  },
+  "summary_bytes": 426752791,
+  "preserved_objects": 6735,
+  "preserved_bytes": 9221760915,
+  "preserved_original_objects": 6649,
+  "buckets": 8,
+  "retained_order_summaries": [
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2024-03-20/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/be8f6512f2f9/order_audit_summary/bucket=000.parquet",
+      "bytes": 143173,
+      "etag": "\"5c7252c54a1f7eb0a4048a0357640b1c\"",
+      "modified": "2026-10-27T09:56:08.395Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2024-03-20/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/be8f6512f2f9/order_audit_summary/bucket=001.parquet",
+      "bytes": 568962,
+      "etag": "\"3d3cdcfe66d00ab3ff06c49fa9bee6ed\"",
+      "modified": "2026-10-27T09:57:44.754Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2024-03-20/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/be8f6512f2f9/order_audit_summary/bucket=002.parquet",
+      "bytes": 23499,
+      "etag": "\"f5bf1aab731c9961d3b1e09a52c739bc\"",
+      "modified": "2026-10-27T09:57:48.958Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2026-03-19/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/1d3575b476d2/order_audit_summary/bucket=000.parquet",
+      "bytes": 46548,
+      "etag": "\"b4b7e318e7e1aa5d52c72aaacc2e7a43\"",
+      "modified": "2026-10-27T10:00:19.269Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2026-03-19/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/1d3575b476d2/order_audit_summary/bucket=001.parquet",
+      "bytes": 104395,
+      "etag": "\"00bdcfc3f4653e37802365080363befa\"",
+      "modified": "2026-10-27T10:01:25.075Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2026-03-19/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/1d3575b476d2/order_audit_summary/bucket=002.parquet",
+      "bytes": 258716,
+      "etag": "\"a85b2675383e942a0987220e5018adaf\"",
+      "modified": "2026-10-27T10:02:35.686Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r03/old256/runs/2026-03-19/speed-sz1-sz7-r03/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/1d3575b476d2/order_audit_summary/bucket=003.parquet",
+      "bytes": 371126,
+      "etag": "\"9bc6341757bab53f979fa873a245ad3f\"",
+      "modified": "2026-10-27T10:03:40.925Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2024-03-20/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/91826dc06093/order_audit_summary/bucket=000.parquet",
+      "bytes": 143172,
+      "etag": "\"bab9192633941ebde517f6c4a8db1304\"",
+      "modified": "2026-10-27T10:14:08.439Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2024-03-20/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/91826dc06093/order_audit_summary/bucket=001.parquet",
+      "bytes": 569235,
+      "etag": "\"3173897fb369e75b684d33d969997e5c\"",
+      "modified": "2026-10-27T10:15:48.467Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2024-03-20/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-03-20/generations/91826dc06093/order_audit_summary/bucket=002.parquet",
+      "bytes": 23499,
+      "etag": "\"7b8cf53f7ffdcbd3f28d104735624098\"",
+      "modified": "2026-10-27T10:15:53.626Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-03-19/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e0235ce991d3/order_audit_summary/bucket=000.parquet",
+      "bytes": 45962,
+      "etag": "\"1b09127c1827551aa799d3093c27ad93\"",
+      "modified": "2026-10-27T10:17:58.203Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-03-19/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e0235ce991d3/order_audit_summary/bucket=001.parquet",
+      "bytes": 104407,
+      "etag": "\"5ad9336930e53103122b252c77661445\"",
+      "modified": "2026-10-27T10:19:14.997Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-03-19/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e0235ce991d3/order_audit_summary/bucket=002.parquet",
+      "bytes": 258128,
+      "etag": "\"f8de9aaa68170ecebed95c4c8742a5d1\"",
+      "modified": "2026-10-27T10:20:25.507Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-03-19/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e0235ce991d3/order_audit_summary/bucket=003.parquet",
+      "bytes": 372327,
+      "etag": "\"b47b3cff3e31593e9072dc71b6c90c14\"",
+      "modified": "2026-10-27T10:21:32.552Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-06-15/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/generations/4fff37b9e64a/order_audit_summary/bucket=000.parquet",
+      "bytes": 40383,
+      "etag": "\"f44bc5d944ca9b60c616de4ed3cf1f73\"",
+      "modified": "2026-10-27T10:23:37.009Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-06-15/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/generations/4fff37b9e64a/order_audit_summary/bucket=001.parquet",
+      "bytes": 63750,
+      "etag": "\"01a09d59184f7efeb86c78ccf002b62c\"",
+      "modified": "2026-10-27T10:24:48.054Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-06-15/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/generations/4fff37b9e64a/order_audit_summary/bucket=002.parquet",
+      "bytes": 110996,
+      "etag": "\"8ccebf5bf8c8218a8059f49b97a5a246\"",
+      "modified": "2026-10-27T10:25:48.444Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-06-15/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/generations/4fff37b9e64a/order_audit_summary/bucket=003.parquet",
+      "bytes": 219856,
+      "etag": "\"ce00a839027e01f54721f189e026b122\"",
+      "modified": "2026-10-27T10:26:55.248Z"
+    },
+    {
+      "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-sz1-sz7-r04/old256/runs/2026-06-15/speed-sz1-sz7-r04/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-06-15/generations/4fff37b9e64a/order_audit_summary/bucket=004.parquet",
+      "bytes": 356647,
+      "etag": "\"9b402de022ea046a72f0862ab9006d35\"",
+      "modified": "2026-10-27T10:28:05.821Z"
+    }
+  ],
+  "prepare_execution_revision": "4a946c635a03c20bd0d06cbd86053c5b03dffad5"
+}

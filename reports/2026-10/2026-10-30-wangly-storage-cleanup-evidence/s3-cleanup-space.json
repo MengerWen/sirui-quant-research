@@ -1,0 +1,3736 @@
+{
+  "schema": "trial-retirement-space-accounting-v1",
+  "utc": "2026-10-29T18:13:56.553632+00:00",
+  "deleted_objects": 516,
+  "deleted_bytes": 22771630423,
+  "added_objects": 610,
+  "added_bytes": 431589703,
+  "summary_payload_bytes": 426752791,
+  "metadata_bytes": 4836912,
+  "net_logical_bytes_released": 22340040720,
+  "certificate_prefix": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/",
+  "inventory": [
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/plan.json",
+      "bytes": 3935487,
+      "etag": "\"7959e6241c1759e910b25abbbfa037f3\"",
+      "modified": "2026-10-29T17:18:36.005Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/receipt.json",
+      "bytes": 354670,
+      "etag": "\"2fd56497e40dd6c450962e9bc87bf4b2\"",
+      "modified": "2026-10-29T18:13:33.577Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-11fa81f067f1a6a3e98693f2604fb197faeb39160fd0a28a58862f8fa4972c3a.json",
+      "bytes": 11200,
+      "etag": "\"bd52f2e3a81bfdb6dea9b936c65bf3cd\"",
+      "modified": "2026-10-29T17:28:48.813Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-386e25f78857e19e070f0ffc478c279a19ca054316b8f93e9f3677e6849b6e72.json",
+      "bytes": 91805,
+      "etag": "\"06aa47b88a058250b003b969564ed407\"",
+      "modified": "2026-10-29T17:28:45.862Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-6f55abbff21e619b6ab6a98a4556367cc482a17814aed9af0a751c3487901e31.json",
+      "bytes": 8305,
+      "etag": "\"f3f172b84b3aed50897027d8a3f301d2\"",
+      "modified": "2026-10-29T17:28:48.522Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-750797f946c06c2734f2c66385588adc84278e4fc6f5a6a1eaeb465c2230b221.json",
+      "bytes": 6746,
+      "etag": "\"ea8a2574d65328837ffa902871684ff1\"",
+      "modified": "2026-10-29T17:28:48.198Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-bec2ffdc5c93027178dc19bf3d76ee939e154b75bb7e8e1226b9b21f8bf31c8f.json",
+      "bytes": 13048,
+      "etag": "\"739dd5dcc157c630f7c93de1cdd789d9\"",
+      "modified": "2026-10-29T17:28:46.528Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-d7baf6b7a67eafe7ca4e159ffd0765fe80bd8b005fb5931c1461c8d23552badc.json",
+      "bytes": 5187,
+      "etag": "\"8bf55d10b944bc69b44cc48769821253\"",
+      "modified": "2026-10-29T17:28:47.908Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-dfa280a1a14c7ee398596d86b87796858800f34622ecc04782d00d4df72fd9eb.json",
+      "bytes": 13048,
+      "etag": "\"25e3fac34a4b88744ccaee864b7ce0e6\"",
+      "modified": "2026-10-29T17:28:47.647Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/bucket-ec2b23283e4f6d36cc10b7c4c1420d903659dc14cfa2b161a7c451d062b720e1.json",
+      "bytes": 13048,
+      "etag": "\"0fa2bced708a553ae3951dc4888f9474\"",
+      "modified": "2026-10-29T17:28:46.985Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0000d8131bc9ebc96f2a536da06e397364b857b0b615757188a801a5e5a16ac3.json",
+      "bytes": 648,
+      "etag": "\"d42ad16daffc7c99ef7b14d5a74e2051\"",
+      "modified": "2026-10-29T17:26:43.242Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-01465a8377e584793b42ef8a2390ef3493700d8487659990e4e6d2db68bf8442.json",
+      "bytes": 684,
+      "etag": "\"e9c3d94d70c5933105dc88f68cae55a0\"",
+      "modified": "2026-10-29T17:27:17.522Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0219333f8ca47397b9227f2bc67400786af04b2a9a61f327242c3f2ed3691f31.json",
+      "bytes": 648,
+      "etag": "\"f72c14fab889924d208eb4eee6fc6fd8\"",
+      "modified": "2026-10-29T17:26:43.856Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-03269ca4908d6aca451a3317906880a256dd1a8e742c5d4e6c5f2a6ba85a2b81.json",
+      "bytes": 1176,
+      "etag": "\"df7251230e4b6bfb21c2c76c9e9b9809\"",
+      "modified": "2026-10-29T17:28:27.972Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-03fcc59d3dac80ee57b523b6b6c1fbf1f8845981607c56894f870336214e2e48.json",
+      "bytes": 628,
+      "etag": "\"53b9cceab4b7e6e0aa9f8659b64cdc2a\"",
+      "modified": "2026-10-29T17:28:38.520Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-042996f1f96c3def0ab90ec499418fa48d11f1379788c06ed0ac7b283f5f5fa6.json",
+      "bytes": 654,
+      "etag": "\"9324c3f8c583d7b8370326024c378e51\"",
+      "modified": "2026-10-29T17:27:10.741Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0486e1640c14201c4f2533da82a658ba65da9623948b68e6f199d553d6083248.json",
+      "bytes": 648,
+      "etag": "\"38baec24591e8935bc86760520130a50\"",
+      "modified": "2026-10-29T17:26:41.549Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-04d2e847f364d29127510df368f3e6cf14f78449e22c3ee6a19d6ca6eb087e3c.json",
+      "bytes": 680,
+      "etag": "\"db63d55e319464d51cb883522e71f011\"",
+      "modified": "2026-10-29T17:28:20.120Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-058eaf504e7b8f2be9d22dfb3cb25cfc9bd1704b32894dd5fd6d63df1629cc2d.json",
+      "bytes": 646,
+      "etag": "\"3f595c836e6f4e811e61331c4b6d037b\"",
+      "modified": "2026-10-29T17:25:44.895Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0628d715269b80bc9bf5b1040e57e99bee37f887d2f2c8a8f205f1d139d3878c.json",
+      "bytes": 680,
+      "etag": "\"7555cc3ff8a62e9594635568aeca1c31\"",
+      "modified": "2026-10-29T17:28:19.774Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-068c1fd8805b9fd35c40e91425b4b64f9f7cef9395e028f93916d636ac7105ee.json",
+      "bytes": 1182,
+      "etag": "\"1cf3aec5ad50f3e6fb5ed46821c549be\"",
+      "modified": "2026-10-29T17:28:25.707Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-06a1e2de63993ab064c79cb8233da5dfb49eedbea5741d3fdb86a4db61478225.json",
+      "bytes": 689,
+      "etag": "\"63bbc5c9d346d9a9fa1c115429e822dd\"",
+      "modified": "2026-10-29T17:27:20.477Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-06e1e1352c9cc4a63350cf36e1ed528a8f2487388a45bb7e1c6d38c08506db4e.json",
+      "bytes": 684,
+      "etag": "\"48d08a35a74ce6fdbca3f20cbb030508\"",
+      "modified": "2026-10-29T17:27:44.831Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0840c9e7a52194bc373102e4a785a94610ffe530552f105e854496a46bae5c8e.json",
+      "bytes": 646,
+      "etag": "\"496de70c45ab3102870e76a48725a6ea\"",
+      "modified": "2026-10-29T17:25:49.537Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-094a81371f8dae011192a9af8fefcf3265c5d135505e5adbb64119020a29df59.json",
+      "bytes": 654,
+      "etag": "\"58c34e0efb30f09aca48ec5cdf5b881a\"",
+      "modified": "2026-10-29T17:26:56.015Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-09c4c867b163b21a13b42b1ba1ee359e5749985a294e3cd37a0337da45506d85.json",
+      "bytes": 684,
+      "etag": "\"34f62be4c0d368692fc69a6c8df8c352\"",
+      "modified": "2026-10-29T17:27:46.980Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0a2ec9325490eab259760b9e63419fa409e38ff930f5c697c1371426e6267b9c.json",
+      "bytes": 648,
+      "etag": "\"e6d0af954c15a110f3bcae771dbe5b3b\"",
+      "modified": "2026-10-29T17:26:47.055Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0a9bc9491daf0616ff7947fe9cb14e81b2e7e4bf7f06c22cc67a311a4f6e770b.json",
+      "bytes": 648,
+      "etag": "\"81af10af7883e360c58bc1a33bd450f9\"",
+      "modified": "2026-10-29T17:26:39.578Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0aa56cddb696daa1d624cf00ec67ca5de23439f920124e9d48be5a4499c670d8.json",
+      "bytes": 685,
+      "etag": "\"955aee2a13d640b3388131fd7385b739\"",
+      "modified": "2026-10-29T17:28:10.704Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0b3355e33d3b2aba492b03a18fbb9426f3932f0a3cfc3fee1116e14c22144f38.json",
+      "bytes": 1194,
+      "etag": "\"0c17348a3bc0d1a3b410f1a066088f8e\"",
+      "modified": "2026-10-29T17:28:02.766Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0b637539d4179719df0c62c00961ba685f6982fd2340003daceece6b8ea76bab.json",
+      "bytes": 1182,
+      "etag": "\"5af4476a3b3d33083d31ea6160d5870a\"",
+      "modified": "2026-10-29T17:28:26.283Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0b7b693c103fd348478a8d741a03a03e2954e3b7718fa79b2778709d458631c3.json",
+      "bytes": 684,
+      "etag": "\"447b995e906938c38dea30031d7acb60\"",
+      "modified": "2026-10-29T17:27:17.179Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0be92e896a982724aa80aeeaf2f1eb2beb4862650fc5bfbaf7b0f6f34fcaa5de.json",
+      "bytes": 681,
+      "etag": "\"31378c57a5364d070e7768a3603ae2bf\"",
+      "modified": "2026-10-29T17:27:24.278Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0c71b09b9574447e07d7cd01863dbb5e9019e0ce40e2a65fd2fcde6c56a4e486.json",
+      "bytes": 654,
+      "etag": "\"124abcb14d011c62c9961d5716cbfc45\"",
+      "modified": "2026-10-29T17:27:07.281Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0cf7a88bfe9200aee6cb83b0d5e291f656d0ee3a70264b6abbd8639486560527.json",
+      "bytes": 646,
+      "etag": "\"a43dde3bad16fff3515f2bddb6e36902\"",
+      "modified": "2026-10-29T17:25:56.485Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0d034eaf017afce0bca7e605f4a44c12f90705d5fc70e83b36e2869af6c79fb4.json",
+      "bytes": 625,
+      "etag": "\"ca9b0aee7e0e3d8a77d1df7b2dbcc017\"",
+      "modified": "2026-10-29T17:28:37.923Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0d0e37c24354abc58d0661371248c5fe41e687b6cdf82cdf2106a33bf3ea74ca.json",
+      "bytes": 648,
+      "etag": "\"1029a6092959992eafefd39f4068812d\"",
+      "modified": "2026-10-29T17:26:36.421Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0e286622b4242c6b89a0e486a2419a43835329c3492ca3fa9edd0bdf75455473.json",
+      "bytes": 634,
+      "etag": "\"ae68dcb3033fb84fa8517be4ac2ae635\"",
+      "modified": "2026-10-29T17:28:43.595Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0e677be7b137b1822b539c7944500e6a53dbce9c3df8c99f7278179e3a54a4f4.json",
+      "bytes": 634,
+      "etag": "\"cc8e570e047e502eeec800754a65eed9\"",
+      "modified": "2026-10-29T17:28:44.836Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0efd6eceeaff3498a78440ee5abd77e842df6439b9d63d27bb9a5e45c7991826.json",
+      "bytes": 1186,
+      "etag": "\"03eac8a8ab300e8560741f392d41cc10\"",
+      "modified": "2026-10-29T17:27:12.320Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0f2714a827e45e2c5b78eaf96719b5fec9d5674a81543545bdb0572069e57b30.json",
+      "bytes": 646,
+      "etag": "\"1d389e0078986e4f578aa38081d533fc\"",
+      "modified": "2026-10-29T17:25:50.863Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-0f686f73f971b098306bbde55b934ab9a68f3209abdd2531b3b5ebafd33c0593.json",
+      "bytes": 646,
+      "etag": "\"ae20c817af3e11c8ee24a23b5a513a86\"",
+      "modified": "2026-10-29T17:25:47.628Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-101e417bc038e3c3afab64c09d396ae8356815910fc5902b76534b1bab22e6e4.json",
+      "bytes": 654,
+      "etag": "\"292da5641db2707f105faca870e2d62e\"",
+      "modified": "2026-10-29T17:26:56.512Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-120484cac722b2a717e630a71e4e1b33b72b46ce289d24fdcf2d3f8a5ad83c75.json",
+      "bytes": 682,
+      "etag": "\"231242e94a54de8daad4484c7bcca5a0\"",
+      "modified": "2026-10-29T17:28:22.430Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-13aebe8fb061f252f423d6d2068f1c57ee30d5a0ac2da94635b0243cc7788d44.json",
+      "bytes": 654,
+      "etag": "\"9f7f9b0ad36dec3adcfc98375f24f03f\"",
+      "modified": "2026-10-29T17:26:56.096Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-13bc76f3cb781c2c9aca64f63b6d726a1d573ea3a610167fa4cb7367e012ef44.json",
+      "bytes": 681,
+      "etag": "\"ca0b0060657115165e35d4da4b7c0948\"",
+      "modified": "2026-10-29T17:27:16.709Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-13ce1a730efcf35074c09d73a5d1829b50dcf50ec9883bff15737fa48fc6c62b.json",
+      "bytes": 654,
+      "etag": "\"36a22e1cc2cbbd4508141d320484634b\"",
+      "modified": "2026-10-29T17:27:06.556Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-14b24309eb2b07b940c2df19f5561f748f757061bc69e0db3c2f9e4b1d6146b4.json",
+      "bytes": 1196,
+      "etag": "\"ce9b254b7aa151c5921f4f6a17ff2b1c\"",
+      "modified": "2026-10-29T17:28:32.397Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-14cf386f9b9d88897fe9ad3ff4038be48d6b412e88f4956fd5278bc6e55b6e4e.json",
+      "bytes": 654,
+      "etag": "\"b6a27aeb41d9ff41c74ba66975342856\"",
+      "modified": "2026-10-29T17:27:00.473Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-14eaff0747b6cde684ba9b4a058970b673068153ebfba13bc8f3dcc07d1f17c9.json",
+      "bytes": 684,
+      "etag": "\"32e183e44d81b040a2b3549df9ff840d\"",
+      "modified": "2026-10-29T17:27:17.962Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1522ad8ac534a26c2eb86ea408d4b09007fff06bc810046b22458dd2ef3708f3.json",
+      "bytes": 684,
+      "etag": "\"e1ed1603ef3642cd98e8fad3fbba6381\"",
+      "modified": "2026-10-29T17:27:18.052Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1544953fad58fa575b82ad2760995db80df8505ad45828fb37bba87fa047efe1.json",
+      "bytes": 684,
+      "etag": "\"1634f168d1a0e625a29571bf3ce9789b\"",
+      "modified": "2026-10-29T17:27:46.415Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-156ce893292704aaf881b6286cce7a0d59d0678c659ee0ac7b80ac0c992883b3.json",
+      "bytes": 648,
+      "etag": "\"509e8544bc0434d143c7b6f3a73359ad\"",
+      "modified": "2026-10-29T17:26:46.756Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1583828409c8bb17f3432ec8cf4122df46fb95020ae2394991ab157fe0a16b86.json",
+      "bytes": 648,
+      "etag": "\"f7f0b0cb134820985f832db0a376a282\"",
+      "modified": "2026-10-29T17:26:08.798Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1669e57ed79baf1ad934f23af2b8c7455427859713b4ff7e2d30a490077e397b.json",
+      "bytes": 628,
+      "etag": "\"eb1f76c2df7da949e91afb9b68a56d2c\"",
+      "modified": "2026-10-29T17:28:40.412Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1712a50479094312d9283bfee971d6e971a76f462381283ebbc0624e32c1360d.json",
+      "bytes": 648,
+      "etag": "\"7ffd571a7ac93cca5b43816752f2d440\"",
+      "modified": "2026-10-29T17:26:09.387Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-18cbbe236b7cc273425111e434133517b28bf1af95358e4cc889bddc2f693505.json",
+      "bytes": 646,
+      "etag": "\"1be11d25d1bdf19a260013973add711f\"",
+      "modified": "2026-10-29T17:26:02.885Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1a1cb3faaf626f4a6c429bf1d0a8490b48a598215d8b254562791b545c4cecb9.json",
+      "bytes": 682,
+      "etag": "\"ccf041619ac00519073b7ea48af84c93\"",
+      "modified": "2026-10-29T17:27:41.449Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1a529b1205c987abfbe2c9bade6692cd3365797aabe618ea63184740d81c83b7.json",
+      "bytes": 681,
+      "etag": "\"e7b1106816bb6a985bbd4013746a3eb1\"",
+      "modified": "2026-10-29T17:27:15.407Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1b865c58a050eb47b1b5bbdac12756f43f7d8f3782d01180fd56fe5fba02c5ab.json",
+      "bytes": 646,
+      "etag": "\"03150b4de372ecb241c9a6bd3bb8c7b9\"",
+      "modified": "2026-10-29T17:25:48.201Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1b9c8ace5a6e4a7f57dfd1a760462080a5e6e4887d6123404ddf6d5123318b4b.json",
+      "bytes": 1182,
+      "etag": "\"ff6aa2e787c606023aaee0fa7853907b\"",
+      "modified": "2026-10-29T17:27:56.171Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1bf439ba97e4ca10f2d1cede3c3b6f397fb3ecf05d98aa8acc94ed8106680f8d.json",
+      "bytes": 648,
+      "etag": "\"b86157f8982cf553cf74aa276a5d0533\"",
+      "modified": "2026-10-29T17:26:46.616Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1c476fbb08097e08c7eb6168529026a87def4184592e8788692dccccd0044e9a.json",
+      "bytes": 648,
+      "etag": "\"d07315176f6c361c3496dd6b17c6a0d6\"",
+      "modified": "2026-10-29T17:26:17.686Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1cb6c93390b81d18ad9853562f95cfc27402f190f96d327a46c2a07cc1243672.json",
+      "bytes": 1164,
+      "etag": "\"08d3a739fa7623f73120d65c9ed8d6c0\"",
+      "modified": "2026-10-29T17:28:37.560Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1d5692b33d4bfe1780fd1848faea1b51852da694178aa166961231c13cace8c8.json",
+      "bytes": 628,
+      "etag": "\"b1c85c2a5957a48072fed861431c6a6f\"",
+      "modified": "2026-10-29T17:28:39.728Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1e77494c1ddc86be6a04aa657370c5032258298af3acaf0269baa842492165b5.json",
+      "bytes": 646,
+      "etag": "\"ab1c59fc47859b98fe8cc5f58ee2dbc9\"",
+      "modified": "2026-10-29T17:25:47.336Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1e8e2694cdfe7d6954648ff3fbfbc3cde44c724b682313ff749a98e9177fb6e1.json",
+      "bytes": 1182,
+      "etag": "\"9d8779aee3ab1baaa68f6cefb40cc117\"",
+      "modified": "2026-10-29T17:27:55.983Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1f69e7b07bda8f266df5eca073ba09f0ec14945e8951aec02f1e3f8051f26f7c.json",
+      "bytes": 649,
+      "etag": "\"01b7bf5691490cd69fffa631c15c963f\"",
+      "modified": "2026-10-29T17:26:33.794Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1f96495f963f59ca3bb1d37e84dfefce3822870713e57ea10ef0fb33d4ad0d41.json",
+      "bytes": 688,
+      "etag": "\"231c134b1b8aec598b89a2908b814afa\"",
+      "modified": "2026-10-29T17:28:25.487Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-1faf10dfb185a003f59449aff2910988a6f4b07b97713931296a111f6182b59d.json",
+      "bytes": 648,
+      "etag": "\"ccdb4af26e9320d8e108c9a492a9e815\"",
+      "modified": "2026-10-29T17:26:13.489Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-200a12c9de0d1173317b80e1601be8faeb4fe07fa7bf7e571dcf56c479b56871.json",
+      "bytes": 648,
+      "etag": "\"662fd1b2bb91f2043b35b905561bb082\"",
+      "modified": "2026-10-29T17:26:48.021Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2034fcd3ae8c7bca5aee9e4d7651ca7df483195f78317d0a6108c69a527db2bd.json",
+      "bytes": 648,
+      "etag": "\"42bc22c0887ec91a4e895c29bf2dad23\"",
+      "modified": "2026-10-29T17:26:31.888Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-204d30c6be4a22bc03eba438d9848e93fc7e2e79bba2b373217ca6a6e6cb498c.json",
+      "bytes": 688,
+      "etag": "\"33b79414adbb802ef9ddd3168d5c7be9\"",
+      "modified": "2026-10-29T17:28:16.804Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-20538e0ecd58b4d974b84b9d33ed55329234794227df9a61815d65b7193e7dde.json",
+      "bytes": 648,
+      "etag": "\"8f1ff0aff5e84a25924ed8e99aa733db\"",
+      "modified": "2026-10-29T17:26:34.691Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2061aadcfbfe8cf1a21a269af21761fba407c9bd00a1b0b1fb6f1d65ea5bc9be.json",
+      "bytes": 1194,
+      "etag": "\"54cf3853b46397b48adc08cd84e22238\"",
+      "modified": "2026-10-29T17:27:14.355Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-208c45f52808534ebd792aeefbb958235a032f903cadea0f58a2b3f41d09c29e.json",
+      "bytes": 648,
+      "etag": "\"0420d4970ca2f73a5a3892e1be6a1045\"",
+      "modified": "2026-10-29T17:26:28.320Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2149026e41be9c9085e0b44acdda30977dc057845bb383d238843a3e215b9064.json",
+      "bytes": 1184,
+      "etag": "\"a3eed59a3aa60e856d5dc602ff203030\"",
+      "modified": "2026-10-29T17:27:55.612Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-226ec95073e401980c3d83610fd45cc57b5fc6af66435dafc8559be21e8b45d8.json",
+      "bytes": 648,
+      "etag": "\"c7680e32f6dcf27907dd458e1db7fa91\"",
+      "modified": "2026-10-29T17:26:31.519Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-228293aa0925d23c6feba969c1a3a3bdb81a931fa8c49640861e2047bc28e011.json",
+      "bytes": 648,
+      "etag": "\"0056daa7b3dee7bec24fc6f18fd66fd7\"",
+      "modified": "2026-10-29T17:26:42.350Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-22dabce45cb8db90447c043323c4b46c78620ca32cea7a0cb122e678abfad91d.json",
+      "bytes": 681,
+      "etag": "\"a35e03c09d12bc925aa8e14e9ca30564\"",
+      "modified": "2026-10-29T17:27:16.082Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2321a92849a0a640b72300ca2c849c337f801cd1b8ff3bf8bac2beec85fb2a98.json",
+      "bytes": 646,
+      "etag": "\"12db278204f971f7ff79b053dbd12077\"",
+      "modified": "2026-10-29T17:26:06.884Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2372431b0c1fb50ece3fa44316da22760cf671542f0c626609750b922e67c33b.json",
+      "bytes": 653,
+      "etag": "\"b998a356d7e70183df83e994e2839885\"",
+      "modified": "2026-10-29T17:26:59.373Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-241d6ab3db8fff1fe79ff2b759bd4c0b88380dace8282862109ce8f0fd232256.json",
+      "bytes": 1188,
+      "etag": "\"0ef57bc4f25aee62c47eabee9286076b\"",
+      "modified": "2026-10-29T17:27:14.007Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2542557350dc3d5d5b06f3a93296cc074abcd5ee84f592fcfb2b4c498c46427b.json",
+      "bytes": 688,
+      "etag": "\"15bf3e39a99c7ba57c420880914a3bad\"",
+      "modified": "2026-10-29T17:28:10.082Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-25a5c98aa488980eac0377d5761cb57b519cf23bd7905aee910916291635a92d.json",
+      "bytes": 648,
+      "etag": "\"3db58544657cb88f36e6954b8029c742\"",
+      "modified": "2026-10-29T17:26:36.531Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-289cb2c3f5251054c28a359c20b10622b7316377b1d953812e192a7ad49c5d03.json",
+      "bytes": 646,
+      "etag": "\"c2f4cf29ea7938f27180076eec0ead02\"",
+      "modified": "2026-10-29T17:25:58.881Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-28f5b1011a3427857be71bc00410814d9fee4ca1fe76f2ef4b128fd2dd2ea30d.json",
+      "bytes": 625,
+      "etag": "\"3cf814c5354a830c34c9456a05de9e20\"",
+      "modified": "2026-10-29T17:28:37.821Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2908b738d4cae14b0d5574e7e2feb11ac421008777efe2c0fd18a6242cf7e08f.json",
+      "bytes": 654,
+      "etag": "\"599ae66ada38522029a23776539f5d38\"",
+      "modified": "2026-10-29T17:26:55.715Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2947f2db82dddb21d0fe8b3af9b1e998d10321b4a42deb95dc8d6b7abdb866ee.json",
+      "bytes": 646,
+      "etag": "\"cfbff42786bd1db27f39762299899b68\"",
+      "modified": "2026-10-29T17:25:49.916Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-29a1f17d1c58c8acdc694995b37b8139499c863a2bbf6868233cf1c3f6039a42.json",
+      "bytes": 1214,
+      "etag": "\"a7a214f0ad5cf63bfbe19dee8f7c2ae4\"",
+      "modified": "2026-10-29T17:28:34.181Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2a0dec706d970fc1cb94b6930dbd619fbe9c92afe64928a21c772e1092c8a0df.json",
+      "bytes": 1194,
+      "etag": "\"70333d25b2dc1c4c07cac331cec37511\"",
+      "modified": "2026-10-29T17:28:04.592Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2b4019d70b51d28720743872b3f011437c8ba5475ffc1b1565601f6b739521b7.json",
+      "bytes": 682,
+      "etag": "\"bbe5ea43862390fbc6ac1d84652cfacf\"",
+      "modified": "2026-10-29T17:28:08.176Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2b7a1425eb88d3319020360f1c2265882abc8616b1e395da9e6245f9a16a98ee.json",
+      "bytes": 653,
+      "etag": "\"e199ab96fa352891a7f5fda09e8c2982\"",
+      "modified": "2026-10-29T17:27:06.667Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2bada4755065eaa45cd26963002a51fa27289e28b3d0260b9aa7d8eff5a88a63.json",
+      "bytes": 648,
+      "etag": "\"51b655b18df57dd080b9cf06c0b628bf\"",
+      "modified": "2026-10-29T17:26:12.032Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2bfea1420814d34c77f20a82454fea18f18b4e76a8918ddee107c4ced8f21dd1.json",
+      "bytes": 681,
+      "etag": "\"61b89d0c60feaedb60bb4cdc56879ee3\"",
+      "modified": "2026-10-29T17:27:22.462Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2c4b8f3a28fb089d61fc236ccaa6f8c3c29355d1875651709ee899259faee2bf.json",
+      "bytes": 1182,
+      "etag": "\"31eeb5c220a01ac9481a399dedf62fba\"",
+      "modified": "2026-10-29T17:28:18.232Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2da942028b2c4f274d100a0ad3fccc2e47e157635ec856ba1fb5f15cc738d288.json",
+      "bytes": 681,
+      "etag": "\"347b529e42d885d092e01f682e06b32a\"",
+      "modified": "2026-10-29T17:27:15.771Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2dcce7ce5d56fb7e88861f4e1cd9161e07e34b805cce76fee95ffb6d63d692e1.json",
+      "bytes": 1182,
+      "etag": "\"782dbf33c15403291f1f60d92b8b1bd8\"",
+      "modified": "2026-10-29T17:28:18.415Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2e5c5578b8a27db009f5be12de54c7d04d8257fe3ad2ada455d07f51f686e14a.json",
+      "bytes": 646,
+      "etag": "\"31f6f3fc3cb1077499c90463b67bab44\"",
+      "modified": "2026-10-29T17:26:03.371Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2e844a737df7f616734edd86724b9699eede23c7c7950290e0374fcb026cfda4.json",
+      "bytes": 1182,
+      "etag": "\"8a87bdf1d59e9c873f93c43574545233\"",
+      "modified": "2026-10-29T17:28:33.245Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2eecd77a47f7c098d6a14f7be6487e42ecc5e646afa98c6711254ba0b2aa322d.json",
+      "bytes": 648,
+      "etag": "\"965286a88448bbe3c8fea04e47a5b11d\"",
+      "modified": "2026-10-29T17:26:20.422Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2f02e70a0c451c50df08ae007e33f3b415183a7d768a25d60dcd5a9904411691.json",
+      "bytes": 654,
+      "etag": "\"3a3d41c49658865a08704cf6073dca49\"",
+      "modified": "2026-10-29T17:27:04.844Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-2f459e5d63ecdc8915cc5d8dfe5d0303c3a90eaa75683e3a55f0e6351b6fe4e1.json",
+      "bytes": 648,
+      "etag": "\"b7b55175884c14fd57a80ff48b7de52f\"",
+      "modified": "2026-10-29T17:26:22.616Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-304f5fa0edd3bc6bdc993813d911fa2b6f10c70923ccfd6bdd896496023aa053.json",
+      "bytes": 648,
+      "etag": "\"e65fe4e91658955f2eebbb03f2f184fb\"",
+      "modified": "2026-10-29T17:26:26.005Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-304feb2a8a9af6468aac9cda39ef91fee66c653cd562214d35a42cfd69409d77.json",
+      "bytes": 646,
+      "etag": "\"6f664a1aefe4e681e775b633e6a7fa30\"",
+      "modified": "2026-10-29T17:25:45.602Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-30c4de15162c562128f5d9c1c8636de7aa3ebdc54cbd3a9a6e024807e300f9ee.json",
+      "bytes": 648,
+      "etag": "\"a320cc32c05e91e78354b1a2ee0095ac\"",
+      "modified": "2026-10-29T17:26:48.776Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-30c90ac507278e94d2be95b45b9e72e780a1634efa758edf172facd790b0377f.json",
+      "bytes": 688,
+      "etag": "\"1836266590961ae972c85bec274147a5\"",
+      "modified": "2026-10-29T17:28:24.973Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-30e286e9a9bab80e459d84b1f71ed39820e0627f2af416079b8faba382784741.json",
+      "bytes": 654,
+      "etag": "\"c7185211b5ef3e9662ac6c0befb444a6\"",
+      "modified": "2026-10-29T17:26:52.808Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-31c2cc1d541b9f3bb16fc8b7a487b72d3f5d509dcf51ace6fd4d17b505070d15.json",
+      "bytes": 654,
+      "etag": "\"e294e4ab19f75061c2b4c229c0ce098c\"",
+      "modified": "2026-10-29T17:27:07.966Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-32211a0f8dfa6bf7fd778506998807b6551f74257bb294c179193005a56de1fd.json",
+      "bytes": 690,
+      "etag": "\"af88e90a6abbfe8bd1e4966624643113\"",
+      "modified": "2026-10-29T17:27:36.591Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-324c316329ea1aeff3cd19d8a015df2f7fab3014189c29a40ff6288c652cb68a.json",
+      "bytes": 648,
+      "etag": "\"b274233539d2f9711f6384be901f0c78\"",
+      "modified": "2026-10-29T17:26:49.309Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-32a4689c0e33b9df8c532d7939b5f4da17584f7de983950ae02fc50dbc89f44f.json",
+      "bytes": 646,
+      "etag": "\"8e01fb6460c8949b78fd7411047bf624\"",
+      "modified": "2026-10-29T17:25:43.256Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-32b101757d55f583eec86eced23b2e695dc732e1f0855920f66dfa14e1cc3b3b.json",
+      "bytes": 683,
+      "etag": "\"68e26c91def371455b0f1329fd44ffc7\"",
+      "modified": "2026-10-29T17:28:14.883Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-32b5a7d1c882516b5be045e2af8a255a63eb04d31f495a6ca56110636d378d82.json",
+      "bytes": 648,
+      "etag": "\"253996ccc4648ec0c75f2b0fe9e5df01\"",
+      "modified": "2026-10-29T17:26:23.290Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-337127e781332cfab078db15ad3ab1879756ac53b97210766ed5c0f2ea8482d0.json",
+      "bytes": 684,
+      "etag": "\"96854defb76ab2a71e59a36c3d4fe9c4\"",
+      "modified": "2026-10-29T17:27:28.652Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-33c2ec1499214db75fa32877b6d1b8e4c02c5fe4477f7205fbe63b4e45839df0.json",
+      "bytes": 646,
+      "etag": "\"5a73057e877ec944b7e374a4a45cfc03\"",
+      "modified": "2026-10-29T17:26:00.551Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-33fb3816afeba6ce88b074c0f6110b4c698eeeaab6a1f642bbe3987524bfceff.json",
+      "bytes": 649,
+      "etag": "\"aacb3c35b6f58c7b676752d8318956a2\"",
+      "modified": "2026-10-29T17:26:39.974Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-33ff49c49e129c56431f1e85b595246aca03a3813fbd7ed6712df2c5095f9efe.json",
+      "bytes": 654,
+      "etag": "\"72b05a424b6c4c6008ca61dc94f030c9\"",
+      "modified": "2026-10-29T17:26:55.320Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-349d071a365a71eddd440875e98cc1db0cf33570cc808482e41736585b74b2bd.json",
+      "bytes": 654,
+      "etag": "\"2d50ed406c6f1d3afea92abff07ba14a\"",
+      "modified": "2026-10-29T17:27:07.471Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-356e9ac356005812dd15d17cd0387cae300b8c2c217db00962d8c1259b1d7497.json",
+      "bytes": 684,
+      "etag": "\"af4abc35ce5e3ef86971d844aba20846\"",
+      "modified": "2026-10-29T17:27:18.305Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3769c67d2b7351aeefccc1aa7209b6c26df9c4076021a6a2e4d3990212c8b16d.json",
+      "bytes": 628,
+      "etag": "\"4690bdf16033bd716b5dc02b9da67405\"",
+      "modified": "2026-10-29T17:28:40.973Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-37857148f53c0d5f1add3d1e0d294c656253370518f872e26db2ec5a79a90721.json",
+      "bytes": 1176,
+      "etag": "\"fec4413c175eda8f19655c34ce6871c9\"",
+      "modified": "2026-10-29T17:28:28.410Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-38d67f25a64937535fbcc69a9ffbde353e699017badfb340b8d8fb3afa4c209e.json",
+      "bytes": 682,
+      "etag": "\"e4ef68c50462b162d07b0ef5d5e1d4f8\"",
+      "modified": "2026-10-29T17:28:14.193Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-39657d146a5b3bc1ad3d8697bbe5d80ff80feaaf19bcb5b3ba4b214fdf0d422b.json",
+      "bytes": 684,
+      "etag": "\"d13abd76be9deb1239ed034a1ee6bb36\"",
+      "modified": "2026-10-29T17:27:29.033Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-39e7039e32581a2e8ff5b5eac1406722d1a6b716d6057681a52e3b16743ff3f9.json",
+      "bytes": 680,
+      "etag": "\"93fe6591e168ae900bc8bd540225185f\"",
+      "modified": "2026-10-29T17:28:19.341Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-39f16f70ff0d21662b2c4889e66380793a63bbf3fc5a7026ae1320f82e05ffb6.json",
+      "bytes": 654,
+      "etag": "\"879f315949aaf11fb60b62f54bb6e973\"",
+      "modified": "2026-10-29T17:26:58.356Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3a38e17e7811a64dd6285690f1a67cf4c42380bf0680be72cba1dd49cd106acb.json",
+      "bytes": 654,
+      "etag": "\"104e60dc314a1bc30d409c97897e3c4b\"",
+      "modified": "2026-10-29T17:26:56.272Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3aa3accebc0462a5b9b9f78d01202f48493c67f6b4a45663dc26d0de386c7635.json",
+      "bytes": 682,
+      "etag": "\"ee92b6f063a8fa33e543c4d7b8a4266d\"",
+      "modified": "2026-10-29T17:28:13.290Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3ae348e1d55749bb0d049ff7d58f599674f1717e05229a6e06d70ceb6aa038ac.json",
+      "bytes": 654,
+      "etag": "\"de283789501984f5fd49b16afe2701cd\"",
+      "modified": "2026-10-29T17:27:01.773Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3c257e9db8610bd9236cf9ce506028aed1e60273a198369e6143400f212777a2.json",
+      "bytes": 684,
+      "etag": "\"fa6b88d40d848b3cb9e830c25845d9b1\"",
+      "modified": "2026-10-29T17:27:48.286Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3c4016d555f29584e116c3b8c8abbc8a6848cfec90ade8f87d31b2cfa1ce6f1c.json",
+      "bytes": 1184,
+      "etag": "\"1f9ad586ea114a92639fb737e4dcd8ea\"",
+      "modified": "2026-10-29T17:27:55.804Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3d1f297fd888763d779a771dfa2ef7591d048ba70b0c8f5102241cf02e941760.json",
+      "bytes": 682,
+      "etag": "\"f4ee448b6836897882487c255216a69e\"",
+      "modified": "2026-10-29T17:28:21.523Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3d5723f8320d3b16b18756d6999281eb2fe6057f4cfb8961d439f3f4558add55.json",
+      "bytes": 654,
+      "etag": "\"b58d1de148b80c71becc0c07fa2ced01\"",
+      "modified": "2026-10-29T17:27:04.905Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3dca4867b7869fb5ffa8a0c80ed850d4798fb4b44a07639125628f8cc6e4084e.json",
+      "bytes": 1182,
+      "etag": "\"a9ed850ba703027562e5fcdcfd012492\"",
+      "modified": "2026-10-29T17:28:33.327Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3e72cc211f50f219aeecf7c08be9c7237b17c0371f887fc73307f2068b97842d.json",
+      "bytes": 654,
+      "etag": "\"95836f8674ce328debce61c93d8eab90\"",
+      "modified": "2026-10-29T17:27:09.409Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3f94300d13596f9aab7036ebd5e969f6a16f0f3a3969f1288b121181de4907b6.json",
+      "bytes": 646,
+      "etag": "\"61eb67d5baa20b9ca7e12fee16976937\"",
+      "modified": "2026-10-29T17:25:44.453Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3fb1d2a4108e008da4d7f82948196518934a4c583b73f2e0ed2d7f1388a2f199.json",
+      "bytes": 646,
+      "etag": "\"17bfa6c5db0ba9537082b2145e915bf3\"",
+      "modified": "2026-10-29T17:25:45.369Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-3fd07dea2113a0270f9ba64466d7d0ebd9e3191456166cd5087ee83192ba0990.json",
+      "bytes": 684,
+      "etag": "\"bab5d5837982da37323f15d9794be53d\"",
+      "modified": "2026-10-29T17:27:47.983Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-40070ad1d0450fc33717fbe3a2034d5d0238abee16623c3229ce032ce39e3a18.json",
+      "bytes": 648,
+      "etag": "\"1299ef6c1739f89d6c4572d14fd4cbb9\"",
+      "modified": "2026-10-29T17:26:29.765Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-406eb9690e95f4ba98124e77531edfdd3fceaf9d23aa4c87514faee404651943.json",
+      "bytes": 690,
+      "etag": "\"28e8fc8efe3fa8ef1020e2a5083c8b64\"",
+      "modified": "2026-10-29T17:27:38.000Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-40be8f0c844e5f44573819adf48d6769e5d495fd89f67deb2c3090422fb67299.json",
+      "bytes": 654,
+      "etag": "\"4ae2d6e44c2b9dda6f4f58fd5226ad8c\"",
+      "modified": "2026-10-29T17:27:07.175Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-413387e0ed163ed12ecf0fafd54bd56ac4157947c62ee263669df10eb1546f6d.json",
+      "bytes": 684,
+      "etag": "\"d08c4229ecb031b766fd1b06824be551\"",
+      "modified": "2026-10-29T17:27:49.282Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-41e29008959b260d611c814d0b6cffc25f4bd04b03bb1f46c3cd678093b27a71.json",
+      "bytes": 628,
+      "etag": "\"5db1f99432e46a38ed0815e708b1df43\"",
+      "modified": "2026-10-29T17:28:41.645Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-42f40ba79fa6202ed877a807981dadf7db93a773d0627437e5c2fd0a3430655f.json",
+      "bytes": 648,
+      "etag": "\"2c2fb4ddbbfcdda7cd406813e9815992\"",
+      "modified": "2026-10-29T17:26:32.113Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4376d0bcdb530b8cda7c8ead5c4ec355186d379b58e2faa898b6cbc2cc7dc33b.json",
+      "bytes": 682,
+      "etag": "\"78fa4742768404994136d4766c2a2342\"",
+      "modified": "2026-10-29T17:28:22.049Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-43f5a8d0ea25e0f09b992e10b40702e16024c32578c4c67be455d26f8a9a3cf8.json",
+      "bytes": 1214,
+      "etag": "\"83ae26ec646dbbb8e7e6dd7f2efb57b0\"",
+      "modified": "2026-10-29T17:28:34.254Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4414d5ea540bd20d8550273eabcf1b5ca9a2b7d95549ee2aff8c736d0b5e55d3.json",
+      "bytes": 648,
+      "etag": "\"d412cfa0047ea01a5db4bda6a72f940e\"",
+      "modified": "2026-10-29T17:26:33.927Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-44b1924966097dcac3bee4a9d77327100c0690b9a0bec9eaf4da8b75f7e58f2d.json",
+      "bytes": 646,
+      "etag": "\"42e1dc31e91409db20d4804271ddf6e8\"",
+      "modified": "2026-10-29T17:25:46.729Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4586e97373c1d29f42e5a740bebcee2ad919358c93c60b0d209b9b25413f3b4a.json",
+      "bytes": 648,
+      "etag": "\"5accd40a460b584b7b5b56dcd33820c5\"",
+      "modified": "2026-10-29T17:26:45.107Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-45f500e4ebe7e72e7f0309167386c7e4dc45baeef6dd8a44afb9de58288516d9.json",
+      "bytes": 648,
+      "etag": "\"fac7baf39bfbc96f16a2852cd6a5cf88\"",
+      "modified": "2026-10-29T17:26:30.031Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-46679351f66c58c1164f1e34633cffe4e6d0c11e66251f4a7f5f29c7c3ec3f5b.json",
+      "bytes": 654,
+      "etag": "\"a4c89dcd14ae557d88ed2cac6a29d640\"",
+      "modified": "2026-10-29T17:27:10.223Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-46a32008d5e4baddf5aae416abe3286f22f791295811b94260901a7a2856a84d.json",
+      "bytes": 1184,
+      "etag": "\"ca6c27dc23b117605abb367285be6269\"",
+      "modified": "2026-10-29T17:28:03.440Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-47bccd85c0ceb5f6706dca38705c6fb0ee051c06f9ac6369ff14bcc0928bc987.json",
+      "bytes": 684,
+      "etag": "\"43681cfa80d824233221c7f1c177f3f1\"",
+      "modified": "2026-10-29T17:27:17.437Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4826c3d5b4abe402a4396364a00cdc300af6752331c754353d75777ad796a61a.json",
+      "bytes": 646,
+      "etag": "\"1b04e0781ebe2ca1a2bf8fd76031f4c5\"",
+      "modified": "2026-10-29T17:25:42.905Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-48329fdec0aa67f2e24c94e4cc4e5af7de7ace70b85df6440eaa2c6393867345.json",
+      "bytes": 1174,
+      "etag": "\"0dee68364cbc978345224739ae7b82e7\"",
+      "modified": "2026-10-29T17:27:57.221Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-48a9713ec1d9675726b215441809999054bb39e36d1adff313df347f416e7a7b.json",
+      "bytes": 682,
+      "etag": "\"f125fd902d984d75a70a628a3caad18b\"",
+      "modified": "2026-10-29T17:27:43.053Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-48eca968f8870c5d802f516fef4f3d5ba5d69034f0ad0bbfbd62a32fe9da4346.json",
+      "bytes": 648,
+      "etag": "\"75c8090eed0a90a2fcd7c90bfee29d03\"",
+      "modified": "2026-10-29T17:26:43.122Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-49800e6208d601a34391722b1e9bbbe7eef4a667ceca115755a1b06e467fe153.json",
+      "bytes": 681,
+      "etag": "\"bd9e6ad8556dd512337075b937516773\"",
+      "modified": "2026-10-29T17:27:15.135Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4a089c98908a2f18a85f6134cdc36ce28faf0c1a519debb605871532aa1aa755.json",
+      "bytes": 648,
+      "etag": "\"8d6f22b7b59854c994a7c33d3f0c0ccb\"",
+      "modified": "2026-10-29T17:26:25.165Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4a533dbce88313153ff3f1c6ebddec9f9ce5dd9257a5410c12f121034d483151.json",
+      "bytes": 634,
+      "etag": "\"057c6a7aa8717a522ec463eeb556594a\"",
+      "modified": "2026-10-29T17:28:45.283Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4ad83bfabf1faed317e691ef10994490fbd35ca357842a53de2db155c7b2da17.json",
+      "bytes": 683,
+      "etag": "\"2a4d588d9aad49692a9c6f7a8f27c674\"",
+      "modified": "2026-10-29T17:28:15.556Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4b43a06ff70f440851fb3e309e9a6968c6b2690a7ef301c48acaa6112f7d4d4e.json",
+      "bytes": 648,
+      "etag": "\"e6de9ec4ea78d127bd5f02ea63dea822\"",
+      "modified": "2026-10-29T17:26:41.898Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4b84cf427d79b337f04472ea76d94e0113e01fc443cad3b22acd2f3d2462aeec.json",
+      "bytes": 690,
+      "etag": "\"07e456d00be817e888ffdd262711eccb\"",
+      "modified": "2026-10-29T17:27:41.012Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4d79481c512efbb248ea6dc57f7dee340549b022f554e8ca24e95fbad84a0613.json",
+      "bytes": 689,
+      "etag": "\"996f8964ec49bc478fe98b17d9bec5fe\"",
+      "modified": "2026-10-29T17:27:21.583Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4dc3f4a522a0a8de7719bf284f3336a77fce54f7b21d2822cccb4d4f70e1576c.json",
+      "bytes": 654,
+      "etag": "\"ea656f8145deedb3622f5850066e6a73\"",
+      "modified": "2026-10-29T17:27:08.320Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4e22d5a53d332ede7825019868bb9ea84dd942a6ff6e187708d0d9e2c5f38d52.json",
+      "bytes": 1184,
+      "etag": "\"c3144dfb3127aa2d1d408ea9d8b41d0d\"",
+      "modified": "2026-10-29T17:28:04.073Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4e7551c8f92c35c7c20e9661f4bd076cb250660032722c0671605696992823f6.json",
+      "bytes": 646,
+      "etag": "\"8867ef62281e71260c6ef83913f96362\"",
+      "modified": "2026-10-29T17:25:48.867Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4e7cfd2c8db29b52fdb207237ea804eb6b9825c959e1d91016184a5660da8c59.json",
+      "bytes": 653,
+      "etag": "\"7e71bc584f7cd9e0f0a4a318d7683c36\"",
+      "modified": "2026-10-29T17:27:06.369Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4e80ea01fa3bbae688335a33187feca3695dcbc9703686edb66c2d921fd7a4c2.json",
+      "bytes": 628,
+      "etag": "\"3e1e974b236c5c5b1624aa7273ca7fc4\"",
+      "modified": "2026-10-29T17:28:42.492Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-4f9b90e0f7ded9be5ee8221b66233175d45818a14ea440baa1334064c11523c0.json",
+      "bytes": 646,
+      "etag": "\"32f3a486169ccd0b5f87071f70c5a07c\"",
+      "modified": "2026-10-29T17:25:57.866Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-502c06bdb3316865ee4e6cf1eae5a48723881180dee105694f1e02bdc1c59eea.json",
+      "bytes": 684,
+      "etag": "\"2d7f1fef1b84933238685f9c4326760e\"",
+      "modified": "2026-10-29T17:27:26.006Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5081dbc0ecc3dff7dfa4ef1ac64d645a666c0c2dc394b0fb669b82509dd6557e.json",
+      "bytes": 1194,
+      "etag": "\"625b77094ffd2f3205e5f9b5184dba89\"",
+      "modified": "2026-10-29T17:28:02.925Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-50fc8078cb0138eee092b792fdf0f413e7b02d84720bc3b3f259943e7d3d6a59.json",
+      "bytes": 654,
+      "etag": "\"28b0885eca850c4bcda9737aa49cb30f\"",
+      "modified": "2026-10-29T17:27:05.431Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-511427ce3a06f747153a90b283c6a74f820e8d7835d967daf5bf627552977c63.json",
+      "bytes": 684,
+      "etag": "\"9240dee98ca3305ca927d5012185eaf6\"",
+      "modified": "2026-10-29T17:27:18.841Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-51fc339dbd8728e4d42a0b82613fca1cfc82372750420a11f12cb44d099d3158.json",
+      "bytes": 646,
+      "etag": "\"88a19ea6da15475d7c980b917cce7c01\"",
+      "modified": "2026-10-29T17:25:58.518Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-52c02a0ad7ea44b67d58372848eb8dfeeeeed20e238679122656e718958ec52f.json",
+      "bytes": 690,
+      "etag": "\"4fb960a628b2a1e4c7263a655c1bc42a\"",
+      "modified": "2026-10-29T17:27:51.400Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-53626470d761f1c6bb24865655ae5e2ff4d356a78baec3867e37b1b6ad519ccc.json",
+      "bytes": 646,
+      "etag": "\"3d319b92e86b7c997af4433aa5f17a2c\"",
+      "modified": "2026-10-29T17:25:52.047Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-53c1e1a91f9305e2b85dcbbf0e9ae8a8f82637942ad9e09d5da3ec5b3e8f7889.json",
+      "bytes": 648,
+      "etag": "\"0538d940da8c124094996e3c5c857691\"",
+      "modified": "2026-10-29T17:26:31.982Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-54079e452622aed94598a1ddadf0cd332ca80d25d899f52e9b5c4200d4c1069e.json",
+      "bytes": 648,
+      "etag": "\"2be27a83a9ff46f5087d409ae5c788f5\"",
+      "modified": "2026-10-29T17:26:41.093Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5437e75555b6f311fcafb91ebd0377395aafe71f9a212f14ecabefd321195691.json",
+      "bytes": 684,
+      "etag": "\"537c51c7087edb47b7d49adddeab7ed8\"",
+      "modified": "2026-10-29T17:27:49.811Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-54d0894e6cf777887ef7e1a837bfb860d996090959f77e4d80744fa5a5f9eb4b.json",
+      "bytes": 682,
+      "etag": "\"e0faf700014e2fc9c14dfe689eada018\"",
+      "modified": "2026-10-29T17:27:41.807Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5509dda038ef788166dd4c60feff3ea8fdc02a86cddada6bd203aaae50b5433d.json",
+      "bytes": 681,
+      "etag": "\"26a7dfef05c855f91c2ca1997fd58701\"",
+      "modified": "2026-10-29T17:27:24.673Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-55598f093a3777a14417f264a807f5b4ab4e31cbc53e50ac23fdd198c40f09a1.json",
+      "bytes": 684,
+      "etag": "\"c159cd6c642679b0cb995e3c35697cb8\"",
+      "modified": "2026-10-29T17:27:31.615Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-55f8476122fa64f4429498e822b3a7be6428461af4d69479b5497192d2ab5b2e.json",
+      "bytes": 654,
+      "etag": "\"92ad6dbfadf6f27c4bb97ff8c43ffd42\"",
+      "modified": "2026-10-29T17:26:57.413Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-565f4375865a37f3b07d369f5879fe8f0f749b96605c052a48db9afa31c49b18.json",
+      "bytes": 648,
+      "etag": "\"d16ee187647796605a9c97b398f27e2c\"",
+      "modified": "2026-10-29T17:26:10.954Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-56b16d33bdf4abe3d6174781740d138ca434c6c9acfe63f3871c144c8e041870.json",
+      "bytes": 682,
+      "etag": "\"07e94fc655a46c61fb04a9da533f3f7d\"",
+      "modified": "2026-10-29T17:28:09.552Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-56ca0f28ea669af8840d843a5a1c4bc966ac2d1991ead0546407871020720299.json",
+      "bytes": 649,
+      "etag": "\"18d077adbd18188a3c30246a5ef96a64\"",
+      "modified": "2026-10-29T17:26:44.723Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-56f5097d337f3bf8488ef8e8e750256c4c8312c8a04acb6657afe25e1b51e418.json",
+      "bytes": 654,
+      "etag": "\"48ba41a3eee181ec15c0ec73890f7972\"",
+      "modified": "2026-10-29T17:27:11.658Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-56f6de034bd39679fdd07b01e8df87fe1cb6b38c4d9cbccdcfdde90ecb811fd6.json",
+      "bytes": 688,
+      "etag": "\"c40debf66f5ad2997124677338b04840\"",
+      "modified": "2026-10-29T17:28:17.587Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-578fef9c474de1c79bf72d8c3b825268663166ead6b81de87597009fad695f42.json",
+      "bytes": 683,
+      "etag": "\"492e988399adf1940c45aca92163822a\"",
+      "modified": "2026-10-29T17:28:14.717Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-57d989df9c0b311d07a0df91011090a413775263d357e908460f78af610bbb0f.json",
+      "bytes": 646,
+      "etag": "\"2c87efd4d1964d2d28945b9750ba4404\"",
+      "modified": "2026-10-29T17:25:48.462Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-58340f623422ba66c56ec09cd66d855eb3e963280169d71114ac59bce6a0342b.json",
+      "bytes": 654,
+      "etag": "\"1ecbad0cdca8fce8833d014ea44a510b\"",
+      "modified": "2026-10-29T17:26:56.188Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5857e5304d69cac19e2aed44cfad962307fa16bc2927d8e1e19091cde1f59eae.json",
+      "bytes": 684,
+      "etag": "\"e5e4248c05ba59bde7e8a1ebdc9d500a\"",
+      "modified": "2026-10-29T17:27:32.886Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-58b6a316d06ab57636f44740f805ab1231c3ef0b48c083f61ecdc619373b9911.json",
+      "bytes": 654,
+      "etag": "\"ecab0ff533b5791a28ab26376bdade22\"",
+      "modified": "2026-10-29T17:26:52.931Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-58bbad3a9ed5e104433a6381cb621af9fe069d656fae85d745e25abd02b8c2f2.json",
+      "bytes": 654,
+      "etag": "\"927156613c44dba9ed07bd344a9f30d4\"",
+      "modified": "2026-10-29T17:27:03.836Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-59cc3b7ef13c20f497b77b53cf2ecedf647ddf4044c69e41f3b9e32a1223e8b6.json",
+      "bytes": 646,
+      "etag": "\"80cd8f3450c602d383ea3d21bdfb6a21\"",
+      "modified": "2026-10-29T17:25:43.373Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5a7484d9af94f361dcd2537628bc296737c3b35bb7e903dfb1cbbc39e5eb6c97.json",
+      "bytes": 684,
+      "etag": "\"f52319c2c5decfd582925dffcdb9028d\"",
+      "modified": "2026-10-29T17:27:16.918Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5aee8b630efe99a3a1f3dbd194ddd7b3e2b113f40b4f2546607f921e9be4c5b8.json",
+      "bytes": 645,
+      "etag": "\"7292f79482526e3add78fb0174477ed7\"",
+      "modified": "2026-10-29T17:25:42.047Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5b0b4649164154fb997286f35917e6ec09e2b20bf3bef1f27e15421db16eeda9.json",
+      "bytes": 646,
+      "etag": "\"275b40170245cb8d06003f8c8f2ffce2\"",
+      "modified": "2026-10-29T17:25:55.317Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5bd4d44e537f356a3a20e454bdecde064319bdfcbdef2655429231d57a431f31.json",
+      "bytes": 648,
+      "etag": "\"262c4580a0a31b3b2adf6f33232ad5ef\"",
+      "modified": "2026-10-29T17:26:36.844Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5c0f73529dbe1d37ceb2d66b024fae6b57c92afe349103aa2344cff38ff4f4fc.json",
+      "bytes": 648,
+      "etag": "\"9af84549a5cb4134674462b9568fee3b\"",
+      "modified": "2026-10-29T17:26:12.673Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5c55c8b2a22e6747d935d5c2832447e534fd2307f60bade4341d48813e46b60e.json",
+      "bytes": 646,
+      "etag": "\"bc42cde034502da6bb7fd575060c7302\"",
+      "modified": "2026-10-29T17:25:46.980Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5c9dbb7738966793b4120511eef79ea0cd2a6cd814bd7fb1d4cf5d945573a7c3.json",
+      "bytes": 684,
+      "etag": "\"ecea271cc0ce44a839b6937d19221216\"",
+      "modified": "2026-10-29T17:27:46.756Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5cbc48101bca85f574b827024c1cb9de4c8b71160a3ef0eaf442691559e95012.json",
+      "bytes": 654,
+      "etag": "\"38a4ee4e7bcf5892bec5a5d7642a8588\"",
+      "modified": "2026-10-29T17:27:02.354Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5d1c9f52bf0ff3eb9871867ac9f24d051852a143e2169fbc2b3d7ca2ad9dd198.json",
+      "bytes": 648,
+      "etag": "\"8cc9de9e82c86f88fd4d832f204fa199\"",
+      "modified": "2026-10-29T17:26:46.021Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5d46bf7a734646066c3f45c80ce34657fa843f759338d698df5ec7883ce357f4.json",
+      "bytes": 625,
+      "etag": "\"12523a1adf897c658549465b742f59f3\"",
+      "modified": "2026-10-29T17:28:37.701Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5d9c6077f3a60818cf8ec73b5402618aa235a58934e78cf16039d8a17a54f160.json",
+      "bytes": 648,
+      "etag": "\"1e49841148a548ee8288aab82a9c716d\"",
+      "modified": "2026-10-29T17:26:31.005Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5e0113145104f1fc4bd76f7cf558ae28f2e9b2a08f66482e50b350c383d374b9.json",
+      "bytes": 654,
+      "etag": "\"8176d2b774ec8780cc91962f6c6c812c\"",
+      "modified": "2026-10-29T17:26:55.497Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5ed0cc31c8d0fe2f223eed6853cbd29f7aa4d21eba40f037992daa5312ec62ab.json",
+      "bytes": 684,
+      "etag": "\"955b055bc83e2c3663e194a9089bd104\"",
+      "modified": "2026-10-29T17:27:27.852Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5eda692d1f653d73406d30616f451d2e4775ad550711013796a4b7e673c32510.json",
+      "bytes": 646,
+      "etag": "\"b541b88493fef83e009f7b5aefc9acea\"",
+      "modified": "2026-10-29T17:25:43.584Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-5f4828243e0d62a8742f263fc6212bfd8d2f141f23e8ad913d325ad1fb324fb2.json",
+      "bytes": 648,
+      "etag": "\"3a100076b60c088bc27bff25416eb49e\"",
+      "modified": "2026-10-29T17:26:19.588Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-604a5161e78566cf77d319203ed862df0fb362815019fd7ded9fadfd7372acb4.json",
+      "bytes": 654,
+      "etag": "\"6d50ac0e41d2809dfdcf76a4867d762e\"",
+      "modified": "2026-10-29T17:27:02.883Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-60cc29accb91fbb557d9f1a2c1c6e83ff1bf2d4784cdcc9cf439749c19048d18.json",
+      "bytes": 648,
+      "etag": "\"247bbc768d1f4ec9653bd9eff3a71872\"",
+      "modified": "2026-10-29T17:26:17.154Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-612363c7e435cc5656671244fb24ca0c3cf3de9b8ebf3c4ad9dbbcd693b9ea7c.json",
+      "bytes": 680,
+      "etag": "\"087c98033e75ecd827600d7af0d9478b\"",
+      "modified": "2026-10-29T17:28:07.852Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6125c22a12ad610464b38374552883304a343e039e23c18d7837030da9634fee.json",
+      "bytes": 654,
+      "etag": "\"23aef490359c12ac77f92da3d88ec807\"",
+      "modified": "2026-10-29T17:26:53.253Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-61cf6ef66a5ab9303ebe67f744fed2fcf2f29dfa39de091eccd4e8688ab0441a.json",
+      "bytes": 648,
+      "etag": "\"32182c095b4abec40a5b2e0faae03611\"",
+      "modified": "2026-10-29T17:26:19.321Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6286c66ec73984503883ec608d5edcb7bd3392b4fc6f2f91a5376899c9c3da69.json",
+      "bytes": 648,
+      "etag": "\"42b4566efa1422f6dbc87c8e4c80e570\"",
+      "modified": "2026-10-29T17:26:28.380Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-62e52362f2b30bfb58e22aaf4c612eb155345c19a81c6f8025737b8323d5923b.json",
+      "bytes": 684,
+      "etag": "\"e372619b80294e862456b88a21be49c9\"",
+      "modified": "2026-10-29T17:27:44.294Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-63e69d624e288cfb536d48d508b7899db696fa664ceec5ffe4e6589a272c2258.json",
+      "bytes": 1202,
+      "etag": "\"33ab63ec25beb597805938a1fcc5a33a\"",
+      "modified": "2026-10-29T17:27:54.010Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-645da3227ace7392809e8ff45359c8c4056a0021cdc6525a97dcc67ae5b3b0f7.json",
+      "bytes": 648,
+      "etag": "\"8327c56beab185930d9f1a3cc86868c5\"",
+      "modified": "2026-10-29T17:26:21.742Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6547017fd560c564848142baed0a42a387066649272ec28a0776802e65a906c3.json",
+      "bytes": 648,
+      "etag": "\"5a4f4e3831cdc04d0763c862a7a8a20a\"",
+      "modified": "2026-10-29T17:26:38.472Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-664573f0d074ea32374766bdcc3d54f7a412301ebb16369c0915004915e6b5d7.json",
+      "bytes": 690,
+      "etag": "\"3eb2e0df5d6146449b8f6ed89179a18a\"",
+      "modified": "2026-10-29T17:27:52.035Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-66c8a07ae1fbf1a0e2e1df67392ecd549ddf6ee8faebf04ff89f86e48b791136.json",
+      "bytes": 646,
+      "etag": "\"8671eac2122d983c90bd706500da1e2c\"",
+      "modified": "2026-10-29T17:25:42.543Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-66cd13f65d5bbf457c8d5e42adbe70e48bb5be991f69481f6f3e268fc6869ccd.json",
+      "bytes": 1190,
+      "etag": "\"e6cd33ca3435c8fafa86fd443c0528ea\"",
+      "modified": "2026-10-29T17:28:01.266Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-673597c56d2ae72f50c72b452380661433688e7d6ecc1d66c4ea84dc5a96af12.json",
+      "bytes": 1194,
+      "etag": "\"1a306bdfdcfed5eae0b97f602b3a2422\"",
+      "modified": "2026-10-29T17:27:14.834Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-674746af5ef901a5bc22540051ee43e638bc818da5f9dfb9b16c0a5274bfd72d.json",
+      "bytes": 684,
+      "etag": "\"690dd3f5484d6a81733965e7c826ab84\"",
+      "modified": "2026-10-29T17:27:45.268Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-67c8936a4b3546affc384f5d4ca006eb75a5dc61763c019f31bcfbca0def0915.json",
+      "bytes": 1186,
+      "etag": "\"1774fdfc4ed68ad23ba935fa91766692\"",
+      "modified": "2026-10-29T17:27:12.759Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-67e537509f1619aa955a23692880273669f3bd6e05d76b54e51bb0e32c55ba92.json",
+      "bytes": 654,
+      "etag": "\"31d0d0cafee2f979009c9377886d0df5\"",
+      "modified": "2026-10-29T17:27:07.804Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-680f2a4f9a27ef7383ad187cc1b6ae7f4097c69aa663a85d8510ef00a43aaac6.json",
+      "bytes": 1176,
+      "etag": "\"5dc43cd686f1f4f92439724ca586f852\"",
+      "modified": "2026-10-29T17:28:29.831Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-686d02999a26da5554b7d0fe7e7575b760047308a9236429ee0a78b23be8ae0a.json",
+      "bytes": 1176,
+      "etag": "\"9850da51e058c3edd0ef406b2ee2f235\"",
+      "modified": "2026-10-29T17:28:29.068Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6894db879083df2398d77e0412166731c8475b29f3ad930ed320b1b36b9d3a90.json",
+      "bytes": 682,
+      "etag": "\"008aed61c0c1697b9b5a7dca6eae1d63\"",
+      "modified": "2026-10-29T17:27:42.558Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-68d89c50dd0344986d0485c6ab35bed91d07d7b5ff3deea97250138b96fac4a1.json",
+      "bytes": 681,
+      "etag": "\"73f4549b8c3f7d97e489392d1191012c\"",
+      "modified": "2026-10-29T17:27:24.132Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-692879a7360657e3ee72be8230d4f383daa58afdb62c1656d699f912047875eb.json",
+      "bytes": 682,
+      "etag": "\"05c803e1a930d2ce5bd7e40a58e8c88d\"",
+      "modified": "2026-10-29T17:28:13.872Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-693939dda3b298e13a9800b3590728bac0c80829306df21c6c53bcec2c9d80dc.json",
+      "bytes": 648,
+      "etag": "\"e12385543918142c6b84b51a75053e8f\"",
+      "modified": "2026-10-29T17:26:21.200Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6b2bdef7316af51ddaf58c6e6c8982e33fa0c2adff3744b223ae1f4a642bdc53.json",
+      "bytes": 654,
+      "etag": "\"55eb8414bd1faa88a59c45687c21548d\"",
+      "modified": "2026-10-29T17:26:56.764Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6c725404d0c54e503c6e8fdd8f0630eceeb53c04d849d8c78bde712fe4a3d0e0.json",
+      "bytes": 645,
+      "etag": "\"d6b11ebbfe479652151de031e2306768\"",
+      "modified": "2026-10-29T17:26:03.222Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-6d7e1dcf9130abd96a346986d2d0442afb27bbc5323a73f75287239f66cbb3cf.json",
+      "bytes": 646,
+      "etag": "\"5ba1b999627b4dc8e53c373e50a69492\"",
+      "modified": "2026-10-29T17:25:46.190Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-71b1cbc642810b4f39eeac0bfd8080cff11af048b2c68e70068020dade524010.json",
+      "bytes": 690,
+      "etag": "\"b863716e02e0a680a2406ac7383928bb\"",
+      "modified": "2026-10-29T17:27:38.895Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-726d06739100851fa55b12d0b7051db6bd71612772154cc15fbfc6de162da1f9.json",
+      "bytes": 654,
+      "etag": "\"68d4752649a771acefac22bdf026518c\"",
+      "modified": "2026-10-29T17:27:03.968Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-72cafe8d187aec68f94705f32f4bb0d23095aa9d874cfa82324c440f0bddc984.json",
+      "bytes": 648,
+      "etag": "\"d77be0eb989b5a93007d3de3e856675f\"",
+      "modified": "2026-10-29T17:26:30.623Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7350097484785269e7cc6449ec789a2d1d98928076f69c3eb799c8814e60b859.json",
+      "bytes": 634,
+      "etag": "\"50c827273defb21091d19f476318edc8\"",
+      "modified": "2026-10-29T17:28:44.308Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-73db7407db39f5336ef72fe801c1934c77f6eb981823925742d1558ef1d7c22e.json",
+      "bytes": 680,
+      "etag": "\"0a5a16cf9e135e8b0d8515951b811ec3\"",
+      "modified": "2026-10-29T17:28:11.413Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-73dd555bc20a62ca324fbd3f9e0cfc05af53c3f087687d1fc8989b54460f1c48.json",
+      "bytes": 1164,
+      "etag": "\"02775cc8a5e2c639681f0cf08ff1c8cd\"",
+      "modified": "2026-10-29T17:28:36.985Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-764bbe8c1eacabcb7caa1b2090c0e93ef52bcb7cb6be15a0fc5ab39562848695.json",
+      "bytes": 1174,
+      "etag": "\"226fd017d4f25d7dad8ab870fa6ae06f\"",
+      "modified": "2026-10-29T17:27:56.880Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-76947438c44dface9778d0cf5791a7326f1272857e862efd0ac584aff3f81c09.json",
+      "bytes": 646,
+      "etag": "\"bb2689ca24bf7a48d14504927b573522\"",
+      "modified": "2026-10-29T17:25:59.878Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-76d8d95788fdee317d516657b3743d2b9af4a2244a6b51eca5654bc5616147e1.json",
+      "bytes": 648,
+      "etag": "\"4b003e9cdf357ae1668035ba4ce8bc00\"",
+      "modified": "2026-10-29T17:26:10.335Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-779adc3bf944259ffd9a330986d90d2483153b58aa80318e1158830ae387e152.json",
+      "bytes": 690,
+      "etag": "\"7d6ca691664201daec0b49aeeb9ffc1b\"",
+      "modified": "2026-10-29T17:27:50.797Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-781cb72e38a76169eb4bf4c8e43da705f7c4ee540f3b35b2379b354d6efd7476.json",
+      "bytes": 648,
+      "etag": "\"0d1e7d5cdcc43ba67d50d1ddc40c1a19\"",
+      "modified": "2026-10-29T17:26:35.967Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-78c0474ab34c8166c312d05e62848dda14b71236ff0ed8d2e8d4ace238c3e529.json",
+      "bytes": 648,
+      "etag": "\"0244a0f2a38c44e2ad7bea6231f3747c\"",
+      "modified": "2026-10-29T17:26:38.770Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-78c928c1df2c7ba1a7a08667586237be96da4b164f9aeff4216d0718c8261a53.json",
+      "bytes": 1214,
+      "etag": "\"4e53dc8ba327a5b798b548b67cc486dc\"",
+      "modified": "2026-10-29T17:28:34.291Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-78e0e4e380f1939c832d88088712d47eefeee401feb79f808d249dda334144b4.json",
+      "bytes": 646,
+      "etag": "\"4183e1d1c602bd902f7538e160a5e6fc\"",
+      "modified": "2026-10-29T17:25:49.004Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-79d867058c36cc602e3dd78eec82940a3d6410ffaec28ae66e1b4c78f2349e02.json",
+      "bytes": 646,
+      "etag": "\"80807717f9f11b992f7e71b0f00c8ce0\"",
+      "modified": "2026-10-29T17:26:06.713Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7a823a9db963241afc3adafee75e6808416ac7785b5cdba7a28b4196e6ffe0f9.json",
+      "bytes": 689,
+      "etag": "\"574de7ea8a12c290e7d8edb2310f479a\"",
+      "modified": "2026-10-29T17:27:21.104Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7aa198c33e42608d409930b4d083299e88cefe8c1236c0030ca3c04dbb2bd27b.json",
+      "bytes": 648,
+      "etag": "\"f35bb1a0f825c2447e5dc26da0024a3e\"",
+      "modified": "2026-10-29T17:26:08.156Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7be596314c8087f80c1dddf47a1f1ee8c6748127023736f7379eb192fc98a6f6.json",
+      "bytes": 654,
+      "etag": "\"cddfbcc518f0a680ef7ba190e86f2fb0\"",
+      "modified": "2026-10-29T17:27:02.098Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7becea9cf8e7f493626cb594436c36853f2637a31f6647ee9e9053280e80c193.json",
+      "bytes": 634,
+      "etag": "\"0720bbef4cb3ac4ec9931ec3a8135fa3\"",
+      "modified": "2026-10-29T17:28:43.661Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7c03333bc5edec891e3e95c6a6a2d89497e19a5441734f2d45fee7b5f92fdd19.json",
+      "bytes": 683,
+      "etag": "\"709e05c997896aa3e73896a871d9362c\"",
+      "modified": "2026-10-29T17:28:23.854Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7c06e528506c62f32928a60ccb0102f7c5c102fe6d141a2abd0cdd8702cb5f93.json",
+      "bytes": 648,
+      "etag": "\"bfad23e26daa11e8c1f8a9afbbb18fc4\"",
+      "modified": "2026-10-29T17:26:21.120Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7c3a6302f8052aa52fde9d6caa531473b2c2b6004ae22ab189c141efe1ae6da9.json",
+      "bytes": 1194,
+      "etag": "\"126d189c7990b110e5b215578cb0bad7\"",
+      "modified": "2026-10-29T17:28:07.380Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7c9998bd7bd4774b9e0d373db655badee581faf275be29c646ab1747d4a19762.json",
+      "bytes": 648,
+      "etag": "\"c7480fe91f083756a9311012f9ffc332\"",
+      "modified": "2026-10-29T17:26:47.222Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7cb3b0eb4cdc2a96bac79774e76967ea1c7abb85c342aefc74b356e7f4188868.json",
+      "bytes": 646,
+      "etag": "\"9070992698bf5d4e2f9f0b1ec3368c96\"",
+      "modified": "2026-10-29T17:25:58.093Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7d339163877aaa82ecda6a85f6a709cdd36abf754617271e9eb71eb239a2011a.json",
+      "bytes": 680,
+      "etag": "\"eecbbf40919d32d693a0daf2d1a1df6a\"",
+      "modified": "2026-10-29T17:28:20.351Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7d438e012baa4703c71c2811169d063bd4208b6c0bf7f9861199547a446facbe.json",
+      "bytes": 628,
+      "etag": "\"da83fe23262a69245c43e4bf51478353\"",
+      "modified": "2026-10-29T17:28:38.412Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7eb9c384a96786afefd23ab37e2ebb598cb87ed79290af946bec8d2d8382d9f1.json",
+      "bytes": 646,
+      "etag": "\"d72e73d734c67ea044f0339c38688c81\"",
+      "modified": "2026-10-29T17:26:04.000Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7ed751518d55e18c36e2f6e8cb15040b5a7540e832f454cbe5b5846e9ff64a05.json",
+      "bytes": 1186,
+      "etag": "\"5020e304ec8320414f948607913a385a\"",
+      "modified": "2026-10-29T17:27:59.677Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-7ffbcf8386758f5b9bd104a9570ff24037c42c0d6c7fd75b956efb4708cc23e2.json",
+      "bytes": 654,
+      "etag": "\"ab3517f3ef5fb1f06654489a63fabf52\"",
+      "modified": "2026-10-29T17:27:06.254Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-804f457b97c488601a01fc8e7b886da7834d96a00bf31d5b85091bea9b5b7867.json",
+      "bytes": 688,
+      "etag": "\"9fdada3d41fdc7a3d5d58090ea0b9a65\"",
+      "modified": "2026-10-29T17:28:25.546Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-80a486ae0b71fb79ae68601eccc25d0d900aa62bfca8e871a7911b9421e8cb3e.json",
+      "bytes": 654,
+      "etag": "\"5c99e0c188fc6b349ff2bb8adca4608f\"",
+      "modified": "2026-10-29T17:26:59.044Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-80ece72b1a6e258a277954e2e54aac1e5b5d8a9833af66a8d8db5269eceaf234.json",
+      "bytes": 648,
+      "etag": "\"a1e04b8f3bc2aae81b0d982b7941f19e\"",
+      "modified": "2026-10-29T17:26:30.152Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-828a3c73bbddebeee1cd227ba21ede188166f8600b983887e806aacde7b2d264.json",
+      "bytes": 1194,
+      "etag": "\"a593fa7bb76c688a348e829bcf4aeb90\"",
+      "modified": "2026-10-29T17:27:14.221Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8291bc85884b9857a5ebce30be8f0d20807560bcffa5b5ac4f2e780f4c736243.json",
+      "bytes": 648,
+      "etag": "\"3718fd38bbea3c0e7bb8930c4179e3bd\"",
+      "modified": "2026-10-29T17:26:39.117Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-82cc689f31b8a2fca2d39f9eb01892589a383f6c75cedbf1c9939f1bec1e1ced.json",
+      "bytes": 654,
+      "etag": "\"6c5b5a88d5fd43a7333054de5cbb43a2\"",
+      "modified": "2026-10-29T17:26:57.602Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8383089f1c1ccfc5b3facba6734d83e398dad6ba60ab61db5ab23caa779819b9.json",
+      "bytes": 682,
+      "etag": "\"bb8a8bb4fe6ef1a1d2f9fb2383aa0085\"",
+      "modified": "2026-10-29T17:28:21.919Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-83ac6f4d8cd9601d80d8978ccb0ac1dfb7922bd88ce60c6c593306d337f93161.json",
+      "bytes": 648,
+      "etag": "\"41bac521b38436363b059cad40530458\"",
+      "modified": "2026-10-29T17:26:14.578Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-83be6d2b1d4dc9dcd88d602ca39603e6130f70a64a10b87f34a3f032c8c5068f.json",
+      "bytes": 1182,
+      "etag": "\"3fff4af88df246a31794a5cabf09bdf8\"",
+      "modified": "2026-10-29T17:28:34.149Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-840683b896c695b84b9f4f584259f8f2e5abe009469cdca216130e73caf4fed0.json",
+      "bytes": 684,
+      "etag": "\"6e059ed24c920a49c8d85e0fa5bcaa7f\"",
+      "modified": "2026-10-29T17:27:18.486Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8469fb214048addcd4a7bbe8742bd2b7cc9030deae56f2999066b8349b23f25e.json",
+      "bytes": 690,
+      "etag": "\"46a06a532161559a9d29a6969d4deb47\"",
+      "modified": "2026-10-29T17:27:52.604Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8527d5d15faf053f03d28f73e9a5348adad01a7127248004433d7b6d0dc98e03.json",
+      "bytes": 1182,
+      "etag": "\"b7f01f4ac5172fbf0af8f0258538f70e\"",
+      "modified": "2026-10-29T17:28:26.710Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8650caa9a210886c2acb4416258c76c8115610b2edf980beaf18704f078867d7.json",
+      "bytes": 1194,
+      "etag": "\"04071a44933aa8a50bbaf9c5d7ffcb19\"",
+      "modified": "2026-10-29T17:28:06.593Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-880569b592185a155e8a44e9fcdbd6eb04c290703f7b923149be0b02e10d1232.json",
+      "bytes": 646,
+      "etag": "\"0a8f568706325e24abaa85792b528ec3\"",
+      "modified": "2026-10-29T17:25:54.545Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-88540d658250981628e4b6d55e0b020f2028e858ba97441a30ea27f11ccbaf67.json",
+      "bytes": 646,
+      "etag": "\"b57d4cc7bbe853691d175231cd7cd4f6\"",
+      "modified": "2026-10-29T17:26:06.814Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8863523084880b23bfcbb1578838b821b175b22ad0f2d45930733b5a6a4f4c55.json",
+      "bytes": 648,
+      "etag": "\"bb116965ec93be3cef0b9f99bba352b7\"",
+      "modified": "2026-10-29T17:26:27.451Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-88c02e4c67ffe484b2d90a6e6ca10baf2e2b4cd88a0813118db39a5f6bc0ea9c.json",
+      "bytes": 648,
+      "etag": "\"b26d46ea46a3fe4177fa79be4f0ca249\"",
+      "modified": "2026-10-29T17:26:24.184Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-88e44a4dfbe38fc49b2a47003754a7f56312963c1ecd018c1bf11a3d204919ca.json",
+      "bytes": 1182,
+      "etag": "\"c0951e2e5ca3ec42022d2ea94a856c2a\"",
+      "modified": "2026-10-29T17:28:10.929Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-88edadc5a1989249e93dd9d5a13e429242e4649b083ff10a78f29ad739b469d3.json",
+      "bytes": 648,
+      "etag": "\"6a9c3ab95e8deccbd515b7ca059412dc\"",
+      "modified": "2026-10-29T17:26:28.430Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8947b33314ff1dd29b4270b65c21354675d811ed0159a0dd7dd11f7364fadac7.json",
+      "bytes": 683,
+      "etag": "\"b85bddd9ccbd71a3399a7b21661627e8\"",
+      "modified": "2026-10-29T17:28:22.817Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-89f0965016374c9e7834c00f05b4c6e7a868b21f8601726f656cd3347640550b.json",
+      "bytes": 654,
+      "etag": "\"3a878a811d3f89f4a3a740dc729f4315\"",
+      "modified": "2026-10-29T17:27:08.867Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8a19fff015f34fe6c2262cbbd263492decc2f8d1fa50de5ec0f55e2bd62fac58.json",
+      "bytes": 646,
+      "etag": "\"36471ba56ad8fd1b588d0085a0dc28d6\"",
+      "modified": "2026-10-29T17:25:54.068Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8a2d36be77e9f5474f5358ea2672ba6285c4e8cd8fbbb468061918b6a3d161e7.json",
+      "bytes": 681,
+      "etag": "\"ee24331ac81cca9805a6ba94e42085c0\"",
+      "modified": "2026-10-29T17:27:22.709Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8a67643f64367da66b05fd43f732040b12ed6552cb0bdc44f438a1a51eb03d1b.json",
+      "bytes": 684,
+      "etag": "\"ed32af9aafc15fb052fb7c55b5268f64\"",
+      "modified": "2026-10-29T17:27:17.038Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8bb75e45a5ed403342254eb3217945e92a798e29d4a49fdd8c7ee64c1b039078.json",
+      "bytes": 688,
+      "etag": "\"6be97544ebdbe9c6eb7d3a9a0c16db9c\"",
+      "modified": "2026-10-29T17:28:24.451Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8c3c37de483c18c1cd9c544688b8411f36e22e7c3fe0eecce743eeffa63582c7.json",
+      "bytes": 690,
+      "etag": "\"5596cfe7e69e1d49d7e6bf6fb9f8c889\"",
+      "modified": "2026-10-29T17:27:39.917Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8d30709f7b226c6611fe366392b13b66c6f00e0170903e614199bde486bf214b.json",
+      "bytes": 682,
+      "etag": "\"22d2db078c61c255e3e0470902dbb36b\"",
+      "modified": "2026-10-29T17:28:15.977Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8d90361ef1aab3d096d6cf85b5b6789f83c779cc098b30117da4c2d21c05e6d0.json",
+      "bytes": 689,
+      "etag": "\"e17ee54d5c01f449664945a93fac9159\"",
+      "modified": "2026-10-29T17:27:21.683Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8df6a9a79f854e0e8781bb9946868eacfd70794ee663269db69277b6e8a3e4bc.json",
+      "bytes": 654,
+      "etag": "\"6355938bbc1aa1b31582fb0e892007a1\"",
+      "modified": "2026-10-29T17:26:53.664Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8e26eb93978fa1e212ed04bf813ce6209341b931461285ef8a0fe907b7aec4ca.json",
+      "bytes": 684,
+      "etag": "\"ed62ad4c8af300749a7e2cf0046a4d9e\"",
+      "modified": "2026-10-29T17:27:18.161Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8e423dd5b45925ebbd5c951dfdeb5c92b27da5d662e33c0f9bc19a8bbd053839.json",
+      "bytes": 648,
+      "etag": "\"3019e91da5c18f2d998407b5aa7d2df4\"",
+      "modified": "2026-10-29T17:26:37.071Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8e5d69ed7022869391035cbebdc7a098025f3e08a0f3a66b55a7f65a3bb1afbc.json",
+      "bytes": 654,
+      "etag": "\"fc28965e0050e2e17c4a8835acc3a352\"",
+      "modified": "2026-10-29T17:26:58.067Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8eda4b78f9f2bdd1b9012a6e3eb89a58a3ac5e99152f8d02af1ca3469e812f6e.json",
+      "bytes": 648,
+      "etag": "\"aa6d7427f98cf7f6af93532c625596f3\"",
+      "modified": "2026-10-29T17:26:45.559Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-8f7c6b571e72333baccb0718ae421102d4eec98cec2c86d85bc2714a8226e6d5.json",
+      "bytes": 648,
+      "etag": "\"f425d26c961567497fd2665bfa09f84d\"",
+      "modified": "2026-10-29T17:26:15.432Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9098c965e501709a6942c67fc63d773ed0713270e9dea9e4fae3bd481b74641b.json",
+      "bytes": 646,
+      "etag": "\"b8b72e494ec9f4c1f1996373ba3b2e71\"",
+      "modified": "2026-10-29T17:26:00.659Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-915c6138337bd4a956b9788132b880cfcedbd453b1f3b4659cb0b532d42ea80d.json",
+      "bytes": 625,
+      "etag": "\"03652f4e6b2030bd6fa9297e1df7603f\"",
+      "modified": "2026-10-29T17:28:37.750Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-91748534412d0709e78837fba62c4397547681787e6d5c02df5f710d397d3fe1.json",
+      "bytes": 1186,
+      "etag": "\"e47bcadf2a410d7bfc8a48a011b06b08\"",
+      "modified": "2026-10-29T17:27:58.924Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-91ee8dace0195b5a8e657665f285aa928b1ac61c953266161faa13291871c64d.json",
+      "bytes": 648,
+      "etag": "\"cdbffbe98e3c203fcc6824696b81069d\"",
+      "modified": "2026-10-29T17:26:12.324Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9219c862c47410cdf23cda9765324d8ff36660faf9e2a3bbffb132e4d9d067a8.json",
+      "bytes": 680,
+      "etag": "\"be91b11598db4298b37a0864d373ee88\"",
+      "modified": "2026-10-29T17:28:08.895Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9330294cb1094a808b5e92e5522958a50537d599a8721b005079c8583c699417.json",
+      "bytes": 648,
+      "etag": "\"5e97588d3a6824f95b449166033f97e8\"",
+      "modified": "2026-10-29T17:26:48.162Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-949ec37bb92063238c26df7451ba361366a5813f2a95589c468b319c0d940cce.json",
+      "bytes": 648,
+      "etag": "\"0ff3852ee097636f9000c6fa642da3f6\"",
+      "modified": "2026-10-29T17:26:16.011Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-94d10d05b6d7e94b84793a05c2f7d0627f1f0b30d35055e8901037711376cb1f.json",
+      "bytes": 682,
+      "etag": "\"59a10066be93b010b0642bca0b717664\"",
+      "modified": "2026-10-29T17:27:25.163Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-952ec6a0d14d1da25b6324a37e8939866a410f145657bc50502fe2a5e691fd32.json",
+      "bytes": 648,
+      "etag": "\"9c876d63cce4ab5c5e1484f85ad7e9f7\"",
+      "modified": "2026-10-29T17:26:39.287Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-971743aa2df661d4a515c85d2532c48421657bb7c17e7b6acfec200cf5055513.json",
+      "bytes": 682,
+      "etag": "\"07359647efd833e9ab115b11ea7b6765\"",
+      "modified": "2026-10-29T17:27:42.106Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-973a35e66248444e409f827a17d7f007515b2a3b28ad348dbf81142031b6a921.json",
+      "bytes": 681,
+      "etag": "\"737f708b7479226069d85210645bfa86\"",
+      "modified": "2026-10-29T17:27:24.961Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-977dde34dc9e83ea87dd26fe5f83bf26432a2df3397788235935302956f82904.json",
+      "bytes": 690,
+      "etag": "\"e56dc346ab78501ae379c03399a003ea\"",
+      "modified": "2026-10-29T17:27:36.221Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-97bd1f1a6066aba16d74c94cc8d00d0c41e9a1890c3b5a6385b5512e1ca46efb.json",
+      "bytes": 1164,
+      "etag": "\"966213f6198afa7a24a33863f6fcf455\"",
+      "modified": "2026-10-29T17:28:37.301Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-97e20c21ab792beeeb22a08acb040b58dca4570992307f40fea5197c040df3bf.json",
+      "bytes": 1164,
+      "etag": "\"557e8e1bff3efbfc58402476e48dc0fa\"",
+      "modified": "2026-10-29T17:28:35.120Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-97f314a409fd7683a87f84fce675c4ca72b05a40a58aecd64293a8481bb65c44.json",
+      "bytes": 646,
+      "etag": "\"eaa96ed7bbfa148f3c7f4c1193c2d6dc\"",
+      "modified": "2026-10-29T17:25:45.209Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-98482eb3f508f95942438052b85d0813cb412a9473e3f68d2b208edcaf1ec66b.json",
+      "bytes": 646,
+      "etag": "\"bbcde4e5e506e1d6ec9f3c244445f7f4\"",
+      "modified": "2026-10-29T17:25:49.062Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9aa3f75c34b1822b13ce3fd337d907a927c55bf74690b0d727decd438c7f7caf.json",
+      "bytes": 1164,
+      "etag": "\"8f4460d06a3f0313162ccc5ed9dbd9ad\"",
+      "modified": "2026-10-29T17:28:37.509Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9b4c8348559a74ddfec54af535217fe1a1bd79a21835dc11d1fccd0b929c8048.json",
+      "bytes": 648,
+      "etag": "\"33b98140947b3df8048b7c5fe779940f\"",
+      "modified": "2026-10-29T17:26:49.012Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9bb95c5d1946446028df0265870ab7095c5f5968dd35395b97cc80d4dbec9bd9.json",
+      "bytes": 648,
+      "etag": "\"8d00a80e794c008672a296f0bc35011a\"",
+      "modified": "2026-10-29T17:26:12.395Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9c1c47b28c791e4bc59bcc257835d83e58c1521964dc1256fde3705864a70f91.json",
+      "bytes": 646,
+      "etag": "\"48ea3d8ab2850f87f9c4b21ea80168cd\"",
+      "modified": "2026-10-29T17:25:41.836Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9c7886d200513ade653ed35a33b78ac18ad908dfe6a3f29d2116db9be392ffe5.json",
+      "bytes": 680,
+      "etag": "\"075ef36bf94f38893405c2520434498a\"",
+      "modified": "2026-10-29T17:28:09.732Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9ca01ff51afe88fe61636fca82e8824a9bb157f59e14974b9649286dddaa575a.json",
+      "bytes": 654,
+      "etag": "\"e3f4ebdf43e5d8482ecf0efcb2e8fa3c\"",
+      "modified": "2026-10-29T17:26:54.067Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9d10eeaedd422d931a9f2bd982f54c80ae51981f09e188bb5944117e98686598.json",
+      "bytes": 654,
+      "etag": "\"c448edc5aaf37faa1c74fb79f0485253\"",
+      "modified": "2026-10-29T17:27:03.703Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9d3f5f8526bb59cf549ada396d05f1d70cd799eaaf9f27c4d3b4c2c656a35cd2.json",
+      "bytes": 648,
+      "etag": "\"5696c123c96f75467d1825a9431a79bc\"",
+      "modified": "2026-10-29T17:26:41.942Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9d584347bc0812ebbb4edc71116c059e0e08f4d6b03ddc71523bcdfcefec04ea.json",
+      "bytes": 684,
+      "etag": "\"82779339b4c91c20b7c1bf07a3dd4f2a\"",
+      "modified": "2026-10-29T17:27:25.223Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9db85d083ef0185150ae7a6024f23fbe244cc10d2590de0a90f5537d7f33706d.json",
+      "bytes": 646,
+      "etag": "\"48a0416d74b103252e679beecbd70f05\"",
+      "modified": "2026-10-29T17:25:43.867Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9e08769e657ca8ab92eb3a57e7c64b0d1d9e6c01f8c727b382944e729b811ef5.json",
+      "bytes": 648,
+      "etag": "\"77c4f274aa73c5d5feb6e25cfdd89dcb\"",
+      "modified": "2026-10-29T17:26:32.772Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9e10bd37ed86e4a3d6e73d821b2ac4590f398c9e3bbb01d3de0133b24e5e2f5f.json",
+      "bytes": 648,
+      "etag": "\"b973d47d5e55fbeb5189a003c9379d1a\"",
+      "modified": "2026-10-29T17:26:18.704Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9e21c8930d2ed08e23583720d3acf90e39a9632d30da51f6d61781d6fb1c4a6b.json",
+      "bytes": 648,
+      "etag": "\"6466e6d37c2ada2177b43dcf4dc1fac6\"",
+      "modified": "2026-10-29T17:26:37.640Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-9fe3193f51eb877f06dc9f63283f3778254a61dd69770d0418e6694f15e7dc72.json",
+      "bytes": 684,
+      "etag": "\"167b8a18e5140572343cecb45cc7f33a\"",
+      "modified": "2026-10-29T17:27:46.085Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a0c4c23238c743aeacbff8a7978e789bc79bc23d45f1cf138fc307e90a18c375.json",
+      "bytes": 688,
+      "etag": "\"7f570dd994e0f11f900676280c2e71e1\"",
+      "modified": "2026-10-29T17:28:16.439Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a1567d909d026aef463055a0c6d44c1cc76599f4585e9d9e688cd3cd2ceb2e64.json",
+      "bytes": 654,
+      "etag": "\"2bee905d8eb5fdf5955ebce77bbc9a4f\"",
+      "modified": "2026-10-29T17:27:01.342Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a2c3d4c5236df4d8e883c4a064a9ca3c24150e864f984db30061854cbed37976.json",
+      "bytes": 681,
+      "etag": "\"20ddffaf96d31161523c5ead0a7245fc\"",
+      "modified": "2026-10-29T17:27:16.562Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a3074a4e8fbbed570b917d4d1b95b62e4aadf34b8bd72bde89202cfe8b48e28b.json",
+      "bytes": 646,
+      "etag": "\"860402ee2869a8f6a1e7a97b4d51fe47\"",
+      "modified": "2026-10-29T17:25:53.111Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a4244c64232a341b447efc478105d07ba7c50d9895ed2435a89694fbf9a465c6.json",
+      "bytes": 1176,
+      "etag": "\"b020f38e5e5d7693c0f8fcd4bc47bf70\"",
+      "modified": "2026-10-29T17:28:27.328Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a5109e4ed82958418be357f3caf7df470a52e53737f8f20dd7afc76b42d11412.json",
+      "bytes": 628,
+      "etag": "\"f6fe38b4881d3ed216293d0dfbdf2096\"",
+      "modified": "2026-10-29T17:28:39.837Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a5113c03aed03cc9c584799a82e5e20465757b307d45fa436f1251e0f418cb6f.json",
+      "bytes": 646,
+      "etag": "\"fa4f3f2287c3453a18d7caae87945288\"",
+      "modified": "2026-10-29T17:25:57.270Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a561fd8830b6400df8965b49cd8631c4938f38d583f843254b2227920577cb92.json",
+      "bytes": 1184,
+      "etag": "\"9d97d87d3a9e2011afb73113ea12aae4\"",
+      "modified": "2026-10-29T17:27:54.573Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a5ea05cd19d72760fd9190dbc309e8a4ffc9a07c99068e87c54438eccfc3d36c.json",
+      "bytes": 1164,
+      "etag": "\"42bd87d6bb906491ddd8b0330b8be13f\"",
+      "modified": "2026-10-29T17:28:36.766Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a6ca44b2bc49e5f8086461f6cc881303bbbf8d8297cc40f629075aed658fa7ad.json",
+      "bytes": 1186,
+      "etag": "\"ffa0421fac9ce92c138ebdfa1318ef3b\"",
+      "modified": "2026-10-29T17:27:13.070Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a6e99db6399660452b83f79038aaf3af931b31675119a6144c8cde20ac264790.json",
+      "bytes": 648,
+      "etag": "\"3759b92ac7c85b784c6dbf27f67fab2f\"",
+      "modified": "2026-10-29T17:26:16.541Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a76bbfeb40c472f24d02a0c3530f5226d9001e7afc5d68991990a0f249b071ea.json",
+      "bytes": 684,
+      "etag": "\"94fbfb219130781089a41ad1d078f83d\"",
+      "modified": "2026-10-29T17:27:25.621Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a7e684a0d4cb06ac744056b0800d18af40f82949c0a30df809a30c1f21aac21f.json",
+      "bytes": 646,
+      "etag": "\"91c5f8079927026c91d6ddf4edde8c76\"",
+      "modified": "2026-10-29T17:25:41.680Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a81dd07e28657290da599e4ea25777235241889cc39376795b3c35102e61cdc1.json",
+      "bytes": 648,
+      "etag": "\"051ab8f3fa0b7aa54852c41455fccfe4\"",
+      "modified": "2026-10-29T17:26:42.554Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a884c37bce418e8a3c8b636ba93d089149f64651ddcbea8f32ef776c508d651b.json",
+      "bytes": 1176,
+      "etag": "\"5b4e0a364a6d649f8c6f0c1b0a10a729\"",
+      "modified": "2026-10-29T17:28:29.952Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a8bdddb0c1888c89740e6f8d0130af66a468b8d631baec6dcadb0864e8da2e09.json",
+      "bytes": 681,
+      "etag": "\"fb0f4a7115f038eabf56e4df85e04f8b\"",
+      "modified": "2026-10-29T17:27:14.993Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-a90d4d5f1222b7e1739950891fb88f54c03c7173687cfbdb194de3d35ee1e8de.json",
+      "bytes": 689,
+      "etag": "\"8a2dc17b25d3467d5bbc36eda2360586\"",
+      "modified": "2026-10-29T17:27:21.347Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aa802d9ea95aab3212a0824c182f5e9b8c5022cec2695ef4da3a8736417b851a.json",
+      "bytes": 690,
+      "etag": "\"440394213746c3ad07582ab6c868126f\"",
+      "modified": "2026-10-29T17:27:51.778Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aab59ffdaf0030903ad674721b5c08687ce44a70e7f76fd733ebe184b111427a.json",
+      "bytes": 648,
+      "etag": "\"ab08dd4a61a009950d3fd2cc326bcc36\"",
+      "modified": "2026-10-29T17:26:28.997Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ab4f267fe1b18f674cec0549ab30694c200c68817fcf15d5acf9448dbfbc3043.json",
+      "bytes": 648,
+      "etag": "\"89126c527c1226d098615ba19aaf068c\"",
+      "modified": "2026-10-29T17:26:41.752Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-abb594e65c8904b455bbcf7d61a26068569181c3f55bea716708945ebf087785.json",
+      "bytes": 1182,
+      "etag": "\"77d9511a6de64bb1cb3f72bd552789ce\"",
+      "modified": "2026-10-29T17:28:25.617Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ac01e7ba66850e8c4ac109339dcf0e5efbfcec096b689b2c43b4bd5cba3e5ecc.json",
+      "bytes": 654,
+      "etag": "\"8cb533464ba2c4b5133f440f300a5e13\"",
+      "modified": "2026-10-29T17:27:02.002Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ac140bd478256b76be6149c92bd2b2e6aa63835064687d4bded8fc1e6f5069e8.json",
+      "bytes": 646,
+      "etag": "\"c20d7c08c2ab2de8ba9d05210cecd450\"",
+      "modified": "2026-10-29T17:25:53.570Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ac8a8c29e69f4324337c7a9b574d399115c5f7403abc35e016326461992a2ea2.json",
+      "bytes": 689,
+      "etag": "\"ddca13c5cd2f09bf32921d564ee3cbec\"",
+      "modified": "2026-10-29T17:27:21.701Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-accadf4d2625a69f1d76d929305489399a06796576045b9226233ad51b92c43f.json",
+      "bytes": 682,
+      "etag": "\"17166ade498f9ded9d9c99fb1e7cdd77\"",
+      "modified": "2026-10-29T17:28:24.215Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ae6097e3bf9fcd26bb6f675c299ed9ba0dcd4ab805afda1b863283aed513af87.json",
+      "bytes": 648,
+      "etag": "\"03e29f113261e90acd708786d8072d39\"",
+      "modified": "2026-10-29T17:26:45.244Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ae86b19b3a34193af2b42f269d4fa6a9145b7887d8f38d4945f3a72238d03b79.json",
+      "bytes": 684,
+      "etag": "\"e6e2a49ea12f161300301c6365103182\"",
+      "modified": "2026-10-29T17:27:25.853Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aec275e5fca66b628416b34d50c808af4c8c0380cc625a8b24838e5aaff05796.json",
+      "bytes": 1196,
+      "etag": "\"ce06a087492c36f310a6a2479636bacd\"",
+      "modified": "2026-10-29T17:28:30.463Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aec5ab6b629e7fd49f57a518c94e6a1c12479e43f84c85180704ff71ca05c41c.json",
+      "bytes": 1182,
+      "etag": "\"fbbf269499ebb0063cc94ea576ee2985\"",
+      "modified": "2026-10-29T17:28:25.663Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aedecf8453bec7eef2b06786553cf73fcfcd3b8f4bbbbb379e4a8f70efd15514.json",
+      "bytes": 654,
+      "etag": "\"d11a476279836688781828272e56d285\"",
+      "modified": "2026-10-29T17:26:50.434Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-aefc830180c41a40992294e149e1f62f8ae53ac3d48184d0cfe53fcf5ec399ce.json",
+      "bytes": 684,
+      "etag": "\"37e91a56d06801fd3e203cbb6e95fdd1\"",
+      "modified": "2026-10-29T17:27:49.477Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b0a88f8327a683aa7e989b32f68a25ae073ec9fa06f8a08c5ad6d10965d3b426.json",
+      "bytes": 684,
+      "etag": "\"e5283cf526b3bb42009f0a07d7700f7d\"",
+      "modified": "2026-10-29T17:27:26.246Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b0add6193c6f909e19b54f729438e08933553043d74323573c638cb6f24afa96.json",
+      "bytes": 684,
+      "etag": "\"618e245bca853f7ff1ae94607ce17ea1\"",
+      "modified": "2026-10-29T17:27:34.168Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b0ec56a4bca1326c1d8a837ba18563c43550cbe96f9622478316f2b901b691a1.json",
+      "bytes": 646,
+      "etag": "\"2a4352b01d7c70239dac2bb2f0a22cab\"",
+      "modified": "2026-10-29T17:25:42.334Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b167e3f68c9e57d292a13d9658f62ef30f5ae01bc7f9b8034cd112b4d9bd58f9.json",
+      "bytes": 648,
+      "etag": "\"38897b8744c394c776caf40147760d80\"",
+      "modified": "2026-10-29T17:26:26.127Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b24fa1ae7dfe0b75fdf20ac9c6d4893367db1ead986a835bd7d798282ed3f58b.json",
+      "bytes": 628,
+      "etag": "\"37688d4e3690b58290221fcd67050c5d\"",
+      "modified": "2026-10-29T17:28:40.196Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b30078bb232f0095a551988ed34b84ca14a264c25dd2e659f3de99c70c582f06.json",
+      "bytes": 680,
+      "etag": "\"b80e3f85c556bc08d166f7792d42ef20\"",
+      "modified": "2026-10-29T17:28:11.566Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b40c8feef3fe04fc18fee76403d43857af2eda3f3325c2f74fbd09781ed063dc.json",
+      "bytes": 648,
+      "etag": "\"0f2b6e6ba67af14346999b9f0e0312d7\"",
+      "modified": "2026-10-29T17:26:18.947Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b41331682f31280dae0a8af54838d8bd6245733ae7b3a717ce47cc66c31cc20b.json",
+      "bytes": 684,
+      "etag": "\"25f7be9a5feb198b14f2c43e8c7b90c7\"",
+      "modified": "2026-10-29T17:27:27.244Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b4369e5cce66c277a6308c3c1888136e06dc538d3f2d068518e901fddfe16a8d.json",
+      "bytes": 683,
+      "etag": "\"61ba1df8d329a18050dea5f57d7de6a4\"",
+      "modified": "2026-10-29T17:28:23.485Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b457e5849cae56df54823886ee2c2b96d085d56841c7d3a59638a74e449a0a53.json",
+      "bytes": 648,
+      "etag": "\"edb73543c172a921efe3cd0a0ce4138c\"",
+      "modified": "2026-10-29T17:26:17.225Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b4c5fb3c64242f04aaadc79850eba50a5eee80aee78693efbc282f9658d23c87.json",
+      "bytes": 683,
+      "etag": "\"9a6ac3fd9cff3f444c9963ca8c916620\"",
+      "modified": "2026-10-29T17:27:17.593Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b4d77d2034d40c7b38255046a8ddc9cec409df5bfb80311d7342d22061ce6066.json",
+      "bytes": 648,
+      "etag": "\"975fd189352f4cde93f96785cc0e7a62\"",
+      "modified": "2026-10-29T17:26:33.217Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b58958ca993f2220cd5de4088fcc8c55293a6d316df2086f5ccc4e78ec5f7dd2.json",
+      "bytes": 684,
+      "etag": "\"97e5779f9fa9d872e58b9ac0fae9a31b\"",
+      "modified": "2026-10-29T17:27:26.716Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b6f9e0baff1437cb9c45a874e8aa3a0b2c0fcc560eaa3bc250fc661d8bbbb632.json",
+      "bytes": 677,
+      "etag": "\"abf10166d5a8f1e4de25c59f2f03018e\"",
+      "modified": "2026-10-29T17:28:07.976Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b8bf1aab6a2b46c19020635f9009fadbbe465d649878a6c1d14e7b81da1747db.json",
+      "bytes": 684,
+      "etag": "\"1232d9859eff779d659346c21410d07c\"",
+      "modified": "2026-10-29T17:27:18.983Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b900e0ae964a4c031a6071f61ef5578666f5b02e616b1f6dc2b0f10e50524b8a.json",
+      "bytes": 654,
+      "etag": "\"abed3c5b750808382c9eca05a40311ec\"",
+      "modified": "2026-10-29T17:26:59.252Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-b97ac62b236a99600a69441ba54ac6bdf7c7c7397918970653ac806d2cfd2ddc.json",
+      "bytes": 628,
+      "etag": "\"b1378eb6d70aa3dfc1bfad1def3dc9df\"",
+      "modified": "2026-10-29T17:28:39.133Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ba5a0ca8e23440a542af5c1c3244c6aaec821e0854090d5c83d53533170b09b8.json",
+      "bytes": 654,
+      "etag": "\"e741e4b9a0564dcc53ff949c4f3a83a6\"",
+      "modified": "2026-10-29T17:26:50.979Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bad93ea58afe06f8d21cbf99106dab91fdfaff151b215d31b962782a1e0b41da.json",
+      "bytes": 648,
+      "etag": "\"0f02074f53df24430b52d37c92849065\"",
+      "modified": "2026-10-29T17:26:11.479Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-baff1cacb6f0e94e79b153bd5cc97c9882b641958ff7eff3cf8d7b4e404df78a.json",
+      "bytes": 648,
+      "etag": "\"190d68aafeddd7a53b8871f2ab93e3f3\"",
+      "modified": "2026-10-29T17:26:47.740Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bb0400744eb15d60a606f57ccf399158cce89207845b85c51ac63dab439cab59.json",
+      "bytes": 690,
+      "etag": "\"a25840f88ee771972b6561bc6fddcdbd\"",
+      "modified": "2026-10-29T17:27:52.760Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bb40000d243ee0d925f84197c2ea4fc7004288f1ab63a4394c21d26d5bc189b1.json",
+      "bytes": 684,
+      "etag": "\"9b70c76a12680e616c32079db57aef72\"",
+      "modified": "2026-10-29T17:27:47.474Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bb6ede6ac7ae130d4f513e17a5e3043b54d007ee13322638a420812d4b080ef4.json",
+      "bytes": 684,
+      "etag": "\"c9c015192cd9d73bc7d63c579141d119\"",
+      "modified": "2026-10-29T17:27:30.276Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bc366317d4f9e0fd16ddf52666ceea4776bd6803e57854b087b93f347f499514.json",
+      "bytes": 690,
+      "etag": "\"7de2ddbb5024f72581b07215f3f9f853\"",
+      "modified": "2026-10-29T17:27:50.376Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bc7752a7c2efa46a8260d001df8c1040a030b972b246dda15ce5aad13a182476.json",
+      "bytes": 1196,
+      "etag": "\"d4570ea9e38001dac967dfaa18ce77cf\"",
+      "modified": "2026-10-29T17:28:32.525Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bc85f9d0577391980e0aa1223d56c4044e72fa590b24528b08be0818c3ea2f38.json",
+      "bytes": 1190,
+      "etag": "\"62f997834573e636367960f770c5606d\"",
+      "modified": "2026-10-29T17:28:01.050Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bc8fe971bd8c050d073ebc73b8469262b4a713bd1684a3c455d2848c19a76f21.json",
+      "bytes": 646,
+      "etag": "\"f8757cb9156a36a50afff44158849eda\"",
+      "modified": "2026-10-29T17:26:07.273Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bc9a81d5c388366366d9df769651c8343921c5443c7cc20891821d1e26c2967d.json",
+      "bytes": 646,
+      "etag": "\"88eb5a2a2836cb1e992213ca3a49cf8a\"",
+      "modified": "2026-10-29T17:25:44.062Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bd35e749fad682b523f42b8d8fb56da5ca4a2f3a14a534df3f01cda5fe57f4d8.json",
+      "bytes": 1188,
+      "etag": "\"2e9bc5a9a77b563e80c47c27c278d1e3\"",
+      "modified": "2026-10-29T17:27:12.158Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-be14a7344f0c0a0bf3232e6dfdb8c6c1b9b0bdaf2b98bd9d030aeee47029eedd.json",
+      "bytes": 1194,
+      "etag": "\"8bc0d15768e23a57d4a64d794383b6f7\"",
+      "modified": "2026-10-29T17:28:00.199Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf0a9461a01c1fb431627146ba439d34086b070faa1d1222752a67d300fb93c2.json",
+      "bytes": 648,
+      "etag": "\"d7fa347bcfbf2203131440bd366abbf8\"",
+      "modified": "2026-10-29T17:26:40.488Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf0d2937f1ba356361cfee2af619a33361cc7b0935d4be96a7f7d9a08ddd5447.json",
+      "bytes": 654,
+      "etag": "\"52f9633535514133c178cc99c8f239c7\"",
+      "modified": "2026-10-29T17:26:52.521Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf16721b77800561bea48308e9adb5ffe2fa6fa7779d5bfe9e0cfb3a1049f422.json",
+      "bytes": 690,
+      "etag": "\"329547ebed99419dbcf75c91485bbd30\"",
+      "modified": "2026-10-29T17:27:40.856Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf39f5186a26ec303e04ed68d77de79dabb87e1da0b90ebb860f140e22d4294c.json",
+      "bytes": 682,
+      "etag": "\"0801393c935c0861aca7dc194a396893\"",
+      "modified": "2026-10-29T17:27:44.140Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf3f61552884dcf55b5c2026ea81cdb0c77fdc9366ffa7f20baebe06c292ecbf.json",
+      "bytes": 688,
+      "etag": "\"a3e465b31c5c3038e4911ec55d39acb1\"",
+      "modified": "2026-10-29T17:28:09.950Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-bf50aadbb1187271a0de70e09396f663678524436ed3e5fb936fb1edefaa40ed.json",
+      "bytes": 628,
+      "etag": "\"5d4d7162536f2d8d403d3b839456d1ef\"",
+      "modified": "2026-10-29T17:28:40.497Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c00de94c7e5f07fd9a87b76e74beff1df4e6f702287800233816bd0440465d63.json",
+      "bytes": 646,
+      "etag": "\"650d92edbc7c1e1e3a061b02f249a451\"",
+      "modified": "2026-10-29T17:26:05.614Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c019a477255d2a6a13feb9de7a322a6d6d3175a45e654c668242be1c311bdc92.json",
+      "bytes": 680,
+      "etag": "\"7b4fba3c0078fcd021399b4ade2aac08\"",
+      "modified": "2026-10-29T17:28:07.655Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c083bac09a1c623eda164ff76e26edba3a6a55f989203371b7189d97ec0a0788.json",
+      "bytes": 680,
+      "etag": "\"706a1f31db340297cb971aad4f0ee4be\"",
+      "modified": "2026-10-29T17:28:11.739Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c0d999a2eeef0794802e31cc5e3ec2b02dd15e190c004f12934190b130b24c11.json",
+      "bytes": 654,
+      "etag": "\"fa89238a5b640cd4cd5eedbf09607218\"",
+      "modified": "2026-10-29T17:27:04.727Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c14a3bd3187f27435725c5cece5717783f6c53efa51d2789facc6a6eb1617657.json",
+      "bytes": 646,
+      "etag": "\"8f877afa4c9690a4e952784ab65e0bbf\"",
+      "modified": "2026-10-29T17:26:06.376Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c169ebc2431fb9daa7dc19a14b06fb40a5eb37ade9ae1e637c2bbb83e298a18b.json",
+      "bytes": 648,
+      "etag": "\"4e1630f230a6066f91d0f899e00de91a\"",
+      "modified": "2026-10-29T17:26:28.232Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c1c55ab33979fb73d16b93f25eecc09194f20d64ccacf530514bb3b25119783a.json",
+      "bytes": 646,
+      "etag": "\"8b3125347548e5d6acb81c62c09cf38e\"",
+      "modified": "2026-10-29T17:26:05.286Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c213ce5d7278b92e726f6558770d53939a5f90ce5e604d95c9a13faf8816966b.json",
+      "bytes": 648,
+      "etag": "\"731508a69ded48578aef90509de9091e\"",
+      "modified": "2026-10-29T17:26:21.797Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c24db054348ef1c70dcf568be76c665f9b6df38bd1207d08824391232047c160.json",
+      "bytes": 682,
+      "etag": "\"837c7483e00f16b13a53681403ab9d73\"",
+      "modified": "2026-10-29T17:27:42.836Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c356f49227d7404a7dbcd217512ff224cefa6c1dbc50b7144e9191cdf2edf07e.json",
+      "bytes": 634,
+      "etag": "\"c560ed613217eadf24d5d5ec36ba0943\"",
+      "modified": "2026-10-29T17:28:43.309Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c35ded9dfcb45a875a3c34bcd24f01bd3b9efd44b492561314383a706ebb367c.json",
+      "bytes": 648,
+      "etag": "\"0a6875d0135920ac44f0d09a30a3bad2\"",
+      "modified": "2026-10-29T17:26:39.413Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c392d61780840d89d6c18aca30688849975715fa346cfa7da7bde24216c30415.json",
+      "bytes": 628,
+      "etag": "\"b6025827f1ff917aa037a4be09582e48\"",
+      "modified": "2026-10-29T17:28:38.055Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c3c28e871861def5cd5451e8a42ca7774b2ab36edbaf55881f63618834fe18a1.json",
+      "bytes": 646,
+      "etag": "\"5b135f75728a771fe50af843082b2d27\"",
+      "modified": "2026-10-29T17:26:06.232Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c4cf8276a1cccfa99ffa5067709534758dfa5a8412b70c2f404d6b4b0debd192.json",
+      "bytes": 1194,
+      "etag": "\"2968de54028ffe682beb0730fe9a9661\"",
+      "modified": "2026-10-29T17:28:01.335Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c4e90d7caa5265b6502364f988a1df6beb94f9c50800d7bad5daa5c6b3edce69.json",
+      "bytes": 625,
+      "etag": "\"fc84220054d470622cb42e7ed8d476ab\"",
+      "modified": "2026-10-29T17:28:37.598Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c52ecfa3855696dd5fd386ffcfba232753e3d07ecac021be0f109c0ce85518c9.json",
+      "bytes": 648,
+      "etag": "\"222c1c75d26eea2af1c716da39fe2794\"",
+      "modified": "2026-10-29T17:26:22.972Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c5fe86141cad417e9bd2e1dd99142f9b7d2a0457965c77ebf119e5dc00b50ee4.json",
+      "bytes": 1186,
+      "etag": "\"1d8486a435693a183bdc7935b3a770f0\"",
+      "modified": "2026-10-29T17:27:13.633Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c7188aefb895f420c639d02baa23f6efb654f06e03caa1b5d87a61a045402c59.json",
+      "bytes": 680,
+      "etag": "\"5ecb972aa1c451ef59ec2af0b788fef4\"",
+      "modified": "2026-10-29T17:28:21.283Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c78bb332bedf932203c689842c20b953d1ca26411a586009d3ec306588ce9e0b.json",
+      "bytes": 628,
+      "etag": "\"c745433b528989077ccbcdf5a5eeb468\"",
+      "modified": "2026-10-29T17:28:39.978Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c7bc2e35969ee542e1c339bc03078f7258ef3787ca5a2918e1356bb05e981a08.json",
+      "bytes": 1182,
+      "etag": "\"d7ecee069c61134332c41ab984274b5b\"",
+      "modified": "2026-10-29T17:28:25.758Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c935db532612eb13117a0a88d439ea7953ca7b20a515efbd38df65447f94bea7.json",
+      "bytes": 654,
+      "etag": "\"24fff55c621046b41754eb5494f93e5a\"",
+      "modified": "2026-10-29T17:26:53.561Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c999df1427becdf9345c710c454df4f8934957c925f3b16879ed004e8393c40f.json",
+      "bytes": 648,
+      "etag": "\"33afa5630ccf37aa94d9febc8197ae7e\"",
+      "modified": "2026-10-29T17:26:44.025Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-c9babadddf6dc66d17c7d78007f7edb552aaa7c2c3486d8f0310027af7d8f3b8.json",
+      "bytes": 654,
+      "etag": "\"fab45c15dc9d1d6df2215cd186507f05\"",
+      "modified": "2026-10-29T17:26:51.872Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ca5db855622959c1fcedfe7ca1fee0fe8f73c8b602f9077ff6cd2fc55968b50a.json",
+      "bytes": 682,
+      "etag": "\"f58bf21aecd027f4be6d25c4292372bd\"",
+      "modified": "2026-10-29T17:28:22.612Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-caaad7ee677117462eae30d8f74d9ac1f4e5624c83a712096ac3f52ba25f1606.json",
+      "bytes": 1186,
+      "etag": "\"eaa49479c9b8242016ba5a4e312f09e4\"",
+      "modified": "2026-10-29T17:27:13.216Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cbdc4069a31534ef789955c5d37918b31be5fe0a061c1a61c425b92f10d86361.json",
+      "bytes": 649,
+      "etag": "\"773ea800229ea51634932fa31f5bad70\"",
+      "modified": "2026-10-29T17:26:35.058Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cd3e64f2d8018fd921dc6f5cf70bd4ff6207d2fdf456157195fd24b2b902f1a3.json",
+      "bytes": 646,
+      "etag": "\"281f66261d027a107f820812e13ea82e\"",
+      "modified": "2026-10-29T17:26:06.501Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ce3fbc06b1e348fff1f352957264970dc2a0112d8babe6202e57d1c3bb03d66b.json",
+      "bytes": 649,
+      "etag": "\"a6f37c2572c189c4f40bd1f2da9dd081\"",
+      "modified": "2026-10-29T17:26:45.403Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ce928b1489ccc2f41ea8ea32c2f1a1815c54a52defb9c27b62d05fff4bd0504b.json",
+      "bytes": 1184,
+      "etag": "\"095dd790493a39958d800f0924049a6a\"",
+      "modified": "2026-10-29T17:28:03.703Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cf3c420aa3c9d9deec8b9e29945a15997a4be7eff94f9db2954c2e94043bafad.json",
+      "bytes": 634,
+      "etag": "\"673ee52afef1d72eb56b0c69025b85d7\"",
+      "modified": "2026-10-29T17:28:43.132Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cf8838ad6a1c1fffbeb521b60f3631cc4ff5a11795ee66737a41e39e8e82ceb1.json",
+      "bytes": 648,
+      "etag": "\"4fa1895b938d6b30cf5b4c6cd87f3096\"",
+      "modified": "2026-10-29T17:26:50.027Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cfa6d201b4010abd27dc9ff61b7bcd9b8ef5082a1a67f08c2987919321d0b588.json",
+      "bytes": 1186,
+      "etag": "\"05d7836fb873592f9c9ce2ed3e9e5317\"",
+      "modified": "2026-10-29T17:27:58.142Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cfd7b350301d667fff1f9408bab6372323a88bf7bf6cd626521289e4197e433c.json",
+      "bytes": 648,
+      "etag": "\"870a173bd16b00647074954cba4d1f0e\"",
+      "modified": "2026-10-29T17:26:29.441Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-cfeb1b994113ba66f32b7ed39ff218bf0e35709ba6ea8c5c905b5ec2a765e2aa.json",
+      "bytes": 1190,
+      "etag": "\"ee56c8c16fa638e319900e5a8aa75617\"",
+      "modified": "2026-10-29T17:28:00.675Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d05e23f4600c96800925e570c779e71718940cc11275692594f98b7504e2f8ee.json",
+      "bytes": 634,
+      "etag": "\"b1f74d99ae0f535b484600123874241e\"",
+      "modified": "2026-10-29T17:28:44.554Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d18f270109f99a7bcfcd5be0b049e35f4def6318cd2bb7eafc16c515511a93dc.json",
+      "bytes": 648,
+      "etag": "\"8a40e1f78ee37fa3e12aee47e846f2d1\"",
+      "modified": "2026-10-29T17:26:43.636Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d2430f78ab3a30112ac00db78376bbae84466f6e00acd90870b22e3d1028c32a.json",
+      "bytes": 648,
+      "etag": "\"d0e6dea85ce1a61a483b37f1d5bdc171\"",
+      "modified": "2026-10-29T17:26:07.717Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d2b84720b3092aa01150ad601d1a6746e102cbcbd8de3dfe7ccdc5a06983067d.json",
+      "bytes": 654,
+      "etag": "\"1620f4229d6a03c5d8d5b95857d4cf76\"",
+      "modified": "2026-10-29T17:26:56.650Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d2ca5cb4d741030c4dc1363d89e1abb8e32eca4101d82a4ab6c77573ff4b9f7c.json",
+      "bytes": 654,
+      "etag": "\"db911110d3029e43200aac7ed4f1cea6\"",
+      "modified": "2026-10-29T17:27:02.934Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d2dfa81157092a7c10d061bbcb0e5176f951c86a1607cd0b55b7865737078322.json",
+      "bytes": 649,
+      "etag": "\"dd166a3bbd74a9912aa827b3a1427402\"",
+      "modified": "2026-10-29T17:26:32.599Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d3540eede474b8f765ceb3a65ea479742f0ae32b92cbf0b35f01414ec1488a9e.json",
+      "bytes": 683,
+      "etag": "\"8a4415107a183fd04762ad22cfcc911c\"",
+      "modified": "2026-10-29T17:28:09.208Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d39944d39a94a79305e3c10b70adc10bc61249302ced25e752e966784b5a4bd0.json",
+      "bytes": 648,
+      "etag": "\"dda88e01e7caa41a82fc4fea78e493ec\"",
+      "modified": "2026-10-29T17:26:29.109Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d47c33f49ab86c92033c9c489bba57b1629db877f4ed49c5de30df1aaab13e48.json",
+      "bytes": 648,
+      "etag": "\"374beb66b6be75ec7e386643f675bc85\"",
+      "modified": "2026-10-29T17:26:26.569Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d54d6d0f4951c61107a53d15e082a1e0775c5ede6c26de78dcf1c060d9974bc0.json",
+      "bytes": 625,
+      "etag": "\"229fe9be29f5bf0c8e58c60ea0d96a6f\"",
+      "modified": "2026-10-29T17:28:37.876Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d6bdc54c66ebd2b363c1bdb497e61d234cec9f7ba8f88428915267399c0467c6.json",
+      "bytes": 1182,
+      "etag": "\"f498819050e0af871ad52cba45fc7ac0\"",
+      "modified": "2026-10-29T17:27:56.065Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d6cd747d1b2d653d5ffd56c51b8a37b9bdb39e7b89cbfdb554127dbc21c124b4.json",
+      "bytes": 645,
+      "etag": "\"82a4c018f6d3ad836713911fc280b942\"",
+      "modified": "2026-10-29T17:26:02.491Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d84147e69180807f958eb5e759258a0ac48b7159af62466761751f898f105e9f.json",
+      "bytes": 1196,
+      "etag": "\"ceb684838663df3f0f8f9c40f45f3f59\"",
+      "modified": "2026-10-29T17:28:31.698Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d852ef402cb39d5d7e03d8689146db46a9352db6a126c055bed60363afea7141.json",
+      "bytes": 1194,
+      "etag": "\"4ebf747a4f7323c122fcea1986b1b20c\"",
+      "modified": "2026-10-29T17:27:57.982Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d8bfe57516dc1d0bedeb13a994fc2ca848372e2a7e8606b021c362b3e8d0a806.json",
+      "bytes": 689,
+      "etag": "\"3e9abe2246a68f26654a1ea897bcdba1\"",
+      "modified": "2026-10-29T17:27:21.778Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d8da21a63f85c5afe237d4ababa6cc022dcb5705bfd634d0a6c53b6c28f4f2e8.json",
+      "bytes": 648,
+      "etag": "\"3a683185c8127be23df413364700dadb\"",
+      "modified": "2026-10-29T17:26:13.062Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-d8ff026bfd061db3af59284071bd48596a7c46fcf613053fb448674ea8350433.json",
+      "bytes": 646,
+      "etag": "\"6360971e37e4df4d75d222e46aebfc12\"",
+      "modified": "2026-10-29T17:26:01.840Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-db0ebe97ceec87158c568d878bc8b991c87183b6fdd8e09a7bb6b64e98d476ae.json",
+      "bytes": 648,
+      "etag": "\"8bf94cfc321f0c32464c5ed524c0d467\"",
+      "modified": "2026-10-29T17:26:42.939Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-db4b59a77db4f77351a9739ae80e4bc9ea3e51fd840371b2ed3a97b2f0810a95.json",
+      "bytes": 649,
+      "etag": "\"0c2becf3f196adea481b0ee5e12e3012\"",
+      "modified": "2026-10-29T17:26:40.195Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-dbd4ff7ac1cd2b046bb448cde45af1978ef9586815aa65c9ce2008e5e077519e.json",
+      "bytes": 684,
+      "etag": "\"36c725d0da8a5a3c2b986ea355141957\"",
+      "modified": "2026-10-29T17:27:45.692Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-dcb0b1d06a0efd95664c998574e964569e82693d2112bb491eee7aadc6e41499.json",
+      "bytes": 1164,
+      "etag": "\"be20e2b21f93706f2fd03c2100a49cb5\"",
+      "modified": "2026-10-29T17:28:34.416Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-dd16618059463208b14377dbbed54f41d66f9cbcd67dbcb90efc86e4cad8d224.json",
+      "bytes": 682,
+      "etag": "\"a3ebcf7cea640219842025762e52add0\"",
+      "modified": "2026-10-29T17:28:08.609Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-dd361d943e8fb3b8f2f77844afcb5365b286a3cd64aaa4cf7d12a06e3c419172.json",
+      "bytes": 1196,
+      "etag": "\"1f86caf7e6c53502a999e695a47ffc1d\"",
+      "modified": "2026-10-29T17:28:32.350Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-dda3072ff3f0957f35f9a7eebd0b50312e80f2adacbc5e110be7d93d8521d729.json",
+      "bytes": 684,
+      "etag": "\"a6ab05b806dfb42b4ab497b46a230a8d\"",
+      "modified": "2026-10-29T17:27:17.341Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ddfea19747beec2ace416424753401f59629a51f369fa5815ff55598b5ee849d.json",
+      "bytes": 648,
+      "etag": "\"e3ddbe4d0f2e6ecaecb3c8a17116aaee\"",
+      "modified": "2026-10-29T17:26:39.792Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-de85ccd2f081a6c0a38850eb37d7954be87b3eb87b22a5d518aff43581db21ba.json",
+      "bytes": 648,
+      "etag": "\"40847ef2d99670292972e580b5196180\"",
+      "modified": "2026-10-29T17:26:09.832Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-df02fcf2cb3a5a00eab82c7572d2369843ba42fe47bd01220503667a8c15d07a.json",
+      "bytes": 684,
+      "etag": "\"291006d33594d6b8db6ee2fcc325c937\"",
+      "modified": "2026-10-29T17:27:35.319Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-df4458afaab37b79887d3def01a55f600684ca2dfd25aa482dae12571c2397f7.json",
+      "bytes": 648,
+      "etag": "\"a152cd281bcab9badd71b6b48949c1c2\"",
+      "modified": "2026-10-29T17:26:09.481Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e24b417a79ca9930c653494691bff7408425c1ab6aaee24281fdad4a3a6142c8.json",
+      "bytes": 648,
+      "etag": "\"94f37bcf830f56b79083d3c95c9d179c\"",
+      "modified": "2026-10-29T17:26:07.464Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e2dfb02b8930eb9aadacca05076a197fdbf0219ecf0316256f3fea8f86d6cca0.json",
+      "bytes": 654,
+      "etag": "\"41d668bd8c6ceb6449d2785c56c380f4\"",
+      "modified": "2026-10-29T17:27:04.640Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e30f614da69465c747a4936d524ba1fa5da408ec9dc87ec8b755a947b58595fc.json",
+      "bytes": 684,
+      "etag": "\"cf8c46495bc9e7e0d84dfa34cd4d4cc7\"",
+      "modified": "2026-10-29T17:27:47.189Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e3f368c4a1151add58255a12e78ddca8389563d1d502be0ff9c9f1d9449d62c7.json",
+      "bytes": 1182,
+      "etag": "\"8eae779bd0dd4685904c6eba36f097b9\"",
+      "modified": "2026-10-29T17:28:27.143Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e42f019283eaf8d368a96b217188e4d4c3c524a9b47519f4ee2da6986c03d345.json",
+      "bytes": 1186,
+      "etag": "\"facc4f2ebb32246c96d47c39576ef933\"",
+      "modified": "2026-10-29T17:27:58.391Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e4951fc6e119eed66933160311d00004d6f3dd66b4045c5c8e3185fa5a4e1014.json",
+      "bytes": 648,
+      "etag": "\"2811a4239c66dc43bf097d7e9a500583\"",
+      "modified": "2026-10-29T17:26:13.594Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e52927c8eb6eda5388b4e089354c34f5924f4806bac09609055c04961221e4e9.json",
+      "bytes": 684,
+      "etag": "\"d8cca102f818e8fcbf44bae5cc0637ba\"",
+      "modified": "2026-10-29T17:27:18.385Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e699e3ac7153444aec8b5c5778be839261120e69cc431095b7a5d4d9e4716455.json",
+      "bytes": 648,
+      "etag": "\"cb76b8790d8d2f885fb49da350e120af\"",
+      "modified": "2026-10-29T17:26:23.581Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e6d2d2c6f83ea09e470363bc6a70ae9698af1120fdb648432313f3fa827a08ec.json",
+      "bytes": 679,
+      "etag": "\"976baaeba8b73957ea50b0d5982ce010\"",
+      "modified": "2026-10-29T17:28:12.218Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e6f3236efb34391fbb918b2e04d228b93e451d420ff6f290471769c86bf8bcb8.json",
+      "bytes": 688,
+      "etag": "\"4ec6c61b9becc8169e4cf31b751a7109\"",
+      "modified": "2026-10-29T17:28:24.720Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e703760fa0056333a72f9d9294626d999b1660b867157a559434b53a825ce2ab.json",
+      "bytes": 648,
+      "etag": "\"617c36ab3f86cb743bf4436061dc997b\"",
+      "modified": "2026-10-29T17:26:24.280Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e741f84f71c541724721cf67c624b45e369ae5215e665cb72be58577dade2fb4.json",
+      "bytes": 684,
+      "etag": "\"a44c2bb2ab717de1e859bb2a4d6cc043\"",
+      "modified": "2026-10-29T17:27:48.658Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e7f59122326084d60928dad112a96923ab55cb2b75be4ccf73e90c77e9576387.json",
+      "bytes": 648,
+      "etag": "\"0b18a16c0b3d16d2783ec3599d953a4d\"",
+      "modified": "2026-10-29T17:26:40.827Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e7f814632168964b5869aff6380fb4a0c034b645968e3a40407fe409a91a33d5.json",
+      "bytes": 654,
+      "etag": "\"818c5d1e93a577660c904baf360182f3\"",
+      "modified": "2026-10-29T17:27:11.006Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e9775f54ee6376be2fc055e58d5419c2baf998728bd4c3cced4c8221e0f613ac.json",
+      "bytes": 1174,
+      "etag": "\"bef943cc6dc12668ee32db91fe8ed4e5\"",
+      "modified": "2026-10-29T17:27:56.578Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e98fa174fb903cf41f494b7ec6ab93712022833ec525772e0454dd6b62d60f79.json",
+      "bytes": 648,
+      "etag": "\"beb2acf4ce5e230ecfa7ce6355ca2414\"",
+      "modified": "2026-10-29T17:26:08.336Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-e9c58e25cdacb9aed7bf2c97d8f8ce974a96b1809b50048a336a682f5031222d.json",
+      "bytes": 648,
+      "etag": "\"3a25f98eb3e07e5182c736bbf478ee8b\"",
+      "modified": "2026-10-29T17:26:30.771Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ea90476583cad5b32fc34f8d6171c3da744bbc1ec3f737157883317ce2949d69.json",
+      "bytes": 648,
+      "etag": "\"7580db282fca933204b6634be01a95b4\"",
+      "modified": "2026-10-29T17:26:44.440Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-eae3bb3f4f72a09ea6f990e8cd29d4501effb537e7b555485a9471f174729a55.json",
+      "bytes": 1182,
+      "etag": "\"aaac701ab4638aa50704ce4a7232abfd\"",
+      "modified": "2026-10-29T17:28:18.982Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ebec3e0a48e00700ba08ce3f3ebf256296ed2b4a6e431e0ad3994c3f6c9c024b.json",
+      "bytes": 654,
+      "etag": "\"e887573df6d452495c202046e8687684\"",
+      "modified": "2026-10-29T17:27:00.718Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ebf1f244680af6dbc9848bb96433d46dd3962b73b899e131179440dfbc00eace.json",
+      "bytes": 648,
+      "etag": "\"6ef29d1dd3bc8685361870c3b27fde43\"",
+      "modified": "2026-10-29T17:26:35.624Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ec9f08b8f4ba1f02158581820c5d15e2b764aee6eae650c46dd1d26fc888db81.json",
+      "bytes": 654,
+      "etag": "\"83af34f3252911c20b9c2f17a3d55b0e\"",
+      "modified": "2026-10-29T17:26:54.500Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ed0e14b4703b1c00f35794ac3fc09a653ce21598ae14bcba9bbdd5cc675c9671.json",
+      "bytes": 648,
+      "etag": "\"323eae7ca011714762de484ec4187431\"",
+      "modified": "2026-10-29T17:26:48.493Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ee074566a6b33ee08e25291717f800924f1e3a46823cc9bcc920ea4ed8440cd6.json",
+      "bytes": 684,
+      "etag": "\"b9a4016c77d66ce5a7a5c79885cd89fe\"",
+      "modified": "2026-10-29T17:27:26.555Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ee0b474bc383c950ff8e3ca463bd8d9e8bd09eb614e33c93e7d136cb69be672b.json",
+      "bytes": 1164,
+      "etag": "\"e3c4b4639897c42a6b14e41f2a8ad014\"",
+      "modified": "2026-10-29T17:28:36.426Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-eecd0a5d638e4fb0ec15fa7734f9fd463cda97cf1a82a69307d1d00b4992cf39.json",
+      "bytes": 654,
+      "etag": "\"f9e12b0d6d657ac0f71115b9dad8ac40\"",
+      "modified": "2026-10-29T17:27:02.967Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ef703aad9a9eed8822fa4182863ce0fd600db999ff60a27ba89298e41873c16e.json",
+      "bytes": 682,
+      "etag": "\"cc61284d29f052fa75929176d1c8ee12\"",
+      "modified": "2026-10-29T17:28:12.766Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-efd8f3073ff48fcc374c8ec1e34368eec908577be4e8a105c6e4eff090b75b95.json",
+      "bytes": 648,
+      "etag": "\"5c9e5825d7d38ab7f2abcbd1cb3ff733\"",
+      "modified": "2026-10-29T17:26:38.173Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f0353d0db0e44ba4150eea890c5c5f7a55e47d39838eb724e84778ca9dab8e33.json",
+      "bytes": 648,
+      "etag": "\"1f08437885feff11b318d6b4831883fe\"",
+      "modified": "2026-10-29T17:26:27.775Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f0789f8dc51e424878c0f445d82b0d647990cb3444e7b83b2904c3c37fd15642.json",
+      "bytes": 648,
+      "etag": "\"8b7a6dbc44afd12f3a89307bda40dc83\"",
+      "modified": "2026-10-29T17:26:41.318Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f0801d044d4ad168ee63df090652ce36b38cc16786eedc60548d6e375ee056af.json",
+      "bytes": 648,
+      "etag": "\"22796192786506c4335a90404119b9b1\"",
+      "modified": "2026-10-29T17:26:18.233Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f1db7d23385ebfe6ed2ef5ceaf5c0a3baa66acc7529d64381b406b3fb4425858.json",
+      "bytes": 1194,
+      "etag": "\"732c5c2263c3183207a33cca3de84c22\"",
+      "modified": "2026-10-29T17:27:57.804Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f1ed459b02c8ba5ec01e897bfaef090c13484864ed699e514b523114b96d5e16.json",
+      "bytes": 653,
+      "etag": "\"182a2dfa6362bfbff49dce7e843478a0\"",
+      "modified": "2026-10-29T17:26:50.822Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f2244c05d27ae3abb8869122236a49b1477b7baff5b6b19744a72a0ba4e29cda.json",
+      "bytes": 684,
+      "etag": "\"72290f14eb08454237637ecc6cdf15ba\"",
+      "modified": "2026-10-29T17:27:18.716Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f24dff66d6c9c288f14cc7479daff90a64940fec953ba38ddbf3e2328cd5960d.json",
+      "bytes": 1194,
+      "etag": "\"eac89eb4954aab0749b48c41a04d8fa7\"",
+      "modified": "2026-10-29T17:28:05.221Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f2509730f7a528b065a72145c20482d05e0b2e2adf26cb83227f48c923e61452.json",
+      "bytes": 681,
+      "etag": "\"ff1bfe344715f0665e0d434bd6f7c67d\"",
+      "modified": "2026-10-29T17:27:23.311Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f2b6693e15c178b01ca7aad2b9050721a80be9b3652de08145a2388de410f28d.json",
+      "bytes": 628,
+      "etag": "\"2e9fb4e6bf9db644f049f31a2d9ba731\"",
+      "modified": "2026-10-29T17:28:39.892Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f39d6e51e5f386458ba5b0018ea9d85b6c46595ea29344236eff9b909d1db3a7.json",
+      "bytes": 682,
+      "etag": "\"5cd6c52fa1b9264513073f0916fbae63\"",
+      "modified": "2026-10-29T17:27:43.899Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f3efbc115a942ec8d3e4ddb48c1307f58151987f85ffd220a48fc76ca917173a.json",
+      "bytes": 689,
+      "etag": "\"c6857738f644d6a445186397b75c4e38\"",
+      "modified": "2026-10-29T17:27:19.622Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f3fc35e4d8bfa118ec7645decf688774d1a0891a42c3f14ebf1e97d767d58f2d.json",
+      "bytes": 648,
+      "etag": "\"3b1916c889c75d876fcdadd5f4c7b5b5\"",
+      "modified": "2026-10-29T17:26:25.099Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f3ff2d50dd7f4041f92580f3983488e1b4bfd6b6a1d07fb3a8dcf4487ebb1014.json",
+      "bytes": 628,
+      "etag": "\"fcf715b97e68d44067ba3661f39acf96\"",
+      "modified": "2026-10-29T17:28:39.355Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f491a114b9750b6f7e6579abf41264e92536197f0d75e26de20692a386c07a0c.json",
+      "bytes": 654,
+      "etag": "\"d5d4be2948c90b5e56e14c4d5ad7ff63\"",
+      "modified": "2026-10-29T17:26:50.296Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f49bf6ec7ca19724c0cbda7ad6e7772817c450271045ea44a102ff3ee9926266.json",
+      "bytes": 646,
+      "etag": "\"b8b870b539d2d685776ded2b577b5434\"",
+      "modified": "2026-10-29T17:25:52.792Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f4ce0fa1c9ed9f74a34e4d628e45337557046f944a6a28de9f2cc7fffaddd32c.json",
+      "bytes": 1194,
+      "etag": "\"707e48b2dac40d6246c11dd61f20be04\"",
+      "modified": "2026-10-29T17:28:05.764Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f5c4500485a090177af8981f3a1ff853130692b73b684bc58bb995fcf4b145d7.json",
+      "bytes": 1186,
+      "etag": "\"e0a305cd4e66706fcce51dd1b4045df4\"",
+      "modified": "2026-10-29T17:27:12.950Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f5d6005ad58ef37bce1e4cd336296762c9a74009a870da33c46d8f3323414edb.json",
+      "bytes": 646,
+      "etag": "\"27419cbb6f9f7e0214863941b9cdfcc6\"",
+      "modified": "2026-10-29T17:25:52.314Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f6481c28d9807791b713ad49f5b03956061d462d10a6bc71dfc1068a6e48c8a6.json",
+      "bytes": 1194,
+      "etag": "\"2335018f54a0e1694b559d925f215941\"",
+      "modified": "2026-10-29T17:27:57.876Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f6cc3f3c687990aad800e0cddd1359b893c91250aed48489136bc208c2a04294.json",
+      "bytes": 648,
+      "etag": "\"da2d8b65219d149c0d178988e0ec3991\"",
+      "modified": "2026-10-29T17:26:49.631Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f6cff99eec954e8ac13d413511e060dc2d16c1941edd5b11c25f4442899ef4b4.json",
+      "bytes": 1202,
+      "etag": "\"9c7e38c06f18ef1910eb27fb6bb7872d\"",
+      "modified": "2026-10-29T17:27:53.387Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f6d6008c2ebec1e65dfc4934dec89762e0bd1ab0714883d25781a8cde092f4d7.json",
+      "bytes": 1194,
+      "etag": "\"d78d290548e0ca69dadd4b82b231ce9e\"",
+      "modified": "2026-10-29T17:28:07.038Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f6e03761711d732e4066336323eab76d66a552e0d643c13a81df8954db9f1578.json",
+      "bytes": 683,
+      "etag": "\"9a18d98ce0cebe305018144dc5b8be73\"",
+      "modified": "2026-10-29T17:28:23.195Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f78fef5b3dbffc1e9e1e38bef457b39626153d25a0a1529cfe5528486cf4cd38.json",
+      "bytes": 628,
+      "etag": "\"72158c716bd5c693eb45e57f09193397\"",
+      "modified": "2026-10-29T17:28:42.717Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f8154189cd5ef7c1c4652b458d2c5177ac763d4350ca57128c5cfe04f9e9c319.json",
+      "bytes": 648,
+      "etag": "\"5f8e3167ab77652e86e3cf2016c073ff\"",
+      "modified": "2026-10-29T17:26:26.827Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f87ba9574658ff4770d023cbd11668b3f5a6c1d2691ceb1fc78a7273001ef772.json",
+      "bytes": 648,
+      "etag": "\"5ed5f8857cad2642cf08dcbc2bc34d07\"",
+      "modified": "2026-10-29T17:26:27.164Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f88b32dfe4aa2d6686dfa75f1021499bc4004d1263869873dc3f172b429502a7.json",
+      "bytes": 1164,
+      "etag": "\"17a8db066c4d42ad547932f4e24c3e66\"",
+      "modified": "2026-10-29T17:28:36.018Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f98780b63a185d9b4a3f1b470d2ac5c757c9ed02f26d28629ead6db885c29d30.json",
+      "bytes": 681,
+      "etag": "\"d3334eda52ada1363fcfba4d120e5240\"",
+      "modified": "2026-10-29T17:27:16.445Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-f9d585dd69cf2903e04c569aa621a472e331905faab78fbfad2ad2ddf220ab3e.json",
+      "bytes": 626,
+      "etag": "\"c64d1a12ce9b2a47432155091272c3a6\"",
+      "modified": "2026-10-29T17:28:38.005Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fa3a9c3bf5cf397c1705bb68aad18eb715a622011f77725c44c5ae0659d4651c.json",
+      "bytes": 646,
+      "etag": "\"bc435b0650a3fb695478ae50ad8c6f02\"",
+      "modified": "2026-10-29T17:26:00.807Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fac2490fbe4b2deca19c4d3833f1ddd4fe7a1e6504beb75ab7a89ab4309281ba.json",
+      "bytes": 1202,
+      "etag": "\"912d22a6c28900a33f753a618bee1952\"",
+      "modified": "2026-10-29T17:27:52.990Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fc33dd6034eb45facbd89b6b470c9099a91fa4024374030c1252af6b9a376436.json",
+      "bytes": 1196,
+      "etag": "\"a25b6f3857e1c8cd33a1ef4b93f0a94f\"",
+      "modified": "2026-10-29T17:28:30.525Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fc5379d8d9aadc2f3b6826b61df9dd769edafbcca0568f1230fb219c083dd5c6.json",
+      "bytes": 688,
+      "etag": "\"44804f573f698fda02131948c5757a6e\"",
+      "modified": "2026-10-29T17:28:17.107Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fc56d91c5076ed81176257af65b7d117c5afd5d32cae796231c910c460788686.json",
+      "bytes": 690,
+      "etag": "\"0e345ccfdf549df7b3b34029786e5248\"",
+      "modified": "2026-10-29T17:27:37.059Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fca634264b1a8cf9f30eefa0a78ee0e8bc1093182d1f9f4e0a5c77f5b0c2546e.json",
+      "bytes": 648,
+      "etag": "\"0fe276678927d4b9dff0782571a753e3\"",
+      "modified": "2026-10-29T17:26:36.280Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-fdcf2abffd6990f9f732b7d382528b0bee54f92c82bf9d5f127d898b0b0c74a6.json",
+      "bytes": 690,
+      "etag": "\"1ecbbf7561d465446d3a95425bc4570d\"",
+      "modified": "2026-10-29T17:27:50.198Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ff344bb99fdcd13b26435dad14824ec85eb1dad80d3ba4496c0306dbfeff5cde.json",
+      "bytes": 646,
+      "etag": "\"ca345275121bac11e6cc4fb020526e6e\"",
+      "modified": "2026-10-29T17:26:04.599Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ff35b302ea1761bf58a2dc1698cc804af6ad5c0a433a763bd4bb1db09f395fab.json",
+      "bytes": 625,
+      "etag": "\"76a221df03a12aafb3c46cd868dd5d34\"",
+      "modified": "2026-10-29T17:28:37.658Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/registry/object-ff6c8f06ff221cdfa1e3af250a0db60cb0b757b7541d6f5dbe593435344a4b44.json",
+      "bytes": 646,
+      "etag": "\"f02745f5a9e15b860d43990f11c51a81\"",
+      "modified": "2026-10-29T17:25:53.888Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/03269ca4908d6aca451a3317906880a256dd1a8e742c5d4e6c5f2a6ba85a2b81.json.gz",
+      "bytes": 5122827,
+      "etag": "\"0ef8f45a9fae8a666d85569df7e71c66\"",
+      "modified": "2026-10-29T17:06:18.076Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/068c1fd8805b9fd35c40e91425b4b64f9f7cef9395e028f93916d636ac7105ee.json.gz",
+      "bytes": 5121638,
+      "etag": "\"d80287929dcbbf44dfab815a3cb049b1\"",
+      "modified": "2026-10-29T17:05:22.687Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/0b3355e33d3b2aba492b03a18fbb9426f3932f0a3cfc3fee1116e14c22144f38.json.gz",
+      "bytes": 5122139,
+      "etag": "\"b67d0ae37d77240a62919d1714625566\"",
+      "modified": "2026-10-29T17:02:14.152Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/0b637539d4179719df0c62c00961ba685f6982fd2340003daceece6b8ea76bab.json.gz",
+      "bytes": 4969920,
+      "etag": "\"5fffc11b0c4921a49714cebed904e94b\"",
+      "modified": "2026-10-29T17:05:39.865Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/0efd6eceeaff3498a78440ee5abd77e842df6439b9d63d27bb9a5e45c7991826.json.gz",
+      "bytes": 4972023,
+      "etag": "\"a7769284a7271ff9933bb94601db1213\"",
+      "modified": "2026-10-29T16:51:24.940Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/14b24309eb2b07b940c2df19f5561f748f757061bc69e0db3c2f9e4b1d6146b4.json.gz",
+      "bytes": 5152139,
+      "etag": "\"f5d10b1d031171b5bba60d50543e4e3e\"",
+      "modified": "2026-10-29T17:07:39.242Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/1b9c8ace5a6e4a7f57dfd1a760462080a5e6e4887d6123404ddf6d5123318b4b.json.gz",
+      "bytes": 5179908,
+      "etag": "\"7498e885becd8466e29fb57e6d51f980\"",
+      "modified": "2026-10-29T16:55:29.765Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/1cb6c93390b81d18ad9853562f95cfc27402f190f96d327a46c2a07cc1243672.json.gz",
+      "bytes": 5059975,
+      "etag": "\"823433a4dc35a3be457e6ced0cdfa2a6\"",
+      "modified": "2026-10-29T17:10:16.472Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/1e8e2694cdfe7d6954648ff3fbfbc3cde44c724b682313ff749a98e9177fb6e1.json.gz",
+      "bytes": 4971630,
+      "etag": "\"1bf03763f66fce793365ea54fa0879b6\"",
+      "modified": "2026-10-29T16:55:10.662Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2061aadcfbfe8cf1a21a269af21761fba407c9bd00a1b0b1fb6f1d65ea5bc9be.json.gz",
+      "bytes": 5123948,
+      "etag": "\"548a619ab0b990f1861ce58803146791\"",
+      "modified": "2026-10-29T16:52:44.630Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2149026e41be9c9085e0b44acdda30977dc057845bb383d238843a3e215b9064.json.gz",
+      "bytes": 5122585,
+      "etag": "\"77e2ba60cf742452a405f2dd21eae784\"",
+      "modified": "2026-10-29T16:54:48.820Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/241d6ab3db8fff1fe79ff2b759bd4c0b88380dace8282862109ce8f0fd232256.json.gz",
+      "bytes": 5055820,
+      "etag": "\"632942b4c3ac3265c9cc10af02e8ece9\"",
+      "modified": "2026-10-29T16:52:26.277Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/29a1f17d1c58c8acdc694995b37b8139499c863a2bbf6868233cf1c3f6039a42.json.gz",
+      "bytes": 4971275,
+      "etag": "\"9538dd6f4b13c08d04b528bca78fd150\"",
+      "modified": "2026-10-29T17:08:22.806Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2a0dec706d970fc1cb94b6930dbd619fbe9c92afe64928a21c772e1092c8a0df.json.gz",
+      "bytes": 5009938,
+      "etag": "\"3db36b29dfe7b2cc1ebf9331d579b44f\"",
+      "modified": "2026-10-29T17:02:57.121Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2c4b8f3a28fb089d61fc236ccaa6f8c3c29355d1875651709ee899259faee2bf.json.gz",
+      "bytes": 5122400,
+      "etag": "\"88f0d5d78d88e2267ce55acb2a8bb1b0\"",
+      "modified": "2026-10-29T17:04:25.005Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2dcce7ce5d56fb7e88861f4e1cd9161e07e34b805cce76fee95ffb6d63d692e1.json.gz",
+      "bytes": 4969378,
+      "etag": "\"4ef726888814397520fd07123ae7a4b8\"",
+      "modified": "2026-10-29T17:04:33.505Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/2e844a737df7f616734edd86724b9699eede23c7c7950290e0374fcb026cfda4.json.gz",
+      "bytes": 4972519,
+      "etag": "\"b52cf2e351bfffe1bf02259eedabf300\"",
+      "modified": "2026-10-29T17:07:57.435Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/37857148f53c0d5f1add3d1e0d294c656253370518f872e26db2ec5a79a90721.json.gz",
+      "bytes": 5180320,
+      "etag": "\"79a0352e068ee7bbfcec3864e01d9be0\"",
+      "modified": "2026-10-29T17:06:29.968Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/3c4016d555f29584e116c3b8c8abbc8a6848cfec90ade8f87d31b2cfa1ce6f1c.json.gz",
+      "bytes": 5180006,
+      "etag": "\"dacc9ba1770deeb5a90cb5db29129149\"",
+      "modified": "2026-10-29T16:54:59.044Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/3dca4867b7869fb5ffa8a0c80ed850d4798fb4b44a07639125628f8cc6e4084e.json.gz",
+      "bytes": 5123170,
+      "etag": "\"600bf25abd10a211d1c9c3134ad955dc\"",
+      "modified": "2026-10-29T17:08:05.466Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/43f5a8d0ea25e0f09b992e10b40702e16024c32578c4c67be455d26f8a9a3cf8.json.gz",
+      "bytes": 5122746,
+      "etag": "\"d4fbfa101910095b99de5d4f30bf1e73\"",
+      "modified": "2026-10-29T17:08:31.588Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/46a32008d5e4baddf5aae416abe3286f22f791295811b94260901a7a2856a84d.json.gz",
+      "bytes": 4971500,
+      "etag": "\"85be7afb41953ebe00bcf972754ced4d\"",
+      "modified": "2026-10-29T17:02:30.965Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/48329fdec0aa67f2e24c94e4cc4e5af7de7ace70b85df6440eaa2c6393867345.json.gz",
+      "bytes": 5117630,
+      "etag": "\"acb3144f9b8f57ad5f61a495d9abf07f\"",
+      "modified": "2026-10-29T16:55:56.730Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/4e22d5a53d332ede7825019868bb9ea84dd942a6ff6e187708d0d9e2c5f38d52.json.gz",
+      "bytes": 5181366,
+      "etag": "\"aea200e3c1e52bb845d40cc82df9bc75\"",
+      "modified": "2026-10-29T17:02:49.079Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/5081dbc0ecc3dff7dfa4ef1ac64d645a666c0c2dc394b0fb669b82509dd6557e.json.gz",
+      "bytes": 5179748,
+      "etag": "\"e5d800a68707bf4375c8d063c757e721\"",
+      "modified": "2026-10-29T17:02:22.881Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/63e69d624e288cfb536d48d508b7899db696fa664ceec5ffe4e6589a272c2258.json.gz",
+      "bytes": 5179831,
+      "etag": "\"7d744497ef3e7ae9b29efaa181fb9b6c\"",
+      "modified": "2026-10-29T16:54:23.599Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/66cd13f65d5bbf457c8d5e42adbe70e48bb5be991f69481f6f3e268fc6869ccd.json.gz",
+      "bytes": 5178933,
+      "etag": "\"1c7ce4b09b398e53dc74023510c768ec\"",
+      "modified": "2026-10-29T16:57:36.778Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/673597c56d2ae72f50c72b452380661433688e7d6ecc1d66c4ea84dc5a96af12.json.gz",
+      "bytes": 5180200,
+      "etag": "\"77c0a8c64357f0b1568e8a02b9c10c37\"",
+      "modified": "2026-10-29T16:52:53.645Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/67c8936a4b3546affc384f5d4ca006eb75a5dc61763c019f31bcfbca0def0915.json.gz",
+      "bytes": 5123050,
+      "etag": "\"606377ffae9e5577af02e75b90cca2ee\"",
+      "modified": "2026-10-29T16:51:33.130Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/680f2a4f9a27ef7383ad187cc1b6ae7f4097c69aa663a85d8510ef00a43aaac6.json.gz",
+      "bytes": 5123334,
+      "etag": "\"238c03c94c3e5b3f85ffe496c2fa3a6d\"",
+      "modified": "2026-10-29T17:06:48.215Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/686d02999a26da5554b7d0fe7e7575b760047308a9236429ee0a78b23be8ae0a.json.gz",
+      "bytes": 4971876,
+      "etag": "\"23d1a3efc316d5771c3308b6d2ecd26e\"",
+      "modified": "2026-10-29T17:06:39.599Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/73dd555bc20a62ca324fbd3f9e0cfc05af53c3f087687d1fc8989b54460f1c48.json.gz",
+      "bytes": 5059538,
+      "etag": "\"e98975662491b1fda37f93ec751695f8\"",
+      "modified": "2026-10-29T17:09:48.715Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/764bbe8c1eacabcb7caa1b2090c0e93ef52bcb7cb6be15a0fc5ab39562848695.json.gz",
+      "bytes": 5060541,
+      "etag": "\"82f86ea54f3fc5fe840c7190d06f593c\"",
+      "modified": "2026-10-29T16:55:48.297Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/78c928c1df2c7ba1a7a08667586237be96da4b164f9aeff4216d0718c8261a53.json.gz",
+      "bytes": 5180084,
+      "etag": "\"95555c3f72d89620778328a0aba17e0a\"",
+      "modified": "2026-10-29T17:08:41.711Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/7c3a6302f8052aa52fde9d6caa531473b2c2b6004ae22ab189c141efe1ae6da9.json.gz",
+      "bytes": 5181549,
+      "etag": "\"e185770a02bc4917e51cbf41973efc5d\"",
+      "modified": "2026-10-29T17:03:45.618Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/7ed751518d55e18c36e2f6e8cb15040b5a7540e832f454cbe5b5846e9ff64a05.json.gz",
+      "bytes": 4910598,
+      "etag": "\"c43b5f37e96e528f574387b716785a4b\"",
+      "modified": "2026-10-29T16:57:01.798Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/828a3c73bbddebeee1cd227ba21ede188166f8600b983887e806aacde7b2d264.json.gz",
+      "bytes": 4971714,
+      "etag": "\"45214c0702bc419789d522f59a73a1cc\"",
+      "modified": "2026-10-29T16:52:35.025Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/83be6d2b1d4dc9dcd88d602ca39603e6130f70a64a10b87f34a3f032c8c5068f.json.gz",
+      "bytes": 5180010,
+      "etag": "\"a647022a102403140314897b9b27dfe4\"",
+      "modified": "2026-10-29T17:08:14.155Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/8527d5d15faf053f03d28f73e9a5348adad01a7127248004433d7b6d0dc98e03.json.gz",
+      "bytes": 5122401,
+      "etag": "\"d086a90dc3f9d9d6694836b7bbd2d759\"",
+      "modified": "2026-10-29T17:05:48.449Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/8650caa9a210886c2acb4416258c76c8115610b2edf980beaf18704f078867d7.json.gz",
+      "bytes": 5123377,
+      "etag": "\"cd48aa50727be8be29f4d167d57754d2\"",
+      "modified": "2026-10-29T17:03:23.008Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/88e44a4dfbe38fc49b2a47003754a7f56312963c1ecd018c1bf11a3d204919ca.json.gz",
+      "bytes": 4970205,
+      "etag": "\"e76c7d561a3ad046fc6756ded92c348d\"",
+      "modified": "2026-10-29T17:04:01.622Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/91748534412d0709e78837fba62c4397547681787e6d5c02df5f710d397d3fe1.json.gz",
+      "bytes": 5179442,
+      "etag": "\"83b2e3efc73b4fe884d43d8139610885\"",
+      "modified": "2026-10-29T16:56:53.755Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/97bd1f1a6066aba16d74c94cc8d00d0c41e9a1890c3b5a6385b5512e1ca46efb.json.gz",
+      "bytes": 5060600,
+      "etag": "\"aec04365613f1991cd92c80725e7e92e\"",
+      "modified": "2026-10-29T17:09:57.849Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/97e20c21ab792beeeb22a08acb040b58dca4570992307f40fea5197c040df3bf.json.gz",
+      "bytes": 5059226,
+      "etag": "\"a496da343edaa4770d997e93e332b77f\"",
+      "modified": "2026-10-29T17:09:09.513Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/9aa3f75c34b1822b13ce3fd337d907a927c55bf74690b0d727decd438c7f7caf.json.gz",
+      "bytes": 5060746,
+      "etag": "\"8898bf67590241762370e6156bab56f4\"",
+      "modified": "2026-10-29T17:10:07.333Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/a4244c64232a341b447efc478105d07ba7c50d9895ed2435a89694fbf9a465c6.json.gz",
+      "bytes": 4970700,
+      "etag": "\"71556535ebc58c2cb5b6a392b551c993\"",
+      "modified": "2026-10-29T17:06:06.933Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/a561fd8830b6400df8965b49cd8631c4938f38d583f843254b2227920577cb92.json.gz",
+      "bytes": 4970150,
+      "etag": "\"676d7c49584d7d4dfafc33656cdea08c\"",
+      "modified": "2026-10-29T16:54:36.536Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/a5ea05cd19d72760fd9190dbc309e8a4ffc9a07c99068e87c54438eccfc3d36c.json.gz",
+      "bytes": 5060333,
+      "etag": "\"ad12adc856f01187dc60a2122921e4e2\"",
+      "modified": "2026-10-29T17:09:39.573Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/a6ca44b2bc49e5f8086461f6cc881303bbbf8d8297cc40f629075aed658fa7ad.json.gz",
+      "bytes": 4970977,
+      "etag": "\"88ec943c90b8d4af13bc8a6fc48f262b\"",
+      "modified": "2026-10-29T16:51:54.305Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/a884c37bce418e8a3c8b636ba93d089149f64651ddcbea8f32ef776c508d651b.json.gz",
+      "bytes": 5181421,
+      "etag": "\"9f6f816eec9b687bf1ef70c02b7812d4\"",
+      "modified": "2026-10-29T17:06:58.137Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/abb594e65c8904b455bbcf7d61a26068569181c3f55bea716708945ebf087785.json.gz",
+      "bytes": 5179264,
+      "etag": "\"0ff68e6655b9f7aa4f18b75aab67e1ec\"",
+      "modified": "2026-10-29T17:05:05.422Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/aec275e5fca66b628416b34d50c808af4c8c0380cc625a8b24838e5aaff05796.json.gz",
+      "bytes": 5009488,
+      "etag": "\"6e2da6e494fd5d9cb4f91c03022b1c53\"",
+      "modified": "2026-10-29T17:07:06.697Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/aec5ab6b629e7fd49f57a518c94e6a1c12479e43f84c85180704ff71ca05c41c.json.gz",
+      "bytes": 4970180,
+      "etag": "\"b58e2bad7a60119c88ebe7db479fa11d\"",
+      "modified": "2026-10-29T17:05:13.909Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/bc7752a7c2efa46a8260d001df8c1040a030b972b246dda15ce5aad13a182476.json.gz",
+      "bytes": 5181799,
+      "etag": "\"907a4ca4aa73ff6749101d021ea20b72\"",
+      "modified": "2026-10-29T17:07:48.574Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/bc85f9d0577391980e0aa1223d56c4044e72fa590b24528b08be0818c3ea2f38.json.gz",
+      "bytes": 5122396,
+      "etag": "\"19730749374660c16df7fb22b9bb0d55\"",
+      "modified": "2026-10-29T16:57:28.244Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/bd35e749fad682b523f42b8d8fb56da5ca4a2f3a14a534df3f01cda5fe57f4d8.json.gz",
+      "bytes": 5121386,
+      "etag": "\"7c02ebd5f0ced7673fea71e0ec9ad0f0\"",
+      "modified": "2026-10-29T16:51:17.935Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/be14a7344f0c0a0bf3232e6dfdb8c6c1b9b0bdaf2b98bd9d030aeee47029eedd.json.gz",
+      "bytes": 4909795,
+      "etag": "\"54bc384ec5b08b1a260a072918623553\"",
+      "modified": "2026-10-29T16:57:09.755Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/c4cf8276a1cccfa99ffa5067709534758dfa5a8412b70c2f404d6b4b0debd192.json.gz",
+      "bytes": 4971214,
+      "etag": "\"6eb75b13be7666053e6298d69141d256\"",
+      "modified": "2026-10-29T17:02:06.915Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/c5fe86141cad417e9bd2e1dd99142f9b7d2a0457965c77ebf119e5dc00b50ee4.json.gz",
+      "bytes": 5180433,
+      "etag": "\"44877a8cf5d251fbbfc896014332aba9\"",
+      "modified": "2026-10-29T16:52:13.525Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/c7bc2e35969ee542e1c339bc03078f7258ef3787ca5a2918e1356bb05e981a08.json.gz",
+      "bytes": 5179043,
+      "etag": "\"0a18ace06dec6b28ae745aed9a5208b3\"",
+      "modified": "2026-10-29T17:05:31.170Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/caaad7ee677117462eae30d8f74d9ac1f4e5624c83a712096ac3f52ba25f1606.json.gz",
+      "bytes": 5122274,
+      "etag": "\"0147f0cbaca6bf522055b074d2130f3e\"",
+      "modified": "2026-10-29T16:52:04.760Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/ce928b1489ccc2f41ea8ea32c2f1a1815c54a52defb9c27b62d05fff4bd0504b.json.gz",
+      "bytes": 5122843,
+      "etag": "\"a50c0750f5ec76f315978260d5531e7e\"",
+      "modified": "2026-10-29T17:02:39.620Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/cfa6d201b4010abd27dc9ff61b7bcd9b8ef5082a1a67f08c2987919321d0b588.json.gz",
+      "bytes": 4972174,
+      "etag": "\"bfdd56ebc30aede82dd4339795956c67\"",
+      "modified": "2026-10-29T16:56:33.143Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/cfeb1b994113ba66f32b7ed39ff218bf0e35709ba6ea8c5c905b5ec2a765e2aa.json.gz",
+      "bytes": 4972290,
+      "etag": "\"ffb784505d1141935d87ad59822deccd\"",
+      "modified": "2026-10-29T16:57:18.659Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/d6bdc54c66ebd2b363c1bdb497e61d234cec9f7ba8f88428915267399c0467c6.json.gz",
+      "bytes": 5123200,
+      "etag": "\"8d225834ef9613eb3f27fc588208d6b3\"",
+      "modified": "2026-10-29T16:55:19.224Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/d84147e69180807f958eb5e759258a0ac48b7159af62466761751f898f105e9f.json.gz",
+      "bytes": 5114664,
+      "etag": "\"d234f16947dfa2f812ccfa26d7e15c9f\"",
+      "modified": "2026-10-29T17:07:22.366Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/d852ef402cb39d5d7e03d8689146db46a9352db6a126c055bed60363afea7141.json.gz",
+      "bytes": 5180185,
+      "etag": "\"a26aa1318104e8dabbb5e1f994cbd2c9\"",
+      "modified": "2026-10-29T16:56:25.127Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/dcb0b1d06a0efd95664c998574e964569e82693d2112bb491eee7aadc6e41499.json.gz",
+      "bytes": 5059254,
+      "etag": "\"e05c1902e2a8318d9f229617f9933e6d\"",
+      "modified": "2026-10-29T17:08:57.071Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/dd361d943e8fb3b8f2f77844afcb5365b286a3cd64aaa4cf7d12a06e3c419172.json.gz",
+      "bytes": 5122829,
+      "etag": "\"02fafc0a2b23a9fe1c0e14d85244b1e8\"",
+      "modified": "2026-10-29T17:07:30.187Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/e3f368c4a1151add58255a12e78ddca8389563d1d502be0ff9c9f1d9449d62c7.json.gz",
+      "bytes": 5179972,
+      "etag": "\"53de6af0491a05b00477fe89c09ba446\"",
+      "modified": "2026-10-29T17:05:57.632Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/e42f019283eaf8d368a96b217188e4d4c3c524a9b47519f4ee2da6986c03d345.json.gz",
+      "bytes": 5122498,
+      "etag": "\"215065b5cbce041b1c745f17bf91456f\"",
+      "modified": "2026-10-29T16:56:42.617Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/e9775f54ee6376be2fc055e58d5419c2baf998728bd4c3cced4c8221e0f613ac.json.gz",
+      "bytes": 4909789,
+      "etag": "\"878aa9c339606c8ed0ad647e5fa180c2\"",
+      "modified": "2026-10-29T16:55:39.982Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/eae3bb3f4f72a09ea6f990e8cd29d4501effb537e7b555485a9471f174729a55.json.gz",
+      "bytes": 5122125,
+      "etag": "\"b3a480263aec310abd85f3f892f1f974\"",
+      "modified": "2026-10-29T17:04:41.925Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/ee0b474bc383c950ff8e3ca463bd8d9e8bd09eb614e33c93e7d136cb69be672b.json.gz",
+      "bytes": 5059565,
+      "etag": "\"b42d8a948e9cbf0c777456febba53390\"",
+      "modified": "2026-10-29T17:09:29.989Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f1db7d23385ebfe6ed2ef5ceaf5c0a3baa66acc7529d64381b406b3fb4425858.json.gz",
+      "bytes": 4971085,
+      "etag": "\"03140b27d99c0d8518fac374522b5f02\"",
+      "modified": "2026-10-29T16:56:05.307Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f24dff66d6c9c288f14cc7479daff90a64940fec953ba38ddbf3e2328cd5960d.json.gz",
+      "bytes": 4970505,
+      "etag": "\"176fdac0b3b609554c06f44e3cacbad4\"",
+      "modified": "2026-10-29T17:03:05.325Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f4ce0fa1c9ed9f74a34e4d628e45337557046f944a6a28de9f2cc7fffaddd32c.json.gz",
+      "bytes": 5114283,
+      "etag": "\"f21464e04d999ef73c90bfc96d1883e6\"",
+      "modified": "2026-10-29T17:03:13.704Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f5c4500485a090177af8981f3a1ff853130692b73b684bc58bb995fcf4b145d7.json.gz",
+      "bytes": 5179931,
+      "etag": "\"b52e2d67b172bcb21732c710b0d6a85f\"",
+      "modified": "2026-10-29T16:51:43.420Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f6481c28d9807791b713ad49f5b03956061d462d10a6bc71dfc1068a6e48c8a6.json.gz",
+      "bytes": 5122699,
+      "etag": "\"bc9769a83227b5159899daf10c5c8d5c\"",
+      "modified": "2026-10-29T16:56:13.838Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f6cff99eec954e8ac13d413511e060dc2d16c1941edd5b11c25f4442899ef4b4.json.gz",
+      "bytes": 5123039,
+      "etag": "\"d007298c8cd417060ef117bef708db4e\"",
+      "modified": "2026-10-29T16:54:14.251Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f6d6008c2ebec1e65dfc4934dec89762e0bd1ab0714883d25781a8cde092f4d7.json.gz",
+      "bytes": 5152665,
+      "etag": "\"304183bbccbe0cc5099d7ed724ac9eea\"",
+      "modified": "2026-10-29T17:03:34.129Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/f88b32dfe4aa2d6686dfa75f1021499bc4004d1263869873dc3f172b429502a7.json.gz",
+      "bytes": 5059226,
+      "etag": "\"a5725af2f80c8352df830b4ccd45b4ea\"",
+      "modified": "2026-10-29T17:09:18.716Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/fac2490fbe4b2deca19c4d3833f1ddd4fe7a1e6504beb75ab7a89ab4309281ba.json.gz",
+      "bytes": 4971920,
+      "etag": "\"bfd692a14851d5eddacfc9cb4ae0891c\"",
+      "modified": "2026-10-29T16:54:05.723Z"
+    },
+    {
+      "key": "outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/summaries/fc33dd6034eb45facbd89b6b470c9099a91fa4024374030c1252af6b9a376436.json.gz",
+      "bytes": 4971394,
+      "etag": "\"eb1d3a2f6cf36a8c06ca595c57399bb1\"",
+      "modified": "2026-10-29T17:07:14.495Z"
+    }
+  ],
+  "account_after": {
+    "name": "wangly",
+    "size": 294985893870,
+    "objects": 282561,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 117404,
+      "BETWEEN_1024_B_AND_64_KB": 83163,
+      "BETWEEN_10_MB_AND_64_MB": 5316,
+      "BETWEEN_128_MB_AND_512_MB": 143,
+      "BETWEEN_1_MB_AND_10_MB": 27537,
+      "BETWEEN_256_KB_AND_512_KB": 2731,
+      "BETWEEN_512_KB_AND_1_MB": 13598,
+      "BETWEEN_64_KB_AND_256_KB": 17912,
+      "BETWEEN_64_MB_AND_128_MB": 246,
+      "GREATER_THAN_512_MB": 3,
+      "LESS_THAN_1024_B": 131912
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 282561
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 289266632112,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "account_summary_has_content_watermark": false,
+  "plan_sha256": "0cd86770ca37efbfef2a9c03431d6ed8e0eed4289699e2a48904f8edd8fe1c76",
+  "receipt_s3_full_readback_sha256": "d37619bde0544dd80f0c942b7f2e6445d0ecb5d19fe3f8a11d8b6a7d6eddd943"
+}
