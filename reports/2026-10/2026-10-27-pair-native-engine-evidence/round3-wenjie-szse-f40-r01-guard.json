@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "bash",
+    "-c",
+    "set -eu; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 300076 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300076-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300076-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 6; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 000629 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/000629-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/000629-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 6; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 300164 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300164-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300164-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 3; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2024-10-10 --code 300059 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300059-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300059-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 1; "
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 357.4007595125586,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "bash",
+      "-c",
+      "set -eu; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 300076 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300076-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300076-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 6; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 000629 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/000629-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/000629-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 6; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2026-03-19 --code 300164 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300164-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300164-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 3; python scripts/benchmark_pair_native_round3.py --market szse --f40-only --date 2024-10-10 --code 300059 --runtime /tmp/wenjie-pair-engine-r3-20261029/parameter-sources/runtime.json --parameter-sources /tmp/wenjie-pair-engine-r3-20261029/parameter-sources --build-manifest /tmp/wenjie-pair-engine-r3-20261029/build-r03/BUILD.json --output /tmp/wenjie-pair-engine-r3-20261029/300059-f40-r01.json.gz --hot /tmp/wenjie-pair-engine-r3-20261029/300059-f40-r01 --expected-revision 318d836cd380a64bb58031e8f3ac4af4e527a03f --repetitions 1; "
+    ],
+    "end_epoch": 1793244857.0507972,
+    "exit_code": 0,
+    "raw_wall_seconds": 357.4007478225976,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793244499.6500483
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-29T03:34:19.902098Z",
+  "exit_code": 0,
+  "git_revision": "318d836cd380a64bb58031e8f3ac4af4e527a03f",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "pair-r3-szse-f40-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 23866130432
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=20984540246\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=20796164306",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=20984512238\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=20796136372"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9879913441336959,
+    "cpu_system_seconds": 12.533267,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 354.45697,
+    "cpu_user_seconds": 341.923702,
+    "io_read_bytes": 2215936,
+    "io_read_operations": 134933,
+    "io_write_bytes": 2505,
+    "io_write_operations": 68753,
+    "memory_current_end_bytes": 14995456,
+    "memory_peak_bytes": 14057074688,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 358.76525852642953
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 14057074688,
+  "scope_unit": "guard-pair-r3-szse-f40-r01-97d20ee2.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-29T03:28:19.446749Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 358.76525852642953,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-29T08:57:00+08:00",
+        "missing_started": "2026-10-29T08:52:00+08:00",
+        "thaw": "2026-10-29T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-pair-r3-szse-f40-r01-97d20ee2.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.00016199999999999998,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 60137095,
+      "marks": 5,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 297787968
+    },
+    "enabled": true,
+    "idle_seconds": 3.6168463472276926,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-29T03:34:16.087605Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
