@@ -60,6 +60,24 @@ def test_shared_runtime_finalization_retains_workers_but_runs_reference_checked_
     assert calls==['2024-01-02']
 
 
+def test_production_summary_signing_compacts_details_before_inventory(monkeypatch, tmp_path):
+    from algobench import formal_order_audit_storage, formal_accepted_detail_retention
+    import compact_accepted_day_details
+    calls=[]
+    store=SimpleNamespace(publisher=object(), root=Path(formal_accepted_detail_retention.PRODUCTION_BANK), identity_hash='run',
+        identity={'resource_configs':{'order_audit_storage':'memory_summary'}},
+        load=lambda *a:{'attempt':'r01'})
+    monkeypatch.setattr(release, 'retain_summary_day', lambda *a:calls.append('sign') or {'status':'verified_summary_retained'})
+    monkeypatch.setattr(formal_accepted_detail_retention, 'production_bank', lambda *a:True)
+    monkeypatch.setattr(formal_order_audit_storage, 'summary_completion', lambda *a,**k:{'content_sha256':'accepted'})
+    monkeypatch.setattr(release, 'local_release_root', lambda *a:tmp_path)
+    monkeypatch.setattr(release, 'VersioningObjects', lambda:object())
+    monkeypatch.setattr(compact_accepted_day_details, 'compact_day', lambda record,*a,**k:
+        calls.append(('compact',record['content_sha256'],k['storage'])))
+    assert release.finalize_accepted_day(store,'2024-01-02',shared_worker_runtime=True)['status']=='verified_summary_retained'
+    assert calls==['sign',('compact','accepted','s3')]
+
+
 def test_day_release_checks_day_handles_and_all_bank_command_references(monkeypatch):
     monkeypatch.setattr(release, 'MOUNT', Path('/home/wangly/hdd-store').resolve())
     raw=Path(certificate()['raw_root']);observed=[]

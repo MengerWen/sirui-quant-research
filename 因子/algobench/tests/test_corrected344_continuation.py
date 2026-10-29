@@ -40,7 +40,7 @@ def test_execution_only_continuation_retains_the_complete_original_identity(boun
     assert attempt_execution(store,'resume',read_receipt=lambda _:sample)==execution
 
 
-@pytest.mark.parametrize('fault',['science','stock_keys','resources','scoring_file','missing_file','code_hash','sample_resource','sample_scope'])
+@pytest.mark.parametrize('fault',['science','stock_keys','resources','scoring_file','missing_file','code_hash','sample_resource','sample_scope','backend'])
 def test_changed_science_or_unqualified_evidence_cannot_reuse_receipts(bound,fault):
     original,execution,sample=bound
     if fault=='science':execution['scientific_identity']={}
@@ -53,6 +53,7 @@ def test_changed_science_or_unqualified_evidence_cannot_reuse_receipts(bound,fau
         execution['business_code']['files'].pop(0)
         execution['business_code']['sha256']=content_hash(execution['business_code']['files'])
     elif fault=='code_hash':execution['business_code']['sha256']='wrong'
+    elif fault=='backend':execution['business_code']['native_pair_engine']={'enabled':True}
     elif fault=='sample_resource':sample['resource_passed']=False
     else:sample['columns']=sample['columns'][:-1]
     with pytest.raises(ValueError):validate_corrected344_continuation(original,execution,read_receipt=lambda _:sample)

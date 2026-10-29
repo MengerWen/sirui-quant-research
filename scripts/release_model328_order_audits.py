@@ -604,7 +604,18 @@ def finalize_accepted_day(store, day, *, shared_worker_runtime=False):
     from algobench.formal_order_audit_storage import resolve_order_audit_storage
     policy = getattr(store, 'identity', {}).get('resource_configs', {}).get('order_audit_storage', 'full')
     if resolve_order_audit_storage(policy, day) == 'summary':
-        return retain_summary_day(store, day)
+        result = retain_summary_day(store, day)
+        from algobench.formal_accepted_detail_retention import production_bank
+        if production_bank(store.root):
+            from algobench.formal_order_audit_storage import summary_completion
+            from compact_accepted_day_details import compact_day
+            old = store.load(day, 'old')
+            from algobench.formal_day_buckets import formal_day_bucket_root
+            bucket = formal_day_bucket_root(store.root/'old256/runs'/day/old['attempt'], day,
+                window_token='win_0930_0935')
+            record = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
+            compact_day(record, VersioningObjects(), local_release_root(bucket)/'detail-staging', storage='s3')
+        return result
     return release_day(store, day)
 
 
@@ -629,6 +640,14 @@ def retain_summary_day(store, day):
     audit = acceptance['order_audits'][0]
     raw = store.root/'old256/runs'/day/old['attempt']
     bucket = formal_day_bucket_root(raw, day, window_token='win_0930_0935')
+    current = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
+    if current is not None:
+        if current['original_acceptance'] != acceptance_id or current['original_order_validation'] != audit:
+            raise ValueError('existing summary completion differs from accepted results')
+        for row in current['retained']:
+            if not matches_identity(row['path'], row['sha256'], retained_hash(objects, row['path'])):
+                raise ValueError('retained summary result differs from its accepted bytes')
+        return dict(date=day, status='verified_summary_retained', content_sha256=current['content_sha256'])
     manifest, manifest_id = read_path(objects, bucket/'manifest.json')
     if audit['manifest'] != dict(path=manifest_id['path'], file_sha256=manifest_id['sha256']) or audit['date'] != day:
         raise ValueError('summary retention differs from accepted bucket identity')
@@ -642,11 +661,6 @@ def retain_summary_day(store, day):
     for row in retained:
         if store.root not in Path(row['path']).parents or objects.hash(objects.head(key(row['path']))) != row['sha256']:
             raise ValueError('retained summary result differs from its accepted bytes')
-    current = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
-    if current is not None:
-        if current['retained'] != retained or current['original_order_validation'] != audit:
-            raise ValueError('existing summary completion differs from accepted results')
-        return dict(date=day, status='verified_summary_retained', content_sha256=current['content_sha256'])
     record = dict(schema_version='accepted-order-audit-summary-completion-v1',
         status='verified_summary_retained', date=day, bucket_root=str(bucket), raw_root=str(raw),
         factor_bank_root=str(store.root), run_identity_sha256=store.identity_hash,

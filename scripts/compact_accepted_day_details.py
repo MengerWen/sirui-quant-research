@@ -30,11 +30,19 @@ def key(path):
 def compact_day(release, objects, scratch, *, check_references=True, storage="ext4"):
     from release_model328_order_audits import local_release_root, validate_completion, references
     from algobench.formal_order_audit_retention import validate_release_record, release_record
-    validate_release_record(release)
-    if release_record(release["bucket_root"]) != release:raise ValueError("原始释放凭证身份改变")
+    summary_only = release.get('schema_version') == 'accepted-order-audit-summary-completion-v1'
     state = local_release_root(release["bucket_root"])
-    progress = json.loads((state/"progress.json").read_text())
-    validate_completion(release, progress)
+    if summary_only:
+        from algobench.formal_order_audit_storage import summary_completion
+        from release_model328_order_audits import CleanupPublication
+        publisher = CleanupPublication(MOUNT.rstrip('/'), 'sirui-wangly/wangly', objects)
+        if summary_completion(release['bucket_root'], publisher=publisher) != release:
+            raise ValueError('摘要保留凭证身份改变')
+    else:
+        validate_release_record(release)
+        if release_record(release["bucket_root"]) != release:raise ValueError("原始释放凭证身份改变")
+        progress = json.loads((state/"progress.json").read_text())
+        validate_completion(release, progress)
     if not policy.approved_bank(release["factor_bank_root"]):
         raise ValueError("摘要日不属于已批准因子库")
     if check_references:references(Path(release["raw_root"]))
@@ -54,6 +62,9 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
     for kind,row in rows:
         path = row["path"];name = key(path)
         certificate = policy.record(path)
+        if certificate and (certificate['release_sha256'] != release['content_sha256']
+                or certificate['acceptance_sha256'] != release['original_acceptance']['sha256']):
+            raise ValueError('日摘要断点与验收凭证不同')
         if certificate and certificate.get("storage") == "ext4":
             if certificate["original_sha256"] != row["sha256"]:raise ValueError("摘要断点与原验收不同")
             policy.summary_payload(path)
@@ -87,10 +98,17 @@ def compact_day(release, objects, scratch, *, check_references=True, storage="ex
             with opener(local,"rt",encoding="utf-8") as stream:value = json.load(stream)
             if kind == "telemetry" and (value.get("status") != "success" or value.get("date") != release["date"]):
                 raise ValueError("遥测日期或成功终态不同")
+            if kind == 'manifest' and summary_only:
+                from algobench.formal_order_audit_storage import accepted_summary_inventory
+                accepted = accepted_summary_inventory(value, release['original_order_validation'], mode='summary')
+                if set(value['metadata']['entries']) != {'order_audit_summary'}:
+                    raise ValueError('摘要保留包含额外订单明细')
             summary = policy.summarize(value,kind,original_sha256=row["sha256"])
             if kind == "manifest":
                 counts = {k:v["rows"] for k,v in summary["metadata"]["entries_summary"].items()}
-                if counts != release["original_full_order_validation"]["row_counts"]:raise ValueError("日摘要科学计数不同")
+                expected = ({'order_audit_summary': len(accepted)} if summary_only else
+                            release["original_full_order_validation"]["row_counts"])
+                if counts != expected:raise ValueError("日摘要科学计数不同")
             del value
             raw = (json.dumps(summary,ensure_ascii=False,separators=(",",":"))+"\n").encode()
             if kind == "telemetry":raw = gzip.compress(raw,compresslevel=6,mtime=0)
