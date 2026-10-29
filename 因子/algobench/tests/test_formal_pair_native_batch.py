@@ -115,6 +115,29 @@ def test_generic_score_inputs_keep_label_validation(aligned, column):
         score_many(data, [signature()])
 
 
+@pytest.mark.parametrize('invalid', ['later_sequence', 'later_scale', 'next_batch'])
+def test_price_validation_covers_each_sequence_signature_and_batch(aligned, invalid):
+    from test_formal_pair_native import columns, signature
+    from algobench.formal_pair_native import score_many
+    data = columns(17)
+    first = replace(signature(), sequence='seq_cancel_first', include_price=True)
+    specs = [first, first, replace(first, sequence='seq_replace_first')]
+    with pair_native_execution(aligned):
+        if invalid == 'later_sequence':
+            data['price_gate_distance_ticks'][0] = -1.
+            with pytest.raises(ValueError, match='limit distance'):
+                score_many(data, specs)
+        elif invalid == 'later_scale':
+            specs.append(replace(first, theta_marketability_ticks=None))
+            with pytest.raises(ValueError, match='marketability scale'):
+                score_many(data, specs)
+        else:
+            score_many(data, specs)
+            data['price_gate_distance_ticks'][2] = -1.
+            with pytest.raises(ValueError, match='limit distance'):
+                score_many(data, specs)
+
+
 @pytest.mark.parametrize('scoring', [False, True])
 def test_production_labels_follow_scoring_consumers_and_preserve_generic_entry_bits(aligned, monkeypatch, scoring):
     from test_formal_pair_native import native_stock_fixture, stock_response_setup
