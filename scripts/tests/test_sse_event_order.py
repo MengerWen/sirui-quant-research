@@ -41,3 +41,31 @@ def test_frozen_native_order_matches_multicolumn_stable_sort():
         expected=stable_event_sort(frame)
         with event_order_execution(provider):
             pd.testing.assert_frame_equal(stable_event_sort(frame),expected,check_exact=True)
+
+
+@pytest.mark.parametrize('failed',[False,True])
+def test_stock_worker_selects_its_event_provider_and_restores_after_exit(monkeypatch,failed):
+    import run_sse_public340_calibration as job
+    from algobench import formal_sse_event_order_native as native
+    frame=pd.DataFrame(dict(channel_no=[2,1,1],seq=[1,2,2],code=['000001']*3))
+    expected=stable_event_sort(frame)
+    observed=[]
+    class Provider:
+        def order(self,*arrays):
+            observed.append(True)
+            return np.array([1,2,0])
+    monkeypatch.setattr(native,'load_sse_event_order',lambda path:Provider())
+    monkeypatch.setattr(job,'STATE',dict(event_order_build='frozen-event-build'))
+    monkeypatch.setattr(job,'profile_worker_call',lambda phase,function,*args:function(*args))
+    def collect(code):
+        pd.testing.assert_frame_equal(stable_event_sort(frame),expected)
+        if failed:raise RuntimeError('collection failed')
+        return dict(code=code,status='ok')
+    monkeypatch.setattr(job,'stock_worker',collect)
+    if failed:
+        with pytest.raises(RuntimeError,match='collection failed'):
+            job.measured_stock_worker('600000')
+    else:
+        assert job.measured_stock_worker('600000')['status']=='ok'
+    pd.testing.assert_frame_equal(stable_event_sort(frame),expected)
+    assert len(observed)==1

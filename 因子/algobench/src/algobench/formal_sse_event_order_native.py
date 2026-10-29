@@ -1,5 +1,6 @@
 """Frozen provider for stable normalized event ordering."""
 import ctypes as ct
+from contextlib import contextmanager
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -46,3 +47,11 @@ class SSEEventOrderLibrary:
 @lru_cache(maxsize=2)
 def load_sse_event_order(path):
     return SSEEventOrderLibrary(path)
+
+
+@contextmanager
+def sse_event_order_execution(path):
+    from snapshot.event_order import event_order_execution
+    provider=load_sse_event_order(str(path)) if path is not None else None
+    with event_order_execution(provider):
+        yield
