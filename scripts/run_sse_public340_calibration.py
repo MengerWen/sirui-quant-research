@@ -727,21 +727,26 @@ class Calibration:
             finally:
                 adapter.channel_worker=ORIGINAL_CHANNEL_WORKER
             del tables
-            input_identities=None
-            if getattr(self.a,'batch_input_identities',False):
-                mark=active_monotonic()
-                cpu_mark=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+        # 身份任务借用 raw 帧，工作副本由各工作进程的租约覆盖。
+        input_identities=None
+        if getattr(self.a,'batch_input_identities',False):
+            mark=active_monotonic()
+            cpu_mark=time.process_time()+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+            with resource_lease(resource_ledger,1):
                 STATE['identity_frames']={name:{code:frame for code,frame in raw.table_frames[name].items()
                     if code in statuses} for name in FIELDS}
+            try:
                 identity_rows,identity_timing=adapter.pool_run(batch_identity_worker,list(FIELDS),budget=600,max_workers=3)
-                if len(identity_rows)!=3 or any(row['status']!='completed' for row in identity_rows):
-                    raise ValueError('batch source identities incomplete')
-                input_identities={row['code']:row['identities'] for row in identity_rows}
+                with resource_lease(resource_ledger,1):
+                    if len(identity_rows)!=3 or any(row['status']!='completed' for row in identity_rows):
+                        raise ValueError('batch source identities incomplete')
+                    input_identities={row['code']:row['identities'] for row in identity_rows}
+            finally:
                 STATE.pop('identity_frames')
-                clock_timing['batch_input_identity_seconds']=active_monotonic()-mark
-                clock_timing['batch_input_identity_cpu_seconds']=(time.process_time()
-                    +sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-cpu_mark)
-                clock_timing['batch_input_identity_workers']=identity_timing
+            clock_timing['batch_input_identity_seconds']=active_monotonic()-mark
+            clock_timing['batch_input_identity_cpu_seconds']=(time.process_time()
+                +sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-cpu_mark)
+            clock_timing['batch_input_identity_workers']=identity_timing
         STATE = dict(raw=raw, templates=templates, phases=statuses, clocks=clocks,
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),

@@ -1,0 +1,16 @@
+{
+  "schema_version": "sse-speed-current-configuration-lower-bound-v1",
+  "source": "r11-parser-one-r02",
+  "revision": "a372d86a0deb42444eb72a3705ed5cdc8074ad1e",
+  "projection_sha256": "970baa03484d1e249450c6f74b04c740f133cef0966d4b98daa53e157459b9b4",
+  "day_cycle_sha256": "b0263892bea6469c7068677a9fe795aaa0c23d796bc6afe5b93a7626535150ad",
+  "method": "sum_known_stage_lower_bounds_excluding_fill_drain_and_all_other_post_steps",
+  "components_seconds": {
+    "kernel": 14196.285989447038,
+    "structural": 23178.42405254908,
+    "f40_cpu_over_16": 7303.14238606251
+  },
+  "minimum_hours": 12.410514563349619,
+  "purpose": "reject_current_schedule_without_redundant_F40_cycle_check",
+  "final_speed_gate": false
+}

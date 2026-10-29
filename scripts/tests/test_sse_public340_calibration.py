@@ -404,6 +404,51 @@ def test_external_cpu_and_memory_lease_is_released_on_failure(tmp_path):
     assert ledger.snapshot()['reserved_bytes']==0
 
 
+@pytest.mark.parametrize('identity_error',[False,True])
+def test_identity_workers_can_use_the_full_ledger_after_clock_tables_are_released(tmp_path,monkeypatch,identity_error):
+    from snapshot.resource_ledger import ResourceLedger
+    ledger=ResourceLedger(str(tmp_path/'ledger'),16,64*1024**3)
+    raw=SimpleNamespace(table_frames={name:{'600000':job.pd.DataFrame({'channel_no':[1]})} for name in job.FIELDS})
+    campaign=object.__new__(job.Calibration)
+    campaign.a=SimpleNamespace(control=tmp_path/'control',hot=tmp_path/'hot',overlap_days=6,
+        parser_threads=1,profile_daily_only=False,batch_input_identities=True,resource_ledger=ledger)
+    campaign.pub=object();campaign.config=object();campaign.native_options=lambda:None
+    monkeypatch.setitem(sys.modules,'resource',SimpleNamespace(RUSAGE_CHILDREN=-1,getrusage=lambda who:(0.,0.)))
+    monkeypatch.setattr(job,'STATE',{})
+    monkeypatch.setattr(job,'DAY_CONTEXT',{})
+    monkeypatch.setattr(job,'record_day_read',lambda *args:False)
+    monkeypatch.setattr(job,'load_memory_day',lambda *args,**kwargs:(raw,{'tables':[]}))
+    monkeypatch.setattr(job,'read_day',lambda *args,**kwargs:{})
+    monkeypatch.setattr(job.pa,'set_cpu_count',lambda count:None)
+    monkeypatch.setattr(job.pa,'set_io_thread_count',lambda count:None)
+    monkeypatch.setattr(job.adapter,'DAY',job.adapter.DAY)
+    monkeypatch.setattr(job.adapter,'channel_worker',job.ORIGINAL_CHANNEL_WORKER)
+    monkeypatch.setattr(job.adapter,'phase_statuses',lambda *args:{'600000':object()})
+    monkeypatch.setattr(job.adapter,'scope_sample',lambda:{})
+    def clocks(*args,**kwargs):
+        assert ledger.snapshot()['reserved_bytes']==4*1024**3
+        return {},{'wall_seconds':1.}
+    monkeypatch.setattr(job.adapter,'channel_indices',clocks)
+    def identities(function,tables,**kwargs):
+        assert function is job.batch_identity_worker
+        assert ledger.snapshot()['active_slots']==0
+        assert ledger.snapshot()['reserved_bytes']==0
+        with ledger.acquire(16,64*1024**3):
+            assert all(job.STATE['identity_frames'][name]['600000'] is raw.table_frames[name]['600000'] for name in tables)
+        if identity_error:raise RuntimeError('identity worker failed')
+        return [dict(code=name,status='completed',identities={'600000':name}) for name in tables],{}
+    monkeypatch.setattr(job.adapter,'pool_run',identities)
+    if identity_error:
+        with pytest.raises(RuntimeError,match='identity worker failed'):
+            campaign.prepare_day('kernel','2025-02-10',['600000'],{'days':{'2025-02-10':{}}},None)
+        assert 'identity_frames' not in job.STATE
+    else:
+        campaign.prepare_day('kernel','2025-02-10',['600000'],{'days':{'2025-02-10':{}}},None)
+        assert job.STATE['input_identities']=={name:{'600000':name} for name in job.FIELDS}
+    assert ledger.snapshot()['active_slots']==0 and ledger.snapshot()['reserved_bytes']==0
+    assert job.adapter.channel_worker is job.ORIGINAL_CHANNEL_WORKER
+
+
 def _delayed_day_receipt(task):
     import time
     phase,day,codes=task

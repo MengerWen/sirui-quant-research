@@ -42,3 +42,4 @@ reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-gates.js
 reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/cluster-v2-guard.json -text
 reports/2026-10/2026-10-26-pre-factor-method-checks-evidence/v2-server-tests-guard.json -text
 reports/2026-10/2026-10-27-pair-native-engine-evidence/round3-*-guard.json -text
+reports/2026-10/2026-10-29-sse-h2-h3-r11-evidence/*-unit-*.json.txt -text whitespace=cr-at-eol
