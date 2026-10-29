@@ -53,13 +53,10 @@ def main():
     parser.add_argument('--component-workers',type=int,choices=(1,2,4),default=1)
     parser.add_argument('--unprofiled',action='store_true')
     parser.add_argument('--borrow-sides',action='store_true')
-    parser.add_argument('--prepare-candidates',action='store_true')
     parser.add_argument('--stages',nargs='+',choices=('cost','match'),default=['cost','match'])
     args=parser.parse_args();assert os.getuid()==1005
     if args.borrow_sides and (not args.unprofiled or args.component_workers!=1):
         parser.error('side borrowing uses unprofiled, single-threaded component solvers')
-    if args.prepare_candidates and not args.unprofiled:
-        parser.error('candidate preparation requires an unprofiled comparison')
     BORROW_SIDES=args.borrow_sides
     STAGES=tuple(args.stages)
     for name in (args.source,args.label):assert re.fullmatch('[a-z0-9-]{1,64}',name)
@@ -104,12 +101,6 @@ def main():
         selected=[sampled[i] for i in sorted(indices)]
         tasks=[(*prepared[row['date']][row['code']],parameters[row['date']]) for row in reversed(selected)]
         before=scope_sample();start=time.monotonic()
-        if args.prepare_candidates:
-            from algobench.formal_f40_candidates import prepare_f40_candidate_kernel
-            prepare_f40_candidate_kernel()
-        prepared=scope_sample()
-        preparation=dict(wall_seconds=time.monotonic()-start,
-            cpu_seconds=prepared['cpu_seconds']-before['cpu_seconds'])
         with _matching_pool(16//args.component_workers,args.component_workers,process_context='fork',borrow_sides=BORROW_SIDES) as pool:
             results=list(_bounded_map(pool,tasks,profile_stock))
         seconds=time.monotonic()-start;cpu=scope_sample()['cpu_seconds']-before['cpu_seconds']
@@ -124,7 +115,6 @@ def main():
     result=signed(dict(source=args.source,source_complete_sha256=complete['content_sha256'],
         revision=revision,native_identity=native_identity,
         component_workers=args.component_workers,stock_workers=16//args.component_workers,profiled=PROFILE,borrow_sides=BORROW_SIDES,
-        prepare_candidates=args.prepare_candidates,candidate_preparation=preparation,
         selected=[{k:row[k] for k in ('date','code','worker_wall_seconds')} for row in selected],
         seconds=seconds,cpu_seconds=cpu,profiles=profiles,matching_events=events,stocks=results,
         purpose='bounded_component_attribution_not_a_full_period_speed_estimate'))
