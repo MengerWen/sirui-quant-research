@@ -231,7 +231,9 @@ def collect_day_process(task):
         with raw_day_lease(ctx.get('raw_budget'),ctx['stop'],raw_day_limit(args.overlap_days)) as resize:
             args.raw_day_resize=resize
             return campaign.collect_day(phase,day,codes,ctx['catalog'],ctx['scales'])
-    except BaseException:
+    except BaseException as error:
+        print(json.dumps(dict(event='day_failed', phase=phase, date=day,
+            error=str(error), traceback=traceback.format_exc()), ensure_ascii=False), flush=True)
         ctx['stop'].set()
         raise
 

@@ -116,6 +116,11 @@ def pool_run(function, tasks, *, budget, consume=None, max_workers=16, executor=
                 reserved += reservation
                 cursor += 1
             if not futures:
+                shared = getattr(pool, 'shared', None)
+                ledger = getattr(shared, 'resource_ledger', None)
+                if ledger is not None and ledger.snapshot()['active_slots']:
+                    time.sleep(.05)
+                    continue
                 raise MemoryError('scope exceeds admission after reclaim')
             done, _ = wait(futures, timeout=min(10,max(.001,budget-(active_monotonic()-start))), return_when=FIRST_COMPLETED)
             for future in done:
