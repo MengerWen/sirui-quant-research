@@ -21,13 +21,25 @@ HOT = 8 * 1024**3
 RECONCILE_DATES = 50
 
 
+def account_peak(account, *, baseline, task_bytes, envelope, pending, reserve):
+    values=(baseline,task_bytes,envelope,pending,reserve)
+    if any(type(value) is not int or value<0 for value in values) or task_bytes>envelope:
+        raise ValueError('account storage projection has invalid byte budgets')
+    used=max(account['size'],baseline+task_bytes)
+    remaining=envelope-task_bytes
+    return dict(conservative_bytes=used,remaining_envelope_bytes=remaining,
+        planned_peak_bytes=used+remaining+pending+reserve,
+        quota_bytes=account['details']['quota']['quota'])
+
+
 def capacity(account, *, baseline, task_bytes, production_bytes, completed, total=601):
     if (type(completed) is not int or not 0 <= completed <= total
             or not 0 <= production_bytes <= task_bytes <= ENVELOPE):
         raise ValueError("T1 retained output exceeds its twenty-GB envelope")
-    used = max(account["size"], baseline + task_bytes)
-    quota = account["details"]["quota"]["quota"]
-    planned_peak = used + ENVELOPE - task_bytes + PENDING + RESERVE
+    projection=account_peak(account,baseline=baseline,task_bytes=task_bytes,
+        envelope=ENVELOPE,pending=PENDING,reserve=RESERVE)
+    used,quota,planned_peak=(projection[key] for key in
+        ('conservative_bytes','quota_bytes','planned_peak_bytes'))
     if planned_peak > quota:
         raise ValueError("T1 account admission exceeds the hard quota")
     forecast = (task_bytes + production_bytes / completed * (total - completed) * 1.25
