@@ -373,20 +373,17 @@ def score_many(columns, signatures, *, _producer_codes=None):
                 or value.flags.writeable or np.any((value < 1) | (value > 2)) for value in (sequence, lane)):
             raise ValueError('producer score codes must be read-only int8 lanes on the batch row axis')
     parameters = []
-    validated_price_sequences = {}
     for signature in signatures:
         parameter = _signature_parameter(signature)
+        selected = np.ones(rows, dtype=bool) if parameter.sequence == 0 else sequence == parameter.sequence
         if signature.include_price:
-            if parameter.sequence not in validated_price_sequences:
-                selected = np.ones(rows, dtype=bool) if parameter.sequence == 0 else sequence == parameter.sequence
-                limit, special = selected & (lane == 1), selected & (lane == 2)
-                if np.any(limit & (~np.isfinite(arrays[5]) | (arrays[5] < 0))):
-                    raise ValueError('native pair limit distance must be finite and nonnegative')
-                if np.any(special & (~np.isfinite(arrays[6]) | (arrays[6] <= 0) | (arrays[6] > 1)
-                                    | ~np.isfinite(arrays[7]) | (arrays[7] < 0))):
-                    raise ValueError('native pair special lane must have observable marketability and gap')
-                validated_price_sequences[parameter.sequence] = bool(special.any())
-            if validated_price_sequences[parameter.sequence] and (signature.theta_marketability_ticks is None
+            limit, special = selected & (lane == 1), selected & (lane == 2)
+            if np.any(limit & (~np.isfinite(arrays[5]) | (arrays[5] < 0))):
+                raise ValueError('native pair limit distance must be finite and nonnegative')
+            if np.any(special & (~np.isfinite(arrays[6]) | (arrays[6] <= 0) | (arrays[6] > 1)
+                                | ~np.isfinite(arrays[7]) | (arrays[7] < 0))):
+                raise ValueError('native pair special lane must have observable marketability and gap')
+            if special.any() and (signature.theta_marketability_ticks is None
                 or not math.isfinite(signature.theta_marketability_ticks) or signature.theta_marketability_ticks <= 0):
                 raise ValueError('native pair special lane requires a positive marketability scale')
         parameters.append(parameter)
