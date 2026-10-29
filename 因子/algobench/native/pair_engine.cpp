@@ -2373,6 +2373,7 @@ int pair_score_many_production(std::int64_t rows, std::int64_t count, const Sign
         std::vector<double> a, b, c;
         selected.reserve(rows); subset.reserve(rows);
         a.reserve(rows); b.reserve(rows); c.reserve(rows);
+        std::fill_n(output, count*4*rows, missing);
         for (std::int64_t s = 0; s < count; ++s) {
             const auto& p = signatures[s];
             selected.clear();
@@ -2383,12 +2384,6 @@ int pair_score_many_production(std::int64_t rows, std::int64_t count, const Sign
             auto* quantity = time+rows;
             auto* price = quantity+rows;
             auto* score = price+rows;
-            if (p.sequence != 0) {
-                std::fill_n(time, rows, missing);
-                std::fill_n(quantity, rows, missing);
-            }
-            if (!p.include_price || p.sequence != 0) std::fill_n(price, rows, missing);
-            std::fill_n(score, rows, missing);
             if (reuse[s*3] >= 0) std::copy_n(output+(reuse[s*3]*4)*rows, rows, time);
             else {
                 a.resize(size); b.resize(size);

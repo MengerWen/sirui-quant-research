@@ -1,0 +1,225 @@
+{
+  "argv": [
+    "bash",
+    "-c",
+    "set -eu; python scripts/build_pair_native.py --output-root build-r04; export PAIR_NATIVE_TEST_BUILD=$PWD/build-r04/BUILD.json; python -m pytest 因子/algobench/tests/test_formal_pair_native_batch.py -k \"production_scores or auxiliary or producer_score or generic_score or production_labels or price_validation\" -q --tb=short; python scripts/benchmark_pair_native_round3.py --market sse --date 2026-06-30 --code 600584 --sse-stages structural --build-manifest build-r04/BUILD.json --output 600584-score-init-r01.json.gz --hot 600584-score-init-r01 --expected-revision $(git rev-parse HEAD) --repetitions 3; python scripts/benchmark_pair_native_round3.py --market szse --date 2026-03-19 --code 000629 --runtime parameter-sources/runtime.json --parameter-sources parameter-sources --build-manifest build-r04/BUILD.json --output 000629-score-init-r01.json.gz --hot 000629-score-init-r01 --expected-revision $(git rev-parse HEAD) --repetitions 6"
+  ],
+  "business_command_timing": {
+    "active_wall_seconds": 145.0113507192582,
+    "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+    "command": [
+      "bash",
+      "-c",
+      "set -eu; python scripts/build_pair_native.py --output-root build-r04; export PAIR_NATIVE_TEST_BUILD=$PWD/build-r04/BUILD.json; python -m pytest 因子/algobench/tests/test_formal_pair_native_batch.py -k \"production_scores or auxiliary or producer_score or generic_score or production_labels or price_validation\" -q --tb=short; python scripts/benchmark_pair_native_round3.py --market sse --date 2026-06-30 --code 600584 --sse-stages structural --build-manifest build-r04/BUILD.json --output 600584-score-init-r01.json.gz --hot 600584-score-init-r01 --expected-revision $(git rev-parse HEAD) --repetitions 3; python scripts/benchmark_pair_native_round3.py --market szse --date 2026-03-19 --code 000629 --runtime parameter-sources/runtime.json --parameter-sources parameter-sources --build-manifest build-r04/BUILD.json --output 000629-score-init-r01.json.gz --hot 000629-score-init-r01 --expected-revision $(git rev-parse HEAD) --repetitions 6"
+    ],
+    "end_epoch": 1793253006.5932798,
+    "exit_code": 0,
+    "raw_wall_seconds": 145.0113191269338,
+    "schema_version": "guard-business-command-timing-v1",
+    "start_epoch": 1793252861.5819592
+  },
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-10-29T05:50:08.355146Z",
+  "exit_code": 0,
+  "git_revision": "f664eec7134470c687296d166c57e825b10ffdef",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "pair-r3-score-init-r01",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 23010648,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 12078051328
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.01 avg300=0.06 total=21030543095\nfull avg10=0.00 avg60=0.01 avg300=0.06 total=20842157156",
+    "start": "some avg10=0.00 avg60=0.09 avg300=0.09 total=21030275313\nfull avg10=0.00 avg60=0.09 avg300=0.09 total=20841889723"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.9926809892055958,
+    "cpu_system_seconds": 8.105552,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 145.068187,
+    "cpu_user_seconds": 136.962634,
+    "io_read_bytes": 135487488,
+    "io_read_operations": 71905,
+    "io_write_bytes": 1317,
+    "io_write_operations": 19068,
+    "memory_current_end_bytes": 58105856,
+    "memory_peak_bytes": 1890664448,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 146.13777092285454
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 1890664448,
+  "scope_unit": "guard-pair-r3-score-init-r01-35655ba8.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-10-29T05:47:40.959244Z",
+  "termination_reason": null,
+  "trading_window": {
+    "active_wall_seconds": 146.13777092285454,
+    "backup": {
+      "attempts": [],
+      "check_failures": 0,
+      "checkpoints": {
+        "missing_requested": "2026-10-29T08:57:00+08:00",
+        "missing_started": "2026-10-29T08:52:00+08:00",
+        "thaw": "2026-10-29T09:36:00+08:00"
+      },
+      "errors": [],
+      "last_check_error": null,
+      "retry_seconds": 30
+    },
+    "freeze_intervals": [],
+    "frozen_seconds": 0,
+    "helper_event_log": "/run/user/1005/sirui-trading-events/guard-pair-r3-score-init-r01-35655ba8.scope.jsonl",
+    "helper_events": [],
+    "helper_python": "/usr/bin/python3.14",
+    "policy": "freeze",
+    "start_wait_seconds": 0.000126,
+    "test_override": null,
+    "test_pause_grace_seconds": null,
+    "test_skipped_timers": []
+  },
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": false,
+      "last_observed_delta_usec": null,
+      "marks": 0,
+      "min_delta_usec": null,
+      "usage_baseline_usec": null
+    },
+    "enabled": true,
+    "idle_seconds": 1.8336687739938498,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-10-29T05:50:06.022805Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 7200.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
