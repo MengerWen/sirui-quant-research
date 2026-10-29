@@ -20,9 +20,11 @@ _ACTIVE = ContextVar('factor_array_native_execution', default=None)
 class ArrayNativeExecution:
     enabled: bool = False
     build_manifest: str | None = None
+    cancel_price: bool = False
 
     def __post_init__(self):
-        if type(self.enabled) is not bool or self.enabled and not self.build_manifest:
+        if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
+                or self.enabled and not self.build_manifest):
             raise ValueError('native factor arrays require a boolean switch and a frozen build')
 
 
@@ -49,7 +51,7 @@ def array_native_identity(resources):
     settings = array_native_settings(resources)
     if not settings.enabled:
         return None
-    return dict(execution=dict(enabled=True, build_manifest=settings.build_manifest),
+    return dict(execution=dict(enabled=True, build_manifest=settings.build_manifest, cancel_price=settings.cancel_price),
         build=load_array_library(settings.build_manifest).identity)
 
 
@@ -99,6 +101,27 @@ class NativeArrayLibrary:
         if status:
             raise ValueError('native maximum requires a nonnegative row count and 1 to 63 members')
         return maximum, second, ties, observed_count
+
+    def cancel_price(self, time_ns, micro, endpoint_micro, spread, eligible_positions,
+            cancel_ns, endpoint_ns, tick_size, exact=None):
+        function = self.library.factor_cancel_price
+        function.argtypes = [ct.c_int64]*3 + [ct.c_bool] + [ct.c_void_p]*12 + [ct.c_double] + [ct.c_void_p]*2
+        function.restype = ct.c_int
+        rows = len(cancel_ns)
+        integer = lambda values: np.require(values, dtype=np.int64, requirements=['C', 'ALIGNED'])
+        floating = lambda values: np.require(values, dtype=np.float64, requirements=['C', 'ALIGNED'])
+        empty = np.empty(0, dtype=np.int64)
+        ids, sequences, positions, orders, keys = (empty, empty, empty, empty, empty) if exact is None else exact
+        arrays = (integer(time_ns), floating(micro), floating(endpoint_micro), floating(spread),
+            integer(eligible_positions), integer(cancel_ns), integer(endpoint_ns), integer(ids),
+            floating(sequences), integer(positions), integer(orders), integer(keys))
+        result, coverage = np.zeros(rows, dtype=np.float64), np.zeros(rows, dtype=bool)
+        status = function(len(time_ns), len(eligible_positions), len(positions), exact is not None,
+            *(ct.c_void_p(array.ctypes.data) for array in arrays), tick_size,
+            ct.c_void_p(result.ctypes.data), ct.c_void_p(coverage.ctypes.data))
+        if status:
+            raise MemoryError('native cancel-price workspace allocation failed')
+        return result, coverage
 
 
 @lru_cache(maxsize=4)

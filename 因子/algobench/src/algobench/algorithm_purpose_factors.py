@@ -679,7 +679,7 @@ def _cancel_price_association(
     eligible_positions = np.flatnonzero(observed & ~truncated)
     if not len(eligible_positions):
         return result, coverage, truncated
-    starts = np.searchsorted(time_ns, cancel_ns[eligible_positions], side="left")
+    exact = None
     if {
         "order_id",
         "first_cancel_seq",
@@ -688,30 +688,39 @@ def _cancel_price_association(
         "action_order_id",
         "seq",
     }.issubset(events.columns):
-        cancel_events = events.loc[
-            events["event_leg"].astype("string").eq("cancel")
-        ]
-        exact_offsets = {
-            (int(order_id), int(sequence)): int(position)
-            for position, order_id, sequence in zip(cancel_events.index,
-                cancel_events["action_order_id"].to_numpy(), cancel_events["seq"].to_numpy(), strict=True)
-        }
-        first_sequences = pd.to_numeric(
-            lifecycle["first_cancel_seq"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        lifecycle_ids = pd.to_numeric(
-            lifecycle["order_id"], errors="raise"
-        ).to_numpy(dtype=np.int64)
+        cancel_events = events.loc[events["event_leg"].astype("string").eq("cancel")]
+        exact = (
+            pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(dtype=np.int64),
+            pd.to_numeric(lifecycle["first_cancel_seq"], errors="coerce").to_numpy(dtype=np.float64),
+            cancel_events.index.to_numpy(dtype=np.int64),
+            cancel_events["action_order_id"].to_numpy(dtype=np.int64),
+            cancel_events["seq"].to_numpy(dtype=np.int64),
+        )
+    from .formal_array_native import current_array_native_execution, load_array_library
+    settings = current_array_native_execution()
+    native_safe = exact is None or np.all(~np.isfinite(exact[1]) | ((exact[1] >= -2.**63) & (exact[1] < 2.**63)))
+    function = (load_array_library(settings.build_manifest).cancel_price
+        if settings.enabled and settings.cancel_price and tick_size > 0 and native_safe
+        else _cancel_price_arrays)
+    result, coverage = function(time_ns, micro, endpoint_micro, spread, eligible_positions,
+        cancel_ns, endpoint_ns, tick_size, exact)
+    return result, coverage, truncated
+
+
+def _cancel_price_arrays(time_ns, micro, endpoint_micro, spread, eligible_positions,
+        cancel_ns, endpoint_ns, tick_size, exact=None):
+    result = np.zeros(len(cancel_ns), dtype=np.float64)
+    coverage = np.zeros(len(cancel_ns), dtype=bool)
+    starts = np.searchsorted(time_ns, cancel_ns[eligible_positions], side="left")
+    if exact is not None:
+        lifecycle_ids, first_sequences, positions, order_ids, sequences = exact
+        exact_offsets = {(int(order), int(seq)): int(pos)
+            for pos, order, seq in zip(positions, order_ids, sequences, strict=True)}
         for output_position, lifecycle_position in enumerate(eligible_positions):
             sequence = first_sequences[lifecycle_position]
-            starts[output_position] = (
-                exact_offsets.get(
-                    (lifecycle_ids[lifecycle_position], int(sequence)),
-                    -1,
-                )
-                if math.isfinite(sequence)
-                else -1
-            )
+            starts[output_position] = (exact_offsets.get(
+                (lifecycle_ids[lifecycle_position], int(sequence)), -1)
+                if math.isfinite(sequence) else -1)
     raw_stops = (
         np.searchsorted(
             time_ns, endpoint_ns[eligible_positions], side="right"
@@ -719,7 +728,7 @@ def _cancel_price_association(
         - 1
     )
     previous_valid_micro = np.maximum.accumulate(
-        np.where(np.isfinite(endpoint_micro), np.arange(len(micro), dtype=np.int64), -1)
+        np.where(np.isfinite(endpoint_micro), np.arange(len(time_ns), dtype=np.int64), -1)
     )
     stops = np.full_like(raw_stops, -1)
     valid_raw_stops = raw_stops >= 0
@@ -744,7 +753,7 @@ def _cancel_price_association(
             (float(endpoint_micro[stop]) - float(micro[start])) / scale
         )
     coverage[candidate_positions] = True
-    return result, coverage, truncated
+    return result, coverage
 
 
 def _aligned_timestamps(raw: object | None, order_ids: np.ndarray) -> pd.Series:

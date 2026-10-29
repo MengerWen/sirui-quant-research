@@ -80,3 +80,39 @@ def test_native_complete_maximum_audit_preserves_hashes_and_evidence(native, mon
     for name in before_evidence[0]:
         assert before_evidence[0][name].dtype == after_evidence[0][name].dtype
         assert before_evidence[0][name].tobytes() == after_evidence[0][name].tobytes()
+
+
+@pytest.mark.parametrize('size', [0, 1, 1003])
+@pytest.mark.parametrize('exact_keys', [False, True])
+@pytest.mark.parametrize('strided', [False, True])
+def test_native_cancel_price_preserves_endpoints_keys_coverage_and_bits(native, size, exact_keys, strided):
+    from algobench.algorithm_purpose_factors import _cancel_price_arrays
+    rng = np.random.default_rng(342)
+    times = np.cumsum(rng.integers(0, 40, size=size, dtype=np.int64))
+    values = np.array([np.nan, -np.inf, np.inf, -0., 0., -2., .5, 1., 100.])
+    micro, endpoint, spread = (rng.choice(values, size) for _ in range(3))
+    count = 113
+    cancels = rng.integers(-10, max(2, int(times[-1]) if size else 2), count, dtype=np.int64)
+    ends = cancels + rng.integers(0, 100, count, dtype=np.int64)
+    selected = np.flatnonzero(rng.random(count) > .2).astype(np.int64)
+    exact = None
+    if exact_keys:
+        ids = rng.integers(1, 9, count, dtype=np.int64)
+        sequences = rng.choice(np.array([np.nan, 1., 2., 3., 4., 5., 1.9]), count)
+        positions = np.arange(size, dtype=np.int64)
+        exact = (ids, sequences, positions,
+            rng.integers(1, 9, size, dtype=np.int64), rng.integers(1, 6, size, dtype=np.int64))
+    def layout(array):
+        if not strided:
+            return array
+        storage = np.empty(len(array) * 2, dtype=array.dtype)
+        storage[::2] = array
+        return storage[::2]
+    arguments = tuple(map(layout, (times, micro, endpoint, spread, selected, cancels, ends)))
+    if exact is not None:
+        exact = tuple(map(layout, exact))
+    before = _cancel_price_arrays(*arguments, 1., exact)
+    after = native.cancel_price(*arguments, 1., exact)
+    for expected, actual in zip(before, after, strict=True):
+        assert expected.dtype == actual.dtype
+        assert expected.tobytes() == actual.tobytes()

@@ -286,7 +286,8 @@ def run_szse(args, settings, ledger, *, context_consumer=None, expected_inputs=N
         from algobench.formal_array_native import ArrayNativeExecution, array_native_execution, current_array_native_execution
         for mode in modes:
             array_build = getattr(args, 'native_array_build_manifest', None)
-            arrays = (ArrayNativeExecution(mode == 'native', str(array_build))
+            arrays = (ArrayNativeExecution(mode == 'native', str(array_build),
+                cancel_price=getattr(args, 'native_array_cancel_price', False))
                 if array_build else current_array_native_execution())
             with pair_native_execution(settings if mode == 'native' else PairNativeExecution()), array_native_execution(arrays):
                 runners[mode] = consumer(mode)
