@@ -11,6 +11,7 @@ import run_sse_adapter_acceptance as adapter
 from algobench.audits.server_inputs import Budget
 from algobench.artifact_io import ObjectPublication
 from algobench.formal_sse_pair_dispatch import sse_pair_workload
+from algobench.formal_pair_native import current_pair_native_execution
 from benchmark_sse_h2_h3_speed import HOT,CONTROL,OUTPUT
 
 
@@ -48,10 +49,24 @@ def main():
         if len(pending)!=1:
             raise ValueError('SSE workload must bind exactly one public-input build')
         public=pending.pop()
-        if not args.kernel_prefix_budgets:
-            result=original_evaluate(*values,**kwargs)
-            result['sse_entry_workload']=sse_pair_workload(public)
+        def compare(call,public_value):
+            measure=comparison.measured
+            def measured(function):
+                def execute():
+                    if current_pair_native_execution().enabled:
+                        sse_pair_workload(public_value)
+                    return function()
+                return measure(execute)
+            comparison.measured=measured
+            try:
+                result=original_evaluate(call,*values[1:],**kwargs)
+            finally:
+                comparison.measured=measure
+            result['sse_entry_workload']=sse_pair_workload(public_value)
+            result['native_timing_includes_entry_workload']=True
             return result
+        if not args.kernel_prefix_budgets:
+            return compare(values[0],public)
         output={}
         for cap in args.kernel_prefix_budgets:
             call,prefix=comparison.cancel_prefix_context(values[0],cap)
@@ -59,8 +74,7 @@ def main():
             prestate=public.event_prestate
             keep=~prestate.event_leg.eq('cancel') | prestate.seq.isin(selected)
             bounded=replace(public,event_prestate=prestate.loc[keep])
-            result=original_evaluate(call,*values[1:],**kwargs)
-            result['sse_entry_workload']=sse_pair_workload(bounded)
+            result=compare(call,bounded)
             result['cancel_prefix_component']=prefix
             output[str(cap)]=result
         return dict(prefixes=output)
