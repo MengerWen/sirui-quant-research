@@ -219,4 +219,6 @@ R4 分解：普通日流水线 39.134853 小时，极端历史日 3.748355、普
 
 000629 首次单调用对照的 JSON 被补测复用的输出路径覆盖；旧运行只保留 [真实 guard](2026-10-29-szse-cpp-final-round-evidence/cpp-lifecycle-children-stock-000629-r01-guard.json) 和 [日志汇总](2026-10-29-szse-cpp-final-round-evidence/lifecycle-children-stock-000629-r01-summary.json)，逐次原值不可恢复，不作为采用依据。补测完整 JSON 已另存并记录 SHA；四个组件入口均拒绝覆盖已有输出。历史记录不补造或改写。
 
-v12 为清洁账本启用该内核，未命中原账本准入的股票继续用原入口。组合完整股票验收待执行；本项不单跑三日，继续累计其他组件。
+v12 为清洁账本启用该内核，未命中原账本准入的股票继续用原入口。执行 SHA `7ea47340` 的 300164 组合完整股票验收已通过：原生序列化入口包含子事件 manifest，27 组比较通过、完整因子行逐位一致，边界翻转为零。[完整股票收据](2026-10-29-szse-cpp-final-round-evidence/children-full-stock-300164-r01.json)。该 SHA 已核对本地提交、GitHub、wangly 同步和实际运行；本项不单跑三日，继续累计其他组件。
+
+下一归约组件的复用决定：`formal_aggregation.reduce_count_directional_matrix` 接收既有贡献矩阵和 AggregationContext，固定以全订单数为分母。保留公共类型、形状、有限值、边界、未知方向及结果合同；候选 C++ 将多列矩阵的校验与买卖两侧按行求和合成同一遍扫描，输出仍交由原 Python 投影组装。单列及显式 `preserve_column_sum_order=True` 继续调用 NumPy 参照，不改变其 pairwise 求和次序。先用多种布局与真实股票确认字节一致和完整组件收益，再决定是否接入。
