@@ -1,6 +1,6 @@
 {
-  "schema": "sse-formal-execution-recommendation-v1",
-  "recommended_business_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "schema": "sse-formal-execution-selection-v2",
+  "recommended_business_revision": null,
   "historical_fastest_business_revision": "17e9a30313398c4799b308644e207b0b60343889",
   "historical_fastest_hours": 12.60971857752621,
   "final_verified_hours": 12.625094099352383,
@@ -82,9 +82,25 @@
     "new_boundary_flips": 0
   },
   "launch_requirements": [
+    "No formal revision is selected. This document must not be used to launch a job until selection and the selected-version acceptance requirements are resolved.",
     "Use a new formal output/control/hot root and preserve existing references.",
     "Use --formal-run without --timing-only, --dates or --engineering-kernel.",
     "Keep the published revision and all five native library identities fixed.",
     "Check current quota, other task budgets and trading-window guard before launch."
-  ]
+  ],
+  "formal_selection_status": "pending",
+  "fully_verified_candidate_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "candidate_configuration_for_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "performance_reference_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "selection_evidence": {
+    "historical_forecast_cpu_seconds": 595259.4480587019,
+    "candidate_forecast_cpu_seconds": 608474.6759418637,
+    "candidate_cpu_increase_percent": 2.220078644070256,
+    "candidate_wall_increase_seconds": 55.35187857421988,
+    "whole_pipeline_advantage_demonstrated": false,
+    "controlled_whole_pipeline_AB_repetitions": false,
+    "historical_reference_sh7_completed": false,
+    "candidate_sh7_completed": true,
+    "interpretation": "Component gains and completed candidate SH7 establish component performance and scientific acceptance. They do not establish whole-pipeline superiority. Lack of demonstrated regression is not a reason to prefer the candidate."
+  }
 }
