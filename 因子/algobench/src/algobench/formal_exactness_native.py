@@ -69,10 +69,6 @@ def native_object_column_hashes(series):
     settings = current_array_native_execution()
     if not settings.enabled or not settings.object_hash_manifest:
         return None
-    if settings.object_string_minimum_uniques:
-        result = native_string_column_hashes(series, settings)
-        if result is not None:
-            return result
     if isinstance(series.dtype, (pd.StringDtype, pd.ArrowDtype)):
         return None
     for value in series.to_numpy(dtype=object, copy=False)[:16]:
@@ -82,32 +78,3 @@ def native_object_column_hashes(series):
             return None
         break
     return load_exact_object_library(settings.object_hash_manifest).hashes(series)
-
-
-def native_string_column_hashes(series, settings):
-    from .formal_exactness import (_string_hash_parts, _hashable_string_series,
-        _arrow_string, _arrow_string_contract)
-    from .formal_numeric_hash import hash_array
-    if not isinstance(series.dtype, (pd.StringDtype, pd.ArrowDtype)):
-        sample = series.to_numpy(dtype=object, copy=False)[:16]
-        if not any(type(value) is str for value in sample):
-            return None
-    parts = _string_hash_parts(series)
-    if parts is None:
-        return None
-    native_strings, raw, codes, values = parts
-    if len(values) < settings.object_string_minimum_uniques:
-        return hash_array(_hashable_string_series(series, parts)._values)
-    library = load_exact_object_library(settings.object_hash_manifest)
-    dictionary = library.hashes(pd.Series(values, dtype=object, copy=False))
-    result = np.empty(len(series), dtype=np.uint64)
-    valid = codes >= 0
-    result[valid] = dictionary[codes[valid]]
-    if not valid.all():
-        if native_strings:
-            scalar = (_arrow_string_contract(pd.options.future.infer_string)[1]
-                if _arrow_string(series) else series.dtype.na_value)
-            result[~valid] = library.hashes(pd.Series([scalar], dtype=object))[0]
-        else:
-            result[~valid] = library.hashes(pd.Series(raw[~valid], dtype=object))
-    return result

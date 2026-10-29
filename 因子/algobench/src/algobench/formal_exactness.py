@@ -281,39 +281,6 @@ def dictionary_string_column_hashes(values, codes: np.ndarray) -> np.ndarray:
     return result
 
 
-def _string_hash_parts(series):
-    native_strings = (_arrow_string(series) or
-        isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow")
-    raw = None if native_strings else series.to_numpy(dtype=object, copy=False)
-    if not native_strings and not (pd.api.types.infer_dtype(series, skipna=True) == "string"
-            and set(map(type, raw)).issubset((str, type(None), type(pd.NA), float))):
-        return None
-    codes, values = pd.factorize(series, sort=False)
-    return native_strings, raw, codes, values
-
-
-def _hashable_string_series(series, parts):
-    native_strings, raw, codes, values = parts
-    dictionary = [_canonical_cell(value) for value in values]
-    # pandas groups all missing sentinels together; the v1 value identity
-    # distinguishes floating NaN from None/pd.NA, so encode them separately.
-    missing = codes < 0
-    if missing.any():
-        if native_strings:
-            codes[missing] = len(dictionary)
-            missing_scalar = (_arrow_string_contract(pd.options.future.infer_string)[1]
-                if _arrow_string(series) else series.dtype.na_value)
-            dictionary.append(_canonical_cell(missing_scalar))
-        else:
-            missing_codes, missing_values = pd.factorize(
-                np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)
-            codes[missing] = missing_codes + len(dictionary)
-            dictionary.extend(missing_values)
-    # 分类哈希只编码唯一 token，再按行恢复原 v1 哈希；空值也有显式 token。
-    normalized = pd.Categorical.from_codes(codes, categories=dictionary)
-    return pd.Series(normalized, index=series.index, name=series.name)
-
-
 def _hashable_series(series: pd.Series) -> pd.Series:
     arrow = _arrow_int64_list(series)
     if arrow is not None:
@@ -324,10 +291,30 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         or pd.api.types.is_string_dtype(series.dtype)
     ):
         return series
-    parts = _string_hash_parts(series)
-    if parts is not None:
-        return _hashable_string_series(series, parts)
-    raw = series.to_numpy(dtype=object, copy=False)
+    native_strings = (_arrow_string(series) or
+        isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow")
+    raw = None if native_strings else series.to_numpy(dtype=object, copy=False)
+    if native_strings or (pd.api.types.infer_dtype(series, skipna=True) == "string"
+        and set(map(type, raw)).issubset((str, type(None), type(pd.NA), float))):
+        codes, values = pd.factorize(series, sort=False)
+        dictionary = [_canonical_cell(value) for value in values]
+        # pandas groups all missing sentinels together; the v1 value identity
+        # distinguishes floating NaN from None/pd.NA, so encode them separately.
+        missing = codes < 0
+        if missing.any():
+            if native_strings:
+                codes[missing] = len(dictionary)
+                missing_scalar = (_arrow_string_contract(pd.options.future.infer_string)[1]
+                    if _arrow_string(series) else series.dtype.na_value)
+                dictionary.append(_canonical_cell(missing_scalar))
+            else:
+                missing_codes, missing_values = pd.factorize(
+                    np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)
+                codes[missing] = missing_codes + len(dictionary)
+                dictionary.extend(missing_values)
+        # 分类哈希只编码唯一 token，再按行恢复原 v1 哈希；空值也有显式 token。
+        normalized = pd.Categorical.from_codes(codes, categories=dictionary)
+        return pd.Series(normalized, index=series.index, name=series.name)
     numeric_sequences = _hashable_numeric_sequences(raw, series)
     if numeric_sequences is not None:
         return numeric_sequences

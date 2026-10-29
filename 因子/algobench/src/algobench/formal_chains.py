@@ -503,7 +503,7 @@ def build_aggressive_clusters(
 def _aggressive_trade_summaries(frame):
     from .formal_array_native import current_array_native_execution
     settings = current_array_native_execution()
-    if settings.enabled and settings.trade_payload_manifest:
+    if settings.enabled and settings.trade_payload_manifest and len(frame) >= settings.trade_aggressive_minimum_orders:
         from .formal_trade_payload_native import load_trade_payload_library
         result = load_trade_payload_library(settings.trade_payload_manifest).aggressive_summaries(frame)
         if result is not None:

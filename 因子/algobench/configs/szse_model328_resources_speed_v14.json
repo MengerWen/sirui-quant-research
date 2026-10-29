@@ -1,0 +1,84 @@
+{
+  "schema_version": "szse-model328-resources-v1",
+  "cpu_cores": 16,
+  "memory_gib": 100,
+  "numpy_madvise_hugepage": false,
+  "mimalloc_allow_thp": false,
+  "measured_range_priority_codes_by_date": {
+    "2025-11-18": [
+      "301638"
+    ]
+  },
+  "pair_batch_workers": 1,
+  "heavy_stock_priority": {
+    "enabled": true,
+    "maximum_codes": 16,
+    "minimum_daily_trades": 100000
+  },
+  "production_pair_sharding": {
+    "enabled": false,
+    "max_shards": 15,
+    "minimum_input_rows": 250000,
+    "minimum_candidate_pairs": 100000000,
+    "target_pairs_per_shard": 100000000,
+    "memory_mib_per_shard": 3072,
+    "memory_bytes_per_input_row": 15000,
+    "memory_reserve_mib": 10240,
+    "admission_wait_seconds": 30
+  },
+  "scheduler": {
+    "extract_workers": 1,
+    "compute_workers": 16,
+    "streaming_compute_workers_after_extraction": 16,
+    "compute_queue_depth": 32,
+    "parser_threads_per_stream": 4,
+    "materialized_day_limit": 1,
+    "worker_internal_threads": 1,
+    "streaming_memory_budget_bytes": 85899345920,
+    "streaming_memory_bytes_per_input_row": 20000,
+    "derived_publication_workers": 16,
+    "streaming_next_day_after_extraction": true
+  },
+  "hot_derived_limit_bytes": 8589934592,
+  "watchdog_idle_seconds": 600,
+  "watchdog_check_seconds": 30,
+  "date_slots": 1,
+  "release_worker_memory": true,
+  "worker_reclaim_threshold_mib": 1536,
+  "order_audit_workers": 12,
+  "derived_bucket_count": 64,
+  "f40_candidate_spool": false,
+  "persist_f40_matching_cache": false,
+  "f40_candidate_memory_mib": 1024,
+  "compress_day_manifests": true,
+  "stock_scoring_mode": "matrix",
+  "order_audit_storage": "memory_summary",
+  "shared_compute_budget": true,
+  "share_depth_replay": true,
+  "streaming_day_bucket_bytes": 536870912,
+  "record_worker_cpu": true,
+  "native_array_engine": {
+    "enabled": true,
+    "build_manifest": "/tmp/wangly-szse-cpp-final-20261029/array-build-r02/BUILD.json",
+    "cancel_price": true,
+    "cancel_price_minimum_rows": 81469,
+    "object_hash_manifest": "/tmp/wangly-szse-cpp-final-20261029/object-build-r02/BUILD.json",
+    "lifecycle_children_manifest": "/tmp/wangly-szse-cpp-final-20261029/children-build-r01/BUILD.json",
+    "directional_reduction_manifest": "/tmp/wangly-szse-cpp-final-20261029/directional-build-r01/BUILD.json",
+    "directional_minimum_c_cells": 7983962,
+    "directional_minimum_f_rows": 8847,
+    "directional_f_columns": 7,
+    "trade_payload_manifest": "/tmp/wangly-szse-cpp-final-20261029/trade-payload-build-r01/BUILD.json",
+    "trade_execution_minimum_events": 9857,
+    "trade_aggressive_minimum_orders": 5000
+  },
+  "native_pair_engine": {
+    "enabled": true,
+    "build_manifest": "/tmp/wangly-szse-cpp-final-20261029/pair-build-r01/BUILD.json",
+    "threads": 1,
+    "production_algorithms": true,
+    "minimum_stock_workload": 127999345,
+    "maximum_workspace_bytes": 8589934592,
+    "maximum_state_bytes": 85899345920
+  }
+}
