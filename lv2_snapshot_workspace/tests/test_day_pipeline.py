@@ -7,33 +7,6 @@ import pytest
 from snapshot.day_pipeline import DayPipeline, SharedCompute, prefetch_days
 
 
-def test_completed_day_buffer_refills_compute_slots_before_canonical_acceptance():
-    later=threading.Event();lock=threading.Lock()
-    active=peak=0
-    pipeline=DayPipeline(max_days=2,max_completed_days=1)
-    def worker(day,tail):
-        nonlocal active,peak
-        with lock:
-            active+=1;peak=max(peak,active)
-        tail()
-        try:
-            if day==1:assert later.wait(3)
-            if day==3:later.set()
-            return day*10
-        finally:
-            with lock:active-=1
-    results=list(pipeline.map([1,2,3,4],worker))
-    assert [(r.item,r.value,r.error) for r in results]==[(n,n*10,None) for n in [1,2,3,4]]
-    assert pipeline.delivered==[1,2,3,4]
-    assert pipeline.peak_days==3 and peak<=2 and pipeline.peak_active_days<=2
-
-
-@pytest.mark.parametrize('buffer',[-1,3,True])
-def test_completed_day_buffer_requires_a_bounded_integer(buffer):
-    with pytest.raises(ValueError,match='completed day buffer'):
-        DayPipeline(max_days=2,max_completed_days=buffer)
-
-
 @pytest.mark.parametrize('window',[3,4,6])
 def test_bounded_day_pipeline_fills_around_a_leading_tail_and_delivers_in_order(window):
     import threading

@@ -625,7 +625,6 @@ class Calibration:
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
-                    completed_day_buffer=getattr(self.a,'completed_day_buffer',0),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days)),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
@@ -873,7 +872,7 @@ class Calibration:
         context=multiprocessing.get_context('fork')
         stop=context.Event()
         ledger_path=str(self.a.hot/'resource-ledgers'/phase/str(time.monotonic_ns()))
-        pipeline=DayPipeline(max_days=self.a.overlap_days,max_completed_days=getattr(self.a,'completed_day_buffer',0))
+        pipeline=DayPipeline(max_days=self.a.overlap_days)
         from algobench.formal_worker_memory import SharedByteBudget
         raw_budget=SharedByteBudget(16*1024**3,context)
         with ProcessPoolExecutor(max_workers=self.a.overlap_days,mp_context=context,initializer=initialize_day_process,
@@ -903,7 +902,7 @@ class Calibration:
                     iterator.close()
             if raw_budget.used.value:raise ValueError('day owners left retained raw-memory reservations')
             self.publish(Path('pipelines')/(phase+'.json'),dict(peak_days=pipeline.peak_days,
-                peak_active_days=pipeline.peak_active_days,completed_day_buffer=getattr(self.a,'completed_day_buffer',0),
+                peak_active_days=pipeline.peak_active_days,
                 dispatched=pipeline.dispatched,delivered=pipeline.delivered,unaccepted=pipeline.unaccepted,
                 resource_ledger=ledger_path,raw_memory_limit_bytes=16*1024**3,
                 raw_memory_per_day_bytes=raw_day_limit(self.a.overlap_days),
@@ -1298,7 +1297,6 @@ def parse_args(argv=None):
     parser.add_argument('--f40-day-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
-    parser.add_argument('--completed-day-buffer',type=int,choices=range(7),default=0)
     parser.add_argument('--f40-prepared-plain',action='store_true')
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
@@ -1316,8 +1314,6 @@ def parse_args(argv=None):
         parser.error('F40 anchor concurrency must fit the date budget')
     if args.pair_native_build is not None and args.overlap_days<2:
         parser.error('native calibration requires the shared multi-day resource ledger')
-    if args.completed_day_buffer>args.overlap_days:
-        parser.error('completed day buffer must fit the configured day window')
     if args.profile_daily_only and (not args.timing_only or len(args.dates or [])!=1):
         parser.error('daily profiling requires timing-only and exactly one date')
     return args
