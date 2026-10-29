@@ -229,8 +229,9 @@ def build_channel_index(trade, order, cancel, *, day, channel_no,
         f = f.sort_values("seq", kind="stable").reset_index(drop=True)
         if f.seq.duplicated().any():
             raise ValueError(f"conflicting {name} channel message position")
-        hasher.update(name.encode())
-        hasher.update(pd.util.hash_pandas_object(f, index=False).to_numpy().tobytes())
+        if not input_sha256:
+            hasher.update(name.encode())
+            hasher.update(pd.util.hash_pandas_object(f, index=False).to_numpy().tobytes())
         frames[name] = f
     t, o, c = (frames[n] for n in ("trade", "order", "cancel"))
     observed = np.sort(np.concatenate([f.seq.to_numpy(np.int64) for f in frames.values()]))

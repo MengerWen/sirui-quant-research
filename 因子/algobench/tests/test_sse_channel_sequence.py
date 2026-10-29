@@ -30,6 +30,22 @@ def index(o, t, c, channel=5):
     return build_channel_index(t, o, c, day=DAY, channel_no=channel, code_version="synthetic-v1")
 
 
+@pytest.mark.parametrize('clock',[CLOCK,EQUITY_CLOCK])
+@pytest.mark.parametrize('provenance',[None,'','a'*64])
+def test_channel_source_provenance_preserves_positions_and_full_validation(clock,provenance):
+    o,t,c=tables(book(),[(5,"09:30:00",10,2,"B",600,10.)])
+    options=dict(day=DAY,channel_no=5,clock=clock,code_version='synthetic-v1')
+    expected=build_channel_index(t,o,c,**options)
+    actual=build_channel_index(t,o,c,input_sha256=provenance,**options)
+    for name in ('births','residuals','observed'):
+        np.testing.assert_array_equal(getattr(actual,name),getattr(expected,name))
+    assert actual.completeness==expected.completeness
+    assert actual.input_sha256==(provenance or expected.input_sha256)
+    conflict=pd.concat([t,t.assign(bid_id=99)],ignore_index=True)
+    with pytest.raises(ValueError,match='conflicting'):
+        build_channel_index(conflict,o,c,input_sha256=provenance,**options)
+
+
 def test_trade_splitting_preserves_one_birth_per_order():
     o, t, c = tables(book(), [(5, "09:30:00", 10, 2, "B", 600, 10.)])
     a = index(o, t, c)

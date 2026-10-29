@@ -119,6 +119,7 @@ def main():
         baseline=None
         if args.reference_revision:
             function,source_sha=reference_builder(args.reference_revision)
+            gc.disable()
             start,cpu=time.perf_counter(),time.process_time()
             baseline=function(*frames,**kwargs,code_version=source_sha)
             runs.append(dict(mode='reference',revision=args.reference_revision,wall_seconds=time.perf_counter()-start,
