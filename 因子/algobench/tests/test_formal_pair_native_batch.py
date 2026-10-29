@@ -1,11 +1,71 @@
 """同生产批次、同剪枝和同数组内核的原生对照。"""
 from dataclasses import replace
 import os
+import ctypes as ct
 
 import numpy as np
 import pytest
 
 from algobench.formal_pair_native import PairNativeExecution, pair_native_execution
+
+
+def test_numpy_math_capsules_preserve_vector_results_and_scalar_power_stride():
+    from algobench.formal_pair_native_batch import numpy_math_loops, _NumpyLoop
+    loops, capsules = numpy_math_loops()
+    prototype = ct.CFUNCTYPE(ct.c_int, ct.c_void_p, ct.POINTER(ct.c_void_p),
+        ct.POINTER(ct.c_ssize_t), ct.POINTER(ct.c_ssize_t), ct.c_void_p)
+    values = np.linspace(.001, .999, 65537)
+    for index, operation in enumerate((np.exp, np.log, np.sqrt, np.power)):
+        actual = values.copy()
+        power = ct.c_double(.7)
+        addresses = [actual.ctypes.data, ct.addressof(power), actual.ctypes.data] if operation.nin == 2 else [actual.ctypes.data]*2
+        strides = (ct.c_ssize_t*len(addresses))(*((8, 0, 8) if operation.nin == 2 else (8, 8)))
+        info = _NumpyLoop.from_address(loops[index])
+        assert prototype(info.loop)(info.context, (ct.c_void_p*len(addresses))(*addresses),
+            (ct.c_ssize_t*1)(len(values)), strides, info.auxdata) == 0
+        expected = operation(values, .7) if operation.nin == 2 else operation(values)
+        np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+    assert len(capsules) == 4
+
+
+@pytest.mark.parametrize('rows', [0, 1, 17, 1007, 65537])
+@pytest.mark.parametrize('power', [.5, 1., 1.3])
+def test_production_scores_preserve_cached_component_and_selection_bits(aligned, rows, power):
+    from test_formal_pair_native import columns, signature
+    from algobench.formal_pair_native import score_many
+    from algobench.formal_pair_reducers import PairReducerSink
+    data = columns(rows)
+    specs = [replace(signature(), sequence=sequence, p=power, include_price=price,
+        w_t=.7, w_q=.3, w_p=1.7, quantity_gate_fraction=.1)
+        for sequence in ('seq_both', 'seq_cancel_first', 'seq_replace_first') for price in (True, False)]
+    specs.extend((replace(specs[0], w_t=1., w_p=1.), replace(specs[0], quantity_gate_fraction=-1.)))
+    with pair_native_execution(aligned):
+        actual = score_many(data, specs)
+    cache = {}
+    for spec in specs:
+        mask = np.ones(rows, bool) if spec.sequence == 'seq_both' else data['sequence_mode'] == spec.sequence[4:]
+        expected = PairReducerSink._score_view_signature_arrays(None, None, spec,
+            projected_columns={name: values[mask] for name, values in data.items()}, component_cache=cache)
+        for name, values in actual[spec].items():
+            np.testing.assert_array_equal(values[mask].view(np.uint64), expected.array(name).view(np.uint64))
+
+
+@pytest.mark.parametrize('quantity_fraction', [None, 0., .1, 1.])
+@pytest.mark.parametrize('projected', [False, True])
+def test_production_gates_preserve_observable_math_bits(aligned, quantity_fraction, projected):
+    from dataclasses import fields
+    from test_formal_pair_native import gate_inputs
+    from algobench.formal_pairing import _evaluate_candidate_gates_vectorized
+    orders, cancels, arguments = gate_inputs(quantity_fraction, 5, projected, rows=65537)
+    expected = _evaluate_candidate_gates_vectorized(orders, cancels, **arguments)
+    with pair_native_execution(aligned):
+        actual = _evaluate_candidate_gates_vectorized(orders, cancels, **arguments)
+    for field in fields(expected):
+        a, b = getattr(expected, field.name), getattr(actual, field.name)
+        if isinstance(a, np.ndarray) and a.dtype == np.float64:
+            np.testing.assert_array_equal(a.view(np.uint64), b.view(np.uint64), err_msg=field.name)
+        else:
+            np.testing.assert_array_equal(a, b, err_msg=field.name)
 
 
 @pytest.fixture

@@ -27,6 +27,31 @@ struct Signature {
 };
 static_assert(sizeof(Signature) == 104);
 
+// NumPy 2.4.6 的 numpy_1.24_ufunc_call_info；绑定层验证 ABI 并持有 capsule。
+struct NumpyLoop {
+    int (*loop)(void*, char* const*, const std::intptr_t*, const std::intptr_t*, void*);
+    void* context;
+    void* auxdata;
+    std::uint8_t requires_pyapi, no_floatingpoint_errors;
+};
+
+void numpy_unary(const NumpyLoop& loop, std::vector<double>& values) {
+    if (values.empty()) return;
+    char* data[] = {reinterpret_cast<char*>(values.data()), reinterpret_cast<char*>(values.data())};
+    const std::intptr_t dimensions[] = {static_cast<std::intptr_t>(values.size())}, strides[] = {8, 8};
+    if (loop.loop(loop.context, data, dimensions, strides, loop.auxdata) != 0)
+        throw std::runtime_error("NumPy float64 unary loop failed");
+}
+
+void numpy_power(const NumpyLoop& loop, std::vector<double>& values, double power) {
+    if (values.empty() || power == 1.) return;
+    char* data[] = {reinterpret_cast<char*>(values.data()), reinterpret_cast<char*>(&power),
+        reinterpret_cast<char*>(values.data())};
+    const std::intptr_t dimensions[] = {static_cast<std::intptr_t>(values.size())}, strides[] = {8, 0, 8};
+    if (loop.loop(loop.context, data, dimensions, strides, loop.auxdata) != 0)
+        throw std::runtime_error("NumPy float64 power loop failed");
+}
+
 struct Amplitude {
     const double* values;
     const std::int64_t* offsets;
@@ -336,7 +361,8 @@ struct ResponseIndex {
 struct CandidateGates { double values[5]; std::uint32_t flags; };
 
 CandidateGates gate_one(const double* input, std::int8_t side, std::int8_t old_kind,
-                        std::int8_t new_kind, double quantity_fraction, double price_limit) {
+                        std::int8_t new_kind, double quantity_fraction, double price_limit,
+                        bool scalar_math = true) {
     CandidateGates result;
     const double qty = input[0], cancel = input[1], residual = input[2];
     const auto distance = [&](double reference) {
@@ -368,14 +394,16 @@ CandidateGates gate_one(const double* input, std::int8_t side, std::int8_t old_k
     const double adverse = side == 1 ? std::max(opponent-effective, 0.0) : std::max(effective-opponent, 0.0);
     const bool special_non_market = special_lane && !market && observable;
     double marketability = market && recognised ? 1.0 : missing;
-    if (special_non_market) marketability = std::max(std::exp(-adverse), std::numeric_limits<double>::denorm_min());
+    if (special_non_market) marketability = scalar_math
+        ? std::max(std::exp(-adverse), std::numeric_limits<double>::denorm_min()) : 1.;
     const bool special_accepted = special_lane && std::isfinite(marketability) && marketability > 0 && marketability <= 1;
     const bool price_accepted = limit_accepted || special_accepted;
     const bool ordinary_unobservable = quantity_accepted && limit_lane && !limit_observable;
     const bool limit_rejected = quantity_accepted && limit_lane && limit_observable && !limit_accepted;
     const bool special_unobservable = quantity_accepted && !ordinary_unobservable && !limit_rejected && !price_accepted;
     result.values[0] = qty_distance;
-    result.values[1] = quantity_observable ? std::abs(std::log(qty/selected)) : std::numeric_limits<double>::infinity();
+    result.values[1] = quantity_observable ? (scalar_math ? std::abs(std::log(qty/selected)) : qty/selected)
+        : std::numeric_limits<double>::infinity();
     result.values[2] = limit_distance;
     result.values[3] = marketability;
     result.values[4] = adverse;
@@ -2335,6 +2363,81 @@ int pair_response_index_query(void* handle, std::int64_t rows, std::int64_t rule
     });
 }
 
+int pair_score_many_production(std::int64_t rows, std::int64_t count, const Signature* signatures,
+                    const double* const* inputs, const std::int8_t* lanes,
+                    const std::int8_t* sequences, double* output, const NumpyLoop* const* loops) noexcept {
+    return checked([&] {
+        if (rows < 0 || count < 0) throw std::invalid_argument("invalid production score shape");
+        const auto reuse = score_reuse(count, signatures);
+        std::vector<std::int64_t> selected, subset;
+        std::vector<double> a, b, c;
+        selected.reserve(rows); subset.reserve(rows);
+        a.reserve(rows); b.reserve(rows); c.reserve(rows);
+        std::fill_n(output, count*4*rows, missing);
+        for (std::int64_t s = 0; s < count; ++s) {
+            const auto& p = signatures[s];
+            selected.clear();
+            for (std::int64_t row = 0; row < rows; ++row)
+                if (p.sequence == 0 || p.sequence == sequences[row]) selected.push_back(row);
+            const auto size = selected.size();
+            auto* time = output+(s*4)*rows;
+            auto* quantity = time+rows;
+            auto* price = quantity+rows;
+            auto* score = price+rows;
+            if (reuse[s*3] >= 0) std::copy_n(output+(reuse[s*3]*4)*rows, rows, time);
+            else {
+                a.resize(size); b.resize(size);
+                for (std::size_t i = 0; i < size; ++i) {
+                    a[i] = inputs[0][selected[i]]/p.wall;
+                    b[i] = inputs[1][selected[i]]/p.events;
+                }
+                numpy_power(*loops[3], a, p.power); numpy_power(*loops[3], b, p.power);
+                for (std::size_t i = 0; i < size; ++i) { a[i] = -a[i]; b[i] = -b[i]; }
+                numpy_unary(*loops[0], a); numpy_unary(*loops[0], b);
+                for (std::size_t i = 0; i < size; ++i) a[i] *= b[i];
+                numpy_unary(*loops[2], a);
+                for (std::size_t i = 0; i < size; ++i) time[selected[i]] = a[i];
+            }
+            if (reuse[s*3+1] >= 0) std::copy_n(output+(reuse[s*3+1]*4+1)*rows, rows, quantity);
+            else {
+                a.resize(size);
+                for (std::size_t i = 0; i < size; ++i) a[i] = -inputs[2+p.quantity_source][selected[i]]/p.quantity;
+                numpy_unary(*loops[0], a);
+                for (std::size_t i = 0; i < size; ++i) quantity[selected[i]] = a[i];
+            }
+            if (p.include_price) {
+                if (reuse[s*3+2] >= 0) std::copy_n(output+(reuse[s*3+2]*4+2)*rows, rows, price);
+                else for (std::int8_t lane = 1; lane <= 2; ++lane) {
+                    subset.clear();
+                    for (auto row : selected) if (lanes[row] == lane) subset.push_back(row);
+                    a.resize(subset.size());
+                    for (std::size_t i = 0; i < subset.size(); ++i)
+                        a[i] = -inputs[lane == 1 ? 5 : 7][subset[i]]/(lane == 1 ? p.price : p.marketability);
+                    numpy_unary(*loops[0], a);
+                    for (std::size_t i = 0; i < subset.size(); ++i)
+                        price[subset[i]] = lane == 1 ? a[i] : std::max(a[i], std::numeric_limits<double>::denorm_min());
+                }
+            }
+            subset.clear();
+            const auto limit = p.quantity_gate < 0 ? 0. : std::log1p(p.quantity_gate);
+            for (auto row : selected)
+                if (std::isfinite(time[row]) && std::isfinite(quantity[row])
+                    && (p.quantity_gate < 0 || inputs[2+p.quantity_source][row] <= limit)
+                    && (!p.include_price || std::isfinite(price[row]))) subset.push_back(row);
+            a.resize(subset.size()); b.resize(subset.size()); c.resize(subset.size());
+            for (std::size_t i = 0; i < subset.size(); ++i) {
+                a[i] = time[subset[i]]; b[i] = quantity[subset[i]]; c[i] = price[subset[i]];
+            }
+            numpy_power(*loops[3], a, p.wt); numpy_power(*loops[3], b, p.wq);
+            if (p.include_price) numpy_power(*loops[3], c, p.wp);
+            for (std::size_t i = 0; i < subset.size(); ++i) {
+                score[subset[i]] = a[i]*b[i];
+                if (p.include_price) score[subset[i]] *= c[i];
+            }
+        }
+    });
+}
+
 int pair_score_many(std::int64_t rows, std::int64_t count, const Signature* signatures,
                     const double* const* inputs, const std::int8_t* lanes,
                     const std::int8_t* sequences, double* output, std::int64_t threads) noexcept {
@@ -2449,6 +2552,35 @@ int pair_bbo_support(std::int64_t rows, std::int64_t events, std::int64_t groups
                 }
             }
         }
+    });
+}
+
+int pair_gate_many_production(std::int64_t rows, const double* const* input, const std::int8_t* side,
+                   const std::int8_t* old_kind, const std::int8_t* new_kind,
+                   double quantity_fraction, double price_limit, double* output,
+                   std::uint32_t* flags, const NumpyLoop* const* loops) noexcept {
+    return checked([&] {
+        if (rows < 0) throw std::invalid_argument("invalid production gate shape");
+        std::vector<double> values;
+        std::vector<std::int64_t> selected;
+        values.reserve(rows); selected.reserve(rows);
+        for (std::int64_t row = 0; row < rows; ++row) {
+            const double fields[7] = {input[0][row], input[1][row], input[2][row],
+                input[3][row], input[4][row], input[5][row], input[6][row]};
+            const auto result = gate_one(fields, side[row], old_kind[row], new_kind[row], quantity_fraction, price_limit, false);
+            for (std::int64_t component = 0; component < 5; ++component)
+                output[component*rows+row] = result.values[component];
+            flags[row] = result.flags;
+            if (result.flags & (1U << 1)) { selected.push_back(row); values.push_back(result.values[1]); }
+        }
+        numpy_unary(*loops[1], values);
+        for (std::size_t i = 0; i < selected.size(); ++i) output[rows+selected[i]] = std::abs(values[i]);
+        selected.clear(); values.clear();
+        for (std::int64_t row = 0; row < rows; ++row)
+            if (flags[row] & (1U << 9)) { selected.push_back(row); values.push_back(-output[4*rows+row]); }
+        numpy_unary(*loops[0], values);
+        for (std::size_t i = 0; i < selected.size(); ++i)
+            output[3*rows+selected[i]] = std::max(values[i], std::numeric_limits<double>::denorm_min());
     });
 }
 

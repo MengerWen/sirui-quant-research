@@ -80,8 +80,9 @@ def submit_pair_task(executor, function, *args, **kwargs):
     return executor.submit(copy_context().run, function, *args, **kwargs)
 
 
-def score_workspace_bytes(rows, signature_count):
-    return rows * (signature_count * 4 * 8 + len(_FLOAT_INPUTS) * 8 + 2)
+def score_workspace_bytes(rows, signature_count, *, production_algorithms=False):
+    scratch = 40 if production_algorithms else 0
+    return rows * (signature_count * 4 * 8 + len(_FLOAT_INPUTS) * 8 + 2 + scratch) + signature_count*24
 
 
 @contextmanager
@@ -161,10 +162,12 @@ class NativePairLibrary:
             raise ValueError('native pair ABI mismatch')
         self.library.pair_engine_error.restype = ct.c_char_p
         self.library.pair_score_many.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _I]
+        self.library.pair_score_many_production.argtypes = [_I, _I, ct.POINTER(_Signature), ct.POINTER(_P), _P, _P, _P, _P]
         self.library.pair_local_best.argtypes = [_I, _I, _P, _P, _P, _P, _P, _P, _I]
         self.library.pair_filter_window.argtypes = [_I] + [_P]*11 + [_I, _I, ct.c_double, _I, _P, _P, _P]
         self.library.pair_bbo_support.argtypes = [_I]*4 + [_P]*8 + [_I] + [ct.c_double]*3 + [_P]*3
         self.library.pair_gate_many.argtypes = [_I, _P, _P, _P, _P, ct.c_double, ct.c_double, _P, _P]
+        self.library.pair_gate_many_production.argtypes = self.library.pair_gate_many.argtypes + [_P]
         self.library.pair_f40_candidates.argtypes = [_I]*5 + [_P]*3 + [_I]*2 + [_P]*4
         self.library.pair_range_top_two.argtypes = [_I]*2+[_P]*3+[_I]+[_P]*2
         self.library.pair_sparse_assignment.argtypes = [_I]*3 + [_P]*4
@@ -270,7 +273,8 @@ class NativePairLibrary:
         self.library.pair_response_index_retained.argtypes = [_P]
         self.library.pair_response_index_retained.restype = _I
         self.library.pair_response_index_query.argtypes = [_P, _I, _I] + [_P]*9
-        for name in ('pair_score_many', 'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
+        for name in ('pair_score_many', 'pair_score_many_production', 'pair_gate_many_production',
+                     'pair_local_best', 'pair_filter_window', 'pair_bbo_support', 'pair_gate_many',
                      'pair_f40_candidates', 'pair_range_top_two', 'pair_sparse_assignment', 'pair_group_update', 'pair_burst_union',
                      'pair_response_features', 'pair_response_time', 'pair_response_profiles',
                      'pair_response_index_create', 'pair_response_index_query', 'pair_response_group',
@@ -348,7 +352,7 @@ def score_many(columns, signatures):
     settings, native = current_pair_native_execution(), current_native_library()
     signatures = tuple(signatures)
     rows = len(columns['abs_delta_t_seconds'])
-    workspace = score_workspace_bytes(rows, len(signatures))
+    workspace = score_workspace_bytes(rows, len(signatures), production_algorithms=settings.production_algorithms)
     if workspace > settings.maximum_workspace_bytes:
         raise MemoryError('native pair score workspace exceeds the configured bound')
     arrays = [_array(columns[name], np.float64, rows) for name in _FLOAT_INPUTS]
@@ -379,8 +383,14 @@ def score_many(columns, signatures):
     pointers = (_P * len(arrays))(*[_pointer(array) for array in arrays])
     parameter_array = (_Signature * len(parameters))(*parameters)
     with _thread_slots(settings, rows, workspace) as threads:
-        native.check(native.library.pair_score_many(rows, len(parameters), parameter_array,
-            pointers, _pointer(lane), _pointer(sequence), _pointer(output), threads))
+        arguments = (rows, len(parameters), parameter_array, pointers,
+            _pointer(lane), _pointer(sequence), _pointer(output))
+        if settings.production_algorithms:
+            from .formal_pair_native_batch import numpy_math_loops
+            loops, capsules = numpy_math_loops()
+            native.check(native.library.pair_score_many_production(*arguments, loops))
+        else:
+            native.check(native.library.pair_score_many(*arguments, threads))
     output.flags.writeable = False
     return {signature: dict(zip(_COMPONENTS, output[i])) for i, signature in enumerate(signatures)}
 
@@ -491,7 +501,8 @@ def reduce_bbo_support(collectors, actions, edge, event, amplitudes):
 def gate_many(values, side, old_kind, new_kind, *, quantity_fraction, price_limit):
     native = current_native_library()
     rows = len(side)
-    if rows * (7*8 + 3 + 5*8 + 4) > current_pair_native_execution().maximum_workspace_bytes:
+    settings = current_pair_native_execution()
+    if rows * (7*8 + 3 + 5*8 + 4 + (16 if settings.production_algorithms else 0)) > settings.maximum_workspace_bytes:
         raise MemoryError('native pair gate workspace exceeds the configured bound')
     floats = [_array(value, np.float64, rows) for value in values]
     if len(floats) != 7:
@@ -499,9 +510,15 @@ def gate_many(values, side, old_kind, new_kind, *, quantity_fraction, price_limi
     side, old_kind, new_kind = [_array(value, np.int8, rows) for value in (side, old_kind, new_kind)]
     pointers = (_P * 7)(*[_pointer(a) for a in floats])
     output, flags = np.empty((5, rows), np.float64), np.empty(rows, np.uint32)
-    native.check(native.library.pair_gate_many(rows, pointers, _pointer(side), _pointer(old_kind), _pointer(new_kind),
+    arguments = (rows, pointers, _pointer(side), _pointer(old_kind), _pointer(new_kind),
         -1. if quantity_fraction is None else quantity_fraction, -1. if price_limit is None else price_limit,
-        _pointer(output), _pointer(flags)))
+        _pointer(output), _pointer(flags))
+    if settings.production_algorithms:
+        from .formal_pair_native_batch import numpy_math_loops
+        loops, capsules = numpy_math_loops()
+        native.check(native.library.pair_gate_many_production(*arguments, loops))
+    else:
+        native.check(native.library.pair_gate_many(*arguments))
     return output, flags
 
 

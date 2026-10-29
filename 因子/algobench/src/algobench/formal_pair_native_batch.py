@@ -13,6 +13,33 @@ def _pointers(arrays):
     return (_P * len(arrays))(*(_pointer(value) for value in arrays))
 
 
+class _NumpyLoop(ct.Structure):
+    _fields_ = [(name, _P) for name in ('loop', 'context', 'auxdata')] + [
+        ('requires_pyapi', ct.c_uint8), ('no_floatingpoint_errors', ct.c_uint8)]
+
+
+def numpy_math_loops():
+    """借用冻结环境的 float64 ufunc，capsule 存活期覆盖整个 C++ 调用。"""
+    if np.__version__ != '2.4.6':
+        raise RuntimeError('production native math requires the verified NumPy 2.4.6 capsule ABI')
+    get_pointer = ct.pythonapi.PyCapsule_GetPointer
+    get_pointer.argtypes = [ct.py_object, ct.c_char_p]
+    get_pointer.restype = _P
+    capsules, pointers = [], []
+    for operation in (np.exp, np.log, np.sqrt, np.power):
+        dtypes = (np.dtype('float64'),) * (operation.nin + 1)
+        resolved, capsule = operation._resolve_dtypes_and_context(dtypes)
+        strides = (8, 0, 8) if operation.nin == 2 else (8, 8)
+        operation._get_strided_loop(capsule, fixed_strides=strides)
+        pointer = get_pointer(capsule, b'numpy_1.24_ufunc_call_info')
+        info = _NumpyLoop.from_address(pointer)
+        if resolved != dtypes or info.requires_pyapi or not info.loop:
+            raise RuntimeError('production native math requires a GIL-free float64 ufunc loop')
+        capsules.append(capsule)
+        pointers.append(pointer)
+    return (_P * len(pointers))(*pointers), tuple(capsules)
+
+
 def _workspace(arrays):
     if sum(value.nbytes for value in arrays) > current_pair_native_execution().maximum_workspace_bytes:
         raise MemoryError('native production batch workspace exceeds the configured bound')
