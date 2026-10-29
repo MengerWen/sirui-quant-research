@@ -115,6 +115,6 @@ def test_single_day_sources_use_production_resource_lifetime(monkeypatch, tmp_pa
         assert day_args is seen[0][0]
         assert [row[2] for row in seen] == list(benchmark.SOURCES)
         assert all(row[1] == args.date and row[3] == args.attempt for row in seen)
-        assert not closed
+        assert closed == (['sources', 'pipeline'] if shared else [])
     assert closed == (['sources', 'pipeline'] if shared else ['sources'])
     assert saved['resource_history.json'] is history
