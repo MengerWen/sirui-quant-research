@@ -1,0 +1,3992 @@
+{
+  "schema_version": "szse-user-pause-closeout-v1",
+  "started_at": "2026-10-29T06:42:55.868376+00:00",
+  "ended_at": "2026-10-29T06:43:26.860999+00:00",
+  "complete": {
+    "status": "current_optimization_complete",
+    "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+    "attempt": "speed-lifecycle-constant-r01",
+    "readback": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-lifecycle-constant-r01-readback.json",
+    "storage": {
+      "account": {
+        "name": "wangly",
+        "size": 292847062994,
+        "objects": 281851,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 117099,
+          "BETWEEN_1024_B_AND_64_KB": 82985,
+          "BETWEEN_10_MB_AND_64_MB": 5298,
+          "BETWEEN_128_MB_AND_512_MB": 142,
+          "BETWEEN_1_MB_AND_10_MB": 27459,
+          "BETWEEN_256_KB_AND_512_KB": 2714,
+          "BETWEEN_512_KB_AND_1_MB": 13547,
+          "BETWEEN_64_KB_AND_256_KB": 17853,
+          "BETWEEN_64_MB_AND_128_MB": 237,
+          "GREATER_THAN_512_MB": 3,
+          "LESS_THAN_1024_B": 131613
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 281851
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 287127801236,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "reference": {
+        "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+        "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+      },
+      "conservative_bytes": 438388839695,
+      "quota_bytes": 500000000000,
+      "planned_peak_bytes": 487863676175,
+      "retained_envelope_bytes": 21474836480,
+      "control_bytes": 65848750,
+      "hot_bytes": 457660764,
+      "system_available_bytes": 2643017728,
+      "required_system_free_bytes": 1075001938,
+      "system_free_reserve_bytes": 1073741824
+    },
+    "followup_work_queued": false
+  },
+  "inspection": {
+    "user": 1007,
+    "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+    "branch": "main",
+    "status": "",
+    "coordinator_absent": true,
+    "allocator_not_started": true
+  },
+  "cost": {
+    "boundary": "deduplicated completed guards in this task control directory and original 99-guard snapshot; active guard wall includes failures; queue, local editing and unguarded metadata collection excluded",
+    "source_pointer_count": 219,
+    "unique_manifests": 219,
+    "rows": [
+      {
+        "label": "z3-b-r01-prepare",
+        "aliases": [
+          "z3-b-r01-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r01-prepare_20261027T024441Z_c29a61f1029e463aa238b1a538cc2494.json",
+        "guard_sha256": "b70946a71113c632c3d2d35c5f22af55923ba3ef0bb11e5abdd92cec36f07072",
+        "revision": "15479faccba6fa05e8c69e366cc3a15cd085212f",
+        "start_ts": "2026-10-27T02:44:41.018039Z",
+        "end_ts": "2026-10-27T02:45:06.741694Z",
+        "exit_code": 0,
+        "active_wall_seconds": 25.549511002376676,
+        "raw_wall_seconds": 25.549511002376676,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.010021
+      },
+      {
+        "label": "z3-b-r01",
+        "aliases": [
+          "z3-b-r01"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r01_20261027T024507Z_78be30b6803d416291cd146393a90dd1.json",
+        "guard_sha256": "e294fc8e9521667878c1034f4ff00871654476a999e6194b686142ddd286cb61",
+        "revision": "15479faccba6fa05e8c69e366cc3a15cd085212f",
+        "start_ts": "2026-10-27T02:45:07.224358Z",
+        "end_ts": "2026-10-27T02:51:25.937883Z",
+        "exit_code": 1,
+        "active_wall_seconds": 378.5518095418811,
+        "raw_wall_seconds": 378.5518095418811,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4201.484621
+      },
+      {
+        "label": "z3-c-r01-prepare",
+        "aliases": [
+          "z3-c-r01-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r01-prepare_20261027T025240Z_c3cdbf760e4f4f1bbc245871e25e0787.json",
+        "guard_sha256": "15b431e19c4f199131472e5c1caab911f4685058aeb3e77eb0b5cdc869200111",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T02:52:40.007550Z",
+        "end_ts": "2026-10-27T02:52:45.632569Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.517214236781001,
+        "raw_wall_seconds": 5.517214236781001,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.435099
+      },
+      {
+        "label": "z3-c-r01",
+        "aliases": [
+          "z3-c-r01"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r01_20261027T025246Z_095f13e3dcb347e1ad7f80e55bed167f.json",
+        "guard_sha256": "39be29c0fb158a4dc02e39e36833f8b67fb7a4b6454ee7227c4ed7884af80fc2",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T02:52:46.185139Z",
+        "end_ts": "2026-10-27T02:58:21.315009Z",
+        "exit_code": 0,
+        "active_wall_seconds": 334.91657840646803,
+        "raw_wall_seconds": 334.91657840646803,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3988.37875
+      },
+      {
+        "label": "z3-c-r01-accept",
+        "aliases": [
+          "z3-c-r01-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r01-accept_20261027T025821Z_0bae1cfe0cd145ab858c5021fd5fbff2.json",
+        "guard_sha256": "8b0138c6ef76d523b1ad95e2c3864947f7f8351d22271e894bcc266e9b67f945",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T02:58:21.800179Z",
+        "end_ts": "2026-10-27T02:58:24.470553Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.515962367877364,
+        "raw_wall_seconds": 2.515962367877364,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.225278
+      },
+      {
+        "label": "z3-d-r01-prepare",
+        "aliases": [
+          "z3-d-r01-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r01-prepare_20261027T025825Z_5aa76e5c801447298571e604294e86b9.json",
+        "guard_sha256": "ca6e45093642d5ddfbf5d4b8da61d2886a6aed716795093c11be725ebe882d51",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T02:58:25.423935Z",
+        "end_ts": "2026-10-27T02:58:29.570630Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.018649622797966,
+        "raw_wall_seconds": 4.018649622797966,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.707686
+      },
+      {
+        "label": "z3-d-r01",
+        "aliases": [
+          "z3-d-r01"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r01_20261027T025830Z_8b1ddc6a81cc4c67ae67868350eafb75.json",
+        "guard_sha256": "ad41d327b0c34dbedb9a625d4bcd745de0d692b7e1421441d9f4f24ed840be4b",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T02:58:30.269211Z",
+        "end_ts": "2026-10-27T03:04:30.432170Z",
+        "exit_code": 0,
+        "active_wall_seconds": 359.9997383058071,
+        "raw_wall_seconds": 359.9997383058071,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4020.541163
+      },
+      {
+        "label": "z3-d-r01-accept",
+        "aliases": [
+          "z3-d-r01-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r01-accept_20261027T030431Z_581a42779fb8444196ae5d8f568d4b45.json",
+        "guard_sha256": "6377b21c6e62b9c331148fd1102e8c9fa2bf3590ef582e80e5eb5b384d98bae2",
+        "revision": "2722834323207a8b47354ed20e10cf6f3a4e7476",
+        "start_ts": "2026-10-27T03:04:31.118560Z",
+        "end_ts": "2026-10-27T03:04:33.795697Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.516456564888358,
+        "raw_wall_seconds": 2.516456564888358,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.19352
+      },
+      {
+        "label": "speed-linux-unit-r01",
+        "aliases": [
+          "speed-linux-unit-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-linux-unit-r01_20261027T030923Z_7960359e94044ce9a73719a75e23e865.json",
+        "guard_sha256": "00967669e1500810f313d8effe773b31613f627169360e5f2da3a7244cfaf043",
+        "revision": "b2ba8b5bdc0ac57dc8764f3e1baa22cde7196071",
+        "start_ts": "2026-10-27T03:09:23.746048Z",
+        "end_ts": "2026-10-27T03:09:25.399933Z",
+        "exit_code": 2,
+        "active_wall_seconds": 1.515119418501854,
+        "raw_wall_seconds": 1.515119418501854,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.008519
+      },
+      {
+        "label": "speed-linux-unit-r02",
+        "aliases": [
+          "speed-linux-unit-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-linux-unit-r02_20261027T031130Z_63754609bda54b4684197eb806d19f01.json",
+        "guard_sha256": "dbb47e13a4522f45efbbd1cdad02037448d335bd30c6ffbffd2d48dacefe42f1",
+        "revision": "d38a7447fc79a2ba6288fd3ffc69fe3bad640296",
+        "start_ts": "2026-10-27T03:11:30.552064Z",
+        "end_ts": "2026-10-27T03:11:36.202185Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.523073218762875,
+        "raw_wall_seconds": 5.523073218762875,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.998478
+      },
+      {
+        "label": "z3-initial-gates-r01",
+        "aliases": [
+          "z3-initial-gates-r01"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-initial-gates-r01_20261027T031136Z_6f6fd01b20824c4990e3408d6b174b95.json",
+        "guard_sha256": "01eb5f856df749187924afa608a923fb2863af279d323cfe25b736c4dbc20e4f",
+        "revision": "d38a7447fc79a2ba6288fd3ffc69fe3bad640296",
+        "start_ts": "2026-10-27T03:11:36.753557Z",
+        "end_ts": "2026-10-27T03:11:39.432533Z",
+        "exit_code": 1,
+        "active_wall_seconds": 2.5167270340025425,
+        "raw_wall_seconds": 2.5167270340025425,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.781781
+      },
+      {
+        "label": "z3-initial-gates-r02",
+        "aliases": [
+          "z3-initial-gates-r02"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-initial-gates-r02_20261027T031331Z_6fa52eb399ca4cff9a03ea51ff77db53.json",
+        "guard_sha256": "363b9994e0a56399780e0fa67ca18243eaf83e60dc888dfafc80e39293b23fe7",
+        "revision": "cd74c61d80493a0127b3d6a2b44797a044ebfa12",
+        "start_ts": "2026-10-27T03:13:31.299555Z",
+        "end_ts": "2026-10-27T03:14:35.059619Z",
+        "exit_code": 1,
+        "active_wall_seconds": 63.59524436108768,
+        "raw_wall_seconds": 63.59524436108768,
+        "frozen_seconds": 0,
+        "cpu_seconds": 65.182322
+      },
+      {
+        "label": "gap-linux-unit-r01",
+        "aliases": [
+          "gap-linux-unit-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/gap-linux-unit-r01_20261027T031813Z_0c7cffe10b464319a17a3161481b9c9a.json",
+        "guard_sha256": "e9a33e4f79560855530a92d4487fd223e47734811e5cfe469458f3845c5c91e8",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:18:13.418235Z",
+        "end_ts": "2026-10-27T03:18:33.165873Z",
+        "exit_code": 0,
+        "active_wall_seconds": 19.54059211537242,
+        "raw_wall_seconds": 19.54059211537242,
+        "frozen_seconds": 0,
+        "cpu_seconds": 18.021373
+      },
+      {
+        "label": "z3-b-r02-prepare",
+        "aliases": [
+          "z3-b-r02-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r02-prepare_20261027T031833Z_e8631400315c4e2c9ff54ba7890b720c.json",
+        "guard_sha256": "cfd1e36ec3a5780dbc1793e8d1045b2a2eda0875f15d6fe87cdb38f26cb2f62d",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:18:33.945427Z",
+        "end_ts": "2026-10-27T03:18:37.166173Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0187482610344887,
+        "raw_wall_seconds": 3.0187482610344887,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.213784
+      },
+      {
+        "label": "z3-b-r02",
+        "aliases": [
+          "z3-b-r02"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r02_20261027T031837Z_262e555309e74093859fa0f74f9c84df.json",
+        "guard_sha256": "14f247c526c5118d92f8ce6e9f760977549a2158caaffff0bc52de3ac8d4eff0",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:18:37.670629Z",
+        "end_ts": "2026-10-27T03:24:22.392399Z",
+        "exit_code": 0,
+        "active_wall_seconds": 344.5099239833653,
+        "raw_wall_seconds": 344.5099239833653,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4025.70575
+      },
+      {
+        "label": "z3-b-r02-accept",
+        "aliases": [
+          "z3-b-r02-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r02-accept_20261027T032423Z_2b771146ef72464a945eb5b5f6f11c08.json",
+        "guard_sha256": "1ca56e5035aa119e5b3f3324d6ba81437169faa4ad550e882251b1f513b69dae",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:24:23.275227Z",
+        "end_ts": "2026-10-27T03:24:26.005342Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.5156507957726717,
+        "raw_wall_seconds": 2.5156507957726717,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.170175
+      },
+      {
+        "label": "z3-c-r02-prepare",
+        "aliases": [
+          "z3-c-r02-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r02-prepare_20261027T032426Z_1f98f84735184f2f911d03eb05c1a82d.json",
+        "guard_sha256": "a4de092e08856eabd82e721c4413d0705736e25d67bc772cc0696287bcb09c80",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:24:26.554909Z",
+        "end_ts": "2026-10-27T03:24:29.786569Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0167116690427065,
+        "raw_wall_seconds": 3.0167116690427065,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.535279
+      },
+      {
+        "label": "z3-c-r02",
+        "aliases": [
+          "z3-c-r02"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r02_20261027T032430Z_647aa14942904761938095797d736a6f.json",
+        "guard_sha256": "8c3ef53e19e77c697632deb4e2ed96e74734e29b0f22dd5fd6c03dc9c38573d2",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:24:30.086288Z",
+        "end_ts": "2026-10-27T03:30:21.752050Z",
+        "exit_code": 0,
+        "active_wall_seconds": 351.50129081867635,
+        "raw_wall_seconds": 351.50129081867635,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4105.991343
+      },
+      {
+        "label": "z3-c-r02-accept",
+        "aliases": [
+          "z3-c-r02-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r02-accept_20261027T033022Z_09be323cf39d43879b56d692d324108c.json",
+        "guard_sha256": "7baafbb96e5bd9bb1e599e4f13ecec6dc333bfc7e06ce7ca1683f82a48eea25e",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:30:22.259976Z",
+        "end_ts": "2026-10-27T03:30:24.403069Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.0151012651622295,
+        "raw_wall_seconds": 2.0151012651622295,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.227917
+      },
+      {
+        "label": "z3-d-r02-prepare",
+        "aliases": [
+          "z3-d-r02-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r02-prepare_20261027T033025Z_4a9be618d6b2481d96af3540646054d9.json",
+        "guard_sha256": "d8f431dbf16931ac7a0fd6c311f712f0326bd0556857409f1aa389450a1e002f",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:30:25.542686Z",
+        "end_ts": "2026-10-27T03:30:28.749366Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.017586700618267,
+        "raw_wall_seconds": 3.017586700618267,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.755357
+      },
+      {
+        "label": "z3-d-r02",
+        "aliases": [
+          "z3-d-r02"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r02_20261027T033029Z_779054b7be764de0a960ec075a2e576e.json",
+        "guard_sha256": "b93e6e46f16ce306a5b5f7fb759889859502ac7dec12926017aecc787582af03",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:30:29.153876Z",
+        "end_ts": "2026-10-27T03:36:35.410649Z",
+        "exit_code": 0,
+        "active_wall_seconds": 366.0534318126738,
+        "raw_wall_seconds": 366.0534318126738,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4113.353136
+      },
+      {
+        "label": "z3-d-r02-accept",
+        "aliases": [
+          "z3-d-r02-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r02-accept_20261027T033636Z_d4940bd98f4949708680a3cb85b5274f.json",
+        "guard_sha256": "ee5a6af8cc5e88d7ce12513d07bc281347aa63aeaa233bd397434a92f34ce20d",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:36:36.657418Z",
+        "end_ts": "2026-10-27T03:36:40.297340Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5173434503376484,
+        "raw_wall_seconds": 3.5173434503376484,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.207241
+      },
+      {
+        "label": "z3-final-gates-r02",
+        "aliases": [
+          "z3-final-gates-r02"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-final-gates-r02_20261027T033642Z_04483445cb7a4a8aaa6bd193ba460229.json",
+        "guard_sha256": "17c335721f1db87de33078b4b3045bd0728248a07673b2a62fd66263cf777749",
+        "revision": "e339b44492e0c94a4ceb91679df47c8e9219533b",
+        "start_ts": "2026-10-27T03:36:42.012358Z",
+        "end_ts": "2026-10-27T03:37:32.215791Z",
+        "exit_code": 1,
+        "active_wall_seconds": 50.07950194738805,
+        "raw_wall_seconds": 50.07950194738805,
+        "frozen_seconds": 0,
+        "cpu_seconds": 53.463415
+      },
+      {
+        "label": "response-scales-linux-r01",
+        "aliases": [
+          "response-scales-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/response-scales-linux-r01_20261027T034754Z_9570672cb58f4a4588a9bb375638c1ca.json",
+        "guard_sha256": "80b8b834a2c714785043eecc704727c5214b9363b86291119cb610979a957ff4",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:47:54.158867Z",
+        "end_ts": "2026-10-27T03:47:57.373246Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0155761875212193,
+        "raw_wall_seconds": 3.0155761875212193,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.554811
+      },
+      {
+        "label": "z3-b-r03-prepare",
+        "aliases": [
+          "z3-b-r03-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r03-prepare_20261027T034757Z_cbf44e43cc0042b1a2bb23fefdfc29c8.json",
+        "guard_sha256": "47ad29014b8b9e38f1db30c4e7b86fb76f4d7d5bfef6285067f93d400eaac74e",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:47:57.920712Z",
+        "end_ts": "2026-10-27T03:48:01.138603Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.017448576167226,
+        "raw_wall_seconds": 3.017448576167226,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.180424
+      },
+      {
+        "label": "z3-b-r03",
+        "aliases": [
+          "z3-b-r03"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r03_20261027T034801Z_874a9d023cc442979f5e73ff7e848e4a.json",
+        "guard_sha256": "9b55cee84caa8d0835f2acf7720007db7e3526ddd78ca49c873c7d611c17914e",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:48:01.411380Z",
+        "end_ts": "2026-10-27T03:53:27.991776Z",
+        "exit_code": 0,
+        "active_wall_seconds": 326.3811051174998,
+        "raw_wall_seconds": 326.3811051174998,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3995.991363
+      },
+      {
+        "label": "z3-b-r03-accept",
+        "aliases": [
+          "z3-b-r03-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-b-r03-accept_20261027T035328Z_57d4c8f3ed724f06a6a4376f2126025a.json",
+        "guard_sha256": "d3f00360d71208fe051b44d95316abb5d8c553f85f827dbbdf430089b131217a",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:53:28.628137Z",
+        "end_ts": "2026-10-27T03:53:30.846250Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.0150376223027706,
+        "raw_wall_seconds": 2.0150376223027706,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.091769
+      },
+      {
+        "label": "z3-c-r03-prepare",
+        "aliases": [
+          "z3-c-r03-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r03-prepare_20261027T035331Z_eccb757b12ab404c9cca35aaa87c9855.json",
+        "guard_sha256": "520088309659f705d61fe1eaebb53670d020dd38cdff942f9b506defe0c6b999",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:53:31.451517Z",
+        "end_ts": "2026-10-27T03:53:34.660277Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0168793611228466,
+        "raw_wall_seconds": 3.0168793611228466,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.55571
+      },
+      {
+        "label": "z3-c-r03",
+        "aliases": [
+          "z3-c-r03"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r03_20261027T035335Z_a57ded28eb634ff9b980e98aef5deaea.json",
+        "guard_sha256": "a2696e45d4b098b30446705001395d18b1a208ac4559852836202214fe47ab54",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:53:35.001340Z",
+        "end_ts": "2026-10-27T03:59:30.071316Z",
+        "exit_code": 0,
+        "active_wall_seconds": 354.95363726094365,
+        "raw_wall_seconds": 354.95363726094365,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4208.542884
+      },
+      {
+        "label": "z3-c-r03-accept",
+        "aliases": [
+          "z3-c-r03-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-c-r03-accept_20261027T035930Z_ca6d8430a8ff4da990f6c768bf17c9cd.json",
+        "guard_sha256": "dc2232bf570674be3ece0fbb703d27020108f44c657c1564f5670cded9857868",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:59:30.246518Z",
+        "end_ts": "2026-10-27T03:59:32.456471Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.0152995605021715,
+        "raw_wall_seconds": 2.0152995605021715,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.267674
+      },
+      {
+        "label": "z3-d-r03-prepare",
+        "aliases": [
+          "z3-d-r03-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r03-prepare_20261027T035933Z_0447e83a9b674a48a4b9768bf1e9a048.json",
+        "guard_sha256": "36657ea7ac7f8630a9b4a14e038ebadb86430cdc2a29d12967c9c27ccea74a6e",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:59:33.254271Z",
+        "end_ts": "2026-10-27T03:59:36.981520Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.518927089869976,
+        "raw_wall_seconds": 3.518927089869976,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.793545
+      },
+      {
+        "label": "z3-d-r03",
+        "aliases": [
+          "z3-d-r03"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r03_20261027T035937Z_027d6c7364504e22b26bb8ea6be64628.json",
+        "guard_sha256": "812a3c66fc9aade49545e5787c12d93d450e44071f060635fee52c2c706f4658",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T03:59:37.335956Z",
+        "end_ts": "2026-10-27T04:05:17.914937Z",
+        "exit_code": 0,
+        "active_wall_seconds": 340.42700118385255,
+        "raw_wall_seconds": 340.42700118385255,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4140.927685
+      },
+      {
+        "label": "z3-d-r03-accept",
+        "aliases": [
+          "z3-d-r03-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r03-accept_20261027T040518Z_29d185a36ee24d929b6a844b029e0437.json",
+        "guard_sha256": "d3ca9a155ccd63e105a13b075d81729fee47a86e47126ec862f3195ba922dea4",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T04:05:18.302568Z",
+        "end_ts": "2026-10-27T04:05:20.976670Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.5140879657119513,
+        "raw_wall_seconds": 2.5140879657119513,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.260011
+      },
+      {
+        "label": "z3-final-gates-r03",
+        "aliases": [
+          "z3-final-gates-r03"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-final-gates-r03_20261027T040521Z_028545b668b044de8a4b882c7efb0394.json",
+        "guard_sha256": "dd54172189b10df7d2669a7f3fed2095e24404a9134240f7c1e0465d27764b8f",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T04:05:21.458918Z",
+        "end_ts": "2026-10-27T04:06:12.167710Z",
+        "exit_code": 0,
+        "active_wall_seconds": 50.57908782362938,
+        "raw_wall_seconds": 50.57908782362938,
+        "frozen_seconds": 0,
+        "cpu_seconds": 54.051019
+      },
+      {
+        "label": "speed-baseline-prepare-r01",
+        "aliases": [
+          "speed-baseline-prepare-r01"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-prepare-r01_20261027T040612Z_64a2a2065d7b4e72af1222e2ec1c402e.json",
+        "guard_sha256": "b0a96ec8fe23c01e3a382bf1106e9d53f3b09fdb4c6cb983853abf40dcd51570",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T04:06:12.558984Z",
+        "end_ts": "2026-10-27T04:06:21.750943Z",
+        "exit_code": 0,
+        "active_wall_seconds": 9.024053970351815,
+        "raw_wall_seconds": 9.024053970351815,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.072688
+      },
+      {
+        "label": "speed-baseline-r01",
+        "aliases": [
+          "speed-baseline-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-r01_20261027T040622Z_3b51c464a29f4c75b01a14c7d3a47c45.json",
+        "guard_sha256": "929c8f6f8c825406f41720f669d5912adadcb2e24dbd596f6731f0f24c96dbec",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T04:06:22.108944Z",
+        "end_ts": "2026-10-27T04:06:28.757175Z",
+        "exit_code": 1,
+        "active_wall_seconds": 6.522819695994258,
+        "raw_wall_seconds": 6.522819695994258,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.480808
+      },
+      {
+        "label": "profile-000001-r03",
+        "aliases": [
+          "profile-000001-r03"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/profile-000001-r03_20261027T040629Z_dc6522796b8a4458935c763b6e30f4f1.json",
+        "guard_sha256": "2bd4f87b049459f2e51086047bf75dd5cc0dc891f713eac1f8bb855a77dd7019",
+        "revision": "76216bb7e722008897883d2fc265e2eddaaba829",
+        "start_ts": "2026-10-27T04:06:29.805207Z",
+        "end_ts": "2026-10-27T04:06:50.008966Z",
+        "exit_code": 0,
+        "active_wall_seconds": 20.039965104311705,
+        "raw_wall_seconds": 20.039965104311705,
+        "frozen_seconds": 0,
+        "cpu_seconds": 20.39969
+      },
+      {
+        "label": "speed-bootstrap-linux-r02",
+        "aliases": [
+          "speed-bootstrap-linux-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-bootstrap-linux-r02_20261027T041144Z_01f9aaf462704f9da0361ac09c1e68ee.json",
+        "guard_sha256": "07009525bf027cdac98151307b462f33dab4b95bdce8f0332036d7b55eaa7162",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:11:44.609667Z",
+        "end_ts": "2026-10-27T04:11:46.268850Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.51597604714334,
+        "raw_wall_seconds": 1.51597604714334,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.005928
+      },
+      {
+        "label": "z3-d-r04-prepare",
+        "aliases": [
+          "z3-d-r04-prepare"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r04-prepare_20261027T041146Z_e150347bfe784d3ba0a01d3440cfdc11.json",
+        "guard_sha256": "0d4c63cef82fe57923d0dd7f6b324582ffcad84dbbe5d33ceb71e942fdb04b5f",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:11:46.700665Z",
+        "end_ts": "2026-10-27T04:11:50.380652Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5201775077730417,
+        "raw_wall_seconds": 3.5201775077730417,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.784699
+      },
+      {
+        "label": "z3-d-r04",
+        "aliases": [
+          "z3-d-r04"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r04_20261027T041150Z_87bcb62adf1745e3b18687e418088725.json",
+        "guard_sha256": "4882ec8890826e5e9c00c3fb2a35ea88a610403481f78d9bc57ca969bd773a39",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:11:50.624059Z",
+        "end_ts": "2026-10-27T04:17:24.675052Z",
+        "exit_code": 0,
+        "active_wall_seconds": 333.92370023205876,
+        "raw_wall_seconds": 333.92370023205876,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4059.415803
+      },
+      {
+        "label": "z3-d-r04-accept",
+        "aliases": [
+          "z3-d-r04-accept"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-d-r04-accept_20261027T041725Z_ac58d4a124b648f5882583a6fe90f405.json",
+        "guard_sha256": "792de457217843db51df1a60a24b04d2baf3e592d7545a0abdd18cc24d8a0b49",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:17:25.125039Z",
+        "end_ts": "2026-10-27T04:17:27.843426Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.515728836879134,
+        "raw_wall_seconds": 2.515728836879134,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.264775
+      },
+      {
+        "label": "z3-controls-gates-r04",
+        "aliases": [
+          "z3-controls-gates-r04"
+        ],
+        "group": "z3",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/z3-controls-gates-r04_20261027T041728Z_023364cdece84dd79a391ea7b9284fe3.json",
+        "guard_sha256": "69db9dd79c71c08f4a9ebec4412447d827d82929c15e4666964b8ed1896bdf24",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:17:28.882014Z",
+        "end_ts": "2026-10-27T04:18:20.160401Z",
+        "exit_code": 0,
+        "active_wall_seconds": 51.07018313370645,
+        "raw_wall_seconds": 51.07018313370645,
+        "frozen_seconds": 0,
+        "cpu_seconds": 54.507969
+      },
+      {
+        "label": "speed-baseline-prepare-r02",
+        "aliases": [
+          "speed-baseline-prepare-r02"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-prepare-r02_20261027T041820Z_7336332186e049238572a1849d187996.json",
+        "guard_sha256": "46e91b1ecbdde5c64f52aa10f450970e902e3670b0ed83d1c8be0787eb89b3c6",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:18:20.684997Z",
+        "end_ts": "2026-10-27T04:18:24.824882Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.017617115750909,
+        "raw_wall_seconds": 4.017617115750909,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.042665
+      },
+      {
+        "label": "speed-baseline-r02",
+        "aliases": [
+          "speed-baseline-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-baseline-r02_20261027T041825Z_1a66969e0c014faf90d955a9f575efe0.json",
+        "guard_sha256": "4290b96dc7b9187090ccfd2e24beeee5280493b80c3959b32e18385d6ee99d0a",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:18:25.044995Z",
+        "end_ts": "2026-10-27T04:34:49.314731Z",
+        "exit_code": 0,
+        "active_wall_seconds": 984.0923029910773,
+        "raw_wall_seconds": 984.0923029910773,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11857.563732
+      },
+      {
+        "label": "inventory-probe-r01",
+        "aliases": [
+          "inventory-probe-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-probe-r01_20261027T044334Z_e9b1971c0f564cd2ac4a7991ffd755c4.json",
+        "guard_sha256": "8a5c7c3ef01c2ec747a481d08ae44a0765cf369b5d79ffdb5aa4e1404e8ececc",
+        "revision": "f4137cb14362687df8c5fa8636d736353269ea9f",
+        "start_ts": "2026-10-27T04:43:34.588364Z",
+        "end_ts": "2026-10-27T04:43:45.295579Z",
+        "exit_code": 0,
+        "active_wall_seconds": 10.527882436290383,
+        "raw_wall_seconds": 10.527882436290383,
+        "frozen_seconds": 0,
+        "cpu_seconds": 16.365879
+      },
+      {
+        "label": "inventory-v2-probe-r01",
+        "aliases": [
+          "inventory-v2-probe-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-v2-probe-r01_20261027T051753Z_74355e20815b4068a87d8f8f02e9baad.json",
+        "guard_sha256": "8c8233d92bf225439a3dbcde449ab371740e25654f49b2e7c36efe0a876f4733",
+        "revision": "ce49be2f02dcd925cb3a2c17d53f0ade82060fe0",
+        "start_ts": "2026-10-27T05:17:53.144948Z",
+        "end_ts": "2026-10-27T05:18:04.826709Z",
+        "exit_code": 0,
+        "active_wall_seconds": 11.53639042750001,
+        "raw_wall_seconds": 11.53639042750001,
+        "frozen_seconds": 0,
+        "cpu_seconds": 8.852411
+      },
+      {
+        "label": "inventory-controls-linux-r01",
+        "aliases": [
+          "inventory-controls-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-controls-linux-r01_20261027T051957Z_ddcf86b6e9fc401488fed124f61b99e2.json",
+        "guard_sha256": "6b8cf25c1c0318b8d37dc3873abf01b49452608d5db4968b4acc224a34ba6d0c",
+        "revision": "ce49be2f02dcd925cb3a2c17d53f0ade82060fe0",
+        "start_ts": "2026-10-27T05:19:57.093710Z",
+        "end_ts": "2026-10-27T05:19:58.754201Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.5150353070348501,
+        "raw_wall_seconds": 1.5150353070348501,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.975371
+      },
+      {
+        "label": "speed-inventory-prepare-r01",
+        "aliases": [
+          "speed-inventory-prepare-r01"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-inventory-prepare-r01_20261027T051959Z_72fc8c3406ec452db365adffceb4f5b5.json",
+        "guard_sha256": "bc3003954cba6372c7be4582bb33ef1bcbeab798f63e6d672fb25a3c25e3e79c",
+        "revision": "ce49be2f02dcd925cb3a2c17d53f0ade82060fe0",
+        "start_ts": "2026-10-27T05:19:59.201735Z",
+        "end_ts": "2026-10-27T05:20:11.426737Z",
+        "exit_code": 0,
+        "active_wall_seconds": 12.03248955309391,
+        "raw_wall_seconds": 12.03248955309391,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.192637
+      },
+      {
+        "label": "speed-inventory-r01",
+        "aliases": [
+          "speed-inventory-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-inventory-r01_20261027T052012Z_1d47969a362346e3904461664e5ed677.json",
+        "guard_sha256": "aec603eb8f1773e5c0b38fcba641839dc9474d103ae3a575f0837f6636ff7c78",
+        "revision": "ce49be2f02dcd925cb3a2c17d53f0ade82060fe0",
+        "start_ts": "2026-10-27T05:20:12.527790Z",
+        "end_ts": "2026-10-27T05:24:26.326688Z",
+        "exit_code": 1,
+        "active_wall_seconds": 253.644958646968,
+        "raw_wall_seconds": 253.644958646968,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2719.153871
+      },
+      {
+        "label": "profile-000001-r04",
+        "aliases": [
+          "profile-000001-r04"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/profile-000001-r04_20261027T052830Z_33d27537bd1b4d78adc7eb39d6f56da1.json",
+        "guard_sha256": "9fb0266d1f3a2413873508021f3366354e99831c9c397b587a5d4ff10aa2c82c",
+        "revision": "8380162c283c5924cc17e79e371393d495c770c1",
+        "start_ts": "2026-10-27T05:28:30.833530Z",
+        "end_ts": "2026-10-27T05:28:45.073406Z",
+        "exit_code": 0,
+        "active_wall_seconds": 14.037385456264019,
+        "raw_wall_seconds": 14.037385456264019,
+        "frozen_seconds": 0,
+        "cpu_seconds": 14.241946
+      },
+      {
+        "label": "inventory-recovery-comparison-r01",
+        "aliases": [
+          "inventory-recovery-comparison-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-recovery-comparison-r01_20261027T052846Z_8b21d2ffdcd041ddb1fae7f1c19a42e9.json",
+        "guard_sha256": "1fc3f3d2d6868bf9720bfde9eefc7e656c110844fca9bc78542fdc83709201e2",
+        "revision": "8380162c283c5924cc17e79e371393d495c770c1",
+        "start_ts": "2026-10-27T05:28:46.264343Z",
+        "end_ts": "2026-10-27T05:29:49.998882Z",
+        "exit_code": 0,
+        "active_wall_seconds": 63.61809331923723,
+        "raw_wall_seconds": 63.61809331923723,
+        "frozen_seconds": 0,
+        "cpu_seconds": 60.091134
+      },
+      {
+        "label": "inventory-recovery-release-r01",
+        "aliases": [
+          "inventory-recovery-release-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/inventory-recovery-release-r01_20261027T053155Z_2e5f5ebe245143269a9cf5fb424b2f22.json",
+        "guard_sha256": "71bea99c4249100278726d665cfe14d181ac8af886b004be78caecfbba04b3eb",
+        "revision": "8380162c283c5924cc17e79e371393d495c770c1",
+        "start_ts": "2026-10-27T05:31:55.314964Z",
+        "end_ts": "2026-10-27T05:32:10.973703Z",
+        "exit_code": 0,
+        "active_wall_seconds": 15.536039296537638,
+        "raw_wall_seconds": 15.536039296537638,
+        "frozen_seconds": 0,
+        "cpu_seconds": 17.867494
+      },
+      {
+        "label": "cpu-controls-linux-r02",
+        "aliases": [
+          "cpu-controls-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cpu-controls-linux-r02_20261027T053951Z_973c8b90851940d4aa75989ad7382037.json",
+        "guard_sha256": "7cc57ba515e34ada40234872a350b4c8f9821a4521924acf136a2ca8b872c25a",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T05:39:51.608116Z",
+        "end_ts": "2026-10-27T05:40:04.288754Z",
+        "exit_code": 0,
+        "active_wall_seconds": 12.530991807579994,
+        "raw_wall_seconds": 12.530991807579994,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12.017712
+      },
+      {
+        "label": "speed-cpu-prepare-r01",
+        "aliases": [
+          "speed-cpu-prepare-r01"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-cpu-prepare-r01_20261027T054004Z_b979d97ebb9a4ec6a3a9b61ed813645a.json",
+        "guard_sha256": "6b9a91574b1bea6e4ac3dc5cddaa3faf37854748d602b45b293e56eddfb608b3",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T05:40:04.537342Z",
+        "end_ts": "2026-10-27T05:40:09.776467Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.021766459569335,
+        "raw_wall_seconds": 5.021766459569335,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.158817
+      },
+      {
+        "label": "speed-cpu-r01",
+        "aliases": [
+          "speed-cpu-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-cpu-r01_20261027T054009Z_99c99c2c716940b19083d229e8415fc6.json",
+        "guard_sha256": "e38c9dfad507051615308fa773f42e1d3d7b9a0e2f49e72fe73fc445d2729e42",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T05:40:09.961652Z",
+        "end_ts": "2026-10-27T06:01:17.400308Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1267.1782429553568,
+        "raw_wall_seconds": 1267.1782429553568,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12208.264461
+      },
+      {
+        "label": "full-profile-tool-setup-r01",
+        "aliases": [
+          "full-profile-tool-setup-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-tool-setup-r01_20261027T060118Z_97f0363c2ceb4a288b708939cfd183b7.json",
+        "guard_sha256": "b3059e4567d85de4eb6fc9eacf694f9305eecb9cf8f6f014d80f1e01db7479e3",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T06:01:18.277379Z",
+        "end_ts": "2026-10-27T06:01:21.423741Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.016908373683691,
+        "raw_wall_seconds": 3.016908373683691,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.636789
+      },
+      {
+        "label": "full-profile-p75-prepare-r01",
+        "aliases": [
+          "full-profile-p75-prepare-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-p75-prepare-r01_20261027T060122Z_d1d37f9c51714766be34e9892126ef1e.json",
+        "guard_sha256": "d7da30cca57dcf95984eb5a18c40ad720df5111e84fc48f480bfc0dc31279cab",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T06:01:22.003593Z",
+        "end_ts": "2026-10-27T06:01:37.735784Z",
+        "exit_code": 0,
+        "active_wall_seconds": 15.5380680244416,
+        "raw_wall_seconds": 15.5380680244416,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.753071
+      },
+      {
+        "label": "full-profile-p75-r01",
+        "aliases": [
+          "full-profile-p75-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-p75-r01_20261027T060141Z_18bb828733924723b314990eaa58f1be.json",
+        "guard_sha256": "4db30b3bf32885462dea4070c44a1f0ef7ccc60a5e526e36c67d0a25994dd2ae",
+        "revision": "7bbddb1ba18b3ac81d9b607efd0188c7d65b2b5d",
+        "start_ts": "2026-10-27T06:01:41.179058Z",
+        "end_ts": "2026-10-27T06:01:56.912830Z",
+        "exit_code": 1,
+        "active_wall_seconds": 13.538021652027965,
+        "raw_wall_seconds": 13.538021652027965,
+        "frozen_seconds": 0,
+        "cpu_seconds": 17.647682
+      },
+      {
+        "label": "full-profile-cpu-tool-linux-r01",
+        "aliases": [
+          "full-profile-cpu-tool-linux-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-cpu-tool-linux-r01_20261027T061305Z_8712481bbed64d839a69926da33d5ac5.json",
+        "guard_sha256": "e33017e1ff347e2c521836933536414a7e2b523033612a95eb1a8228e9a264f4",
+        "revision": "bc044f67187a3a941143e737ce9052d478cb7a5d",
+        "start_ts": "2026-10-27T06:13:05.596099Z",
+        "end_ts": "2026-10-27T06:13:06.322027Z",
+        "exit_code": 1,
+        "active_wall_seconds": 0.5128376819193363,
+        "raw_wall_seconds": 0.5128376819193363,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.549877
+      },
+      {
+        "label": "full-profile-cpu-tool-linux-r02",
+        "aliases": [
+          "full-profile-cpu-tool-linux-r02"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-cpu-tool-linux-r02_20261027T061440Z_2dfc34bc97d041d59c307a1fc0e3dc82.json",
+        "guard_sha256": "c2a250ffffa36028059107c8b1a08c1fcde39805b7d2a389b87072a67c1c877b",
+        "revision": "a04c1a264fc0f67befbcdccc821773cab394c1e9",
+        "start_ts": "2026-10-27T06:14:40.920437Z",
+        "end_ts": "2026-10-27T06:14:42.102923Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0151882339268923,
+        "raw_wall_seconds": 1.0151882339268923,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.470824
+      },
+      {
+        "label": "full-profile-p75-prepare-r03",
+        "aliases": [
+          "full-profile-p75-prepare-r03"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-p75-prepare-r03_20261027T061549Z_8d1b5d56751349c7aa2b468388f01397.json",
+        "guard_sha256": "a6154822a656a119e568cfe4202cd8dc97f6962106f89264e7395505b83e390c",
+        "revision": "a04c1a264fc0f67befbcdccc821773cab394c1e9",
+        "start_ts": "2026-10-27T06:15:49.392668Z",
+        "end_ts": "2026-10-27T06:15:53.550182Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.020424261689186,
+        "raw_wall_seconds": 4.020424261689186,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.798309
+      },
+      {
+        "label": "full-profile-p75-r03",
+        "aliases": [
+          "full-profile-p75-r03"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-p75-r03_20261027T061554Z_c6652064ddc8445b9806cd46a9ca7b12.json",
+        "guard_sha256": "c8e168cc01d47edae5353d7b02987fdbf335c66c23e5bdfba5b691277eb7825c",
+        "revision": "a04c1a264fc0f67befbcdccc821773cab394c1e9",
+        "start_ts": "2026-10-27T06:15:54.103507Z",
+        "end_ts": "2026-10-27T06:32:07.956254Z",
+        "exit_code": 0,
+        "active_wall_seconds": 973.7250548303127,
+        "raw_wall_seconds": 973.7250548303127,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12002.684068
+      },
+      {
+        "label": "full-profile-analysis-r01",
+        "aliases": [
+          "full-profile-analysis-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-analysis-r01_20261027T063700Z_1e6bf2d6fb524fd985b8c3bf0064e4cc.json",
+        "guard_sha256": "452af7ebf26d53e3dc6d9e470e63398ba792ff052d81908e26b8fdc9e92f6f44",
+        "revision": "87bd1ea1b8ea1ba7cfe48a12b4a0bb43bbd4cbbc",
+        "start_ts": "2026-10-27T06:37:00.906783Z",
+        "end_ts": "2026-10-27T06:37:51.187277Z",
+        "exit_code": 0,
+        "active_wall_seconds": 50.08758130855858,
+        "raw_wall_seconds": 50.08758130855858,
+        "frozen_seconds": 0,
+        "cpu_seconds": 46.70609
+      },
+      {
+        "label": "sz2-sz5-linux-r01",
+        "aliases": [
+          "sz2-sz5-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz2-sz5-linux-r01_20261027T063751Z_53da96be513e42cd96dc3975692b057c.json",
+        "guard_sha256": "53d10224292896176ad48bd37f408a042947a52a909ada6a5a2df602ac85199a",
+        "revision": "87bd1ea1b8ea1ba7cfe48a12b4a0bb43bbd4cbbc",
+        "start_ts": "2026-10-27T06:37:51.615647Z",
+        "end_ts": "2026-10-27T06:37:55.300266Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.518440240994096,
+        "raw_wall_seconds": 3.518440240994096,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.142831
+      },
+      {
+        "label": "full-profile-analysis-r02",
+        "aliases": [
+          "full-profile-analysis-r02"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/full-profile-analysis-r02_20261027T064633Z_eae6ff1d9f54488a887b23880a3808aa.json",
+        "guard_sha256": "f79ee060213798915006158bb52dc39422bf1850074c25b1352853583b5539a8",
+        "revision": "dde1dc73158494d661426ea2b5d2dc1a2acc183a",
+        "start_ts": "2026-10-27T06:46:33.314881Z",
+        "end_ts": "2026-10-27T06:47:16.594523Z",
+        "exit_code": 0,
+        "active_wall_seconds": 43.07776905596256,
+        "raw_wall_seconds": 43.07776905596256,
+        "frozen_seconds": 0,
+        "cpu_seconds": 45.841622
+      },
+      {
+        "label": "matrix-unit-r02",
+        "aliases": [
+          "matrix-unit-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/matrix-unit-r02_20261027T075714Z_869e5a55818a4491bb877708940d8fa7.json",
+        "guard_sha256": "9fe4def9bc586272163325005f50354000a5232f13ec9b20b8c9e860a700f2b6",
+        "revision": "5724cd22bbba2f048cd7a484c0fb47fa8ddfeffc",
+        "start_ts": "2026-10-27T07:57:14.800359Z",
+        "end_ts": "2026-10-27T07:57:19.467797Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.519685002043843,
+        "raw_wall_seconds": 4.519685002043843,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.989665
+      },
+      {
+        "label": "memory-matrix-unit-r01",
+        "aliases": [
+          "memory-matrix-unit-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/memory-matrix-unit-r01_20261027T082111Z_c5b0cde82b2f450e8f311cf934c5c2e9.json",
+        "guard_sha256": "7dfac1888b74e395b59c4465d79236c1a3b5057ed511b2480b4dff938c39f7d0",
+        "revision": "086aa12c8dff62c3a4bb70b05fb7e0e3911ef9d5",
+        "start_ts": "2026-10-27T08:21:11.246907Z",
+        "end_ts": "2026-10-27T08:21:16.456455Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.020588347688317,
+        "raw_wall_seconds": 5.020588347688317,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.925482
+      },
+      {
+        "label": "speed-matrix-memory-prepare-r01",
+        "aliases": [
+          "speed-matrix-memory-prepare-r01"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-matrix-memory-prepare-r01_20261027T082116Z_1295c3db4e224b1d98cb3d80fe609d94.json",
+        "guard_sha256": "d17c542bddde3cfcc3ce0f6f4e8548781f6128846dbf83a1a137251b47908cd9",
+        "revision": "086aa12c8dff62c3a4bb70b05fb7e0e3911ef9d5",
+        "start_ts": "2026-10-27T08:21:16.924083Z",
+        "end_ts": "2026-10-27T08:21:26.149316Z",
+        "exit_code": 0,
+        "active_wall_seconds": 9.026281628757715,
+        "raw_wall_seconds": 9.026281628757715,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.185812
+      },
+      {
+        "label": "speed-matrix-memory-r01",
+        "aliases": [
+          "speed-matrix-memory-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-matrix-memory-r01_20261027T082126Z_39124d592c3a45e886964354d7d3c0cb.json",
+        "guard_sha256": "cff3dd86a2f3b1f8bd6c1de8a506d2996d8711e15699d0b928469c2ee2f78dbe",
+        "revision": "086aa12c8dff62c3a4bb70b05fb7e0e3911ef9d5",
+        "start_ts": "2026-10-27T08:21:26.514239Z",
+        "end_ts": "2026-10-27T08:26:44.887249Z",
+        "exit_code": 1,
+        "active_wall_seconds": 318.23392329737544,
+        "raw_wall_seconds": 318.23392329737544,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2840.297652
+      },
+      {
+        "label": "matrix-science-diff-r01",
+        "aliases": [
+          "matrix-science-diff-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/matrix-science-diff-r01_20261027T083224Z_0687159c62074f5da6bba276a8bc720f.json",
+        "guard_sha256": "993e13daaf6b7bbe50ff185b5b48cd9a7c5e871a3eef17fc03a131610db9d663",
+        "revision": "086aa12c8dff62c3a4bb70b05fb7e0e3911ef9d5",
+        "start_ts": "2026-10-27T08:32:24.745790Z",
+        "end_ts": "2026-10-27T08:32:56.500873Z",
+        "exit_code": 0,
+        "active_wall_seconds": 31.55940742790699,
+        "raw_wall_seconds": 31.55940742790699,
+        "frozen_seconds": 0,
+        "cpu_seconds": 31.74049
+      },
+      {
+        "label": "matrix-memory-recompare-r01",
+        "aliases": [
+          "matrix-memory-recompare-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/matrix-memory-recompare-r01_20261027T083951Z_8e0fb43e476142f19c8a1f93b24502d2.json",
+        "guard_sha256": "b5ad5e9e6d8e9a209bcf859ceb93e1d1001db85ca6fb657cbb9696e30319d433",
+        "revision": "153f2d13758f565b022cb1ba57e595b0aa7af049",
+        "start_ts": "2026-10-27T08:39:51.733689Z",
+        "end_ts": "2026-10-27T08:40:49.524549Z",
+        "exit_code": 0,
+        "active_wall_seconds": 57.609088050201535,
+        "raw_wall_seconds": 57.609088050201535,
+        "frozen_seconds": 0,
+        "cpu_seconds": 60.216762
+      },
+      {
+        "label": "matrix-memory-release-r01",
+        "aliases": [
+          "matrix-memory-release-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/matrix-memory-release-r01_20261027T084704Z_cacfd9471fb04611a977e4910038e9c7.json",
+        "guard_sha256": "cc3e7aa1958ca8ce57a49a6faa6bc734b812cd122374273d959aad32dd137558",
+        "revision": "153f2d13758f565b022cb1ba57e595b0aa7af049",
+        "start_ts": "2026-10-27T08:47:04.507004Z",
+        "end_ts": "2026-10-27T08:47:09.720427Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.019582025706768,
+        "raw_wall_seconds": 5.019582025706768,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.687575
+      },
+      {
+        "label": "unified-unit-r01",
+        "aliases": [
+          "unified-unit-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/unified-unit-r01_20261027T092801Z_3c0775c1ed63453ead64bb55b187f307.json",
+        "guard_sha256": "b7b96a9a7643dab65c657a9909891d2d4894a50b5fd8294cc6e0d57e0434d54c",
+        "revision": "4060a66a7e0284337a105c7aa7c0a51639311981",
+        "start_ts": "2026-10-27T09:28:01.356217Z",
+        "end_ts": "2026-10-27T09:28:47.143861Z",
+        "exit_code": 0,
+        "active_wall_seconds": 45.58647672459483,
+        "raw_wall_seconds": 45.58647672459483,
+        "frozen_seconds": 0,
+        "cpu_seconds": 45.695259
+      },
+      {
+        "label": "stock-matrix-unit-r02",
+        "aliases": [
+          "stock-matrix-unit-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/stock-matrix-unit-r02_20261027T093611Z_fb72217c84d34d65b8dba20060591640.json",
+        "guard_sha256": "28ba001c183a8b197f9d7435a1d33b10bb1e161091d39c288e82885dfe57985f",
+        "revision": "f7e018c21d2e2c557e652fcb0d666b899f8e6ddb",
+        "start_ts": "2026-10-27T09:36:11.308763Z",
+        "end_ts": "2026-10-27T09:36:17.494689Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.023690374568105,
+        "raw_wall_seconds": 6.023690374568105,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.625696
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r01",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r01"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r01_20261027T093617Z_447f3df5c0e243eca00d648c258dbb5e.json",
+        "guard_sha256": "da0f4fa5b71694cfa094d0d158bd07da1ab9103c7bd2358df0cb9488c8d16896",
+        "revision": "f7e018c21d2e2c557e652fcb0d666b899f8e6ddb",
+        "start_ts": "2026-10-27T09:36:17.787522Z",
+        "end_ts": "2026-10-27T09:36:23.453322Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.518540473654866,
+        "raw_wall_seconds": 5.518540473654866,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.34401
+      },
+      {
+        "label": "speed-sz1-sz7-r01",
+        "aliases": [
+          "speed-sz1-sz7-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r01_20261027T093623Z_e714623029304055b96817e682c1d27d.json",
+        "guard_sha256": "0b2bbccc62fa419fb95b7ec579ed4fc22747b080a58d8c2ba37f338c1544c125",
+        "revision": "f7e018c21d2e2c557e652fcb0d666b899f8e6ddb",
+        "start_ts": "2026-10-27T09:36:23.700872Z",
+        "end_ts": "2026-10-27T09:36:33.361449Z",
+        "exit_code": 1,
+        "active_wall_seconds": 9.526360534131527,
+        "raw_wall_seconds": 9.526360534131527,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.929444
+      },
+      {
+        "label": "source-cpu-unit-r01",
+        "aliases": [
+          "source-cpu-unit-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/source-cpu-unit-r01_20261027T094423Z_2a494787b3724be2a1739923e9485d8b.json",
+        "guard_sha256": "54a6af9be8d304481e9ace0e1a1a89023d70fa789d66c2de6c1aa9585b0eaf67",
+        "revision": "0e536a2a1608603f34d076c953179fb199506a57",
+        "start_ts": "2026-10-27T09:44:23.998847Z",
+        "end_ts": "2026-10-27T09:44:25.223423Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0153992865234613,
+        "raw_wall_seconds": 1.0153992865234613,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.618551
+      },
+      {
+        "label": "production-preload-r01",
+        "aliases": [
+          "production-preload-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/production-preload-r01_20261027T094425Z_03dc2614e0384325a16986fe2221e782.json",
+        "guard_sha256": "e8cec12b324fb396fed7cc07cead1d967c9ba60a5bec35b1cbb2ac17f758abf6",
+        "revision": "0e536a2a1608603f34d076c953179fb199506a57",
+        "start_ts": "2026-10-27T09:44:25.420633Z",
+        "end_ts": "2026-10-27T09:44:29.567019Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.019014161080122,
+        "raw_wall_seconds": 4.019014161080122,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.455883
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r02",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r02"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r02_20261027T094429Z_412fc91ca9c94620aacff2794705fe9d.json",
+        "guard_sha256": "648af638aeccbf884ed80fbe469ba32f46da774de40120f5fca5c069f34f4d1d",
+        "revision": "0e536a2a1608603f34d076c953179fb199506a57",
+        "start_ts": "2026-10-27T09:44:29.918541Z",
+        "end_ts": "2026-10-27T09:44:33.128223Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0155450757592916,
+        "raw_wall_seconds": 3.0155450757592916,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.23331
+      },
+      {
+        "label": "speed-sz1-sz7-r02",
+        "aliases": [
+          "speed-sz1-sz7-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r02_20261027T094433Z_b6a53e1abc214e63ad3b787459d95af1.json",
+        "guard_sha256": "15a88541e914d42ee8743322b1f67db17fa85905c66b57f211d68b0d9261569c",
+        "revision": "0e536a2a1608603f34d076c953179fb199506a57",
+        "start_ts": "2026-10-27T09:44:33.669558Z",
+        "end_ts": "2026-10-27T09:45:58.614001Z",
+        "exit_code": 1,
+        "active_wall_seconds": 84.78120953589678,
+        "raw_wall_seconds": 84.78120953589678,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1117.780293
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r03",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r03"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r03_20261027T095451Z_f4fa119d8f704a58919a864a0804f8d0.json",
+        "guard_sha256": "435fe5fd942b4d35dc202f43ede82717e6e2a22c456fd14a7e473c09f5e37cdf",
+        "revision": "c093f05d2e126cbe4bcbe6732cc50697d2771aca",
+        "start_ts": "2026-10-27T09:54:51.579979Z",
+        "end_ts": "2026-10-27T09:54:55.298089Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5186019707471132,
+        "raw_wall_seconds": 3.5186019707471132,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.279346
+      },
+      {
+        "label": "speed-sz1-sz7-r03",
+        "aliases": [
+          "speed-sz1-sz7-r03"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r03_20261027T095455Z_296228b4fb6f4f539285e57c00b61753.json",
+        "guard_sha256": "cda4a8f64a95ef4744afa87de6b7a4c1b9159d0b754b10e126dff525c38c5c38",
+        "revision": "c093f05d2e126cbe4bcbe6732cc50697d2771aca",
+        "start_ts": "2026-10-27T09:54:55.749631Z",
+        "end_ts": "2026-10-27T10:05:07.722777Z",
+        "exit_code": 1,
+        "active_wall_seconds": 611.7323304861784,
+        "raw_wall_seconds": 611.7323304861784,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6856.1298
+      },
+      {
+        "label": "compensated-matrix-unit-r01",
+        "aliases": [
+          "compensated-matrix-unit-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/compensated-matrix-unit-r01_20261027T101245Z_b8e5adf1d7fd439c92a382af77abdbaf.json",
+        "guard_sha256": "6d034c7a5418259c834545e4dca03f4f27239e95d68f68fa220300647e4aa8bb",
+        "revision": "ae255d203fc8c2ae6709af4c70881195e3af26d3",
+        "start_ts": "2026-10-27T10:12:45.499164Z",
+        "end_ts": "2026-10-27T10:12:51.178816Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.522949764505029,
+        "raw_wall_seconds": 5.522949764505029,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.303603
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r04",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r04"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r04_20261027T101251Z_ef306b726f72422db2d6c1967316f345.json",
+        "guard_sha256": "1013d330368d03191d5ce09a33e07023b38443db94f8a85acc36f128866ec8aa",
+        "revision": "ae255d203fc8c2ae6709af4c70881195e3af26d3",
+        "start_ts": "2026-10-27T10:12:51.652262Z",
+        "end_ts": "2026-10-27T10:12:55.372234Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.517087820917368,
+        "raw_wall_seconds": 3.517087820917368,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.411748
+      },
+      {
+        "label": "speed-sz1-sz7-r04",
+        "aliases": [
+          "speed-sz1-sz7-r04"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r04_20261027T101255Z_5866c1bbddc0457490ac961d11504c09.json",
+        "guard_sha256": "f22e7ff645db7fddc2b874925c7589389bd537923344b90ba04bfd605e302d8e",
+        "revision": "ae255d203fc8c2ae6709af4c70881195e3af26d3",
+        "start_ts": "2026-10-27T10:12:55.810619Z",
+        "end_ts": "2026-10-27T10:29:27.876394Z",
+        "exit_code": 1,
+        "active_wall_seconds": 991.865909203887,
+        "raw_wall_seconds": 991.865909203887,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12075.795226
+      },
+      {
+        "label": "publication-barrier-unit-r02",
+        "aliases": [
+          "publication-barrier-unit-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/publication-barrier-unit-r02_20261027T104731Z_55174713d06645e5a3b69b5a9bfff2ef.json",
+        "guard_sha256": "3744216674a380f55d93610c2391a0169d4d58ff2d6d0c9eca4e98cd5f47e30e",
+        "revision": "9defac97ebb5d15dd61c70718b49734ce888e474",
+        "start_ts": "2026-10-27T10:47:31.636362Z",
+        "end_ts": "2026-10-27T10:47:38.371981Z",
+        "exit_code": 1,
+        "active_wall_seconds": 6.521358717232943,
+        "raw_wall_seconds": 6.521358717232943,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.96189
+      },
+      {
+        "label": "publication-barrier-unit-r03",
+        "aliases": [
+          "publication-barrier-unit-r03"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/publication-barrier-unit-r03_20261027T104950Z_ff0ca0772a914605adbcbecd73b96f3e.json",
+        "guard_sha256": "66c0edba5415da38020143604141e2df188cf850849d2d172aaa96de2e4e2837",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T10:49:50.292727Z",
+        "end_ts": "2026-10-27T10:49:55.972718Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.520757125690579,
+        "raw_wall_seconds": 5.520757125690579,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.21819
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r07",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r07"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r07_20261027T104956Z_b821319f8add4e3db748605d34482c36.json",
+        "guard_sha256": "4a546c2e88c996d16255de9e7d245a9fc4a2b25d5df5512c5c5116eeaec8b164",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T10:49:56.315718Z",
+        "end_ts": "2026-10-27T10:49:57.528567Z",
+        "exit_code": 1,
+        "active_wall_seconds": 1.014781141653657,
+        "raw_wall_seconds": 1.014781141653657,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.573294
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r08",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r08"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r08_20261027T105043Z_4037b42b34ce488c82fd5ed32b01795f.json",
+        "guard_sha256": "cd5889b48c7d270b8a70a4e5dfb1200eb992af7d0a3edafeabf863e8ae5f3e28",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T10:50:43.848552Z",
+        "end_ts": "2026-10-27T10:50:50.094749Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.022961420938373,
+        "raw_wall_seconds": 6.022961420938373,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.193297
+      },
+      {
+        "label": "speed-sz1-sz7-r08",
+        "aliases": [
+          "speed-sz1-sz7-r08"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r08_20261027T105050Z_179e668dbb3b47f5a0321e34fe92b541.json",
+        "guard_sha256": "f6840786f20a5f8c8767eb15d10809f68f6458ff03c76f9aec8ea965de77e3bb",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T10:50:50.481809Z",
+        "end_ts": "2026-10-27T11:09:13.073324Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1102.3789061121643,
+        "raw_wall_seconds": 1102.3789061121643,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12155.396538
+      },
+      {
+        "label": "speed-sz1-sz7-r08-readback-r01",
+        "aliases": [
+          "speed-sz1-sz7-r08-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r08-readback-r01_20261027T110956Z_1600d8d27e4e4ca1bf2fc98c0a4430a8.json",
+        "guard_sha256": "ae0998e03b75941ebb43551c04871976f07a3771ed69aa06b0d26bb05ecd8154",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T11:09:56.029784Z",
+        "end_ts": "2026-10-27T11:10:21.237357Z",
+        "exit_code": 0,
+        "active_wall_seconds": 25.047088727355003,
+        "raw_wall_seconds": 25.047088727355003,
+        "frozen_seconds": 0,
+        "cpu_seconds": 24.388309
+      },
+      {
+        "label": "task-storage-inventory-r02",
+        "aliases": [
+          "task-storage-inventory-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/task-storage-inventory-r02_20261027T111044Z_140c42445312445eb36f7bfd8635ad4b.json",
+        "guard_sha256": "06b6bc0b2056ab60285a981013e5f4243ab62003683dbc983a1b1fb4e862c8f6",
+        "revision": "8b0bb129892c18cac736d25933535b0df1b7f1cb",
+        "start_ts": "2026-10-27T11:10:44.829412Z",
+        "end_ts": "2026-10-27T11:11:14.035823Z",
+        "exit_code": 0,
+        "active_wall_seconds": 29.045526703819633,
+        "raw_wall_seconds": 29.045526703819633,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.192102
+      },
+      {
+        "label": "shared-depth-registration-unit-r04",
+        "aliases": [
+          "shared-depth-registration-unit-r04"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/shared-depth-registration-unit-r04_20261027T112335Z_3c141dd665b442588da7c0eec9c9e744.json",
+        "guard_sha256": "ddf89f35f6d286b3e3ee331e94e67879fcb4d91296c53cb83c606965a803de69",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T11:23:35.961153Z",
+        "end_ts": "2026-10-27T11:23:41.678935Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.523544814437628,
+        "raw_wall_seconds": 5.523544814437628,
+        "frozen_seconds": 0,
+        "cpu_seconds": 5.286144
+      },
+      {
+        "label": "speed-sz1-sz7-prepare-r09",
+        "aliases": [
+          "speed-sz1-sz7-prepare-r09"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-prepare-r09_20261027T112341Z_d81736a9016d4360acd2ad4fa1d92245.json",
+        "guard_sha256": "b0afc565faac9529ce2fd05520f061dc6c1af6f9f3723230887866611f9f2b6a",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T11:23:41.977275Z",
+        "end_ts": "2026-10-27T11:23:47.137779Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.018923686817288,
+        "raw_wall_seconds": 5.018923686817288,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.208452
+      },
+      {
+        "label": "speed-sz1-sz7-r09",
+        "aliases": [
+          "speed-sz1-sz7-r09"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r09_20261027T112347Z_6e58760d3276464cbd466daf68eb0c2f.json",
+        "guard_sha256": "fde13eb656be605728c2e9c8dcb3c81f4a0d685737a82fa2cf4eef385832d9f0",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T11:23:47.497305Z",
+        "end_ts": "2026-10-27T11:42:12.408191Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1104.6866884808987,
+        "raw_wall_seconds": 1104.6866884808987,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11949.946435
+      },
+      {
+        "label": "speed-sz1-sz7-r09-readback-r01",
+        "aliases": [
+          "speed-sz1-sz7-r09-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sz1-sz7-r09-readback-r01_20261027T114233Z_33fcab521c5946a7ab33ae0e738cff2b.json",
+        "guard_sha256": "de90839fdace5596fc31f707ad00b0652dd47fa2585c43d6249b53548be8afb3",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T11:42:33.851984Z",
+        "end_ts": "2026-10-27T11:43:05.059224Z",
+        "exit_code": 0,
+        "active_wall_seconds": 31.06318560242653,
+        "raw_wall_seconds": 31.06318560242653,
+        "frozen_seconds": 0,
+        "cpu_seconds": 33.768909
+      },
+      {
+        "label": "task-storage-inventory-r03",
+        "aliases": [
+          "task-storage-inventory-r03"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/task-storage-inventory-r03_20261027T114305Z_09080f095db64886a8e20e3da007a988.json",
+        "guard_sha256": "655af6a07015fb6c94108a7b1440fe9558cb079b9ba914c3f721cd91a507c12d",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T11:43:05.267280Z",
+        "end_ts": "2026-10-27T11:43:45.007143Z",
+        "exit_code": 0,
+        "active_wall_seconds": 39.57447302900255,
+        "raw_wall_seconds": 39.57447302900255,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.1859
+      },
+      {
+        "label": "accepted-r04-p75-release-r01",
+        "aliases": [
+          "accepted-r04-p75-release-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/accepted-r04-p75-release-r01_20261027T120110Z_a1934fc14c974f12a95a0e73037bff6d.json",
+        "guard_sha256": "a4318c6250ba98338e802f6a7e9d7f4aa7f093ab2c0bfba1f71c453b1889ec11",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T12:01:10.145168Z",
+        "end_ts": "2026-10-27T12:01:16.817856Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.521291075274348,
+        "raw_wall_seconds": 6.521291075274348,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.973485
+      },
+      {
+        "label": "task-storage-inventory-r04",
+        "aliases": [
+          "task-storage-inventory-r04"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/task-storage-inventory-r04_20261027T120330Z_85b357612fca4168baca78afbca687db.json",
+        "guard_sha256": "9057f5396b5459661fea8b8404c10a212704c909b17bd4bc02e97841b7294175",
+        "revision": "d67d7fcb0b31f16102dd55d16299d5f35362185e",
+        "start_ts": "2026-10-27T12:03:30.380688Z",
+        "end_ts": "2026-10-27T12:04:19.125171Z",
+        "exit_code": 0,
+        "active_wall_seconds": 48.58592218905687,
+        "raw_wall_seconds": 48.58592218905687,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.186507
+      },
+      {
+        "label": "sz8-native-build-r01",
+        "aliases": [
+          "sz8-native-build-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-native-build-r01_20261028T015719Z_23a751b5be11414aa10da69b92140a9d.json",
+        "guard_sha256": "a2bed2a49de290126b2819983cd4d6516f439c1b008fecb79be41e4c8fc7fada",
+        "revision": "f67d643dd642b95b9a077f2303c549a921d0bc27",
+        "start_ts": "2026-10-28T01:57:19.932667Z",
+        "end_ts": "2026-10-28T01:57:24.611431Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.519787395372987,
+        "raw_wall_seconds": 4.519787395372987,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.22906
+      },
+      {
+        "label": "sz8-linux-unit-r01",
+        "aliases": [
+          "sz8-linux-unit-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-linux-unit-r01_20261028T021025Z_200acd71da724b6dbf64075fcaef43f0.json",
+        "guard_sha256": "003828c7a5f99c643bd7ed2cde0f32a07885e278914dc95d04d142190c86bb2c",
+        "revision": "adcaae70f928db4e9d4b3ee302a25bfb8c65753c",
+        "start_ts": "2026-10-28T02:10:25.429132Z",
+        "end_ts": "2026-10-28T02:10:43.178898Z",
+        "exit_code": 0,
+        "active_wall_seconds": 17.541348945349455,
+        "raw_wall_seconds": 17.541348945349455,
+        "frozen_seconds": 0,
+        "cpu_seconds": 17.579857
+      },
+      {
+        "label": "sz8-single-300164-r01",
+        "aliases": [
+          "sz8-single-300164-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r01_20261028T021043Z_6a3a6896b97d47da9327381004415763.json",
+        "guard_sha256": "884018a265f1a3763ec43a49f6483411c150df62a9948a9896114f0f8746aaea",
+        "revision": "adcaae70f928db4e9d4b3ee302a25bfb8c65753c",
+        "start_ts": "2026-10-28T02:10:43.476542Z",
+        "end_ts": "2026-10-28T02:12:10.346349Z",
+        "exit_code": 1,
+        "active_wall_seconds": 86.64923025295138,
+        "raw_wall_seconds": 86.64923025295138,
+        "frozen_seconds": 0,
+        "cpu_seconds": 93.934972
+      },
+      {
+        "label": "sz8-reader-unit-r02",
+        "aliases": [
+          "sz8-reader-unit-r02"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-reader-unit-r02_20261028T021948Z_e761119fc1154485aa04b2582c534ab7.json",
+        "guard_sha256": "e3e6250d02af133b72a70144eef2cac42beacdb79b3b2a74d6f188c49460e159",
+        "revision": "fbf1c2a1c054d4e2685a8bc24bbe41f12473f820",
+        "start_ts": "2026-10-28T02:19:48.315259Z",
+        "end_ts": "2026-10-28T02:19:56.007071Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.525116352364421,
+        "raw_wall_seconds": 7.525116352364421,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.410488
+      },
+      {
+        "label": "sz8-single-300164-r02",
+        "aliases": [
+          "sz8-single-300164-r02"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r02_20261028T021956Z_2dc8cc59e2884891a71d7996c127708c.json",
+        "guard_sha256": "9048e212d6165d9bca300128f0e82f84fcdfdb0273b928dfc4295633078361a8",
+        "revision": "fbf1c2a1c054d4e2685a8bc24bbe41f12473f820",
+        "start_ts": "2026-10-28T02:19:56.319922Z",
+        "end_ts": "2026-10-28T02:21:23.174284Z",
+        "exit_code": 1,
+        "active_wall_seconds": 86.64670355618,
+        "raw_wall_seconds": 86.64670355618,
+        "frozen_seconds": 0,
+        "cpu_seconds": 93.723042
+      },
+      {
+        "label": "sz8-audit-unit-r03",
+        "aliases": [
+          "sz8-audit-unit-r03"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-audit-unit-r03_20261028T022754Z_1a048b5c551441d8ad05623ff0d3b451.json",
+        "guard_sha256": "9795c37767f920eb9833332d289f5d82e8985097dadf5149b42538e82eb1c1bd",
+        "revision": "8084f15c108c844115b44e960d1082d83dcd8788",
+        "start_ts": "2026-10-28T02:27:54.151849Z",
+        "end_ts": "2026-10-28T02:27:55.362069Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0129657164216042,
+        "raw_wall_seconds": 1.0129657164216042,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.869117
+      },
+      {
+        "label": "sz8-single-300164-r03",
+        "aliases": [
+          "sz8-single-300164-r03"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r03_20261028T022755Z_f320df8998884513972fb0cd826db312.json",
+        "guard_sha256": "70d5c78ccad87f21234fd6c72959eef4510b4b59aad7ed445f97734c9549e893",
+        "revision": "8084f15c108c844115b44e960d1082d83dcd8788",
+        "start_ts": "2026-10-28T02:27:55.536741Z",
+        "end_ts": "2026-10-28T02:29:29.913625Z",
+        "exit_code": 1,
+        "active_wall_seconds": 94.15959675982594,
+        "raw_wall_seconds": 94.15959675982594,
+        "frozen_seconds": 0,
+        "cpu_seconds": 93.983195
+      },
+      {
+        "label": "sz8-audit-unit-r04",
+        "aliases": [
+          "sz8-audit-unit-r04"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-audit-unit-r04_20261028T023301Z_a8bc58d5ef924ce0bcb23c61275c91a4.json",
+        "guard_sha256": "fb3d7f7da8b21bf3e1b7e69b606505656d90b5685da2cb8ad670fabfa8d9a689",
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099",
+        "start_ts": "2026-10-28T02:33:01.234254Z",
+        "end_ts": "2026-10-28T02:33:02.408933Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0117899682372808,
+        "raw_wall_seconds": 1.0117899682372808,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.941718
+      },
+      {
+        "label": "sz8-single-300164-r04",
+        "aliases": [
+          "sz8-single-300164-r04"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-single-300164-r04_20261028T023302Z_eb38b78b958c488dbd6d4200635265f5.json",
+        "guard_sha256": "d419a51f14706e61e29f78c153a04d39ccd8a6442b4e14d199591d6e5bfabe4a",
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099",
+        "start_ts": "2026-10-28T02:33:02.795293Z",
+        "end_ts": "2026-10-28T02:34:34.634219Z",
+        "exit_code": 1,
+        "active_wall_seconds": 91.64473685249686,
+        "raw_wall_seconds": 91.64473685249686,
+        "frozen_seconds": 0,
+        "cpu_seconds": 99.282063
+      },
+      {
+        "label": "sz8-review-archive-r01",
+        "aliases": [
+          "sz8-review-archive-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-review-archive-r01_20261028T023847Z_f54e3f95bf8a4b08ab05ff46526f5ac0.json",
+        "guard_sha256": "9a34fd67f79a656e388bad470545724693e61b72da270aec0ae3bd536467e65c",
+        "revision": "a3bbe9a6de94899fd5624d4ccc93f56bd8b70099",
+        "start_ts": "2026-10-28T02:38:47.983748Z",
+        "end_ts": "2026-10-28T02:39:05.191931Z",
+        "exit_code": 0,
+        "active_wall_seconds": 17.043862283229828,
+        "raw_wall_seconds": 17.043862283229828,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.965274
+      },
+      {
+        "label": "sz8-summary-readback-r01",
+        "aliases": [
+          "sz8-summary-readback-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sz8-summary-readback-r01_20261028T025441Z_a2c1107b26084852b44c2dba63dc9fb9.json",
+        "guard_sha256": "67a4e5d9273c20c9abdb8bf276cb5152dcaeea37be0ef454c8d189fd0382b583",
+        "revision": "82a4f1ca195cf7d45d867b69076205432eca3ac1",
+        "start_ts": "2026-10-28T02:54:41.798323Z",
+        "end_ts": "2026-10-28T02:54:48.991150Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.023550383746624,
+        "raw_wall_seconds": 7.023550383746624,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.549262
+      },
+      {
+        "label": "p75-hot-callers-r4-r01",
+        "aliases": [
+          "p75-hot-callers-r4-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/p75-hot-callers-r4-r01_20261028T160048Z_99d907f9df25475fa5333fb61978cb97.json",
+        "guard_sha256": "e77cee9a5480cfb65360b053f233f31ae1fbbc77523f5f094e48c0764d61e94a",
+        "revision": "0358f0245461c94066502923dc3be9f9213b761d",
+        "start_ts": "2026-10-28T16:00:48.571315Z",
+        "end_ts": "2026-10-28T16:00:50.762315Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.0164760891348124,
+        "raw_wall_seconds": 2.0164760891348124,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.850348
+      },
+      {
+        "label": "p75-hot-callers-r4-r02",
+        "aliases": [
+          "p75-hot-callers-r4-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/p75-hot-callers-r4-r02_20261028T160404Z_db08d9742fb74605bc5bb4149ce77334.json",
+        "guard_sha256": "7308e21f7cb3ad66fb3b006549df2ab8b0571121c0a18d4c0a4ae85ec3a43e38",
+        "revision": "63fa7022c29de9cc8d183a1990bd4622c79192c7",
+        "start_ts": "2026-10-28T16:04:04.708903Z",
+        "end_ts": "2026-10-28T16:04:08.391464Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5197766926139593,
+        "raw_wall_seconds": 3.5197766926139593,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.021053
+      },
+      {
+        "label": "p75-hot-callers-r4-r03",
+        "aliases": [
+          "p75-hot-callers-r4-r03"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/p75-hot-callers-r4-r03_20261028T160633Z_ed0ed96b41b847389e94c86fe763289f.json",
+        "guard_sha256": "cb72ea9db26135ade9e52c3dd0941849bb77b7d9fd6d68f69b93c78a7535c2ad",
+        "revision": "6efd594c47015d76c229a837a5dcefb849fc522a",
+        "start_ts": "2026-10-28T16:06:33.129767Z",
+        "end_ts": "2026-10-28T16:06:35.354236Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.018477749079466,
+        "raw_wall_seconds": 2.018477749079466,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.76284
+      },
+      {
+        "label": "text-dictionary-linux-r01",
+        "aliases": [
+          "text-dictionary-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/text-dictionary-linux-r01_20261028T161152Z_ed2ea2bba42e4b46968bbb1a801029e2.json",
+        "guard_sha256": "6b3369f8d58e6e8d345de38a1eb83678b9448355db63482ace337ace53738b70",
+        "revision": "a2b460bb9672530ceefd049ffea8d229dc208882",
+        "start_ts": "2026-10-28T16:11:52.245064Z",
+        "end_ts": "2026-10-28T16:12:00.978358Z",
+        "exit_code": 0,
+        "active_wall_seconds": 8.527202311903238,
+        "raw_wall_seconds": 8.527202311903238,
+        "frozen_seconds": 0,
+        "cpu_seconds": 8.382765
+      },
+      {
+        "label": "speed-text-prepare-r01",
+        "aliases": [
+          "speed-text-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-prepare-r01_20261028T161203Z_ffd2c60746c848c088f5756cae263272.json",
+        "guard_sha256": "c862d0c8d2daf52e8f4321194c9c433be9b989bd89c6b584f25835eba4e5b7f6",
+        "revision": "a2b460bb9672530ceefd049ffea8d229dc208882",
+        "start_ts": "2026-10-28T16:12:03.571264Z",
+        "end_ts": "2026-10-28T16:12:22.279461Z",
+        "exit_code": 0,
+        "active_wall_seconds": 18.54163063503802,
+        "raw_wall_seconds": 18.54163063503802,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.370775
+      },
+      {
+        "label": "speed-text-r01",
+        "aliases": [
+          "speed-text-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-r01_20261028T161223Z_d6081b5a61dc4a0b9086ab021d3ee2bf.json",
+        "guard_sha256": "e6f82cf70ea96d70c6402fe9b586cd4cbb147b7e4e00e960e4942bd25c715369",
+        "revision": "a2b460bb9672530ceefd049ffea8d229dc208882",
+        "start_ts": "2026-10-28T16:12:23.054552Z",
+        "end_ts": "2026-10-28T16:32:25.726598Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1202.4810432195663,
+        "raw_wall_seconds": 1202.4810432195663,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12296.791063
+      },
+      {
+        "label": "current-stock-profile-000001-r01",
+        "aliases": [
+          "current-stock-profile-000001-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-stock-profile-000001-r01_20261028T163254Z_2477f575ff2f44f0997c539d677b4da4.json",
+        "guard_sha256": "daf6fdcd38781f02ae491af81bc3852d3f0e68cba357e11c80ff179936ba41d0",
+        "revision": "a2b460bb9672530ceefd049ffea8d229dc208882",
+        "start_ts": "2026-10-28T16:32:54.402852Z",
+        "end_ts": "2026-10-28T16:33:01.617528Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.024300388991833,
+        "raw_wall_seconds": 7.024300388991833,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.661816
+      },
+      {
+        "label": "speed-text-r01-readback-r01",
+        "aliases": [
+          "speed-text-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-r01-readback-r01_20261028T163331Z_dae67b15008d484dbecd31d5d3ec6a42.json",
+        "guard_sha256": "b4c809237a411439a342ed344633f20455ff3b5643e558c6c31b932e94e5d69c",
+        "revision": "a2b460bb9672530ceefd049ffea8d229dc208882",
+        "start_ts": "2026-10-28T16:33:31.060567Z",
+        "end_ts": "2026-10-28T16:34:08.795124Z",
+        "exit_code": 0,
+        "active_wall_seconds": 37.56899909861386,
+        "raw_wall_seconds": 37.56899909861386,
+        "frozen_seconds": 0,
+        "cpu_seconds": 31.989133
+      },
+      {
+        "label": "text-dictionary-linux-r02",
+        "aliases": [
+          "text-dictionary-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/text-dictionary-linux-r02_20261028T163923Z_df0ae1a63764465f96967eae45214f75.json",
+        "guard_sha256": "61efb1e04fa3224ccddb9a81cd1441a22396aaa0c7a1222ca05769a4882af43c",
+        "revision": "35a8d8ad367aa53ba5699a6be0deba1b2acc2edb",
+        "start_ts": "2026-10-28T16:39:23.574783Z",
+        "end_ts": "2026-10-28T16:39:27.742937Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.018937828019261,
+        "raw_wall_seconds": 4.018937828019261,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.710456
+      },
+      {
+        "label": "speed-text-prepare-r02",
+        "aliases": [
+          "speed-text-prepare-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-prepare-r02_20261028T163928Z_f1cb5126efd54b659b19544877143026.json",
+        "guard_sha256": "f952d418bc86fb550264e209dfbb812c57369d270d8bef72be6d8676b47f585b",
+        "revision": "35a8d8ad367aa53ba5699a6be0deba1b2acc2edb",
+        "start_ts": "2026-10-28T16:39:28.028577Z",
+        "end_ts": "2026-10-28T16:39:33.697496Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.522073404863477,
+        "raw_wall_seconds": 5.522073404863477,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.259564
+      },
+      {
+        "label": "speed-text-r02",
+        "aliases": [
+          "speed-text-r02"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-r02_20261028T163934Z_7be46c4523a2461abb238fdedc72be1c.json",
+        "guard_sha256": "cf4ec02a1543586e4070eaf478b68e7e5bdfffbf8ee7700839ec0374dbfb899e",
+        "revision": "35a8d8ad367aa53ba5699a6be0deba1b2acc2edb",
+        "start_ts": "2026-10-28T16:39:34.002071Z",
+        "end_ts": "2026-10-28T16:59:59.813546Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1225.5961111746728,
+        "raw_wall_seconds": 1225.5961111746728,
+        "frozen_seconds": 0,
+        "cpu_seconds": 12774.973697
+      },
+      {
+        "label": "speed-text-r02-readback-r01",
+        "aliases": [
+          "speed-text-r02-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-text-r02-readback-r01_20261028T172923Z_558460574c194c58adca32bd82499025.json",
+        "guard_sha256": "d93a868df7bb258d1b9e774ca0636f2d86a7cd22f7e15c8dee18c52a969aeabc",
+        "revision": "35a8d8ad367aa53ba5699a6be0deba1b2acc2edb",
+        "start_ts": "2026-10-28T17:29:23.820475Z",
+        "end_ts": "2026-10-28T17:29:57.499374Z",
+        "exit_code": 0,
+        "active_wall_seconds": 33.55504948273301,
+        "raw_wall_seconds": 33.55504948273301,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.889332
+      },
+      {
+        "label": "current-stock-profile-000001-r02",
+        "aliases": [
+          "current-stock-profile-000001-r02"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-stock-profile-000001-r02_20261028T173024Z_6ddf5d9597a74935a467370abf8558f3.json",
+        "guard_sha256": "d356e7dee28fd05645bb4c4fcfbf3f4dc572d2049650d35de5e4d108eb3f9126",
+        "revision": "35a8d8ad367aa53ba5699a6be0deba1b2acc2edb",
+        "start_ts": "2026-10-28T17:30:24.741407Z",
+        "end_ts": "2026-10-28T17:30:32.397888Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.526583956554532,
+        "raw_wall_seconds": 7.526583956554532,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.816036
+      },
+      {
+        "label": "columnar-replay-linux-r01",
+        "aliases": [
+          "columnar-replay-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/columnar-replay-linux-r01_20261028T173100Z_04145bbcb4ce432e954db33f3ba2f3c5.json",
+        "guard_sha256": "46fe563edb1f7dd4528ea8f469b281709cd5a61631ea678f1c1444a735c98577",
+        "revision": "02367bd8cd7f901f258dfbd2d6fe2b154d92202c",
+        "start_ts": "2026-10-28T17:31:00.891067Z",
+        "end_ts": "2026-10-28T17:31:37.105968Z",
+        "exit_code": 0,
+        "active_wall_seconds": 36.074849892407656,
+        "raw_wall_seconds": 36.074849892407656,
+        "frozen_seconds": 0,
+        "cpu_seconds": 35.941272
+      },
+      {
+        "label": "speed-columnar-prepare-r01",
+        "aliases": [
+          "speed-columnar-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-columnar-prepare-r01_20261028T173137Z_3fd7015a911e4431b216e14bac7e4a5c.json",
+        "guard_sha256": "dffab2ac51fbaddccedfa10d324d4cd6b5079c4e64cfad2bbd5bcadfa0b364cc",
+        "revision": "02367bd8cd7f901f258dfbd2d6fe2b154d92202c",
+        "start_ts": "2026-10-28T17:31:37.445943Z",
+        "end_ts": "2026-10-28T17:31:43.178446Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.520190954208374,
+        "raw_wall_seconds": 5.520190954208374,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.369194
+      },
+      {
+        "label": "speed-columnar-r01",
+        "aliases": [
+          "speed-columnar-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-columnar-r01_20261028T173143Z_d99b42abaa8c45e3b218f7fdb8d20bad.json",
+        "guard_sha256": "07a24347dd9e1616c3eebd54e6e776b8c7b89fba8825722f5708e7c1f838e752",
+        "revision": "02367bd8cd7f901f258dfbd2d6fe2b154d92202c",
+        "start_ts": "2026-10-28T17:31:43.542919Z",
+        "end_ts": "2026-10-28T17:49:55.305144Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1091.57392183505,
+        "raw_wall_seconds": 1091.57392183505,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11753.771552
+      },
+      {
+        "label": "speed-columnar-r01-readback-r01",
+        "aliases": [
+          "speed-columnar-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-columnar-r01-readback-r01_20261028T184259Z_fbdf8106d2e344c2bba8699608c05867.json",
+        "guard_sha256": "bea2fade48d9d2738f6671dfb058c9ce1ef9b014e4a95299cfb3455dfd666d0e",
+        "revision": "02367bd8cd7f901f258dfbd2d6fe2b154d92202c",
+        "start_ts": "2026-10-28T18:42:59.997203Z",
+        "end_ts": "2026-10-28T18:43:32.191460Z",
+        "exit_code": 0,
+        "active_wall_seconds": 32.061008440330625,
+        "raw_wall_seconds": 32.061008440330625,
+        "frozen_seconds": 0,
+        "cpu_seconds": 33.15019
+      },
+      {
+        "label": "early-extraction-linux-r01",
+        "aliases": [
+          "early-extraction-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/early-extraction-linux-r01_20261028T184350Z_4785589adfe14a66950ce7e3928396df.json",
+        "guard_sha256": "4e3556e8a5120605a4b74b6011d955551e38d1697e1d144516e944e7ee138388",
+        "revision": "81bb89ea2b0a30a9fb8b14d1912cbdea87368e9e",
+        "start_ts": "2026-10-28T18:43:50.593715Z",
+        "end_ts": "2026-10-28T18:43:54.327150Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.515819927677512,
+        "raw_wall_seconds": 3.515819927677512,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.124567
+      },
+      {
+        "label": "speed-early-extract-prepare-r01",
+        "aliases": [
+          "speed-early-extract-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-early-extract-prepare-r01_20261028T184354Z_ace48cb32dd94f79830b29374f908639.json",
+        "guard_sha256": "14b9b9925c3ad70af367602a94b2479d961b7adb1cc5a4b7492b0da20afdf900",
+        "revision": "81bb89ea2b0a30a9fb8b14d1912cbdea87368e9e",
+        "start_ts": "2026-10-28T18:43:54.718661Z",
+        "end_ts": "2026-10-28T18:44:00.876747Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.024714682251215,
+        "raw_wall_seconds": 6.024714682251215,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.403848
+      },
+      {
+        "label": "speed-early-extract-r01",
+        "aliases": [
+          "speed-early-extract-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-early-extract-r01_20261028T184401Z_f628cab346fc4ce993e5f77142339d33.json",
+        "guard_sha256": "bbe0bebae445e0e544e63459c06acf6f387d85c170a592b73190cb6f9f8d62f6",
+        "revision": "81bb89ea2b0a30a9fb8b14d1912cbdea87368e9e",
+        "start_ts": "2026-10-28T18:44:01.193692Z",
+        "end_ts": "2026-10-28T19:03:02.637464Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1141.221234023571,
+        "raw_wall_seconds": 1141.221234023571,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11901.824077
+      },
+      {
+        "label": "speed-early-extract-r01-readback-r01",
+        "aliases": [
+          "speed-early-extract-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-early-extract-r01-readback-r01_20261028T193121Z_a563fbdd794e4cfe9f6b88b0d83693f4.json",
+        "guard_sha256": "af96c07336be2bbdbd2a6b9fb2e633018379d5114491f94c2eeb50dd002ce6b2",
+        "revision": "81bb89ea2b0a30a9fb8b14d1912cbdea87368e9e",
+        "start_ts": "2026-10-28T19:31:21.307549Z",
+        "end_ts": "2026-10-28T19:31:56.061073Z",
+        "exit_code": 0,
+        "active_wall_seconds": 34.564985336735845,
+        "raw_wall_seconds": 34.564985336735845,
+        "frozen_seconds": 0,
+        "cpu_seconds": 33.005563
+      },
+      {
+        "label": "queue-reuse-linux-r01",
+        "aliases": [
+          "queue-reuse-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/queue-reuse-linux-r01_20261028T193228Z_571df72fc42c4f83b8c10292afbcf39a.json",
+        "guard_sha256": "004d7efb5a6a0bd738778b708ab174f0669dd9ea62289102ceff9f6bd1060916",
+        "revision": "7669de179c62c36e2ffd23693c9ac55026605c20",
+        "start_ts": "2026-10-28T19:32:28.797041Z",
+        "end_ts": "2026-10-28T19:32:36.031460Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.025412499904633,
+        "raw_wall_seconds": 7.025412499904633,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.552338
+      },
+      {
+        "label": "speed-queue-reuse-prepare-r01",
+        "aliases": [
+          "speed-queue-reuse-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-queue-reuse-prepare-r01_20261028T193237Z_7b0e55384c0f467ba0bc4211ff6793fe.json",
+        "guard_sha256": "e3568ba58717390c88ef06a1f133caeee2fa9e5434d7a1f8bb9a3e4118fb15bc",
+        "revision": "7669de179c62c36e2ffd23693c9ac55026605c20",
+        "start_ts": "2026-10-28T19:32:37.216427Z",
+        "end_ts": "2026-10-28T19:32:45.945079Z",
+        "exit_code": 0,
+        "active_wall_seconds": 8.526628155261278,
+        "raw_wall_seconds": 8.526628155261278,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.325116
+      },
+      {
+        "label": "speed-queue-reuse-r01",
+        "aliases": [
+          "speed-queue-reuse-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-queue-reuse-r01_20261028T193246Z_bc776f785e2848229ca347ae9e11454c.json",
+        "guard_sha256": "66265cde0610b78d3040e14237975da1d444e571b7bbd5d7e1daeb4e0844b3bc",
+        "revision": "7669de179c62c36e2ffd23693c9ac55026605c20",
+        "start_ts": "2026-10-28T19:32:46.616589Z",
+        "end_ts": "2026-10-28T19:51:40.995512Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1134.1477422844619,
+        "raw_wall_seconds": 1134.1477422844619,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11641.137537
+      },
+      {
+        "label": "speed-queue-reuse-r01-readback-r01",
+        "aliases": [
+          "speed-queue-reuse-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-queue-reuse-r01-readback-r01_20261028T195154Z_85aa3f5e19564536ad59eed68901efb2.json",
+        "guard_sha256": "1d4150fd6c25d393bb5e2d3bbcb22a804cbaec62395b1e4ee7e6cd5a3ca048ee",
+        "revision": "7669de179c62c36e2ffd23693c9ac55026605c20",
+        "start_ts": "2026-10-28T19:51:54.777024Z",
+        "end_ts": "2026-10-28T19:52:27.017370Z",
+        "exit_code": 0,
+        "active_wall_seconds": 32.06227738596499,
+        "raw_wall_seconds": 32.06227738596499,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.372321
+      },
+      {
+        "label": "sequence-linux-r01",
+        "aliases": [
+          "sequence-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sequence-linux-r01_20261028T195253Z_886ea812456a4d07b68bf9ee754f639a.json",
+        "guard_sha256": "eba1bb9aeaa69ce3749ad42ef3c31f13470d36207d8cc2f29a19e0958852656e",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T19:52:53.504266Z",
+        "end_ts": "2026-10-28T19:52:54.188197Z",
+        "exit_code": 4,
+        "active_wall_seconds": 0.5116021186113358,
+        "raw_wall_seconds": 0.5116021186113358,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.121453
+      },
+      {
+        "label": "sequence-linux-r02",
+        "aliases": [
+          "sequence-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/sequence-linux-r02_20261028T195632Z_2a5954c895a3444db6ed69d2c5559110.json",
+        "guard_sha256": "4ce01342b5e275ebd1def80ebf9111c9c8caa5fa45005c6a68909e296d5cc9af",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T19:56:32.579394Z",
+        "end_ts": "2026-10-28T19:56:37.265186Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.521414207294583,
+        "raw_wall_seconds": 4.521414207294583,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.254248
+      },
+      {
+        "label": "plain-sequence-component-linux-r01",
+        "aliases": [
+          "plain-sequence-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/plain-sequence-component-linux-r01_20261028T195637Z_c597415af6a846e9bddc7d4f08fc2888.json",
+        "guard_sha256": "30f9e8149f5ae5623b55b35a9a1c3d51aa5537bd0283cb8237c931779f21d312",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T19:56:37.528007Z",
+        "end_ts": "2026-10-28T19:56:40.747459Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.017710592597723,
+        "raw_wall_seconds": 3.017710592597723,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.665905
+      },
+      {
+        "label": "speed-sequence-prepare-r01",
+        "aliases": [
+          "speed-sequence-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sequence-prepare-r01_20261028T195641Z_0396bef85e5245b9965918ecfce5cdea.json",
+        "guard_sha256": "c4792278031f9ac2137ed318b82e2011b1e9a10a7edfd4db4e69193447fd5ea9",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T19:56:41.068388Z",
+        "end_ts": "2026-10-28T19:56:46.801969Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.52663142606616,
+        "raw_wall_seconds": 5.52663142606616,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.350818
+      },
+      {
+        "label": "speed-sequence-r01",
+        "aliases": [
+          "speed-sequence-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sequence-r01_20261028T195647Z_6b31579c7f8e4533b7f79216e909acce.json",
+        "guard_sha256": "b4af935048548435580d70abb422e5474c98f0c48e859d797fb40c022332894a",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T19:56:47.141310Z",
+        "end_ts": "2026-10-28T20:16:30.200647Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1182.79893264547,
+        "raw_wall_seconds": 1182.79893264547,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11616.009216
+      },
+      {
+        "label": "speed-sequence-r01-readback-r01",
+        "aliases": [
+          "speed-sequence-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-sequence-r01-readback-r01_20261028T201648Z_032e655fbcdd40f2925bcea1af31fc5d.json",
+        "guard_sha256": "a87a6a285195ab610b5877c95fddef3d7c78085ba019cd27e5699d7cfaa2d027",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T20:16:48.865621Z",
+        "end_ts": "2026-10-28T20:17:21.606800Z",
+        "exit_code": 0,
+        "active_wall_seconds": 32.56880583241582,
+        "raw_wall_seconds": 32.56880583241582,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.816452
+      },
+      {
+        "label": "closed-round-log-archive-r01",
+        "aliases": [
+          "closed-round-log-archive-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-r01_20261028T203410Z_6e07280cb8ca41d6a38fdab0606879d1.json",
+        "guard_sha256": "c503ec97f7d69d375e8c84b292dd82e7282cca7fb4344597aa019dd2a3aebec8",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T20:34:10.140949Z",
+        "end_ts": "2026-10-28T20:34:11.371867Z",
+        "exit_code": 1,
+        "active_wall_seconds": 1.0131701454520226,
+        "raw_wall_seconds": 1.0131701454520226,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.535103
+      },
+      {
+        "label": "closed-round-log-archive-r02",
+        "aliases": [
+          "closed-round-log-archive-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-r02_20261028T203523Z_ccf949651c10477f9e38a6b3f44e7e63.json",
+        "guard_sha256": "02751152643edca0fa32a42624567600da0b8de4eaa3eaf424329510641accd4",
+        "revision": "02feea21c6c67308e1de623ed5fea5ab34ee7301",
+        "start_ts": "2026-10-28T20:35:23.293366Z",
+        "end_ts": "2026-10-28T20:35:24.490094Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0133587755262852,
+        "raw_wall_seconds": 1.0133587755262852,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.594812
+      },
+      {
+        "label": "context-linux-r01",
+        "aliases": [
+          "context-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/context-linux-r01_20261028T204005Z_f4855cbc9b32416e930fdf9c43c46f0b.json",
+        "guard_sha256": "b76c4770794897855e30a7c0bf7572cb7a0c3f97df72ea04f79379737d164c64",
+        "revision": "0cecae2054f6693f7d20942c9f2eca6d6cf900d8",
+        "start_ts": "2026-10-28T20:40:05.808233Z",
+        "end_ts": "2026-10-28T20:40:08.047681Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.017583541572094,
+        "raw_wall_seconds": 2.017583541572094,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.79124
+      },
+      {
+        "label": "speed-context-prepare-r01",
+        "aliases": [
+          "speed-context-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-context-prepare-r01_20261028T204008Z_a128199945fc45489b38b906176b89bc.json",
+        "guard_sha256": "8a178a3bc4b36074ac57e5d640755010c85dd27b81b073d1731a74b931f5488d",
+        "revision": "0cecae2054f6693f7d20942c9f2eca6d6cf900d8",
+        "start_ts": "2026-10-28T20:40:08.262200Z",
+        "end_ts": "2026-10-28T20:40:13.493802Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.021921059116721,
+        "raw_wall_seconds": 5.021921059116721,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.403472
+      },
+      {
+        "label": "speed-context-r01",
+        "aliases": [
+          "speed-context-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-context-r01_20261028T204013Z_745cd3f914bc4388a7c64f9b1ba1cddc.json",
+        "guard_sha256": "73b304d24d9f927d5651180ff35fef78601ffabc7004a39cf22c36b0e37e560f",
+        "revision": "0cecae2054f6693f7d20942c9f2eca6d6cf900d8",
+        "start_ts": "2026-10-28T20:40:13.761263Z",
+        "end_ts": "2026-10-28T20:59:24.526744Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1150.6054785568267,
+        "raw_wall_seconds": 1150.6054785568267,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11369.484347
+      },
+      {
+        "label": "speed-context-r01-readback-r01",
+        "aliases": [
+          "speed-context-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-context-r01-readback-r01_20261028T205924Z_cff5efbfe85649aeb08050d068abfd7c.json",
+        "guard_sha256": "1482dcd7ed71d2d2afeb2925b32fb6dde3702ff8fac9565749953f73a32f75fc",
+        "revision": "0cecae2054f6693f7d20942c9f2eca6d6cf900d8",
+        "start_ts": "2026-10-28T20:59:24.852153Z",
+        "end_ts": "2026-10-28T20:59:55.624225Z",
+        "exit_code": 0,
+        "active_wall_seconds": 30.562763756141067,
+        "raw_wall_seconds": 30.562763756141067,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.200571
+      },
+      {
+        "label": "urgency-linux-r01",
+        "aliases": [
+          "urgency-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/urgency-linux-r01_20261028T210004Z_d03d85dade33474bb9e6347f6f9d7b24.json",
+        "guard_sha256": "360d791bcae18794c0726cd219f9c4d20e2a8392baea007fdc72150543316c3e",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:00:04.484804Z",
+        "end_ts": "2026-10-28T21:00:06.725377Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.015446174889803,
+        "raw_wall_seconds": 2.015446174889803,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.68888
+      },
+      {
+        "label": "f51-urgency-component-linux-r01",
+        "aliases": [
+          "f51-urgency-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f51-urgency-component-linux-r01_20261028T210008Z_95db0ef710b64c56a731b15e8536e898.json",
+        "guard_sha256": "74f45ec2c1a0dfe302ef55df7d9981443b23fa9d4fa8ce05684fa7127a58160d",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:00:08.283894Z",
+        "end_ts": "2026-10-28T21:00:09.966809Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.5158598367124796,
+        "raw_wall_seconds": 1.5158598367124796,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.326483
+      },
+      {
+        "label": "speed-urgency-prepare-r01",
+        "aliases": [
+          "speed-urgency-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-urgency-prepare-r01_20261028T210012Z_7b0fffc127aa4a98bcaaf851800b5a30.json",
+        "guard_sha256": "47c1c85fa509a7118e37458e038ab095f831376caf5309492e067c65f23bc12b",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:00:12.087846Z",
+        "end_ts": "2026-10-28T21:00:16.736660Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.519515920430422,
+        "raw_wall_seconds": 4.519515920430422,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.352994
+      },
+      {
+        "label": "speed-urgency-r01",
+        "aliases": [
+          "speed-urgency-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-urgency-r01_20261028T210017Z_035a952704b540b7b9e3aba64f9f4c36.json",
+        "guard_sha256": "1bd569daf15190007921737d0f94025ae09c50a1e2471fa2eff9b4b5225223f0",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:00:17.710594Z",
+        "end_ts": "2026-10-28T21:18:27.367186Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1089.490318134427,
+        "raw_wall_seconds": 1089.490318134427,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11472.397318
+      },
+      {
+        "label": "speed-urgency-r01-readback-r01",
+        "aliases": [
+          "speed-urgency-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-urgency-r01-readback-r01_20261028T211831Z_f2624b12b5004aecbf606eaa72ae03bb.json",
+        "guard_sha256": "582d7861e4b699c8bd3a22fdc25adc041acefca5a3a11b4a96c697d08eb6c3fe",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:18:31.564959Z",
+        "end_ts": "2026-10-28T21:19:00.328703Z",
+        "exit_code": 0,
+        "active_wall_seconds": 28.558035928756,
+        "raw_wall_seconds": 28.558035928756,
+        "frozen_seconds": 0,
+        "cpu_seconds": 31.836824
+      },
+      {
+        "label": "closed-round-log-archive-v2-r01",
+        "aliases": [
+          "closed-round-log-archive-v2-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v2-r01_20261028T211923Z_90e9631b3c984c50be9fd17e79e7b01d.json",
+        "guard_sha256": "75f1457cc8b2a3b7d998d60f1fc0299f9d2c40e4a5fae2202ad8ba6ecec0f680",
+        "revision": "29c5cc89bf659256c5d10602ae9ba9cc2486d5e5",
+        "start_ts": "2026-10-28T21:19:23.174052Z",
+        "end_ts": "2026-10-28T21:19:23.830569Z",
+        "exit_code": 1,
+        "active_wall_seconds": 0.5148694831877947,
+        "raw_wall_seconds": 0.5148694831877947,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.195809
+      },
+      {
+        "label": "arrays-sparse-linux-r01",
+        "aliases": [
+          "arrays-sparse-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/arrays-sparse-linux-r01_20261028T233200Z_dc6bd5d580ed4797a723c83c6ad4d16e.json",
+        "guard_sha256": "97bbd76e8c7ca7a77e2d8754c5a91bf984ecf59b4c3fe442115d36cea254b2ac",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:32:00.089382Z",
+        "end_ts": "2026-10-28T23:32:16.313802Z",
+        "exit_code": 0,
+        "active_wall_seconds": 16.03102009370923,
+        "raw_wall_seconds": 16.03102009370923,
+        "frozen_seconds": 0,
+        "cpu_seconds": 15.535
+      },
+      {
+        "label": "current-stock-profile-000001-r04",
+        "aliases": [
+          "current-stock-profile-000001-r04"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-stock-profile-000001-r04_20261028T233217Z_04b41db3c37d4e90be800a2b045c9f06.json",
+        "guard_sha256": "28b04ac1b492d398d19faf951d7227691e1e4c547369d63be71c2f29cb32e3c3",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:32:17.005958Z",
+        "end_ts": "2026-10-28T23:32:24.701451Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.524725975468755,
+        "raw_wall_seconds": 7.524725975468755,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.494429
+      },
+      {
+        "label": "current-stock-profile-300164-r04",
+        "aliases": [
+          "current-stock-profile-300164-r04"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/current-stock-profile-300164-r04_20261028T233225Z_614eacfbca864a899669801b9ba8b63e.json",
+        "guard_sha256": "d63d101ab1a6022b7d61be0a1abdc0d3d0630c075a1e5820d762e229ff3cffdb",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:32:25.289659Z",
+        "end_ts": "2026-10-28T23:33:06.079447Z",
+        "exit_code": 0,
+        "active_wall_seconds": 40.582827530801296,
+        "raw_wall_seconds": 40.582827530801296,
+        "frozen_seconds": 0,
+        "cpu_seconds": 41.213555
+      },
+      {
+        "label": "speed-arrays-sparse-prepare-r01",
+        "aliases": [
+          "speed-arrays-sparse-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-arrays-sparse-prepare-r01_20261028T233306Z_b2c97c167c834de2bc0ebd13de2d9d45.json",
+        "guard_sha256": "bd757b50319dbf77e151ca934a4bb9915c9cd8b9fe0344ed762dac59194263b9",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:33:06.469366Z",
+        "end_ts": "2026-10-28T23:33:13.130281Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.522672971710563,
+        "raw_wall_seconds": 6.522672971710563,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.309453
+      },
+      {
+        "label": "speed-arrays-sparse-r01",
+        "aliases": [
+          "speed-arrays-sparse-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-arrays-sparse-r01_20261028T233313Z_b3f23d002cc64bbf851c1a5b74a27223.json",
+        "guard_sha256": "07a5b5b98cb28625659d1fa091724f36ca1b7af0518e23c265505e7e2ef3a5b0",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:33:13.591159Z",
+        "end_ts": "2026-10-28T23:51:39.791159Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1106.0083973668516,
+        "raw_wall_seconds": 1106.0083973668516,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11226.789708
+      },
+      {
+        "label": "closed-round-log-archive-v2-r02",
+        "aliases": [
+          "closed-round-log-archive-v2-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v2-r02_20261028T235200Z_a3c88df605d942df80dc7463b377c780.json",
+        "guard_sha256": "f6fd4ad2b16f3ae7d440a400c3e7f528083612fe4f19dd838b5302fbf8ebf88f",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:52:00.618361Z",
+        "end_ts": "2026-10-28T23:52:02.270612Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.515698416158557,
+        "raw_wall_seconds": 1.515698416158557,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.823278
+      },
+      {
+        "label": "speed-arrays-sparse-r01-readback-r01",
+        "aliases": [
+          "speed-arrays-sparse-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-arrays-sparse-r01-readback-r01_20261028T235207Z_10e3ad4574934972a09020766a10e6bb.json",
+        "guard_sha256": "fbb6de8cb91eb9e187b400d1696023f8a0fabfb5713767bb922d177f5caca736",
+        "revision": "396b5ed1066c17ec90adf25a2967760245469e23",
+        "start_ts": "2026-10-28T23:52:07.300603Z",
+        "end_ts": "2026-10-28T23:52:35.573502Z",
+        "exit_code": 0,
+        "active_wall_seconds": 28.057268539443612,
+        "raw_wall_seconds": 28.057268539443612,
+        "frozen_seconds": 0,
+        "cpu_seconds": 31.907543
+      },
+      {
+        "label": "gc-diagnostic-linux-r01",
+        "aliases": [
+          "gc-diagnostic-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/gc-diagnostic-linux-r01_20261028T235246Z_ca2c199da0ec40ada57a2f1cf6fe1a2d.json",
+        "guard_sha256": "c39d9f4d6e9d548a3bf217a4928b823c46be2f1e4678cd72c7f4b3d53e3a186b",
+        "revision": "b48e9046bf09ef96cec542056c878aaa18194dc7",
+        "start_ts": "2026-10-28T23:52:46.493401Z",
+        "end_ts": "2026-10-28T23:52:47.685059Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0136894322931767,
+        "raw_wall_seconds": 1.0136894322931767,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.54178
+      },
+      {
+        "label": "stock-gc-observe-000001-r01",
+        "aliases": [
+          "stock-gc-observe-000001-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/stock-gc-observe-000001-r01_20261028T235248Z_a48a1672c8584013ae6c7bba1bb239e5.json",
+        "guard_sha256": "042c3f7ef57a0eda0cc43cb1dc08622cf276c333a56495ab69b07c7203b5a3c2",
+        "revision": "b48e9046bf09ef96cec542056c878aaa18194dc7",
+        "start_ts": "2026-10-28T23:52:48.299680Z",
+        "end_ts": "2026-10-28T23:52:55.449717Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.023425845429301,
+        "raw_wall_seconds": 7.023425845429301,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.305167
+      },
+      {
+        "label": "stock-gc-observe-300164-r01",
+        "aliases": [
+          "stock-gc-observe-300164-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/stock-gc-observe-300164-r01_20261028T235255Z_a949a38546a046638322c0d591dd32a7.json",
+        "guard_sha256": "d093fc94b2bd710caaf8e4f3dbced9a8735549d697eb1248f3ddd741316b2f0f",
+        "revision": "b48e9046bf09ef96cec542056c878aaa18194dc7",
+        "start_ts": "2026-10-28T23:52:55.976868Z",
+        "end_ts": "2026-10-28T23:53:31.256639Z",
+        "exit_code": 0,
+        "active_wall_seconds": 35.074817564338446,
+        "raw_wall_seconds": 35.074817564338446,
+        "frozen_seconds": 0,
+        "cpu_seconds": 34.83154
+      },
+      {
+        "label": "quote-project-linux-r01",
+        "aliases": [
+          "quote-project-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/quote-project-linux-r01_20261029T000541Z_cefc628bb0f6448b9be0d6cca0017b74.json",
+        "guard_sha256": "9bf625faa2d329e4ca27e13633b9261fdb29a11072e7fee0f71737f6b49a6ce7",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:05:41.901711Z",
+        "end_ts": "2026-10-29T00:05:44.550508Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.51651256904006,
+        "raw_wall_seconds": 2.51651256904006,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.391187
+      },
+      {
+        "label": "quote-projection-component-linux-r01",
+        "aliases": [
+          "quote-projection-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/quote-projection-component-linux-r01_20261029T000544Z_41d2e70a9126428aa0840a6c9ccb5e53.json",
+        "guard_sha256": "16600c409e0d21a0e749f680ea7794323b0b27ab3fe87ce4c604a855c6097377",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:05:44.924470Z",
+        "end_ts": "2026-10-29T00:05:47.610896Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.518405046314001,
+        "raw_wall_seconds": 2.518405046314001,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.351728
+      },
+      {
+        "label": "speed-quote-project-prepare-r01",
+        "aliases": [
+          "speed-quote-project-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-quote-project-prepare-r01_20261029T000547Z_483863dedbf643c2972a2a0fe5917e6c.json",
+        "guard_sha256": "a7be29ac485d78d90f3aae89a350fdd345cb976de9d10ba46ab5f6b773cfcb9d",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:05:47.841529Z",
+        "end_ts": "2026-10-29T00:05:52.075731Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.022007565945387,
+        "raw_wall_seconds": 4.022007565945387,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.30392
+      },
+      {
+        "label": "speed-quote-project-r01",
+        "aliases": [
+          "speed-quote-project-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-quote-project-r01_20261029T000552Z_605f7bc36aab4185af2be89995ce501c.json",
+        "guard_sha256": "f827ce0c363279e507857a407129f28ca5f2e12d5639edd1b3a6897f4a569fdb",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:05:52.368306Z",
+        "end_ts": "2026-10-29T00:23:45.933659Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1073.4239648245275,
+        "raw_wall_seconds": 1073.4239648245275,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11149.43416
+      },
+      {
+        "label": "speed-quote-project-r01-readback-r01",
+        "aliases": [
+          "speed-quote-project-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-quote-project-r01-readback-r01_20261029T002407Z_7d002e4840be485cbc8c2cfe4fde1d32.json",
+        "guard_sha256": "1798c13d06c6a439c398a626afba1fa57945f06b819598f560fd0e6d625ef441",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:24:07.748142Z",
+        "end_ts": "2026-10-29T00:24:36.930106Z",
+        "exit_code": 0,
+        "active_wall_seconds": 29.058188499882817,
+        "raw_wall_seconds": 29.058188499882817,
+        "frozen_seconds": 0,
+        "cpu_seconds": 31.868702
+      },
+      {
+        "label": "closed-round-log-archive-v3-r01",
+        "aliases": [
+          "closed-round-log-archive-v3-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v3-r01_20261029T002839Z_8f6df6b380734100bab71b07272344e7.json",
+        "guard_sha256": "fcfc1b75e49ab5825f87e5d1355d94c46497d48a366a07c21fc94f53d6abf843",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:28:39.515630Z",
+        "end_ts": "2026-10-29T00:28:40.206733Z",
+        "exit_code": 1,
+        "active_wall_seconds": 0.5148607138544321,
+        "raw_wall_seconds": 0.5148607138544321,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.223995
+      },
+      {
+        "label": "closed-round-log-archive-v3-r02",
+        "aliases": [
+          "closed-round-log-archive-v3-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v3-r02_20261029T003012Z_d51837e03b354571a15e362a0e70058f.json",
+        "guard_sha256": "e892c5667647eb174b9e558e6818a8908d1a5cd5e81313063c297732b4986950",
+        "revision": "8149e65161ccbd7b97bd6ace04ea2cba5a3cd4a5",
+        "start_ts": "2026-10-29T00:30:12.580161Z",
+        "end_ts": "2026-10-29T00:30:14.796054Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.01642744243145,
+        "raw_wall_seconds": 2.01642744243145,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.858186
+      },
+      {
+        "label": "three-inflight-linux-r01",
+        "aliases": [
+          "three-inflight-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/three-inflight-linux-r01_20261029T003723Z_72a3440cbd8d4b2eb717ec0347c13c79.json",
+        "guard_sha256": "e931185e96a0bb954d24c832cfcfab33497f7620ec48541d859e6cdaa995abf7",
+        "revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+        "start_ts": "2026-10-29T00:37:23.505500Z",
+        "end_ts": "2026-10-29T00:37:25.717814Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.015113838016987,
+        "raw_wall_seconds": 2.015113838016987,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.616362
+      },
+      {
+        "label": "speed-three-inflight-prepare-r01",
+        "aliases": [
+          "speed-three-inflight-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-three-inflight-prepare-r01_20261029T003725Z_9dd76b9dc6114734ad78978fe58b8833.json",
+        "guard_sha256": "87defb4353ab949d60956fdee6e6d0d543abd6c1204b9dfd1ff2942763714c59",
+        "revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+        "start_ts": "2026-10-29T00:37:25.988413Z",
+        "end_ts": "2026-10-29T00:37:32.189979Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.021891105920076,
+        "raw_wall_seconds": 6.021891105920076,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.256517
+      },
+      {
+        "label": "speed-three-inflight-r01",
+        "aliases": [
+          "speed-three-inflight-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-three-inflight-r01_20261029T003732Z_47112a4f81f242609648797fdebed4e7.json",
+        "guard_sha256": "3752a12005909b9deead605a87625d1b010004e35d98ab8be564dbe982f56892",
+        "revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+        "start_ts": "2026-10-29T00:37:32.525719Z",
+        "end_ts": "2026-10-29T01:55:41.517023Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1988.7355860415846,
+        "raw_wall_seconds": 4688.739640826359,
+        "frozen_seconds": 2700.004054784775,
+        "cpu_seconds": 21761.954984
+      },
+      {
+        "label": "speed-three-inflight-r01-readback-r01",
+        "aliases": [
+          "speed-three-inflight-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-three-inflight-r01-readback-r01_20261029T015545Z_6ad80beb7af8417fad8c85853876030d.json",
+        "guard_sha256": "59a29ada92ace81388a944df18a2483decf5933e2ece01855bb29f62d400de6c",
+        "revision": "3e81038dfe9fce22a947c1dbf464f6c2ee0dcd49",
+        "start_ts": "2026-10-29T01:55:45.549838Z",
+        "end_ts": "2026-10-29T01:56:44.329981Z",
+        "exit_code": 0,
+        "active_wall_seconds": 58.60945714637637,
+        "raw_wall_seconds": 58.60945714637637,
+        "frozen_seconds": 0,
+        "cpu_seconds": 56.967232
+      },
+      {
+        "label": "context-recovery-linux-r01",
+        "aliases": [
+          "context-recovery-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/context-recovery-linux-r01_20261029T015732Z_963f4228671f4faa8888ed2a4fdb6a26.json",
+        "guard_sha256": "92670d4381c305ea1b13f2905fda6b097446e6320f5fc600a4a3c3f1167b75b1",
+        "revision": "7fb268ce49684038ab44eb8387cde4f1cb6b67ff",
+        "start_ts": "2026-10-29T01:57:32.352288Z",
+        "end_ts": "2026-10-29T01:57:40.516985Z",
+        "exit_code": 0,
+        "active_wall_seconds": 8.02451428025961,
+        "raw_wall_seconds": 8.02451428025961,
+        "frozen_seconds": 0,
+        "cpu_seconds": 7.520687
+      },
+      {
+        "label": "context-recovery-component-linux-r01",
+        "aliases": [
+          "context-recovery-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/context-recovery-component-linux-r01_20261029T015741Z_61aa53807d564fb7bef84808f1874f10.json",
+        "guard_sha256": "a6c2c386c602a0d9f39a5ed5c3f7ddcd6ac1dcf40e07c2cf3f9623dfa8903f25",
+        "revision": "7fb268ce49684038ab44eb8387cde4f1cb6b67ff",
+        "start_ts": "2026-10-29T01:57:41.527611Z",
+        "end_ts": "2026-10-29T01:57:43.761321Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.017952287569642,
+        "raw_wall_seconds": 2.017952287569642,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.898005
+      },
+      {
+        "label": "source-backlog-linux-r01",
+        "aliases": [
+          "source-backlog-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/source-backlog-linux-r01_20261029T015758Z_9969aed70db34e60b3c78d8695d8e3f7.json",
+        "guard_sha256": "6587852b37fa543991b8e37c1c281dcaaa95eb167c9efe5a6ccbf1402b747ef7",
+        "revision": "2a147c748b16b7307f46e7967981771cacf5b8f5",
+        "start_ts": "2026-10-29T01:57:58.708123Z",
+        "end_ts": "2026-10-29T01:58:02.438715Z",
+        "exit_code": 1,
+        "active_wall_seconds": 3.521138232201338,
+        "raw_wall_seconds": 3.521138232201338,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.162659
+      },
+      {
+        "label": "source-backlog-linux-r02",
+        "aliases": [
+          "source-backlog-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/source-backlog-linux-r02_20261029T020539Z_0d82b4c0df6d4d6d9b0b0d1f1f609953.json",
+        "guard_sha256": "724c095c145c9199b7d19d03a2df4474afb1471445ee89571c82b226d443b90d",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:05:39.330157Z",
+        "end_ts": "2026-10-29T02:05:42.971689Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5180709436535835,
+        "raw_wall_seconds": 3.5180709436535835,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.384195
+      },
+      {
+        "label": "execution-array-linux-r02",
+        "aliases": [
+          "execution-array-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/execution-array-linux-r02_20261029T020543Z_7d6dae369ac0485ba086e590a0a80f6c.json",
+        "guard_sha256": "aa8eec8eb7b6991370db4e1991edf3b6d91e3480048bb951fe4c7900e2ee0e99",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:05:43.796988Z",
+        "end_ts": "2026-10-29T02:06:02.517030Z",
+        "exit_code": 0,
+        "active_wall_seconds": 18.54376855120063,
+        "raw_wall_seconds": 18.54376855120063,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.845223
+      },
+      {
+        "label": "execution-array-component-linux-r02",
+        "aliases": [
+          "execution-array-component-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/execution-array-component-linux-r02_20261029T020603Z_a752b6d67b604a969b9756c37b826622.json",
+        "guard_sha256": "bb88c35d7bf69d894627dab5178f21c48149e8aa35031a485e183c571c5757bb",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:06:03.570187Z",
+        "end_ts": "2026-10-29T02:06:07.740224Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.031278504058719,
+        "raw_wall_seconds": 4.031278504058719,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.812609
+      },
+      {
+        "label": "closed-round-log-archive-v4-r02",
+        "aliases": [
+          "closed-round-log-archive-v4-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v4-r02_20261029T020622Z_a4d81e4e507e4d2e9524c1130f6b86d4.json",
+        "guard_sha256": "7c90f765b695868e7bc9cdf8bf3dc98df284f5b20114c5825a320f494812fffc",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:06:22.348261Z",
+        "end_ts": "2026-10-29T02:06:26.999143Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.521545458585024,
+        "raw_wall_seconds": 4.521545458585024,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.772474
+      },
+      {
+        "label": "speed-source-buffer-prepare-r01",
+        "aliases": [
+          "speed-source-buffer-prepare-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-source-buffer-prepare-r01_20261029T021108Z_b57c2d1c66784e8491aafd47d16124b4.json",
+        "guard_sha256": "b82a51148d48c65b953cd7b6c80505bcb29a7a72aae2e1a2edb493f7f6dcb725",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:11:08.761055Z",
+        "end_ts": "2026-10-29T02:11:20.930580Z",
+        "exit_code": 0,
+        "active_wall_seconds": 12.031443368643522,
+        "raw_wall_seconds": 12.031443368643522,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.409674
+      },
+      {
+        "label": "speed-source-buffer-r01",
+        "aliases": [
+          "speed-source-buffer-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-source-buffer-r01_20261029T021124Z_5600a9f43e9445e38bebcec3a06aa0ad.json",
+        "guard_sha256": "ba50746849996292b48752992fc79e8b0e3ff3e5f3f0b9921b4009f6c29a2c32",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:11:24.355966Z",
+        "end_ts": "2026-10-29T02:47:50.455689Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2185.9075098950416,
+        "raw_wall_seconds": 2185.9075098950416,
+        "frozen_seconds": 0,
+        "cpu_seconds": 22647.967956
+      },
+      {
+        "label": "speed-source-buffer-r01-readback-r01",
+        "aliases": [
+          "speed-source-buffer-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-source-buffer-r01-readback-r01_20261029T024753Z_7db6d61d33fe4601ae33ecf41da943fb.json",
+        "guard_sha256": "24367d05f69509cd6c163cc0e4b98ce853cbf98a3e11d5075791fc07a49ea0e6",
+        "revision": "50cde5e29680d7c6737733c4a733a83169a59a22",
+        "start_ts": "2026-10-29T02:47:53.286316Z",
+        "end_ts": "2026-10-29T02:48:53.590594Z",
+        "exit_code": 0,
+        "active_wall_seconds": 60.11672580987215,
+        "raw_wall_seconds": 60.11672580987215,
+        "frozen_seconds": 0,
+        "cpu_seconds": 58.444089
+      },
+      {
+        "label": "window-input-linux-r01",
+        "aliases": [
+          "window-input-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/window-input-linux-r01_20261029T025023Z_9a3d249c01b74fa0b28ff361f0e0be0f.json",
+        "guard_sha256": "da3f79fc7b7b013ba4ad6a7fbf3651d616b700f387d58a26234fa3feb110dcc0",
+        "revision": "55417937312aecb016e2cfa952faf75fb81fab91",
+        "start_ts": "2026-10-29T02:50:23.060975Z",
+        "end_ts": "2026-10-29T02:50:30.226612Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.024734320119023,
+        "raw_wall_seconds": 7.024734320119023,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.61956
+      },
+      {
+        "label": "window-input-component-linux-r01",
+        "aliases": [
+          "window-input-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/window-input-component-linux-r01_20261029T025030Z_1f1e5cb3733b4a02b38a45abac657684.json",
+        "guard_sha256": "01cc4dafea483425eaa59f7712bf51fe283971c328083e04a829e7e8352b0131",
+        "revision": "55417937312aecb016e2cfa952faf75fb81fab91",
+        "start_ts": "2026-10-29T02:50:30.571015Z",
+        "end_ts": "2026-10-29T02:50:35.788874Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.022494308650494,
+        "raw_wall_seconds": 5.022494308650494,
+        "frozen_seconds": 0,
+        "cpu_seconds": 4.581659
+      },
+      {
+        "label": "exactness-null-linux-r01",
+        "aliases": [
+          "exactness-null-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/exactness-null-linux-r01_20261029T025059Z_070bf6888d7d4958bf10dbdd6c599e53.json",
+        "guard_sha256": "2574c5d4f9a3159393c282e2ca8f826e109fff0b9159170710c4024921a380d3",
+        "revision": "1d695f38d28e81af569b088d4f61a53e769268b4",
+        "start_ts": "2026-10-29T02:50:59.836518Z",
+        "end_ts": "2026-10-29T02:51:03.046734Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.0191552489995956,
+        "raw_wall_seconds": 3.0191552489995956,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.767774
+      },
+      {
+        "label": "exactness-null-component-linux-r01",
+        "aliases": [
+          "exactness-null-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/exactness-null-component-linux-r01_20261029T025104Z_7f0cf60fe7964115974ece5d16163556.json",
+        "guard_sha256": "b44e162bb98379cd9648462f0c43d7ac4c5b41f17bd85426b6fddc5d352686a3",
+        "revision": "1d695f38d28e81af569b088d4f61a53e769268b4",
+        "start_ts": "2026-10-29T02:51:04.151712Z",
+        "end_ts": "2026-10-29T02:51:06.835379Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.5184159614145756,
+        "raw_wall_seconds": 2.5184159614145756,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.424915
+      },
+      {
+        "label": "response-trigger-linux-r01",
+        "aliases": [
+          "response-trigger-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/response-trigger-linux-r01_20261029T025211Z_1755f040525c47159e9bdb85efad609a.json",
+        "guard_sha256": "9f2db5259963e7375ddd343880eda3564d375d62b7143fbbb4df1206c8e0c6e0",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T02:52:11.113864Z",
+        "end_ts": "2026-10-29T02:52:14.836824Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5184009484946728,
+        "raw_wall_seconds": 3.5184009484946728,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.274052
+      },
+      {
+        "label": "response-trigger-component-linux-r01",
+        "aliases": [
+          "response-trigger-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/response-trigger-component-linux-r01_20261029T025215Z_8c5b11b4c5e34fb39b7b165b03c09703.json",
+        "guard_sha256": "5d6883e4da85c400cecf3294ce3fe77f2c459ab77bb8ea278ce02354156f5927",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T02:52:15.713574Z",
+        "end_ts": "2026-10-29T02:52:25.907819Z",
+        "exit_code": 0,
+        "active_wall_seconds": 10.030960690230131,
+        "raw_wall_seconds": 10.030960690230131,
+        "frozen_seconds": 0,
+        "cpu_seconds": 9.852148
+      },
+      {
+        "label": "closed-round-log-archive-v5-r01",
+        "aliases": [
+          "closed-round-log-archive-v5-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v5-r01_20261029T025237Z_fbca12226c13496da1f13ad604475d71.json",
+        "guard_sha256": "a8a0538b2176be30e9ffff4da55203241615eed9b41aede6aaac8d684355842b",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T02:52:37.146890Z",
+        "end_ts": "2026-10-29T02:52:40.869533Z",
+        "exit_code": 0,
+        "active_wall_seconds": 3.5194975435733795,
+        "raw_wall_seconds": 3.5194975435733795,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.80074
+      },
+      {
+        "label": "speed-window-identity-trigger-r01-prepare",
+        "aliases": [
+          "speed-window-identity-trigger-r01-prepare"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-window-identity-trigger-r01-prepare_20261029T025638Z_15754551601a416097d62fff8e405cfd.json",
+        "guard_sha256": "2223b923d90ba5d89b6d45fce90562802f68ca0b8797ce0256c540f338de6e24",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T02:56:38.306181Z",
+        "end_ts": "2026-10-29T02:56:45.034653Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.524250999093056,
+        "raw_wall_seconds": 6.524250999093056,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.521471
+      },
+      {
+        "label": "speed-window-identity-trigger-r01",
+        "aliases": [
+          "speed-window-identity-trigger-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-window-identity-trigger-r01_20261029T025645Z_9e175a5f3c54456a88a0fa82d41da3bf.json",
+        "guard_sha256": "4ca297b1dd4aa48d5251bc73f8267ac8c1d6d4d73bc4e531d577173c575aca49",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T02:56:45.840282Z",
+        "end_ts": "2026-10-29T03:16:24.001515Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1178.0069494117051,
+        "raw_wall_seconds": 1178.0069494117051,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11434.540715
+      },
+      {
+        "label": "speed-window-identity-trigger-r01-readback-r01",
+        "aliases": [
+          "speed-window-identity-trigger-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-window-identity-trigger-r01-readback-r01_20261029T031637Z_f3a1a2bdaddc45b9b964b2fcffc57120.json",
+        "guard_sha256": "59a9cebe7023a158b91491a36bdcc48531501a7ab0a2c597890ec342274ae011",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T03:16:37.052335Z",
+        "end_ts": "2026-10-29T03:17:09.839183Z",
+        "exit_code": 0,
+        "active_wall_seconds": 32.57703528739512,
+        "raw_wall_seconds": 32.57703528739512,
+        "frozen_seconds": 0,
+        "cpu_seconds": 33.264057
+      },
+      {
+        "label": "stock-cache-alias-000001-r01",
+        "aliases": [
+          "stock-cache-alias-000001-r01"
+        ],
+        "group": "profile_and_tools",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/stock-cache-alias-000001-r01_20261029T031746Z_c28e4c42987147fd9c5f3a88f70d9418.json",
+        "guard_sha256": "a0a643b63b7853aad604894fcfebfa57a66dfcf6ca3038a1a895c6bfe3b54087",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T03:17:46.072804Z",
+        "end_ts": "2026-10-29T03:17:55.248786Z",
+        "exit_code": 0,
+        "active_wall_seconds": 9.030981941148639,
+        "raw_wall_seconds": 9.030981941148639,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.987104
+      },
+      {
+        "label": "closed-round-log-archive-v6-r01",
+        "aliases": [
+          "closed-round-log-archive-v6-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v6-r01_20261029T032532Z_35e56da5f07e4d9d9832ef44fead99f5.json",
+        "guard_sha256": "57d66d56f5fe2096219359585cf60fe5b7401e78fcdf78ac70ab706420ca807b",
+        "revision": "535f63b176396067d8d060060390d2103004fa51",
+        "start_ts": "2026-10-29T03:25:32.435624Z",
+        "end_ts": "2026-10-29T03:25:34.646541Z",
+        "exit_code": 0,
+        "active_wall_seconds": 2.0165528766810894,
+        "raw_wall_seconds": 2.0165528766810894,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.819512
+      },
+      {
+        "label": "f40-passive-input-linux-r01",
+        "aliases": [
+          "f40-passive-input-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f40-passive-input-linux-r01_20261029T045850Z_7691594b2a9542558bd2b698f0cdc95e.json",
+        "guard_sha256": "ad6605f1ab9218d43f1857421f49fab20b37e22b24c51c9fcca9afa3167342ec",
+        "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "start_ts": "2026-10-29T04:58:50.433457Z",
+        "end_ts": "2026-10-29T04:59:00.118630Z",
+        "exit_code": 0,
+        "active_wall_seconds": 9.52702971175313,
+        "raw_wall_seconds": 9.52702971175313,
+        "frozen_seconds": 0,
+        "cpu_seconds": 9.242499
+      },
+      {
+        "label": "f40-passive-input-component-linux-r01",
+        "aliases": [
+          "f40-passive-input-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f40-passive-input-component-linux-r01_20261029T045900Z_8fa37758e75a466d861c57d95d66db08.json",
+        "guard_sha256": "99e4dea9857e6dec2b91843f08e92f60428a0caab689edc1dcb5824b50ed7b3d",
+        "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "start_ts": "2026-10-29T04:59:00.651716Z",
+        "end_ts": "2026-10-29T04:59:04.867298Z",
+        "exit_code": 0,
+        "active_wall_seconds": 4.018054906278849,
+        "raw_wall_seconds": 4.018054906278849,
+        "frozen_seconds": 0,
+        "cpu_seconds": 3.770184
+      },
+      {
+        "label": "speed-f40-input-r01-prepare",
+        "aliases": [
+          "speed-f40-input-r01-prepare"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-f40-input-r01-prepare_20261029T045931Z_841cdd0c4335434c9e8f4f4e4c77f304.json",
+        "guard_sha256": "a9958ab149d5147060d5093275172fcf794d29d5927a0ac5c45b0029420b816b",
+        "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "start_ts": "2026-10-29T04:59:31.256114Z",
+        "end_ts": "2026-10-29T04:59:38.943754Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.528391582891345,
+        "raw_wall_seconds": 7.528391582891345,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.400765
+      },
+      {
+        "label": "speed-f40-input-r01",
+        "aliases": [
+          "speed-f40-input-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-f40-input-r01_20261029T045939Z_0e55e2cf0f7a41fba5f939399c7850a3.json",
+        "guard_sha256": "3a75785b2058175673d548477a2d2da9e0e4bba2419918cb49c460ffdf67beb1",
+        "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "start_ts": "2026-10-29T04:59:39.153855Z",
+        "end_ts": "2026-10-29T05:17:04.318566Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1044.9967562314123,
+        "raw_wall_seconds": 1044.9967562314123,
+        "frozen_seconds": 0,
+        "cpu_seconds": 10786.820979
+      },
+      {
+        "label": "speed-f40-input-r01-readback-r01",
+        "aliases": [
+          "speed-f40-input-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-f40-input-r01-readback-r01_20261029T051733Z_810ec6458a4147abae2198a5fc50f69e.json",
+        "guard_sha256": "f9ca3b2c19ae4a800ecf6b9e079e8c8b32e7afa1e37e9dc40716e12022a5e342",
+        "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "start_ts": "2026-10-29T05:17:33.504910Z",
+        "end_ts": "2026-10-29T05:18:02.265643Z",
+        "exit_code": 0,
+        "active_wall_seconds": 28.56019327789545,
+        "raw_wall_seconds": 28.56019327789545,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.215053
+      },
+      {
+        "label": "cache-payload-arrays-linux-r01",
+        "aliases": [
+          "cache-payload-arrays-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-linux-r01_20261029T052033Z_a3e189c5c0504109bcb0aed239aa76b6.json",
+        "guard_sha256": "55fcb867d39794b80455357ee38e254c652e9d8a0d8cc29f379fbc6ab41bbdd8",
+        "revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "start_ts": "2026-10-29T05:20:33.097470Z",
+        "end_ts": "2026-10-29T05:20:49.338075Z",
+        "exit_code": 1,
+        "active_wall_seconds": 16.038192925974727,
+        "raw_wall_seconds": 16.038192925974727,
+        "frozen_seconds": 0,
+        "cpu_seconds": 10.866993
+      },
+      {
+        "label": "cache-payload-arrays-baseline-linux-r01",
+        "aliases": [
+          "cache-payload-arrays-baseline-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-baseline-linux-r01_20261029T052815Z_a71b5e8e63ad460fbda75c6b5884cbe9.json",
+        "guard_sha256": "b3ceb7934e6b6c577fa9ac41103ecf4acedd6c53e6b83f07dc2925777c20c98b",
+        "revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "start_ts": "2026-10-29T05:28:15.679860Z",
+        "end_ts": "2026-10-29T05:28:30.942591Z",
+        "exit_code": 0,
+        "active_wall_seconds": 15.036598151549697,
+        "raw_wall_seconds": 15.036598151549697,
+        "frozen_seconds": 0,
+        "cpu_seconds": 10.77176
+      },
+      {
+        "label": "cache-payload-arrays-linux-r02",
+        "aliases": [
+          "cache-payload-arrays-linux-r02"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-linux-r02_20261029T052831Z_d74126919e514c9c82b8eb0511a29ed9.json",
+        "guard_sha256": "c272efa1ac30843abe175f20d0146cda548be2b1ef8d027e02f16a1963c68dcd",
+        "revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "start_ts": "2026-10-29T05:28:31.254949Z",
+        "end_ts": "2026-10-29T05:28:32.985846Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.5188053250312805,
+        "raw_wall_seconds": 1.5188053250312805,
+        "frozen_seconds": 0,
+        "cpu_seconds": 1.083495
+      },
+      {
+        "label": "cache-payload-arrays-component-linux-r01",
+        "aliases": [
+          "cache-payload-arrays-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-component-linux-r01_20261029T052833Z_fb149caba7504639bf8541855420d0de.json",
+        "guard_sha256": "9e1244075dfc0b45a9132a50f9fb3974effcefe76c6ceadd8699d17be504e073",
+        "revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "start_ts": "2026-10-29T05:28:33.266605Z",
+        "end_ts": "2026-10-29T05:28:50.969788Z",
+        "exit_code": 0,
+        "active_wall_seconds": 17.540501283481717,
+        "raw_wall_seconds": 17.540501283481717,
+        "frozen_seconds": 0,
+        "cpu_seconds": 17.44566
+      },
+      {
+        "label": "whole-column-identity-linux-r01",
+        "aliases": [
+          "whole-column-identity-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/whole-column-identity-linux-r01_20261029T053442Z_af4e1b24a82a44e48ea1087aae6b6dfb.json",
+        "guard_sha256": "d1fa4c12a05bc6193009170b42f694e6122f1551df27e39ddcfc5b91868639b8",
+        "revision": "df2323d433c3bf4eb62663c94c00dda650b59c5c",
+        "start_ts": "2026-10-29T05:34:42.734440Z",
+        "end_ts": "2026-10-29T05:34:54.422791Z",
+        "exit_code": 0,
+        "active_wall_seconds": 11.5261251013726,
+        "raw_wall_seconds": 11.5261251013726,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11.24376
+      },
+      {
+        "label": "whole-column-identity-component-linux-r01",
+        "aliases": [
+          "whole-column-identity-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/whole-column-identity-component-linux-r01_20261029T053454Z_d4cd97d4c2dc432ab38c0cd78703bff5.json",
+        "guard_sha256": "1c149edeccc8555be750daa9dd1737ac23541b3be29c73aedd7e2703b2312a22",
+        "revision": "df2323d433c3bf4eb62663c94c00dda650b59c5c",
+        "start_ts": "2026-10-29T05:34:54.786480Z",
+        "end_ts": "2026-10-29T05:35:02.015171Z",
+        "exit_code": 0,
+        "active_wall_seconds": 7.022816779091954,
+        "raw_wall_seconds": 7.022816779091954,
+        "frozen_seconds": 0,
+        "cpu_seconds": 6.883195
+      },
+      {
+        "label": "structural-text-linux-r01",
+        "aliases": [
+          "structural-text-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-text-linux-r01_20261029T053507Z_31e732eb43bf463791fd7286066d5552.json",
+        "guard_sha256": "a7d3c7559eb84a425f2803828947498117683059b17a69b047e31891dbea4b59",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T05:35:07.443685Z",
+        "end_ts": "2026-10-29T05:35:16.124327Z",
+        "exit_code": 0,
+        "active_wall_seconds": 8.521424174308777,
+        "raw_wall_seconds": 8.521424174308777,
+        "frozen_seconds": 0,
+        "cpu_seconds": 8.054717
+      },
+      {
+        "label": "structural-text-component-linux-r01",
+        "aliases": [
+          "structural-text-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-text-component-linux-r01_20261029T053516Z_f1b17215b17345c8a3733bfba84fb0f5.json",
+        "guard_sha256": "80708cc5802d5302004c7988284642c0e219c2c6a227745e9e206d523f6c2a34",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T05:35:16.336267Z",
+        "end_ts": "2026-10-29T05:35:28.518173Z",
+        "exit_code": 0,
+        "active_wall_seconds": 12.027132101356983,
+        "raw_wall_seconds": 12.027132101356983,
+        "frozen_seconds": 0,
+        "cpu_seconds": 11.752084
+      },
+      {
+        "label": "closed-round-log-archive-v7-r01",
+        "aliases": [
+          "closed-round-log-archive-v7-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v7-r01_20261029T053529Z_1eaea2df4a314076871d329a2d860e1f.json",
+        "guard_sha256": "408eb8412a650e380e4335d1c680edb1d39ee5c5c49621e45549676d3fd72ee1",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T05:35:29.036700Z",
+        "end_ts": "2026-10-29T05:35:30.210608Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.0130321830511093,
+        "raw_wall_seconds": 1.0130321830511093,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.751212
+      },
+      {
+        "label": "speed-column-array-text-r01-prepare",
+        "aliases": [
+          "speed-column-array-text-r01-prepare"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-column-array-text-r01-prepare_20261029T054300Z_4964ffeea85b4c02940cfaf28c576753.json",
+        "guard_sha256": "4251be7187a4046c4f07019a172cf76bf94fc6c7a2b950b622c9febe9b500f9d",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T05:43:00.635582Z",
+        "end_ts": "2026-10-29T05:43:06.318372Z",
+        "exit_code": 0,
+        "active_wall_seconds": 5.520260808989406,
+        "raw_wall_seconds": 5.520260808989406,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.264185
+      },
+      {
+        "label": "speed-column-array-text-r01",
+        "aliases": [
+          "speed-column-array-text-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-column-array-text-r01_20261029T054306Z_45e710ac0c7e482b8949aaf2d3a8929e.json",
+        "guard_sha256": "cbda71ca7a448542bbcea2006c5b2f43bcb7e16614a0eadea026042a8ef3ae93",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T05:43:06.629545Z",
+        "end_ts": "2026-10-29T06:00:37.152766Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1050.32711773552,
+        "raw_wall_seconds": 1050.32711773552,
+        "frozen_seconds": 0,
+        "cpu_seconds": 10636.066915
+      },
+      {
+        "label": "speed-column-array-text-r01-readback-r01",
+        "aliases": [
+          "speed-column-array-text-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-column-array-text-r01-readback-r01_20261029T060045Z_99aeeecbf5ed43d2b00d97f96dd9e042.json",
+        "guard_sha256": "9733d125563cefa3034ef1a8f242051f4a9da8e1673b6791074b3cc6d11375c1",
+        "revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "start_ts": "2026-10-29T06:00:45.111218Z",
+        "end_ts": "2026-10-29T06:01:14.338711Z",
+        "exit_code": 0,
+        "active_wall_seconds": 29.052072858437896,
+        "raw_wall_seconds": 29.052072858437896,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.507842
+      },
+      {
+        "label": "lifecycle-constant-linux-r01",
+        "aliases": [
+          "lifecycle-constant-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/lifecycle-constant-linux-r01_20261029T060600Z_dacec566476d4b7482ab6784afbc8dcb.json",
+        "guard_sha256": "311d26ef5213e8b38f61bf05735bffa0b18de86dc040cdf6524c6b14aa437641",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:06:00.692782Z",
+        "end_ts": "2026-10-29T06:06:15.416876Z",
+        "exit_code": 0,
+        "active_wall_seconds": 14.534509560093284,
+        "raw_wall_seconds": 14.534509560093284,
+        "frozen_seconds": 0,
+        "cpu_seconds": 14.367749
+      },
+      {
+        "label": "lifecycle-constant-producer-component-linux-r01",
+        "aliases": [
+          "lifecycle-constant-producer-component-linux-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/lifecycle-constant-producer-component-linux-r01_20261029T060615Z_375b653a7fe148a48ffa5cd7a4a750a9.json",
+        "guard_sha256": "6b54df8e060db3f4976ce3deeae84f6edfa70b287006d2550c9a2775cc9eb685",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:06:15.708858Z",
+        "end_ts": "2026-10-29T06:06:25.458307Z",
+        "exit_code": 0,
+        "active_wall_seconds": 9.532117934897542,
+        "raw_wall_seconds": 9.532117934897542,
+        "frozen_seconds": 0,
+        "cpu_seconds": 9.096459
+      },
+      {
+        "label": "closed-round-log-archive-v8-r01",
+        "aliases": [
+          "closed-round-log-archive-v8-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/closed-round-log-archive-v8-r01_20261029T060625Z_2defe81bcfc44e5bbdfcccb00562ceec.json",
+        "guard_sha256": "e20bfa75ede72c9ce1bd684ad96058534647b257a4f2e887cb4363ec0e7517a3",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:06:25.671962Z",
+        "end_ts": "2026-10-29T06:06:27.390433Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1.514762682840228,
+        "raw_wall_seconds": 1.514762682840228,
+        "frozen_seconds": 0,
+        "cpu_seconds": 0.800914
+      },
+      {
+        "label": "speed-lifecycle-constant-r01-prepare",
+        "aliases": [
+          "speed-lifecycle-constant-r01-prepare"
+        ],
+        "group": "speed_prepare",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-lifecycle-constant-r01-prepare_20261029T061227Z_6fa30c4102cb4c708c1ef41a33da5447.json",
+        "guard_sha256": "dc67d548b5b7acafef49a86c4e10dca3d56e2bbd7b5c52dbffc3f5650e456815",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:12:27.707315Z",
+        "end_ts": "2026-10-29T06:12:33.933342Z",
+        "exit_code": 0,
+        "active_wall_seconds": 6.0205793008208275,
+        "raw_wall_seconds": 6.0205793008208275,
+        "frozen_seconds": 0,
+        "cpu_seconds": 2.3367
+      },
+      {
+        "label": "speed-lifecycle-constant-r01",
+        "aliases": [
+          "speed-lifecycle-constant-r01"
+        ],
+        "group": "speed_compute",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-lifecycle-constant-r01_20261029T061234Z_7111ec85db184d5fa752d5fd05b0844b.json",
+        "guard_sha256": "c265239f01cdb78568792dd1b220d31e054e5dfe8a6fcf42e6c1fc41e10a3e0e",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:12:34.547467Z",
+        "end_ts": "2026-10-29T06:29:51.142806Z",
+        "exit_code": 0,
+        "active_wall_seconds": 1036.4347636755556,
+        "raw_wall_seconds": 1036.4347636755556,
+        "frozen_seconds": 0,
+        "cpu_seconds": 10544.765151
+      },
+      {
+        "label": "speed-lifecycle-constant-r01-readback-r01",
+        "aliases": [
+          "speed-lifecycle-constant-r01-readback-r01"
+        ],
+        "group": "checks_and_readback",
+        "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-lifecycle-constant-r01-readback-r01_20261029T062952Z_19066f0e3d13428ea1a3355776703374.json",
+        "guard_sha256": "e083b7033f2d17fa2c142c20149ee7a7c3361dec5417321b841e9f6b3cd435a6",
+        "revision": "521c509dd45d41b55b30a0ebccf80325767562ba",
+        "start_ts": "2026-10-29T06:29:52.078128Z",
+        "end_ts": "2026-10-29T06:30:21.278173Z",
+        "exit_code": 0,
+        "active_wall_seconds": 29.05981778167188,
+        "raw_wall_seconds": 29.05981778167188,
+        "frozen_seconds": 0,
+        "cpu_seconds": 32.499585
+      }
+    ],
+    "errors": [],
+    "active_wall_seconds": 33643.134174156934,
+    "cpu_seconds": 333925.493621,
+    "groups": {
+      "z3": {
+        "guards": 34,
+        "failures": 4,
+        "active_wall_seconds": 3788.411483420059,
+        "cpu_seconds": 41128.198968
+      },
+      "speed_compute": {
+        "guards": 42,
+        "failures": 8,
+        "active_wall_seconds": 26712.754968930036,
+        "cpu_seconds": 278843.59590500005
+      },
+      "checks_and_readback": {
+        "guards": 98,
+        "failures": 7,
+        "active_wall_seconds": 1382.4500331450254,
+        "cpu_seconds": 1225.7718879999995
+      },
+      "speed_prepare": {
+        "guards": 16,
+        "failures": 1,
+        "active_wall_seconds": 92.34213300980628,
+        "cpu_seconds": 38.419197
+      },
+      "profile_and_tools": {
+        "guards": 29,
+        "failures": 6,
+        "active_wall_seconds": 1667.1755556520075,
+        "cpu_seconds": 12689.507663
+      }
+    },
+    "original_snapshot_sha256": "3ebf05939f52fbb43ed73710c4b5afe19d7532bbf71e0dbac8f261240d46b36e"
+  },
+  "retained": {
+    "roots": [
+      {
+        "prefix": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/",
+        "complete": false,
+        "error": "StorageError: 对象请求失败：HTTP 0，TimeoutError",
+        "pages": 3,
+        "objects": 400,
+        "bytes": 640974387,
+        "groups": {
+          "": {
+            "objects": 1,
+            "bytes": 0
+          },
+          "control-archives": {
+            "objects": 32,
+            "bytes": 3700645
+          },
+          "full-profile-p75-r01": {
+            "objects": 21,
+            "bytes": 1587618
+          },
+          "full-profile-p75-r03": {
+            "objects": 102,
+            "bytes": 185211101
+          },
+          "speed-arrays-sparse-r01": {
+            "objects": 244,
+            "bytes": 450475023
+          }
+        },
+        "inventory_sha256": "c233fe266a2e31381b21294bae79bd3717a5e18af8aec560b97d772bf98eb035"
+      },
+      {
+        "prefix": "outputs/sirui/szse-z3-speed-20261027/",
+        "complete": true,
+        "error": null,
+        "pages": 1,
+        "objects": 132,
+        "bytes": 1876662473,
+        "groups": {
+          "": {
+            "objects": 1,
+            "bytes": 0
+          },
+          "z3-b-r01": {
+            "objects": 131,
+            "bytes": 1876662473
+          }
+        },
+        "inventory_sha256": "7a2fd8b90a1a64a3264ba45037973733bb0e31e27d13aa1c9cb1916e58779b35"
+      }
+    ],
+    "complete": false,
+    "bytes": null,
+    "verified_byte_lower_bound": 2517636860,
+    "objects": null
+  },
+  "storage": {
+    "account": {
+      "name": "wangly",
+      "size": 292847062994,
+      "objects": 281851,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 117099,
+        "BETWEEN_1024_B_AND_64_KB": 82985,
+        "BETWEEN_10_MB_AND_64_MB": 5298,
+        "BETWEEN_128_MB_AND_512_MB": 142,
+        "BETWEEN_1_MB_AND_10_MB": 27459,
+        "BETWEEN_256_KB_AND_512_KB": 2714,
+        "BETWEEN_512_KB_AND_1_MB": 13547,
+        "BETWEEN_64_KB_AND_256_KB": 17853,
+        "BETWEEN_64_MB_AND_128_MB": 237,
+        "GREATER_THAN_512_MB": 3,
+        "LESS_THAN_1024_B": 131613
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 281851
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 287127801236,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "reference": {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z2-final-delivery-audit.json",
+      "sha256": "e6b88456f7e9b81bd9e0cce1c6cc7d611f621cb8977598a5ef064b9947e65fe1"
+    },
+    "conservative_bytes": 438388839695,
+    "quota_bytes": 500000000000,
+    "planned_peak_bytes": 487863676175,
+    "retained_envelope_bytes": 21474836480,
+    "control_bytes": 65851350,
+    "hot_bytes": 457660764,
+    "system_available_bytes": 2643013632,
+    "required_system_free_bytes": 1074999338,
+    "system_free_reserve_bytes": 1073741824
+  }
+}
