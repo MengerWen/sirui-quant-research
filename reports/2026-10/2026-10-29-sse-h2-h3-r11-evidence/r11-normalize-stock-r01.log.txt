@@ -1,0 +1,2 @@
+Running as unit: guard-sse-r11-normalize-stock-r01-4f53cd75.scope; invocation ID: f25f698f58354bbe9895978e6a8ff342
+{"passed": true, "records": 20, "content_sha256": "5c79dcd11e179b94adba1397a3343668033ea834bc575ccb6dbbe78577a16f1a"}

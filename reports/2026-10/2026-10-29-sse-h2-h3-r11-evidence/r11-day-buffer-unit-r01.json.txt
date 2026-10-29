@@ -1,0 +1,5 @@
+{"console_isolated": true, "console_pids": [49656], "pid": 49656, "console_signal_audit": true}
+
+no tests ran in 0.00s
+ERROR: file or directory not found: scripts/tests/test_sse_speed_projection.py
+

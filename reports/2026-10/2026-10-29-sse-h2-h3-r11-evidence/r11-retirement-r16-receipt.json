@@ -1,0 +1,1955 @@
+{
+  "plan_sha256": "bcdf6648b0a6686bfaa390f04548005b9727f4a657347fff2bae96a689d667ae",
+  "started_utc": "2026-10-29T00:34:38.047341+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62745420,
+      "sha256": "1154a8b4555dfaa56193df90d7abe32c0260acbf6dd73f3f107a8dd7e6445f87",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 94088814,
+      "sha256": "a72e9b7751a4f3fdc07cab0bb8a02c0aa2916018bae2cd89c3081752b1a2e827",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131518512,
+      "sha256": "8a17b184aa0804e24a346bc7c7cf9ec65061bf28160a18e781055f4d7676351d",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481792,
+      "sha256": "693f817204c42dc1bbf639ca0cea1eb4037bf3d18f73ec0c9896a5f8f0d76686",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484261,
+      "sha256": "c70033793153236a4eaf31e90479b1a1e5afa724bacec52367a6d4c5dccdb847",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492336,
+      "sha256": "cb9f42843eded77df4b7aab00d75e413685f3cfbc40941dbff31f83b4cf098d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496929,
+      "sha256": "e3774c45fcb8b4f0d923b34003e6c0648668a45cd0ba09abe502457505db36dc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500321,
+      "sha256": "6e6dd280559f953fd28bcff0d3b3b374709e96b8e03c1f231015fbd7338b7ac1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509087,
+      "sha256": "def00a6a335faf648c826f2579014ba4f467ad993bb025adf27888a9ae077811",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385211,
+      "sha256": "2c2ef974c2941862560effd212188206109e060dcb1a4fbe90e5f21e41faf5ce",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387423,
+      "sha256": "5be9f08c2f3e426fd9c0f40e2de1b589b725978ca1ff28a897f4401e68dd030c",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393790,
+      "sha256": "7a2074ac6a187ab7483e9d8448b5a8c42c5ca101ed6235b0b37f013df9730094",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303413,
+      "sha256": "bf42493430fae054447a720b18c86502b09734eeba1d9fc68836efa750d95262",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771816,
+      "sha256": "a56696a2dafa967927e62fa32d0992963322cab76cbfffdf36040cfce2d5c17e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602898,
+      "sha256": "1da0f09b46017aeedee6520d2b8e7c5aebe1def11d059c17ecd23c898a9ac74a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62766321,
+      "sha256": "a874b3119116ba7348ca0bb48b87f493447eb85a0f3c5519a1915bedc03fbf1d",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 93971403,
+      "sha256": "5097fffa8e0ee1eff1f502373879595b505257bdffa543bf08526cfbba9eb8ba",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131404188,
+      "sha256": "85c86d2875bcffde1687dec6c525827fc83407e78fa2dd8dadb638d4cbafa5bc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481785,
+      "sha256": "1fa3e254123650f07c3ad66c92780a9e1bb4ad58e299d089e54374a63566d957",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484268,
+      "sha256": "610092a964fcca0e1afcc3941ebf3b646ce5827ea009c56dc72bc75fdc3cd05f",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492339,
+      "sha256": "b8caa2adfba8154c0f409862ffea126eb65cd3fbd63c77c29e535fcf2ff5ff06",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496899,
+      "sha256": "b63c975ca731c251694d9a996c146a9df13c29060392bb4d5f596d6186a56145",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500296,
+      "sha256": "225d41766915b52b0ff2dc444f5e87ffc9736e33ea259985553d40c2979f5af7",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509031,
+      "sha256": "9158be04ed00008c39a39215af6f9ab2518f3ec8a2e7b497be1726963dd080d4",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385201,
+      "sha256": "9cf2c7b7865a359d417ae15d61bdb37d7e4f1b2ccb863433d8c2f180596e3688",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387386,
+      "sha256": "1d728913ae8700976f2bcdaf3130293a0eea1cef96677ba87c894be32f7e1d02",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393834,
+      "sha256": "734edf3979cd86854eb71132913e6c37f0c3634aa7797a839dc6a17d10f10895",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303372,
+      "sha256": "72af20c832395b20fa9cc0844404e6d46fae0d0184d88650074721b0005cf952",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771854,
+      "sha256": "838798ebc5d9d28c70ed2307a5886c7d82dd5cef7a7adbdafcdf4e8c37112c81",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602876,
+      "sha256": "7f770e1188572806ec1de6f1f79ed68d32219d6b9c0c66104d818340d6b5de2e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62705133,
+      "sha256": "f14b02d0ed04ec3779fc8767feeb575b2842eca0c52e65cc3b724631c08b461f",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 94072526,
+      "sha256": "018e233b085db099ead872a1e2df150d70d6c00288cad48758dacdc783a23042",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131555155,
+      "sha256": "29b23be6a0c0b13cfc2ba86827d37f668fee0370236f5fae8187565a4eb2f8eb",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 482186,
+      "sha256": "19c75184ce29ebb26d9245d40b41a92533e581b01bf4c3695e6672208528c7de",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484757,
+      "sha256": "1f0e1c8695b27c8ad5017bf4f99b08d14c9d1ebf5dfc6c63df7af90b85c02db7",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 493079,
+      "sha256": "17393baf27960cf735836250970b59ac145f517d823506a55db45f779aaf5ec1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496819,
+      "sha256": "37a9eb85c5de27d80a9b4e4063b595fa4b3d7eb3d32992d248354fc2f5dd457e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500312,
+      "sha256": "bec8f36001101a07cd0e9ec7e8c5bc6d394150fd3914ae36274a09a3bb84aedf",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509041,
+      "sha256": "2d1d4d0a1a13ca13be40ebd23dd1963c6dd595716695013d41dce0817a9f6402",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385542,
+      "sha256": "91da1015bcdd01e5c9f15e56442caa96c4dc62688c0d26ef24ede5e7d1af6353",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387350,
+      "sha256": "cb6c97448f6268c7e51d317c0a5ec5c382518a1ef7986fd15e623e2987817d25",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393806,
+      "sha256": "6436bb51c0b8d928ba71bdb22e718801fc00fad6a426ab59d39cc46e1daabcbc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303374,
+      "sha256": "c4821bc3f33b6f7eb32f4bdc21baa7074f9613dd238623163579be48ef0d7f7c",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771848,
+      "sha256": "e85d9bff6eb6dfc195d0268576f93b2f4646bf9da369b1dc75cff6392ba8c8fe",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602879,
+      "sha256": "17f9b83843ad15a8e548f12092f0b7ba647290fbd75560b810ef594b0944c14f",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62723499,
+      "sha256": "752ff07b9693c3b5375580ce6ed5d9f855fa03012c47b980c74ebfa71b410c2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 94206639,
+      "sha256": "55af43780b0c4da87502073cf427d1eca535cbbbbed85f16293e0b0aaf7faf05",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131429625,
+      "sha256": "043fc9c268b5a426aef728528aa52a74d1da5c8101daa533d0b3bd231ff00cdd",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 482598,
+      "sha256": "98688c54d04310efe2f7c04618f4cd49025bf98d504bdf976c5023b69106dcab",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 485035,
+      "sha256": "f0c5260bd60083a093bfcf34f737d51e6bb3089cf39646b8e90911a331e3472e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 493081,
+      "sha256": "9efaf7d7205480ff7dfda795238d8be756759541ba183abc646bb6e1692f109b",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496926,
+      "sha256": "cbb3df16797f51fba6bf5a5b5749af5bb07a83246eed928c05a0409130e0d3fd",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500285,
+      "sha256": "de565455e6f2a88fcb2422e5bd8fb2ec4bd94279e5f21bf1b429d21c9e763e6d",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509079,
+      "sha256": "6e5ec09e8b9db4352bc14d2dd9649c20e4858c0275b3a7a415bd140b533a67de",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385296,
+      "sha256": "620c042842b64f8ec0534bfdbee5f9cdee77d07c3461777a019572777dc48fa3",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387398,
+      "sha256": "af819fe55ac5a4543c0aef535db46b8b29bbe01210aa5841582844a44178fb89",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393834,
+      "sha256": "c89d096072b3ecd6c3e4ed889ada70aa327fec0f26c3ee7973425d751910328c",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303400,
+      "sha256": "035f6701211dd9f959d72d492af052f04d8be4dded62752195ab6acd99f75d17",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771822,
+      "sha256": "7677909b4661e6aaa8623c8cd5aa89155695f2f6dfb3642e775d3f97a64fc3df",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602872,
+      "sha256": "8f894dac649c3ca59ff8f84e8dac6f4ef5d2a8e7c023dc09c5062693c18e2ce0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62789802,
+      "sha256": "241c9ed0d9922dbf28ad59b3d2243bdbdf064e21fefd07d262dc32118562fd25",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 93976956,
+      "sha256": "ae2ec1c41d2c47dd30fb0b787c45d28161833e0bd0d59450c4c83f4420889078",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131675285,
+      "sha256": "e71655729544b55f074879a8f90d9917c89cfa813f743916575c9eb1f4c4c399",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 482667,
+      "sha256": "030923660b8e54076d9be219284b272a3ded448589e57cf4baa7affd300fa58e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 485040,
+      "sha256": "97fe237da4d8c0a5ef3fd7cca2ef46537b3e72ff1fe6bfd6d56282a7f36371fa",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 493404,
+      "sha256": "43a3520082ef3fffd609f1dad66568a64964e07315b462354ad9133433b9e254",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496928,
+      "sha256": "3dbb55e42d902203eadee9b36edd24e546114d568c718e96659778493d4f24c6",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500298,
+      "sha256": "87d63624ecf7141c3fc3f7eba1eb7ef72cea092e8ed51d59b89cd9712fc3c9fc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509048,
+      "sha256": "28b631d9454be56aba983abd6beef4f864ff7785683a3806bb2dd706aa642530",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385527,
+      "sha256": "f9f64334d9b10b1882c839060ca0ebb087d3f099fe679b7a192c68fbcb55b128",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387378,
+      "sha256": "aa827c489aa2e7d271982f5f88c5abb0ef47f13883011fadd4f027bdf58d178c",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393823,
+      "sha256": "1d58732c8f043b8111a948b68f0af00e56bedff31dc9b9e2d4673bcc98a92eb7",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303352,
+      "sha256": "bdc59683be7f6dfd3ed61699ad1a742a620bafe0809190d0f3a22e5394672a74",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771831,
+      "sha256": "a8c4a51e12c1099d296c6fc763ca645848c66121fa3b14fc0941aefc6e109a24",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602903,
+      "sha256": "b29128a2bc3c6a07dca709d321906d7dff8b9b620173b914696dfb7ce86d4abc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2024-02-22/c91c813b455e9491a0fc866ef015c4c615eced38d1063eb8ea27e5c700d39496/episodes.tar",
+      "bytes": 62740044,
+      "sha256": "83e37442425147a37f673a93e2bdb53417a0b0432e3dfc3a3e7202d1f039ec2f",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2025-02-10/52b1b2a348ba741e1e8c48ce338243f742559646e1e948eac8025455e892aa3b/episodes.tar",
+      "bytes": 94023524,
+      "sha256": "4b55846eba8794e9ef0bb565d20bf5f087110a8ce8bcf32583d1a4641894dcec",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2026-06-10/1eb51020b2929369b6b17b5a13e24cfc2e4744d4a4ce7d8f38aae4e68d097a67/episodes.tar",
+      "bytes": 131580912,
+      "sha256": "387009d82e530504aa362235f8234adef6bae66f4e618980baf309c9a235e2b3",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 483017,
+      "sha256": "9578d2011acc5cf2d75625f27ea65bc2577a64996a9f79d698cd0df6a35b8a08",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 485459,
+      "sha256": "c50bf0cf0aef92d01ce4f2a41eb1dafd583a3474c50bb27ce9ffc1cc21456f60",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 493517,
+      "sha256": "826fb18a8ea0faa139a8698cb1da1e216422ecc07b7200fc21db656f6b8a8bad",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 497002,
+      "sha256": "49dfaf13b6805ca6690115795385afcd853ab28d46b55442c386e73e9f5e15be",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500309,
+      "sha256": "cdc29a0528fff88ca64d60e655f6f1c0b4e47b31d026b6dcae1c7d14dd90200b",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509072,
+      "sha256": "f5e5af4732aac6f6eed4a525a140719a80d0ce1cf058e416347f70b61046c0c7",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385363,
+      "sha256": "0d3be30ef9fdb293a2fd0372750d0bd5cce7f7dafbc21bb63e0ce4d44d476b12",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387396,
+      "sha256": "0022aaa7204ae10323d2c929c4215e36d7d950572d745af3750f456ba1953b4d",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393740,
+      "sha256": "d78f2d1c54145125fb0533eda32f7cd2f50db6f437cf944136c6e310ed114748",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303449,
+      "sha256": "6eb7172fa8533a09f1bb22b1cdfb0734d80cfa52d37435dd193fba8c99913993",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771813,
+      "sha256": "9fcf341914cfdb445b430aa5d6d4f1dcdf1a058d279dd0e4cd8a8405f96ab06b",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602836,
+      "sha256": "04ee0481657f79823dea69668314bda94be3f1f12d990fe39937de5bbc9d6c3f",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed all 72 F40 cycle comparisons and projected the full boundary; repeated episode archives/supports/audits have no remaining consumer; unique source supports and audits remain",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-r4-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 2737943283,
+  "completed_utc": "2026-10-29T00:36:12.224089+00:00",
+  "retained_verified_utc": "2026-10-29T00:36:12.673050+00:00"
+}
