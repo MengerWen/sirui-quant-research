@@ -24,6 +24,7 @@ class ArrayNativeExecution:
     cancel_price_minimum_rows: int = 0
     object_hash_manifest: str | None = None
     object_string_minimum_uniques: int = 0
+    trade_payload_manifest: str | None = None
     lifecycle_children_manifest: str | None = None
     directional_reduction_manifest: str | None = None
     directional_minimum_c_cells: int = 0
@@ -74,6 +75,9 @@ def array_native_identity(resources):
     if settings.directional_reduction_manifest:
         from .formal_directional_native import load_directional_library
         result['directional_reduction_build'] = load_directional_library(settings.directional_reduction_manifest).identity
+    if settings.trade_payload_manifest:
+        from .formal_trade_payload_native import load_trade_payload_library
+        result['trade_payload_build'] = load_trade_payload_library(settings.trade_payload_manifest).identity
     return result
 
 

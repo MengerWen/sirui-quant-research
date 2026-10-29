@@ -39,7 +39,7 @@ def main():
         parts = exactness._string_hash_parts(series)
         if parts is not None:
             key = (str(series.name), str(series.dtype), len(parts[3]) >= 2048)
-            if key not in seen and len(records) < 12:
+            if key not in seen and (len(parts[3]) >= 2048 or len(records) < 4):
                 seen.add(key)
                 measured = alternate_component(lambda: hash_array(reference(series)._values),
                     lambda: native_string_column_hashes(series, settings),

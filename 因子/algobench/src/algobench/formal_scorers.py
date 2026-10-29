@@ -3477,6 +3477,17 @@ def _execution_speed_by_order(
 
 
 def _native_execution_event_arrays(events):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if settings.enabled and settings.trade_payload_manifest:
+        from .formal_trade_payload_native import load_trade_payload_library
+        result = load_trade_payload_library(settings.trade_payload_manifest).execution_arrays(events)
+        if result is not None:
+            return result
+    return _native_execution_event_arrays_python(events)
+
+
+def _native_execution_event_arrays_python(events):
     """只对规范化的整数与无时区时间生成数组，其余交给通用解析器。"""
     if len(events) < 128:
         return None

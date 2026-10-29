@@ -462,23 +462,10 @@ def build_aggressive_clusters(
             for value in lifecycle.trade_events), dtype=bool, count=len(lifecycle))
         if not selected.all():
             node_lifecycle = node_lifecycle.loc[selected]
-    for row in node_lifecycle.itertuples(index=False):
+    positions,quantities,first,last = _aggressive_trade_summaries(node_lifecycle)
+    for row,traded_qty,first_trade,last_trade in zip(
+            node_lifecycle.iloc[positions].itertuples(index=False),quantities,first,last,strict=True):
         order_id = int(row.order_id)
-        active_trades = [
-            event
-            for event in _event_dicts(row.trade_events)
-            if bool(event.get("formal_aggressor_determined"))
-            and _optional_integer(event.get("formal_aggressor_order_id")) == order_id
-            and _optional_non_negative(event.get("qty")) is not None
-        ]
-        if not active_trades:
-            continue
-        active_trades.sort(
-            key=lambda event: (
-                _optional_integer(event.get("seq")) or 0,
-                pd.Timestamp(event.get("ts")),
-            )
-        )
         action_prestate = prestate.get(order_id, MappingProxyType({}))
         depth = _optional_non_negative(action_prestate.get("opponent_depth_topn_pre"))
         recent_qty = _optional_non_negative(action_prestate.get("recent_trade_qty_pre"))
@@ -499,13 +486,11 @@ def build_aggressive_clusters(
                 "submit_seq": int(row.submit_seq),
                 "submit_ts": pd.Timestamp(row.submit_ts),
                 "submit_qty": row.submit_qty,
-                "aggressive_traded_qty": sum(
-                    float(event["qty"]) for event in active_trades
-                ),
-                "aggressive_first_seq": int(active_trades[0]["seq"]),
-                "aggressive_first_ts": pd.Timestamp(active_trades[0]["ts"]),
-                "aggressive_last_seq": int(active_trades[-1]["seq"]),
-                "aggressive_last_ts": pd.Timestamp(active_trades[-1]["ts"]),
+                "aggressive_traded_qty": traded_qty,
+                "aggressive_first_seq": int(first_trade["seq"]),
+                "aggressive_first_ts": pd.Timestamp(first_trade["ts"]),
+                "aggressive_last_seq": int(last_trade["seq"]),
+                "aggressive_last_ts": pd.Timestamp(last_trade["ts"]),
                 "opponent_depth_topn_pre": depth if depth is not None else math.nan,
                 "recent_trade_qty_pre": recent_qty if recent_qty is not None else math.nan,
                 "state_response": response,
@@ -513,6 +498,43 @@ def build_aggressive_clusters(
         )
     return _cluster_aggressive_rows(node_rows, wall_scale=wall_scale, event_scale=event_scale,
         qty_scale=qty_scale, power=power, depth_scale=depth_scale, schema_version=schema_version)
+
+
+def _aggressive_trade_summaries(frame):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if settings.enabled and settings.trade_payload_manifest:
+        from .formal_trade_payload_native import load_trade_payload_library
+        result = load_trade_payload_library(settings.trade_payload_manifest).aggressive_summaries(frame)
+        if result is not None:
+            return result
+    return _aggressive_trade_summaries_python(frame)
+
+
+def _aggressive_trade_summaries_python(node_lifecycle):
+    positions,quantities,first,last = [],[],[],[]
+    for position,row in enumerate(node_lifecycle.itertuples(index=False)):
+        order_id = int(row.order_id)
+        active_trades = [
+            event
+            for event in _event_dicts(row.trade_events)
+            if bool(event.get("formal_aggressor_determined"))
+            and _optional_integer(event.get("formal_aggressor_order_id")) == order_id
+            and _optional_non_negative(event.get("qty")) is not None
+        ]
+        if not active_trades:
+            continue
+        active_trades.sort(
+            key=lambda event: (
+                _optional_integer(event.get("seq")) or 0,
+                pd.Timestamp(event.get("ts")),
+            )
+        )
+        positions.append(position)
+        quantities.append(sum(float(event["qty"]) for event in active_trades))
+        first.append(active_trades[0])
+        last.append(active_trades[-1])
+    return np.asarray(positions,dtype=np.int64),np.asarray(quantities,dtype=np.float64),first,last
 
 
 def regroup_aggressive_clusters(nodes: pd.DataFrame, *, theta_wall_seconds: float,
