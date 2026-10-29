@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 
 
-def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_windows=None):
+def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_windows=None,
+        reference_evidence=None):
+    reference_evidence = evidence if reference_evidence is None else reference_evidence
     measured = d['result']
     queue = d['definition']['dates']
     chosen = d['definition'].get('comparison_dates', queue)
@@ -74,7 +76,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
         multiplier = sum(row['bytes'] for row in workload['rows'] if row['date'] != extreme_day and stratum(row['bytes']) == slot)/sum(by_date[row['date']]['bytes'] for row in records)
         tail_cost += excess*multiplier
         tails.append(dict(stratum=slot, observed_days=len(records), idle_excess_seconds=excess, workload_multiplier=multiplier))
-    cold_path = evidence/'speed-baseline-r02-readback.json'
+    cold_path = reference_evidence/'speed-baseline-r02-readback.json'
     cold_days = {row['date']:row for row in json.loads(cold_path.read_text(encoding='utf-8'))['days']}
     observed_query_cost = [sum(row['elapsed_seconds'] for row in records_by_date[day]['query_numeric']) for day in chosen]
     cold_query_cost = [sum(row['elapsed_seconds'] for row in cold_days[day]['query_numeric']) for day in chosen]
@@ -113,7 +115,7 @@ def project_overlap(d, meta, history, workload, *, attempt, evidence, cycle_wind
     common = extreme['wall_seconds']+tail_cost+initial_inventory+periodic+global_inventory+startup
     forecast, upper = pipeline+common, pipeline_upper+common
     floor = (ordinary_cpu+extreme['cpu_seconds'])/16
-    source_paths = [evidence/(attempt+'-readback.json'), evidence/'baseline-metadata.json', cold_path,
+    source_paths = [evidence/(attempt+'-readback.json'), reference_evidence/'baseline-metadata.json', cold_path,
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/r05-longtail.json',
         evidence.parent/'2026-10-26-production-pair-sharding-evidence/full601-workload.json', Path(__file__)]
     result = dict(schema_version='szse-full601-overlap-speed-forecast-v2', attempt=attempt,
