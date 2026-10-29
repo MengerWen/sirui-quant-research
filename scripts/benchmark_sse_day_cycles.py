@@ -112,7 +112,7 @@ def main():
         ledger=str(settings.hot/'resource-ledgers'/phase)
         from algobench.formal_worker_memory import SharedByteBudget
         raw_budget=SharedByteBudget(16*1024**3,context)
-        pipeline=DayPipeline(max_days=concurrency)
+        pipeline=DayPipeline(max_days=concurrency,max_completed_days=settings.completed_day_buffer)
         boundaries={};receipts=[];controls=[]
         children=[cycle_campaign(settings,campaign.identity,cycle) for cycle in range(repetitions)]
         before=scope_sample()
@@ -146,6 +146,7 @@ def main():
         after=scope_sample()
         samples=[before,*sampler.samples,after]
         stages[phase]=dict(jobs=boundaries,samples=samples,
+            peak_pending_days=pipeline.peak_days,peak_active_days=pipeline.peak_active_days,
             steady=complete_dispatch_cycles(samples,list(boundaries.values()),inflight=concurrency),
             per_date_control_seconds=controls,wall_seconds=after['active_seconds']-before['active_seconds'],
             cpu_seconds=after['cpu_seconds']-before['cpu_seconds'],raw_memory_peak_bytes=raw_budget.peak.value)
@@ -157,7 +158,8 @@ def main():
     campaign.publish('final_capacity.json',campaign.capacity(completed=3))
     result=job.signed(dict(schema_version='sse-complete-day-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source),source_complete_sha256=complete['content_sha256'],dates=dates,
-        repetitions=repetitions,day_concurrency=concurrency,resources=resources,pair_native_enabled=False,
+        repetitions=repetitions,day_concurrency=concurrency,completed_day_buffer=settings.completed_day_buffer,
+        resources=resources,pair_native_enabled=False,
         formal_601_days_started=False,raw_data_persisted=False,
         cycle_boundary='parent_dispatch_to_next_parent_dispatch_including_acceptance',
         stages=stages,checks=checks,passed=len(checks)==6*repetitions and all(row['passed'] for row in checks)))

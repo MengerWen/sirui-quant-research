@@ -165,13 +165,17 @@ class DayResult:
 
 class DayPipeline:
     """Start the next day at a tail signal; deliver completed days in canonical order."""
-    def __init__(self, *, max_days=2, admission=None, item_identity=str):
+    def __init__(self, *, max_days=2, max_completed_days=0, admission=None, item_identity=str):
         if max_days not in (1, 2, 3, 4, 6):
             raise ValueError('the day window must be one through four or six')
+        if type(max_completed_days) is not int or not 0<=max_completed_days<=max_days:
+            raise ValueError('completed day buffer must fit the configured day window')
         self.max_days, self.admission = max_days, admission
+        self.max_completed_days = max_completed_days
         self.item_identity = item_identity
         self.stopped = threading.Event()
         self.peak_days = 0
+        self.peak_active_days = 0
         self.dispatched, self.delivered, self.unaccepted = [], [], []
         self._condition = threading.Condition()
 
@@ -207,7 +211,9 @@ class DayPipeline:
         with ThreadPoolExecutor(max_workers=self.max_days, thread_name_prefix='day-pipeline') as pool:
             try:
                 while pending or not exhausted:
-                    if (not exhausted and not self._stopped() and len(pending) < self.max_days
+                    active=sum(not future.done() for _,future,_ in pending)
+                    if (not exhausted and not self._stopped() and active < self.max_days
+                            and len(pending) < self.max_days+self.max_completed_days
                             and (not pending or pending[-1][2].is_set())):
                         try:
                             item = next(items)
@@ -219,6 +225,7 @@ class DayPipeline:
                             pending.append((item, future, tail))
                             self.dispatched.append(item)
                             self.peak_days = max(self.peak_days, len(pending))
+                            self.peak_active_days = max(self.peak_active_days, active+1)
                             continue
                     if pending and pending[0][1].done():
                         item, future, _ = pending.pop(0)

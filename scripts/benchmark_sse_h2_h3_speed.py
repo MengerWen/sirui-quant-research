@@ -865,6 +865,7 @@ def verified_day_cycles(args,publication,root,result):
             or probe['source_complete_sha256']!=result['content_sha256']
             or probe['dates']!=result['dates'] or concurrency not in (3,4,6) or repetitions!=concurrency
             or source_identity['daily_schedule']['overlap_days']!=concurrency
+            or source_identity['daily_schedule'].get('completed_day_buffer',0)!=probe.get('completed_day_buffer',0)
             or probe['pair_native_enabled'] or probe['raw_data_persisted'] or probe['formal_601_days_started']
             or not probe['passed'] or len(checks)!=len(expected) or not all(row['passed'] for row in checks)
             or {(row['phase'],row['cycle'],row['date']) for row in checks}!=expected
