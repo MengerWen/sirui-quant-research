@@ -21,3 +21,5 @@
 实际调用链的暂态准入与预算检查在修正前分别触发 `MemoryError`；修正后四项定向回归通过。在 `17e9a303` 独立检出上，沪市校准、适配器和日流水线相关检查为 **77 项通过、4 项按平台跳过**。专用池或没有其他共享工作可释放内存时仍保留拒绝；共享等待受原阶段预算限制。日进程在设置共享停止信号前记录日期、原始异常和堆栈，便于按原始原因恢复。
 
 业务库的科学源码 SHA 仍为 `b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854`；同一 Python 解释器下，协调器科学 AST 与 `17e9a303` 相同。没有修改参数、打分或匹配选择规则。验收日志见 [定向失败复现](2026-10-30-sse-memory-admission-evidence/red.log) 和 [原版回归](2026-10-30-sse-memory-admission-evidence/regression.log)。跨 Python 版本的 AST 文本摘要由服务器当前解释器另行核对。
+
+wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA 仍为 `845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff`。同组 Linux 验收为 81 项通过，测试 guard 正常退出。修正提交 `8d774eba2517932ce80c12e8e099429d56eb6831` 已从 GitHub 分发，并于 2026-10-30 04:49:37 在原正式目录续跑；核阶段使用既有签收材料恢复，验收详见 [续跑凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-02-startup.json)。

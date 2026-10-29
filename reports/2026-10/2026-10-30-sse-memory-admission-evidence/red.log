@@ -1,0 +1,29 @@
+{"console_isolated": true, "console_pids": [32424], "pid": 32424, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 3 items
+
+scripts/tests/test_sse_adapter_pool_memory_admission.py::test_shared_day_waits_for_transient_scope_memory_and_preserves_results FAILED [ 33%]
+scripts/tests/test_sse_adapter_pool_memory_admission.py::test_scope_memory_without_other_shared_work_remains_an_admission_error PASSED [ 66%]
+scripts/tests/test_sse_adapter_pool_memory_admission.py::test_shared_scope_memory_wait_obeys_the_existing_stage_budget FAILED [100%]
+
+================================== FAILURES ===================================
+___ test_shared_day_waits_for_transient_scope_memory_and_preserves_results ____
+scripts\tests\test_sse_adapter_pool_memory_admission.py:51: in test_shared_day_waits_for_transient_scope_memory_and_preserves_results
+    rows, timing = adapter.pool_run(
+scripts\run_sse_adapter_acceptance.py:119: in pool_run
+    raise MemoryError('scope exceeds admission after reclaim')
+E   MemoryError: scope exceeds admission after reclaim
+________ test_shared_scope_memory_wait_obeys_the_existing_stage_budget ________
+scripts\tests\test_sse_adapter_pool_memory_admission.py:75: in test_shared_scope_memory_wait_obeys_the_existing_stage_budget
+    rows, timing = adapter.pool_run(lambda code: code, ['600000'], budget=0.02,
+scripts\run_sse_adapter_acceptance.py:119: in pool_run
+    raise MemoryError('scope exceeds admission after reclaim')
+E   MemoryError: scope exceeds admission after reclaim
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_adapter_pool_memory_admission.py::test_shared_day_waits_for_transient_scope_memory_and_preserves_results
+FAILED scripts/tests/test_sse_adapter_pool_memory_admission.py::test_shared_scope_memory_wait_obeys_the_existing_stage_budget
+========================= 2 failed, 1 passed in 3.62s =========================
