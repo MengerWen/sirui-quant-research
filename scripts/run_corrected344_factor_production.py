@@ -193,6 +193,33 @@ def current_inputs(seed):
     return runtime,manifest,binding
 
 
+def selected_code_compatibility(args, source, target, sample_sha256):
+    if source == target:
+        return None
+    path = getattr(args, 'selected_execution_compatibility', None)
+    if path is None or not isinstance(source, dict):
+        raise ValueError('v3 production selected Z3-D acceptance differs')
+    evidence = json.loads(path.read_text(encoding='utf-8'))
+    original = {row['path']: row for row in source['files']}
+    current = {row['path']: row for row in target['files']}
+    changed = sorted(name for name in original.keys() | current.keys() if original.get(name) != current.get(name))
+    backend = lambda code: {k: v for k, v in code.items() if k not in ('files', 'sha256')}
+    if (len(original) != len(source['files']) or len(current) != len(target['files'])
+            or changed != ['scripts/run_corrected344_factor_production.py']
+            or backend(source) != backend(target)
+            or evidence.get('schema_version') != 'corrected344-control-entry-compatibility-v1'
+            or evidence.get('source_sample_sha256') != sample_sha256
+            or evidence.get('source_business_code_sha256') != source['sha256']
+            or evidence.get('target_business_code_sha256') != target['sha256']
+            or evidence.get('allowed_control_files') != changed
+            or evidence.get('content_sha256') != content_hash({k: v for k, v in evidence.items()
+                if k != 'content_sha256'})):
+        raise ValueError('production control-entry compatibility differs')
+    return dict(declaration=file_identity(path), source_business_code_sha256=source['sha256'],
+        target_business_code_sha256=target['sha256'], source_sample_sha256=sample_sha256,
+        compatible_control_files=changed)
+
+
 def current_selection(args,seed,*,expected_business_code=None):
     sample_path=getattr(args,'complete_process_sample',None)
     expected=getattr(args,'expected_sample_sha256',None)
@@ -200,6 +227,7 @@ def current_selection(args,seed,*,expected_business_code=None):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
     sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
     code=business_code_identity(ROOT,json.loads(args.resource_config.read_text())) if expected_business_code is None else expected_business_code
+    compatibility = selected_code_compatibility(args, sample.get('identity', {}).get('business_code'), code, digest)
     manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE)
     science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
         feature_manifest_sha256=manifest['content_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
@@ -210,13 +238,13 @@ def current_selection(args,seed,*,expected_business_code=None):
             or sample.get('fresh_process') is not True or sample.get('complete_business_timing') is not True
             or sample.get('profile_instrumented') is not False
             or sample.get('identity',{}).get('scientific_identity')!=science
-            or sample['identity'].get('business_code')!=code
             or sample['identity'].get('resource_configs')!=json.loads(args.resource_config.read_text())
             or sample.get('columns')!=[row['model_column'] for row in manifest['features']]
             or not 0<sample.get('business_wall_seconds',float('inf'))<float('inf')):
         raise ValueError('v3 production selected Z3-D acceptance differs')
     return dict(schema_version='corrected344-target-production-selection-v1',business_code=code,
-        complete_process_sample=dict(path=str(sample_path),sha256=digest),business_seconds=sample['business_wall_seconds'])
+        complete_process_sample=dict(path=str(sample_path),sha256=digest),business_seconds=sample['business_wall_seconds'],
+        **(dict(execution_compatibility=compatibility) if compatibility is not None else {}))
 
 
 def coverage(universe, dates, receipts):
@@ -232,10 +260,24 @@ def coverage(universe, dates, receipts):
     return keys
 
 
-def source_gap_dates(receipts):
+def source_gap_dates(receipts, *, runtime=None):
     held = {day: row["data_source_gaps"] for day,row in receipts.items() if row.get("data_source_gaps")}
-    if set(held) != {"2026-06-30"} or [row["code"] for row in held["2026-06-30"]] != ["302132"]:
-        raise ValueError("registered source-gap boundary differs")
+    if runtime is None:
+        if set(held) != {"2026-06-30"} or [row["code"] for row in held["2026-06-30"]] != ["302132"]:
+            raise ValueError("registered source-gap boundary differs")
+        return held
+    from algobench.formal_production_source_gaps import validate_gap_proofs
+    total = 0
+    for day, row in receipts.items():
+        gaps = row.get('data_source_gaps', [])
+        count = row.get('data_source_gap_stock_days', 0)
+        if type(count) is not int or count != len(gaps):
+            raise ValueError('frozen daily source-gap counts differ')
+        validate_gap_proofs(gaps, day)
+        total += count
+    expected = runtime['structural_calibration'].get('data_source_gap_stock_days')
+    if type(expected) is not int or total != expected:
+        raise ValueError('frozen full-period source-gap count differs')
     return held
 
 
@@ -264,7 +306,7 @@ def prepare(args):
         raise ValueError("production canonical calendar differs")
     replay = runtime["structural_calibration"]["daily_replay_receipts"]
     keys = coverage(load_formal_universe(cfg, dates), dates, replay)
-    held = source_gap_dates(replay)
+    held = source_gap_dates(replay, runtime=runtime if current else None)
     if current:
         runtime,manifest,binding=current_inputs(seed)
         selected=current_selection(args,seed)
@@ -692,6 +734,7 @@ def main():
     for name in ("input-preflight","accepted-preflight","state-root","resource-config","output-root","scratch-root","hot-root"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument('--account-baseline', type=Path)
+    parser.add_argument('--selected-execution-compatibility', type=Path)
     parser.add_argument("--expected-revision",required=True)
     parser.add_argument("--attempt",required=True)
     parser.add_argument('--method', choices=('legacy', 'v3'), default='legacy')
