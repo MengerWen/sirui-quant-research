@@ -149,3 +149,7 @@ P75 订单材料释放已通过独立 guard 从已有四来源及 COMMIT 恢复�
 ## 后续组件复用决定
 
 `algorithm_purpose_factors._cancel_price_association` 属于本轮实测 `_reduce_outputs` 的归约阶段。当前函数先复用 pandas 事件去重及报价端点，再以 Python 字典查找 `(order_id, first_cancel_seq)`，逐订单执行同一 250 ms 端点、有限值和 tanh 运算。复用其表准备、窗口与返回契约，保留 Python 数组参照，仅将键查找与端点数值循环一对一移入独立 C++ 函数；不修改 09:35 截止、覆盖判定、截断规则或 tick 尺度。组件在同一真实股票上交替比较后再决定是否接入。
+
+`formal_exactness.frame_exactness_identities` 已复用 Numba 数值哈希、数值序列 token 和字符串唯一值编码。本次只新增对象规范化的 C++ 路径，覆盖内置整数、浮点、字符串、布尔、列表、元组及字符串键字典；保留相同 v1 JSON token、float.hex、SipHash 键和后续数值混合。数值序列和字符串快路径继续优先；其他类型、过深或过大对象逐格回退 `_canonical_cell`，不改变 dtype、null mask、行序和投影。
+
+原生模块使用不透明的 CPython Stable ABI 函数，未读取对象内存布局；GIL 和借用引用按 [Python 对象接口](https://docs.python.org/3.14/c-api/object.html)、[字典接口](https://docs.python.org/3.14/c-api/dict.html) 与 [PyDLL 文档](https://docs.python.org/3.14/library/ctypes.html)核对。声明与源码均纳入冻结构建身份，不增加 Python 开发头文件依赖。本机相关检查 130 项通过、44 项原生构建检查跳过，Linux 构建、真实整表及完整股票验收待执行；尚不启用该候选路径。

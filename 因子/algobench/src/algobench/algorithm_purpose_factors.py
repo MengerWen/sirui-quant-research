@@ -700,7 +700,8 @@ def _cancel_price_association(
     settings = current_array_native_execution()
     native_safe = exact is None or np.all(~np.isfinite(exact[1]) | ((exact[1] >= -2.**63) & (exact[1] < 2.**63)))
     function = (load_array_library(settings.build_manifest).cancel_price
-        if settings.enabled and settings.cancel_price and tick_size > 0 and native_safe
+        if (settings.enabled and settings.cancel_price and len(lifecycle) >= settings.cancel_price_minimum_rows
+            and tick_size > 0 and native_safe)
         else _cancel_price_arrays)
     result, coverage = function(time_ns, micro, endpoint_micro, spread, eligible_positions,
         cancel_ns, endpoint_ns, tick_size, exact)

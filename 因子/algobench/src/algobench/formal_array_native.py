@@ -2,7 +2,7 @@
 import ctypes as ct
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from functools import lru_cache
 import hashlib
 import json
@@ -21,11 +21,15 @@ class ArrayNativeExecution:
     enabled: bool = False
     build_manifest: str | None = None
     cancel_price: bool = False
+    cancel_price_minimum_rows: int = 0
+    object_hash_manifest: str | None = None
 
     def __post_init__(self):
         if (type(self.enabled) is not bool or type(self.cancel_price) is not bool
                 or self.enabled and not self.build_manifest):
             raise ValueError('native factor arrays require a boolean switch and a frozen build')
+        if type(self.cancel_price_minimum_rows) is not int or self.cancel_price_minimum_rows < 0:
+            raise ValueError('native cancel-price row threshold must be a nonnegative integer')
 
 
 def current_array_native_execution():
@@ -51,8 +55,11 @@ def array_native_identity(resources):
     settings = array_native_settings(resources)
     if not settings.enabled:
         return None
-    return dict(execution=dict(enabled=True, build_manifest=settings.build_manifest, cancel_price=settings.cancel_price),
-        build=load_array_library(settings.build_manifest).identity)
+    result = dict(execution=asdict(settings), build=load_array_library(settings.build_manifest).identity)
+    if settings.object_hash_manifest:
+        from .formal_exactness_native import load_exact_object_library
+        result['object_build'] = load_exact_object_library(settings.object_hash_manifest).identity
+    return result
 
 
 def _sha(path):
