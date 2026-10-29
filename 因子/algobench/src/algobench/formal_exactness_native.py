@@ -1,5 +1,7 @@
 """通过不透明 CPython Stable ABI 保持对象列的 v1 单元格哈希。"""
 import ctypes as ct
+from contextlib import contextmanager
+from contextvars import ContextVar
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -12,6 +14,7 @@ from .formal_array_native import _sha
 from .formal_pair_native import FROZEN_FLAGS
 
 SOURCE = Path(__file__).resolve().parents[2] / 'native/exact_object_hash.cpp'
+_OBJECT_SCOPE = ContextVar('exact_object_native_scope', default=None)
 
 
 class NativeExactObjectLibrary:
@@ -64,11 +67,26 @@ def load_exact_object_library(manifest):
     return NativeExactObjectLibrary(manifest)
 
 
+@contextmanager
+def exact_object_execution(manifest):
+    """Bind the object-hash build for one execution scope."""
+    native = load_exact_object_library(str(manifest)) if manifest is not None else None
+    token = _OBJECT_SCOPE.set(native)
+    try:
+        yield native
+    finally:
+        _OBJECT_SCOPE.reset(token)
+
+
 def native_object_column_hashes(series):
     from .formal_array_native import current_array_native_execution
-    settings = current_array_native_execution()
-    if not settings.enabled or not settings.object_hash_manifest:
-        return None
+    native = _OBJECT_SCOPE.get()
+    manifest = None
+    if native is None:
+        settings = current_array_native_execution()
+        if not settings.enabled or not settings.object_hash_manifest:
+            return None
+        manifest = settings.object_hash_manifest
     if isinstance(series.dtype, (pd.StringDtype, pd.ArrowDtype)):
         return None
     for value in series.to_numpy(dtype=object, copy=False)[:16]:
@@ -77,4 +95,4 @@ def native_object_column_hashes(series):
         if isinstance(value, (str, bytes, np.ndarray)):
             return None
         break
-    return load_exact_object_library(settings.object_hash_manifest).hashes(series)
+    return (native or load_exact_object_library(manifest)).hashes(series)

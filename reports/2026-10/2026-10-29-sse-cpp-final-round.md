@@ -142,6 +142,12 @@ Linux 原生边界测试四项通过。一次组件启动因未给 guard 显式 
 
 稀疏匹配的 Python 参照为 `formal_sparse_assignment._rectangular_assignment`，已是 Numba；`rectangular_sparse_assignment` 完成 canonical CSR、有限非零代价等检查。现有 C++ `pair_sparse_assignment` 沿用相同 LAPJVsp 算法，但绑定 `sparse_assignment` 将原生 int32 CSR 复制为 int64，C++ 又扫描全部边作一次检查。候选方向是在独立 `native/calibration_assignment.cpp` 中沿用已对齐的求解循环和许可证，接受原 CSR 的 int32/int64；校验继续使用原 Python 入口，避免复制与重复边扫描。此处只改变调用边界和输入表示，不改最短增广路径、并列次序或浮点操作。组件对照保留全部求解 CPU 及输入转换成本，指派逐位一致，按上节结果接入。原配对源码不修改。
 
+## 对象身份组件
+
+函数复用核对：沪市公开输入身份通过 `frame_exactness_identity`、`frame_exactness_identities` 对生命周期的 `trade_events`、`cancel_events` 对象列分块规范化；现有 `formal_exactness_native.NativeExactObjectLibrary.hashes` 与冻结构建 `build_exact_object_native.py` 已提供相同 v1 规范化、SipHash 和不支持类型的原 Python 回退。复用该实现，不另写哈希算法。新增 `exact_object_execution` 只绑定对象哈希库，避免把其他数组内核一起打开；原数组执行入口和默认行为保留。共享文件另有其他任务的未提交修改，本项仅暂存自己的代码片段。
+
+本机对象 scope 恢复、异常恢复及 v1 身份相关检查为 115 项通过；依赖 Linux 冻结库的一项保留为未运行。下一步使用已有单股公开输入构建、查询预算与第三轮上下文捕获，比较沪市实股完整 frame 身份的 CPU 和逐位结果。此处尚未据深市的组件耗时宣布沪市收益，也未接入整轮执行。
+
 ## 资源与产物
 
 ### 累计组件的三日签收
