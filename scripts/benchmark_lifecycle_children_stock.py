@@ -34,6 +34,7 @@ def main():
     parser.add_argument('--parameter-sources',type=Path)
     parser.add_argument('--full-stock-check',action='store_true')
     parser.add_argument('--object-hash-manifest',type=Path)
+    parser.add_argument('--calls-per-trial',type=int,choices=(1,5),default=1)
     for name in ('date','code','expected-revision'):
         parser.add_argument('--'+name,required=True)
     args=parser.parse_args()
@@ -46,7 +47,7 @@ def main():
     records=[]
     def capture(**arguments):
         result=alternate_component(lambda:lifecycle.materialize_lifecycle_children_python(**arguments),
-            lambda:native.materialize(**arguments),identity=child_identity)
+            lambda:native.materialize(**arguments),identity=child_identity,calls_per_trial=args.calls_per_trial)
         records.append(dict(selected_orders=arguments['selected_count'],trade_rows=len(arguments['trade_pos']),
             cancel_rows=len(arguments['cancel_pos']),**result))
         return lifecycle.materialize_lifecycle_children_python(**arguments)
