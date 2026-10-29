@@ -74,3 +74,47 @@ def test_json_preflight_verifies_file_bytes_before_scoring(tmp_path, changed):
             verify_preflight_files(restored)
     else:
         verify_preflight_files(restored)
+
+
+@pytest.mark.parametrize("shared", [False, True])
+def test_single_day_sources_use_production_resource_lifetime(monkeypatch, tmp_path, shared):
+    from types import SimpleNamespace
+    from pathlib import Path
+    import benchmark_corrected344_factors as benchmark
+    from algobench import formal_factor_day_pipeline as pipeline
+    args = SimpleNamespace(date='2026-03-19', attempt='check', hot_root=tmp_path)
+    identity = {'resource_configs': {'shared_compute_budget': shared}}
+    ledger, seen, closed, saved = object(), [], [], {}
+    history = {'samples': [1], 'violation': None}
+    sources = SimpleNamespace(close=lambda: closed.append('sources') or history)
+    def adapters(current, *unused):
+        if shared:
+            assert current.shared_compute is ledger
+        current._model_sources = sources
+        return current
+    def complete(store, current, day, source, attempt):
+        seen.append((current, day, source, attempt))
+    def collect(original, actual_identity, manifest, store, dates, **settings):
+        assert original is args and actual_identity is identity and dates == [args.date]
+        assert settings['overlap_days'] == 1
+        day_args = SimpleNamespace(**vars(args), shared_compute=ledger)
+        current = adapters(day_args)
+        try:
+            for source in benchmark.SOURCES:
+                settings['complete_source'](store, current, args.date, source, args.attempt)
+            yield SimpleNamespace(args=day_args)
+        finally:
+            sources.close()
+            saved[Path('production_days') / args.date / 'resource_history.json'] = history
+            closed.append('pipeline')
+    store = SimpleNamespace(write_json=lambda path, value: saved.__setitem__(path, value),
+        read_json=lambda path, **unused: saved.get(path))
+    monkeypatch.setattr(benchmark, 'source_adapters', adapters)
+    monkeypatch.setattr(pipeline, 'collect_factor_days', collect)
+    with benchmark.benchmark_sources(args, identity, object(), store, complete) as day_args:
+        assert day_args is seen[0][0]
+        assert [row[2] for row in seen] == list(benchmark.SOURCES)
+        assert all(row[1] == args.date and row[3] == args.attempt for row in seen)
+        assert not closed
+    assert closed == (['sources', 'pipeline'] if shared else ['sources'])
+    assert saved['resource_history.json'] is history
