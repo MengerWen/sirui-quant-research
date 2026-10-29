@@ -19,12 +19,12 @@ from algobench.formal_array_native import current_array_native_execution
 from algobench.formal_sse_pair_dispatch import sse_pair_workload
 
 
-def compare_frames(public,lifecycle,manifest):
+def compare_frames(public,call,canonical,manifest):
     if current_array_native_execution().enabled:
         raise ValueError('object comparison requires the other array kernels to be disabled')
     output={}
-    for name,frame in [('events',public.events),('lifecycle',lifecycle),
-                       ('prestate',public.event_prestate)]:
+    for name,frame in [('events',canonical),('lifecycle',call['lifecycle']),
+                       ('prestate',call['prestate'])]:
         rows=[]
         reference=None
         for repeat in range(6):
@@ -51,7 +51,8 @@ def compare_frames(public,lifecycle,manifest):
         workloads.append(dict(repeat=repeat,workload=value,cpu_seconds=elapsed))
     return dict(frames=output,entry_workload=workloads,
         entry_cartesian_upper_bound=len(public.lifecycle)*len(public.event_prestate),
-        input_tables_unchanged=True,other_array_kernels_enabled=False)
+        input_tables_unchanged=True,other_array_kernels_enabled=False,
+        frame_boundary='collector_canonical_events_lifecycle_and_prestate')
 
 
 def main():
@@ -81,12 +82,13 @@ def main():
         pending.append(result[0])
         return result
     def evaluate(*values,**kwargs):
-        if len(pending)!=1:
+        if len(pending)!=1 or len(canonical)!=1:
             raise ValueError('component requires exactly one public input context')
-        return compare_frames(pending.pop(),values[0]['lifecycle'],str(args.object_build))
+        return compare_frames(pending.pop(),values[0],canonical.pop(),str(args.object_build))
     adapter.build_public_input,comparison.evaluate_context=build,evaluate
     try:
-        comparison.run_stock(options)
+        with comparison.capture_canonical_handoff() as canonical:
+            comparison.run_stock(options)
     finally:
         adapter.build_public_input,comparison.evaluate_context=original_builder,original_evaluate
     import gzip
