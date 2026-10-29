@@ -13,6 +13,7 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 from .formal_datetime import to_datetime
+from .formal_text import normalized_text
 from scipy import optimize as scipy_optimize
 from scipy import sparse as scipy_sparse
 
@@ -322,7 +323,7 @@ def _f40_passive_trade_frame_from_lifecycle(
         "qty",
     )
     limit_orders = lifecycle.loc[
-        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L"),
+        normalized_text(lifecycle["ord_type"].astype(str), strip=True).eq("L"),
         ["order_id", "side", "submit_price_tick", "trade_events"],
     ]
     trade_lists = [
@@ -466,7 +467,7 @@ def _f40_passive_trade_frame(
         return pd.DataFrame(columns=columns)
 
     limit_orders = lifecycle.loc[
-        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
+        normalized_text(lifecycle["ord_type"].astype(str), strip=True).eq("L")
     ]
     if limit_orders.empty:
         return pd.DataFrame(columns=columns)
@@ -782,7 +783,7 @@ def build_f40_candidates(
     orders = pd.DataFrame(lifecycle, copy=False).loc[:, ["order_id", "side", "ord_type",
         "submit_ts", "submit_seq", "submit_price_tick", "submit_qty"]]
     orders = orders[
-        orders["ord_type"].astype(str).str.strip().str.upper().eq("L")
+        normalized_text(orders["ord_type"].astype(str), strip=True).eq("L")
         & pd.to_numeric(orders["submit_price_tick"], errors="coerce").gt(0.0)
         & pd.to_numeric(orders["submit_qty"], errors="coerce").gt(0.0)
     ].copy()
@@ -1602,7 +1603,7 @@ def _f42_best_responses(
 
     edge_positions = np.flatnonzero(valid_edge)
     order_positions = order_positions[edge_positions]
-    order_type = orders["ord_type"].astype(str).str.strip().str.upper().to_numpy()[
+    order_type = normalized_text(orders["ord_type"].astype(str), strip=True).to_numpy()[
         order_positions
     ]
     order_side = orders["side"].astype(str).to_numpy()[order_positions]

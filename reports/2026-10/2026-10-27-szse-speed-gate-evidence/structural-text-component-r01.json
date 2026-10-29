@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "events": 7500,
+      "orders": 5000,
+      "copies": 64,
+      "canonical_columns": 20,
+      "lifecycle_columns": 43,
+      "measurements": [
+        {
+          "mode": "per_row",
+          "cpu_seconds": 1.140625,
+          "wall_seconds": 1.138717900001211,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 1.109375,
+          "wall_seconds": 1.1125066000095103,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 1.1875,
+          "wall_seconds": 1.191697699992801,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        },
+        {
+          "mode": "per_row",
+          "cpu_seconds": 1.15625,
+          "wall_seconds": 1.1649769999930868,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        },
+        {
+          "mode": "per_row",
+          "cpu_seconds": 1.25,
+          "wall_seconds": 1.251239400007762,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 1.40625,
+          "wall_seconds": 1.4273640000028536,
+          "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+        }
+      ],
+      "median_cpu": {
+        "per_row": 1.15625,
+        "dictionary": 1.1875
+      }
+    },
+    {
+      "events": 75000,
+      "orders": 50000,
+      "copies": 16,
+      "canonical_columns": 20,
+      "lifecycle_columns": 43,
+      "measurements": [
+        {
+          "mode": "per_row",
+          "cpu_seconds": 2.3125,
+          "wall_seconds": 2.356392699992284,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 2.125,
+          "wall_seconds": 2.1532071999972686,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 2.09375,
+          "wall_seconds": 2.196933100000024,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        },
+        {
+          "mode": "per_row",
+          "cpu_seconds": 2.171875,
+          "wall_seconds": 2.188919199994416,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        },
+        {
+          "mode": "per_row",
+          "cpu_seconds": 2.359375,
+          "wall_seconds": 2.363037799994345,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        },
+        {
+          "mode": "dictionary",
+          "cpu_seconds": 2.65625,
+          "wall_seconds": 2.655700200004503,
+          "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+        }
+      ],
+      "median_cpu": {
+        "per_row": 2.3125,
+        "dictionary": 2.125
+      }
+    }
+  ],
+  "source_sha256": "ec28c5feb5ea1c1b57789f4c83b6fd0695863bddafe42246b64317dc6ac18449",
+  "local_checks": {
+    "passed": 86,
+    "failed": 2,
+    "reason": "两项既有 P03 检查依赖本机缺少的 Numba；须在 Linux 补验",
+    "log": ".artifacts/z3-speed-20261027/structural-text-unit-r01.log.json"
+  }
+}
