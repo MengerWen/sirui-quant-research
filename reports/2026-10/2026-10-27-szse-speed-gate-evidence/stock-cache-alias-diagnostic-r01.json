@@ -1,0 +1,401 @@
+{
+  "result": {
+    "records": [
+      {
+        "retained_bytes": {
+          "pair_score": 0,
+          "matching": 7463935,
+          "chain": 634484,
+          "cluster": 1249864,
+          "order_projection": 1637904,
+          "response_edge_batch": 3384,
+          "response_primitive": 0,
+          "scorer_output": 0,
+          "horizon_mask": 198520,
+          "aggregation": 0,
+          "order_context_matrix": 4529568,
+          "window_state_vector": 979,
+          "purpose_factor_bank": 5912,
+          "formal_proxy_bank": 1296251
+        },
+        "dataframe_visits": 22,
+        "unique_dataframes": 22,
+        "alias_multiplicity": {
+          "1": 22
+        },
+        "measurements": [
+          {
+            "mode": "reference",
+            "cpu_seconds": 0.016922359000000053,
+            "wall_seconds": 0.016922222450375557,
+            "dataframe_evaluations": null
+          },
+          {
+            "mode": "memoized",
+            "cpu_seconds": 0.01733471299999989,
+            "wall_seconds": 0.01734050363302231,
+            "dataframe_evaluations": 22
+          },
+          {
+            "mode": "memoized",
+            "cpu_seconds": 0.016748479999999955,
+            "wall_seconds": 0.016749728471040726,
+            "dataframe_evaluations": 22
+          },
+          {
+            "mode": "reference",
+            "cpu_seconds": 0.015984969000000016,
+            "wall_seconds": 0.015986308455467224,
+            "dataframe_evaluations": null
+          },
+          {
+            "mode": "reference",
+            "cpu_seconds": 0.016980127999999928,
+            "wall_seconds": 0.01698160171508789,
+            "dataframe_evaluations": null
+          },
+          {
+            "mode": "memoized",
+            "cpu_seconds": 0.016584522000000046,
+            "wall_seconds": 0.016597295179963112,
+            "dataframe_evaluations": 22
+          },
+          {
+            "mode": "memoized",
+            "cpu_seconds": 0.016233845999999996,
+            "wall_seconds": 0.016235122457146645,
+            "dataframe_evaluations": 22
+          },
+          {
+            "mode": "reference",
+            "cpu_seconds": 0.01585575100000014,
+            "wall_seconds": 0.015857212245464325,
+            "dataframe_evaluations": null
+          },
+          {
+            "mode": "reference",
+            "cpu_seconds": 0.016505981999999975,
+            "wall_seconds": 0.016508210450410843,
+            "dataframe_evaluations": null
+          },
+          {
+            "mode": "memoized",
+            "cpu_seconds": 0.024467693000000068,
+            "wall_seconds": 0.024470215663313866,
+            "dataframe_evaluations": 22
+          }
+        ]
+      }
+    ],
+    "code": "000001",
+    "date": "2026-03-19",
+    "source_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe",
+    "boundary": "已完成的正式单股工作区；仍返回原计量结果；只保留计数、字节与时间"
+  },
+  "guard": {
+    "argv": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "-c",
+      "import sys;sys.path.insert(0,'/tmp/wangly-szse-z3-speed-20261027');from cache_payload_alias_diagnostic_r02 import scheduler_factory;from run_open5m_raw_bank import main;raise SystemExit(main(sys.argv[1:],scheduler_factory=scheduler_factory))",
+      "--config",
+      "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_scoring_open5m_model328_v1.yaml",
+      "--feature-manifest",
+      "因子/algobench/configs/open5m_corrected_344_scope_v3.json",
+      "--runtime-parameters",
+      "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+      "--quote-tick-validation-root",
+      "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/quote-validation",
+      "--output-root",
+      "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/result",
+      "--scratch-root",
+      "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/scratch",
+      "--expected-revision",
+      "535f63b176396067d8d060060390d2103004fa51",
+      "--date",
+      "2026-03-19",
+      "--diagnostic-stock",
+      "000001",
+      "--stock-scoring-mode",
+      "matrix",
+      "--order-audit-storage",
+      "memory_summary",
+      "--share-depth-replay",
+      "--compute-workers",
+      "1",
+      "--extract-workers",
+      "1",
+      "--parser-threads",
+      "1",
+      "--publication-workers",
+      "1",
+      "--local-temp-root",
+      "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/temp",
+      "--local-spool-root",
+      "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/spool",
+      "--local-derived-scratch",
+      "--no-persist-f40-matching-cache",
+      "--derived-bucket-count",
+      "1"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 8.62722778134048,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-c",
+        "import sys;sys.path.insert(0,'/tmp/wangly-szse-z3-speed-20261027');from cache_payload_alias_diagnostic_r02 import scheduler_factory;from run_open5m_raw_bank import main;raise SystemExit(main(sys.argv[1:],scheduler_factory=scheduler_factory))",
+        "--config",
+        "/home/wangly/src/sirui-quant-research/因子/algobench/configs/formal_scoring_open5m_model328_v1.yaml",
+        "--feature-manifest",
+        "因子/algobench/configs/open5m_corrected_344_scope_v3.json",
+        "--runtime-parameters",
+        "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "--quote-tick-validation-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/quote-validation",
+        "--output-root",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/result",
+        "--scratch-root",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/scratch",
+        "--expected-revision",
+        "535f63b176396067d8d060060390d2103004fa51",
+        "--date",
+        "2026-03-19",
+        "--diagnostic-stock",
+        "000001",
+        "--stock-scoring-mode",
+        "matrix",
+        "--order-audit-storage",
+        "memory_summary",
+        "--share-depth-replay",
+        "--compute-workers",
+        "1",
+        "--extract-workers",
+        "1",
+        "--parser-threads",
+        "1",
+        "--publication-workers",
+        "1",
+        "--local-temp-root",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/temp",
+        "--local-spool-root",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01/spool",
+        "--local-derived-scratch",
+        "--no-persist-f40-matching-cache",
+        "--derived-bucket-count",
+        "1"
+      ],
+      "end_epoch": 1793243874.7912629,
+      "exit_code": 0,
+      "raw_wall_seconds": 8.62713634967804,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793243866.1641252
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-29T03:17:55.248786Z",
+    "exit_code": 0,
+    "git_revision": "535f63b176396067d8d060060390d2103004fa51",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "stock-cache-alias-000001-r01",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 13799563264
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.10 avg60=0.49 avg300=0.42 total=55748849448\nfull avg10=0.10 avg60=0.49 avg300=0.42 total=55407331480",
+      "start": "some avg10=0.29 avg60=0.58 avg300=0.43 total=55748815417\nfull avg10=0.29 avg60=0.58 avg300=0.43 total=55407297455"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.7736815382349574,
+      "cpu_system_seconds": 0.610549,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 6.987104,
+      "cpu_user_seconds": 6.376556,
+      "io_read_bytes": 24576,
+      "io_read_operations": 13551,
+      "io_write_bytes": 8192,
+      "io_write_operations": 6309,
+      "memory_current_end_bytes": 25833472,
+      "memory_peak_bytes": 767991808,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 9.030981941148639
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 767991808,
+    "scope_unit": "guard-stock-cache-alias-000001-r01-141127bf.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-29T03:17:46.072804Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 9.030981941148639,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-29T08:57:00+08:00",
+          "missing_started": "2026-10-29T08:52:00+08:00",
+          "thaw": "2026-10-29T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-stock-cache-alias-000001-r01-141127bf.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000147,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 0,
+        "marks": 0,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 30421
+      },
+      "enabled": true,
+      "idle_seconds": 0.7341360598802567,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-29T03:17:54.492323Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "log": "Running as unit: guard-stock-cache-alias-000001-r01-141127bf.scope; invocation ID: 80d2ff0795d0438b9b2a9f1cc7d4fc27\n[formal][run-phase] {\"phase\": \"prepare_bindings\", \"wall_seconds\": 8.605234324932098e-05}\n[formal][run-phase] {\"phase\": \"prepare_execution\", \"wall_seconds\": 0.0004849247634410858}\n[formal][run-phase] {\"phase\": \"prepare_engines\", \"wall_seconds\": 0.7000935524702072}\n[formal][run-phase] {\"phase\": \"prepare_dates\", \"wall_seconds\": 0.0006111562252044678}\n[formal][run-phase] {\"phase\": \"prepare_universe\", \"wall_seconds\": 1.0996436458081007}\n[raw-bank][kernel-startup] {\"prepared_pid\": 2380447, \"book_seconds\": 0.14251850545406342, \"numeric_hash_seconds\": 0.023074107244610786, \"parameter_preload\": {\"path\": \"/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json\", \"file_sha256\": \"5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb\"}, \"parameter_seconds\": 1.4313086960464716, \"frozen_core_objects\": 251721, \"core_freeze_seconds\": 0.10161786153912544, \"preparation_seconds\": 1.787212086841464, \"started_monotonic\": 9052440.971327854, \"finished_monotonic\": 9052442.758540481}\n[formal][stock-day-factor] date=2026-03-19 code=000001 status=complete seconds=1.151 shared=0.404 scorer=0.281 aggregation=0.162\n[formal][run-phase] {\"phase\": \"run_scheduler\", \"wall_seconds\": 4.081936923786998}\n[formal][run-phase] {\"phase\": \"assemble_result\", \"wall_seconds\": 0.0002043154090642929}\n",
+  "driver_sha256": "b532f12c921568269370ea8a33fe6f26c805ea3e0b74c7988c931975047ed177",
+  "decision": "未采用：22 次 DataFrame 访问都是不同对象，局部缓存没有收益；不修改生产计量，不补三日"
+}
