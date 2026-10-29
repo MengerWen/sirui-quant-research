@@ -3476,6 +3476,27 @@ def _execution_speed_by_order(
     return workspace.get_or_compute("order_projection", key, build)
 
 
+def _native_execution_event_arrays(events):
+    """只对规范化的整数与无时区时间生成数组，其余交给通用解析器。"""
+    if len(events) < 128:
+        return None
+    quantities = [event.get("qty") for event in events]
+    sequences = [event.get("seq") for event in events]
+    timestamps = [event.get("ts") for event in events]
+    if (set(map(type, quantities)) != {int} or set(map(type, sequences)) != {int}
+            or set(map(type, timestamps)) != {pd.Timestamp}
+            or min(quantities) < -(2**63) or max(quantities) >= 2**63
+            or min(sequences) < -(2**63) or max(sequences) >= 2**63
+            or any(value.tzinfo is not None for value in timestamps)):
+        return None
+    try:
+        times = np.fromiter((value.value for value in timestamps), dtype=np.int64,
+            count=len(timestamps))
+    except (ValueError, OverflowError):
+        return None
+    return np.asarray(quantities, dtype=np.float64), times, np.asarray(sequences, dtype=np.float64)
+
+
 def _execution_speed_projection(
     artifacts: SharedArtifacts,
 ) -> tuple[
@@ -3537,7 +3558,10 @@ def _execution_speed_projection(
             for order_events in events_by_order
             for event in order_events
         )
-        if events:
+        native_events = _native_execution_event_arrays(events)
+        if native_events is not None:
+            event_qty, event_ns, event_seq = native_events
+        elif events:
             event_qty = pd.to_numeric(
                 pd.Series(
                     (event.get("qty") for event in events),
