@@ -162,11 +162,21 @@ def stage_clocks(*, native_library=None):
 
 
 def _metadata(call):
+    from algobench import formal_pairing as pairing
+    from algobench.formal_parallel_production_pairs import candidate_pair_workload
     kwargs = call['kwargs']
     result = {name: kwargs.get(name) for name in ('max_wall_seconds', 'max_event_count',
         'full_enumeration_audit', 'projected_columns', 'candidate_batch_workers',
         'cancel_shard_index', 'cancel_shard_count', 'cancel_shard_mode')}
     result['batch_config'] = asdict(kwargs.get('batch_config')) if kwargs.get('batch_config') is not None else None
+    prepared = kwargs.get('prepared_inputs')
+    if prepared is None:
+        orders = pairing._prepare_order_columns(call['lifecycle'])
+        prepared = pairing.PreparedPairCandidateInputs(orders, pairing._flatten_cancel_columns(orders),
+            pairing._build_child_event_csr(orders))
+    workload = candidate_pair_workload(prepared, kwargs['max_wall_seconds'])
+    result['stock_workload_upper_bound'] = int(workload.sum())
+    result['workload_proxy'] = 'candidate_pair_workload_time_window_upper_bound'
     result['sinks'] = [type(sink).__name__ for sink in kwargs['sinks']]
     result['plans'] = [dict(signatures=[repr(s) for s in sink.plan.signatures],
         group_specs=[repr(s) for s in sink.plan.group_specs], burst_specs=[repr(s) for s in sink.plan.burst_specs],
