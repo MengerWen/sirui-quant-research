@@ -177,6 +177,11 @@ def summarize(value, kind, *, original_sha256):
         metadata["entries_summary"] = {name:dict(stocks=len(rows), rows=sum(int(v["row_count"]) for v in rows.values()),
             codes=sorted(rows)) for name,rows in entries.items()}
         retired["metadata.entries"] = sum(len(rows) for rows in entries.values())
+        pool = metadata.pop('entry_metadata_pool', None)
+        if pool is not None:
+            retired['metadata.entry_metadata_pool'] = len(pool)
+        if metadata.pop('entry_metadata_encoding', None) is not None:
+            retired['metadata.entry_metadata_encoding'] = 1
         result["metadata"] = metadata
     elif kind == "telemetry":
         for field in DETAIL_FIELDS:

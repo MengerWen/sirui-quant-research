@@ -28,10 +28,13 @@ def test_summary_keeps_identity_and_exactness_digests():
 
 
 def test_manifest_summary_preserves_scientific_counts_and_codes():
-    result = m.summarize(dict(metadata=dict(entries={"kind":{"000001":dict(row_count=3,details=[1])}},date="2024-01-02"),components=[]),
+    result = m.summarize(dict(metadata=dict(entries={"kind":{"000001":dict(row_count=3,details=[1])}},date="2024-01-02",
+        entry_metadata_pool={'identity':{'successful_stock_detail':'x'*10000}},entry_metadata_encoding='shared-v1'),components=[]),
                          "manifest",original_sha256="b"*64)
     assert result["metadata"]["entries_summary"] == dict(kind=dict(stocks=1,rows=3,codes=["000001"]))
     assert "entries" not in result["metadata"]
+    assert 'entry_metadata_pool' not in result['metadata'] and 'entry_metadata_encoding' not in result['metadata']
+    assert result['detail_retention']['retired_fields']['metadata.entry_metadata_pool']==1
 
 
 def test_migration_requires_old_reference_and_current_physical_hash(tmp_path,monkeypatch):
