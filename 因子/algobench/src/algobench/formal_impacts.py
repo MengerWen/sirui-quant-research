@@ -304,13 +304,7 @@ def build_market_impacts(
         + 1,
     ]
     group_stops = np.r_[group_starts[1:], len(ordered)]
-    grouped_ids = np.empty(len(group_starts), dtype=object)
-    for group_position, (start, stop) in enumerate(
-        zip(group_starts, group_stops, strict=True)
-    ):
-        grouped_ids[group_position] = tuple(
-            dict.fromkeys(int(value) for value in order_ids[start:stop])
-        )
+    grouped_ids = _grouped_trigger_order_ids(order_ids,group_starts,group_stops)
     repeat = lambda values: np.repeat(np.asarray(values), 2)
     side = np.tile(np.asarray(["B", "S"], dtype=object), event_count)
     result = pd.DataFrame(
@@ -402,6 +396,26 @@ def build_market_impacts(
     result.attrs["volatility_normal_events"] = normal_window
     result.attrs["source_side_order_proven"] = True
     return result
+
+
+def _grouped_trigger_order_ids(ids, starts, stops):
+    from .formal_array_native import current_array_native_execution
+    settings = current_array_native_execution()
+    if settings.enabled and settings.event_identity_manifest:
+        from .formal_event_identity_native import load_event_identity_library
+        return load_event_identity_library(settings.event_identity_manifest).grouped_order_ids(ids,starts,stops)
+    return _grouped_trigger_order_ids_python(ids,starts,stops)
+
+
+def _grouped_trigger_order_ids_python(ids, starts, stops):
+    grouped_ids = np.empty(len(starts), dtype=object)
+    for group_position, (start, stop) in enumerate(
+        zip(starts, stops, strict=True)
+    ):
+        grouped_ids[group_position] = tuple(
+            dict.fromkeys(int(value) for value in ids[start:stop])
+        )
+    return grouped_ids
 
 
 def build_f42_bbo_impacts(event_prestate: pd.DataFrame) -> pd.DataFrame:

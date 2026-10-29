@@ -23,6 +23,7 @@ class ArrayNativeExecution:
     cancel_price: bool = False
     cancel_price_minimum_rows: int = 0
     object_hash_manifest: str | None = None
+    event_identity_manifest: str | None = None
     trade_payload_manifest: str | None = None
     trade_execution_minimum_events: int = 0
     trade_aggressive_minimum_orders: int = 0
@@ -79,6 +80,9 @@ def array_native_identity(resources):
     if settings.trade_payload_manifest:
         from .formal_trade_payload_native import load_trade_payload_library
         result['trade_payload_build'] = load_trade_payload_library(settings.trade_payload_manifest).identity
+    if settings.event_identity_manifest:
+        from .formal_event_identity_native import load_event_identity_library
+        result['event_identity_build'] = load_event_identity_library(settings.event_identity_manifest).identity
     return result
 
 
