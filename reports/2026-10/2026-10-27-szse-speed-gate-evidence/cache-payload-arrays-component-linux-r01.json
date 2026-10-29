@@ -1,0 +1,226 @@
+{
+  "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+  "reference_file_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe",
+  "current_file_sha256": "ecbbb78174cbf6fceaf608632252a3240353427db861700ea776f33e8a543978",
+  "cases": [
+    {
+      "dataframe_rows": 2,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 64,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.560085063,
+          "wall_seconds": 0.5601055305451155,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.04957912799999997,
+          "wall_seconds": 0.0495808944106102,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.04949370899999994,
+          "wall_seconds": 0.04949582368135452,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.544543289,
+          "wall_seconds": 0.5446120779961348,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.555649292,
+          "wall_seconds": 0.5558048002421856,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.05273363199999981,
+          "wall_seconds": 0.05275770649313927,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.050741064999999974,
+          "wall_seconds": 0.05075150541961193,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.5792446460000003,
+          "wall_seconds": 0.5793130360543728,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.5409847390000002,
+          "wall_seconds": 0.5410540569573641,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.05036373999999988,
+          "wall_seconds": 0.05036592669785023,
+          "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.555649292,
+        "array_total": 0.05036373999999988
+      }
+    },
+    {
+      "dataframe_rows": 2000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 8,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.2994787249999997,
+          "wall_seconds": 0.29951896890997887,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.2332960260000001,
+          "wall_seconds": 0.2333054095506668,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.22858204900000034,
+          "wall_seconds": 0.22860162332654,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.29669642799999973,
+          "wall_seconds": 0.29676830768585205,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.3090652470000004,
+          "wall_seconds": 0.3090882897377014,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.2256984520000005,
+          "wall_seconds": 0.2257165890187025,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.22040988200000022,
+          "wall_seconds": 0.22045758552849293,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.2879678170000002,
+          "wall_seconds": 0.2879791557788849,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 0.2890261549999993,
+          "wall_seconds": 0.2890547029674053,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 0.2190933770000001,
+          "wall_seconds": 0.21910157054662704,
+          "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 0.29669642799999973,
+        "array_total": 0.2256984520000005
+      }
+    },
+    {
+      "dataframe_rows": 20000,
+      "workspaces": 16,
+      "frames_per_workspace": 4,
+      "horizon_arrays_per_workspace": 69,
+      "repeats": 4,
+      "rows": [
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.1138001859999997,
+          "wall_seconds": 1.1138820964843035,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 1.0671397649999994,
+          "wall_seconds": 1.0672084242105484,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 1.1041653670000002,
+          "wall_seconds": 1.1042374223470688,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.1273106530000003,
+          "wall_seconds": 1.1274076402187347,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.1180286289999994,
+          "wall_seconds": 1.1181648559868336,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 1.0602779130000002,
+          "wall_seconds": 1.0603723786771297,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 1.0625304479999986,
+          "wall_seconds": 1.062627650797367,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.1312010600000004,
+          "wall_seconds": 1.1312643811106682,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "pandas_total",
+          "cpu_seconds": 1.1066566679999994,
+          "wall_seconds": 1.10670374520123,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        },
+        {
+          "mode": "array_total",
+          "cpu_seconds": 1.0587870109999997,
+          "wall_seconds": 1.058832723647356,
+          "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+        }
+      ],
+      "median_cpu": {
+        "pandas_total": 1.1180286289999994,
+        "array_total": 1.0625304479999986
+      }
+    }
+  ]
+}

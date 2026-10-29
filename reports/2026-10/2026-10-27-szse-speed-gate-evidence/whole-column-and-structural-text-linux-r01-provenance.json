@@ -1,0 +1,1227 @@
+{
+  "whole-column-identity-linux-r01": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/whole-column-identity-linux-r01_20261029T053442Z_af4e1b24a82a44e48ea1087aae6b6dfb.json",
+      "sha256": "d1fa4c12a05bc6193009170b42f694e6122f1551df27e39ddcfc5b91868639b8",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_exactness_whole_column_arrays.py",
+          "因子/algobench/tests/test_formal_exactness.py",
+          "因子/algobench/tests/test_exactness_null_array_mask.py",
+          "因子/algobench/tests/test_formal_numeric_hash.py",
+          "因子/algobench/tests/test_formal_numeric_cell_hash.py",
+          "因子/algobench/tests/test_formal_lifecycle_identity.py",
+          "因子/algobench/tests/test_sse_public_adapter.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/whole-column-identity-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 11.24650681950152,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_exactness_whole_column_arrays.py",
+            "因子/algobench/tests/test_formal_exactness.py",
+            "因子/algobench/tests/test_exactness_null_array_mask.py",
+            "因子/algobench/tests/test_formal_numeric_hash.py",
+            "因子/algobench/tests/test_formal_numeric_cell_hash.py",
+            "因子/algobench/tests/test_formal_lifecycle_identity.py",
+            "因子/algobench/tests/test_sse_public_adapter.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/whole-column-identity-linux-r01"
+          ],
+          "end_epoch": 1793252094.0718756,
+          "exit_code": 0,
+          "raw_wall_seconds": 11.246488189324737,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793252082.8253853
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:34:54.422791Z",
+        "exit_code": 0,
+        "git_revision": "df2323d433c3bf4eb62663c94c00dda650b59c5c",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "whole-column-identity-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13314719744
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.10 total=55773956301\nfull avg10=0.00 avg60=0.00 avg300=0.10 total=55432427195",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.11 total=55773956301\nfull avg10=0.00 avg60=0.00 avg300=0.11 total=55432427195"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9755021658285685,
+          "cpu_system_seconds": 0.215986,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 11.24376,
+          "cpu_user_seconds": 11.027775,
+          "io_read_bytes": 1654784,
+          "io_read_operations": 11204,
+          "io_write_bytes": 917504,
+          "io_write_operations": 762,
+          "memory_current_end_bytes": 12455936,
+          "memory_peak_bytes": 291880960,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 11.5261251013726
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 291880960,
+        "scope_unit": "guard-whole-column-identity-linux-r01-abc8748f.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:34:42.734440Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 11.5261251013726,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-whole-column-identity-linux-r01-abc8748f.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000138,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29590
+          },
+          "enabled": true,
+          "idle_seconds": 0.585409089922905,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:34:53.820340Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-whole-column-identity-linux-r01-abc8748f.scope; invocation ID: 35aa52c9d6bf4e1f953f01eea96fad27\n........................................................................ [ 20%]\n........................................................................ [ 40%]\n........................................................................ [ 60%]\n........................................................................ [ 80%]\n......................................................................   [100%]\n=============================== warnings summary ===============================\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    events = pd.concat(parts, ignore_index=True)\n\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 46 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 14 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']\n\ntests/test_sse_public_adapter.py: 16 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:337: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],\n\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n358 passed, 132 warnings in 10.74s\n"
+  },
+  "whole-column-identity-component-linux-r01": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/whole-column-identity-component-linux-r01_20261029T053454Z_d4cd97d4c2dc432ab38c0cd78703bff5.json",
+      "sha256": "1c149edeccc8555be750daa9dd1737ac23541b3be29c73aedd7e2703b2312a22",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQgaW5zcGVjdA0KaW1wb3J0IGpzb24NCmltcG9ydCBzdGF0aXN0aWNzDQppbXBvcnQgc3lzDQppbXBvcnQgdGltZQ0KZnJvbSBwYXRobGliIGltcG9ydCBQYXRoDQpzeXMucGF0aFs6MF0gPSBbJ+WboOWtkC9hbGdvYmVuY2gvc3JjJywgJ2x2Ml9zbmFwc2hvdF93b3Jrc3BhY2Uvc3JjJ10NCmltcG9ydCBudW1weSBhcyBucA0KaW1wb3J0IHBhbmRhcyBhcyBwZA0KZnJvbSBhbGdvYmVuY2ggaW1wb3J0IGZvcm1hbF9leGFjdG5lc3MgYXMgZXhhY3RuZXNzDQoNCmltcG9ydCBzdWJwcm9jZXNzLHR5cGVzDQpyZWZlcmVuY2Vfc291cmNlPXN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0Jywnc2hvdycsJ2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTA65Zug5a2QL2FsZ29iZW5jaC9zcmMvYWxnb2JlbmNoL2Zvcm1hbF9leGFjdG5lc3MucHknXSkuZGVjb2RlKCd1dGY4JykNCnJlZmVyZW5jZT10eXBlcy5Nb2R1bGVUeXBlKCdhbGdvYmVuY2guX2NvbHVtbl9jb21wb25lbnRfcmVmZXJlbmNlJykNCnN5cy5tb2R1bGVzW3JlZmVyZW5jZS5fX25hbWVfX109cmVmZXJlbmNlDQpleGVjKGNvbXBpbGUocmVmZXJlbmNlX3NvdXJjZSwgJ2Zvcm1hbF9leGFjdG5lc3MucHknLCAnZXhlYycpLHJlZmVyZW5jZS5fX2RpY3RfXykNCm9yaWdpbmFsPXJlZmVyZW5jZS5mcmFtZV9leGFjdG5lc3NfaWRlbnRpdGllcw0KY2FuZGlkYXRlPWV4YWN0bmVzcy5mcmFtZV9leGFjdG5lc3NfaWRlbnRpdGllcw0KYW5zd2VyID0gZGljdChjYXNlcz1bXSwgc291cmNlX3NoYTI1Nj1oYXNobGliLnNoYTI1NihQYXRoKGV4YWN0bmVzcy5fX2ZpbGVfXykucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSxyZWZlcmVuY2VfcmV2aXNpb249J2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnLHJlZmVyZW5jZV9zb3VyY2Vfc2hhMjU2PWhhc2hsaWIuc2hhMjU2KHJlZmVyZW5jZV9zb3VyY2UuZW5jb2RlKCkpLmhleGRpZ2VzdCgpKQ0KZm9yIGNvdW50LCBjb3BpZXMgaW4gKCgxMDI0LCAyNTYpLCAoODE5MiwgNjQpLCAoMzI3NzUsIDE2KSk6DQogICAgYXhpcyA9IG5wLmFyYW5nZShjb3VudCkNCiAgICBmcmFtZSA9IHBkLkRhdGFGcmFtZSh7ZidpbnRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoOCl9KQ0KICAgIGZvciBpIGluIHJhbmdlKDgpOg0KICAgICAgICBmcmFtZVtmJ2Zsb2F0X3tpfSddID0gbnAud2hlcmUoYXhpcyAlIDExLCBheGlzIC8gNyArIGksIG5wLm5hbikNCiAgICBmb3IgaSBpbiByYW5nZSg0KToNCiAgICAgICAgZnJhbWVbZid0b2tlbl97aX0nXSA9IG5wLmFzYXJyYXkoWydCJywgJ1MnLCAnJywgTm9uZV0sIGR0eXBlPW9iamVjdClbYXhpcyAlIDRdDQogICAgZnJhbWVbJ2Jvb2wnXSA9IGF4aXMgJSAyID09IDANCiAgICBmcmFtZVsnbnVsbGFibGUnXSA9IHBkLmFycmF5KG5wLndoZXJlKGF4aXMgJSA5LCBheGlzLCBucC5uYW4pLCBkdHlwZT0nSW50NjQnKQ0KICAgIGZyYW1lWyd0aW1lJ10gPSBwZC5UaW1lc3RhbXAoJzIwMjYtMDMtMTknKSArIHBkLnRvX3RpbWVkZWx0YShheGlzLCB1bml0PSdtcycpDQogICAgZnJhbWVbJ2xpc3QnXSA9IFtbaW50KGkgJSA1KSwgaW50KGkgJSA3KV0gZm9yIGkgaW4gYXhpc10NCiAgICBwcm9qZWN0aW9ucyA9IGRpY3QoZnVsbD10dXBsZShmcmFtZS5jb2x1bW5zKSwgcGFydGlhbD10dXBsZShmcmFtZS5jb2x1bW5zWzo6M10pKQ0KICAgIHBvc2l0aW9ucyA9IGRpY3QocGFydGlhbD1heGlzWzo6N10pDQogICAgbWVhc3VyZW1lbnRzID0gW10NCiAgICBmb3IgcmVwZWF0IGluIHJhbmdlKDMpOg0KICAgICAgICBmb3IgbW9kZSBpbiAoKCd3cmFwcGVkJywgJ3dob2xlJykgaWYgcmVwZWF0ICUgMiA9PSAwIGVsc2UgKCd3aG9sZScsICd3cmFwcGVkJykpOg0KICAgICAgICAgICAgY2FsbCA9IG9yaWdpbmFsIGlmIG1vZGUgPT0gJ3dyYXBwZWQnIGVsc2UgY2FuZGlkYXRlDQogICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpLCB0aW1lLnBlcmZfY291bnRlcigpDQogICAgICAgICAgICB2YWx1ZXMgPSBbY2FsbChmcmFtZSwgcHJvamVjdGlvbnMsIHJvd19wb3NpdGlvbnM9cG9zaXRpb25zKSBmb3IgXyBpbiByYW5nZShjb3BpZXMpXQ0KICAgICAgICAgICAgY3B1LCB3YWxsID0gdGltZS5wcm9jZXNzX3RpbWUoKSAtIGNwdSwgdGltZS5wZXJmX2NvdW50ZXIoKSAtIHdhbGwNCiAgICAgICAgICAgIHNoYSA9IGhhc2hsaWIuc2hhMjU2KGpzb24uZHVtcHModmFsdWVzLCBzb3J0X2tleXM9VHJ1ZSkuZW5jb2RlKCkpLmhleGRpZ2VzdCgpDQogICAgICAgICAgICBtZWFzdXJlbWVudHMuYXBwZW5kKGRpY3QobW9kZT1tb2RlLCBjcHVfc2Vjb25kcz1jcHUsIHdhbGxfc2Vjb25kcz13YWxsLCBzaGEyNTY9c2hhKSkNCiAgICBhc3NlcnQgbGVuKHtyb3dbJ3NoYTI1NiddIGZvciByb3cgaW4gbWVhc3VyZW1lbnRzfSkgPT0gMQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChyb3dzPWNvdW50LCBjb2x1bW5zPWxlbihmcmFtZS5jb2x1bW5zKSwgY29waWVzPWNvcGllcywNCiAgICAgICAgbWVhc3VyZW1lbnRzPW1lYXN1cmVtZW50cywgbWVkaWFuX2NwdT17bW9kZTogc3RhdGlzdGljcy5tZWRpYW4ocm93WydjcHVfc2Vjb25kcyddDQogICAgICAgICAgICBmb3Igcm93IGluIG1lYXN1cmVtZW50cyBpZiByb3dbJ21vZGUnXSA9PSBtb2RlKSBmb3IgbW9kZSBpbiAoJ3dyYXBwZWQnLCAnd2hvbGUnKX0pKQ0KcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIpKQ0K'))"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 6.883088190108538,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-c",
+            "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQgaW5zcGVjdA0KaW1wb3J0IGpzb24NCmltcG9ydCBzdGF0aXN0aWNzDQppbXBvcnQgc3lzDQppbXBvcnQgdGltZQ0KZnJvbSBwYXRobGliIGltcG9ydCBQYXRoDQpzeXMucGF0aFs6MF0gPSBbJ+WboOWtkC9hbGdvYmVuY2gvc3JjJywgJ2x2Ml9zbmFwc2hvdF93b3Jrc3BhY2Uvc3JjJ10NCmltcG9ydCBudW1weSBhcyBucA0KaW1wb3J0IHBhbmRhcyBhcyBwZA0KZnJvbSBhbGdvYmVuY2ggaW1wb3J0IGZvcm1hbF9leGFjdG5lc3MgYXMgZXhhY3RuZXNzDQoNCmltcG9ydCBzdWJwcm9jZXNzLHR5cGVzDQpyZWZlcmVuY2Vfc291cmNlPXN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0Jywnc2hvdycsJ2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTA65Zug5a2QL2FsZ29iZW5jaC9zcmMvYWxnb2JlbmNoL2Zvcm1hbF9leGFjdG5lc3MucHknXSkuZGVjb2RlKCd1dGY4JykNCnJlZmVyZW5jZT10eXBlcy5Nb2R1bGVUeXBlKCdhbGdvYmVuY2guX2NvbHVtbl9jb21wb25lbnRfcmVmZXJlbmNlJykNCnN5cy5tb2R1bGVzW3JlZmVyZW5jZS5fX25hbWVfX109cmVmZXJlbmNlDQpleGVjKGNvbXBpbGUocmVmZXJlbmNlX3NvdXJjZSwgJ2Zvcm1hbF9leGFjdG5lc3MucHknLCAnZXhlYycpLHJlZmVyZW5jZS5fX2RpY3RfXykNCm9yaWdpbmFsPXJlZmVyZW5jZS5mcmFtZV9leGFjdG5lc3NfaWRlbnRpdGllcw0KY2FuZGlkYXRlPWV4YWN0bmVzcy5mcmFtZV9leGFjdG5lc3NfaWRlbnRpdGllcw0KYW5zd2VyID0gZGljdChjYXNlcz1bXSwgc291cmNlX3NoYTI1Nj1oYXNobGliLnNoYTI1NihQYXRoKGV4YWN0bmVzcy5fX2ZpbGVfXykucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSxyZWZlcmVuY2VfcmV2aXNpb249J2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnLHJlZmVyZW5jZV9zb3VyY2Vfc2hhMjU2PWhhc2hsaWIuc2hhMjU2KHJlZmVyZW5jZV9zb3VyY2UuZW5jb2RlKCkpLmhleGRpZ2VzdCgpKQ0KZm9yIGNvdW50LCBjb3BpZXMgaW4gKCgxMDI0LCAyNTYpLCAoODE5MiwgNjQpLCAoMzI3NzUsIDE2KSk6DQogICAgYXhpcyA9IG5wLmFyYW5nZShjb3VudCkNCiAgICBmcmFtZSA9IHBkLkRhdGFGcmFtZSh7ZidpbnRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoOCl9KQ0KICAgIGZvciBpIGluIHJhbmdlKDgpOg0KICAgICAgICBmcmFtZVtmJ2Zsb2F0X3tpfSddID0gbnAud2hlcmUoYXhpcyAlIDExLCBheGlzIC8gNyArIGksIG5wLm5hbikNCiAgICBmb3IgaSBpbiByYW5nZSg0KToNCiAgICAgICAgZnJhbWVbZid0b2tlbl97aX0nXSA9IG5wLmFzYXJyYXkoWydCJywgJ1MnLCAnJywgTm9uZV0sIGR0eXBlPW9iamVjdClbYXhpcyAlIDRdDQogICAgZnJhbWVbJ2Jvb2wnXSA9IGF4aXMgJSAyID09IDANCiAgICBmcmFtZVsnbnVsbGFibGUnXSA9IHBkLmFycmF5KG5wLndoZXJlKGF4aXMgJSA5LCBheGlzLCBucC5uYW4pLCBkdHlwZT0nSW50NjQnKQ0KICAgIGZyYW1lWyd0aW1lJ10gPSBwZC5UaW1lc3RhbXAoJzIwMjYtMDMtMTknKSArIHBkLnRvX3RpbWVkZWx0YShheGlzLCB1bml0PSdtcycpDQogICAgZnJhbWVbJ2xpc3QnXSA9IFtbaW50KGkgJSA1KSwgaW50KGkgJSA3KV0gZm9yIGkgaW4gYXhpc10NCiAgICBwcm9qZWN0aW9ucyA9IGRpY3QoZnVsbD10dXBsZShmcmFtZS5jb2x1bW5zKSwgcGFydGlhbD10dXBsZShmcmFtZS5jb2x1bW5zWzo6M10pKQ0KICAgIHBvc2l0aW9ucyA9IGRpY3QocGFydGlhbD1heGlzWzo6N10pDQogICAgbWVhc3VyZW1lbnRzID0gW10NCiAgICBmb3IgcmVwZWF0IGluIHJhbmdlKDMpOg0KICAgICAgICBmb3IgbW9kZSBpbiAoKCd3cmFwcGVkJywgJ3dob2xlJykgaWYgcmVwZWF0ICUgMiA9PSAwIGVsc2UgKCd3aG9sZScsICd3cmFwcGVkJykpOg0KICAgICAgICAgICAgY2FsbCA9IG9yaWdpbmFsIGlmIG1vZGUgPT0gJ3dyYXBwZWQnIGVsc2UgY2FuZGlkYXRlDQogICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpLCB0aW1lLnBlcmZfY291bnRlcigpDQogICAgICAgICAgICB2YWx1ZXMgPSBbY2FsbChmcmFtZSwgcHJvamVjdGlvbnMsIHJvd19wb3NpdGlvbnM9cG9zaXRpb25zKSBmb3IgXyBpbiByYW5nZShjb3BpZXMpXQ0KICAgICAgICAgICAgY3B1LCB3YWxsID0gdGltZS5wcm9jZXNzX3RpbWUoKSAtIGNwdSwgdGltZS5wZXJmX2NvdW50ZXIoKSAtIHdhbGwNCiAgICAgICAgICAgIHNoYSA9IGhhc2hsaWIuc2hhMjU2KGpzb24uZHVtcHModmFsdWVzLCBzb3J0X2tleXM9VHJ1ZSkuZW5jb2RlKCkpLmhleGRpZ2VzdCgpDQogICAgICAgICAgICBtZWFzdXJlbWVudHMuYXBwZW5kKGRpY3QobW9kZT1tb2RlLCBjcHVfc2Vjb25kcz1jcHUsIHdhbGxfc2Vjb25kcz13YWxsLCBzaGEyNTY9c2hhKSkNCiAgICBhc3NlcnQgbGVuKHtyb3dbJ3NoYTI1NiddIGZvciByb3cgaW4gbWVhc3VyZW1lbnRzfSkgPT0gMQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChyb3dzPWNvdW50LCBjb2x1bW5zPWxlbihmcmFtZS5jb2x1bW5zKSwgY29waWVzPWNvcGllcywNCiAgICAgICAgbWVhc3VyZW1lbnRzPW1lYXN1cmVtZW50cywgbWVkaWFuX2NwdT17bW9kZTogc3RhdGlzdGljcy5tZWRpYW4ocm93WydjcHVfc2Vjb25kcyddDQogICAgICAgICAgICBmb3Igcm93IGluIG1lYXN1cmVtZW50cyBpZiByb3dbJ21vZGUnXSA9PSBtb2RlKSBmb3IgbW9kZSBpbiAoJ3dyYXBwZWQnLCAnd2hvbGUnKX0pKQ0KcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIpKQ0K'))"
+          ],
+          "end_epoch": 1793252101.7636163,
+          "exit_code": 0,
+          "raw_wall_seconds": 6.8830763809382915,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793252094.8805382
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:35:02.015171Z",
+        "exit_code": 0,
+        "git_revision": "df2323d433c3bf4eb62663c94c00dda650b59c5c",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "whole-column-identity-component-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13166104576
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.10 total=55773956302\nfull avg10=0.00 avg60=0.00 avg300=0.10 total=55432427195",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.10 total=55773956301\nfull avg10=0.00 avg60=0.00 avg300=0.10 total=55432427195"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9801188350082504,
+          "cpu_system_seconds": 0.094117,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 6.883195,
+          "cpu_user_seconds": 6.789079,
+          "io_read_bytes": 24576,
+          "io_read_operations": 4178,
+          "io_write_bytes": 12288,
+          "io_write_operations": 9,
+          "memory_current_end_bytes": 10772480,
+          "memory_peak_bytes": 129773568,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 7.022816779091954
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 129773568,
+        "scope_unit": "guard-whole-column-identity-component-linux-r01-5f3226ac.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:34:54.786480Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 7.022816779091954,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-whole-column-identity-component-linux-r01-5f3226ac.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.00011999999999999999,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29452
+          },
+          "enabled": true,
+          "idle_seconds": 0.37827302142977715,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:35:01.617779Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-whole-column-identity-component-linux-r01-5f3226ac.scope; invocation ID: 7a546d48787b49f497d842095654c490\n{\"cases\": [{\"rows\": 1024, \"columns\": 24, \"copies\": 256, \"measurements\": [{\"mode\": \"wrapped\", \"cpu_seconds\": 0.5682663189999999, \"wall_seconds\": 0.5683055985718966, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.36793272999999993, \"wall_seconds\": 0.3679470606148243, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.3673711860000002, \"wall_seconds\": 0.3673989363014698, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.43652046200000005, \"wall_seconds\": 0.43655334040522575, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.4483155289999998, \"wall_seconds\": 0.4483341872692108, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.37363281599999976, \"wall_seconds\": 0.37370808608829975, \"sha256\": \"10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4\"}], \"median_cpu\": {\"wrapped\": 0.4483155289999998, \"whole\": 0.36793272999999993}}, {\"rows\": 8192, \"columns\": 24, \"copies\": 64, \"measurements\": [{\"mode\": \"wrapped\", \"cpu_seconds\": 0.35236594599999993, \"wall_seconds\": 0.35237957537174225, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.3314274039999998, \"wall_seconds\": 0.3314521051943302, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.33191456900000027, \"wall_seconds\": 0.33193509839475155, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.35114285, \"wall_seconds\": 0.35117654502391815, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.3748047320000003, \"wall_seconds\": 0.3748196866363287, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.3310960070000002, \"wall_seconds\": 0.3311301786452532, \"sha256\": \"1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4\"}], \"median_cpu\": {\"wrapped\": 0.35236594599999993, \"whole\": 0.3314274039999998}}, {\"rows\": 32775, \"columns\": 24, \"copies\": 16, \"measurements\": [{\"mode\": \"wrapped\", \"cpu_seconds\": 0.3041019839999999, \"wall_seconds\": 0.30411400459706783, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.29861757599999983, \"wall_seconds\": 0.2986305244266987, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.2964528900000003, \"wall_seconds\": 0.2964863032102585, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.3009828289999996, \"wall_seconds\": 0.3010086268186569, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}, {\"mode\": \"wrapped\", \"cpu_seconds\": 0.3010579780000002, \"wall_seconds\": 0.30107140727341175, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}, {\"mode\": \"whole\", \"cpu_seconds\": 0.31413151100000025, \"wall_seconds\": 0.31418126076459885, \"sha256\": \"cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf\"}], \"median_cpu\": {\"wrapped\": 0.3010579780000002, \"whole\": 0.29861757599999983}}], \"source_sha256\": \"5cadaed549f89ba9f5e2fabf2bd8179385d171952f1ed494434f667abf69075c\", \"reference_revision\": \"b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0\", \"reference_source_sha256\": \"850aae29bc1123573db19fa070fa5640254fac2195fcb053d9a85f1c8a63a32a\"}\n",
+    "component": {
+      "cases": [
+        {
+          "rows": 1024,
+          "columns": 24,
+          "copies": 256,
+          "measurements": [
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.5682663189999999,
+              "wall_seconds": 0.5683055985718966,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.36793272999999993,
+              "wall_seconds": 0.3679470606148243,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.3673711860000002,
+              "wall_seconds": 0.3673989363014698,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.43652046200000005,
+              "wall_seconds": 0.43655334040522575,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.4483155289999998,
+              "wall_seconds": 0.4483341872692108,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.37363281599999976,
+              "wall_seconds": 0.37370808608829975,
+              "sha256": "10ebb91124cda2de29ebf9de14560b77af54df1e2a993cbea2ff664a79a382d4"
+            }
+          ],
+          "median_cpu": {
+            "wrapped": 0.4483155289999998,
+            "whole": 0.36793272999999993
+          }
+        },
+        {
+          "rows": 8192,
+          "columns": 24,
+          "copies": 64,
+          "measurements": [
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.35236594599999993,
+              "wall_seconds": 0.35237957537174225,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.3314274039999998,
+              "wall_seconds": 0.3314521051943302,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.33191456900000027,
+              "wall_seconds": 0.33193509839475155,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.35114285,
+              "wall_seconds": 0.35117654502391815,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.3748047320000003,
+              "wall_seconds": 0.3748196866363287,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.3310960070000002,
+              "wall_seconds": 0.3311301786452532,
+              "sha256": "1fb0c22c3da96039e69987676809b53561d6bb8a652bba4f90c63fec7ff009d4"
+            }
+          ],
+          "median_cpu": {
+            "wrapped": 0.35236594599999993,
+            "whole": 0.3314274039999998
+          }
+        },
+        {
+          "rows": 32775,
+          "columns": 24,
+          "copies": 16,
+          "measurements": [
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.3041019839999999,
+              "wall_seconds": 0.30411400459706783,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.29861757599999983,
+              "wall_seconds": 0.2986305244266987,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.2964528900000003,
+              "wall_seconds": 0.2964863032102585,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.3009828289999996,
+              "wall_seconds": 0.3010086268186569,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            },
+            {
+              "mode": "wrapped",
+              "cpu_seconds": 0.3010579780000002,
+              "wall_seconds": 0.30107140727341175,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            },
+            {
+              "mode": "whole",
+              "cpu_seconds": 0.31413151100000025,
+              "wall_seconds": 0.31418126076459885,
+              "sha256": "cec184f8a2f23252c03f64cea9d6b139824d9dc0ccdcbae94859935c8c210eaf"
+            }
+          ],
+          "median_cpu": {
+            "wrapped": 0.3010579780000002,
+            "whole": 0.29861757599999983
+          }
+        }
+      ],
+      "source_sha256": "5cadaed549f89ba9f5e2fabf2bd8179385d171952f1ed494434f667abf69075c",
+      "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+      "reference_source_sha256": "850aae29bc1123573db19fa070fa5640254fac2195fcb053d9a85f1c8a63a32a"
+    }
+  },
+  "structural-text-linux-r01": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-text-linux-r01_20261029T053507Z_31e732eb43bf463791fd7286066d5552.json",
+      "sha256": "a7d3c7559eb84a425f2803828947498117683059b17a69b047e31891dbea4b59",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_formal_text.py",
+          "因子/algobench/tests/test_formal_structural_calibration.py",
+          "因子/algobench/tests/test_f40_passive_input_projection.py",
+          "因子/algobench/tests/test_sse_public_adapter.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/structural-text-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 8.055171703919768,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_formal_text.py",
+            "因子/algobench/tests/test_formal_structural_calibration.py",
+            "因子/algobench/tests/test_f40_passive_input_projection.py",
+            "因子/algobench/tests/test_sse_public_adapter.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/structural-text-linux-r01"
+          ],
+          "end_epoch": 1793252115.585876,
+          "exit_code": 0,
+          "raw_wall_seconds": 8.05514321103692,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793252107.5307307
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:35:16.124327Z",
+        "exit_code": 0,
+        "git_revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "structural-text-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13236584448
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.09 total=55773956302\nfull avg10=0.00 avg60=0.00 avg300=0.09 total=55432427196",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.09 total=55773956302\nfull avg10=0.00 avg60=0.00 avg300=0.09 total=55432427195"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9452313175870471,
+          "cpu_system_seconds": 0.150096,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 8.054717,
+          "cpu_user_seconds": 7.904621,
+          "io_read_bytes": 0,
+          "io_read_operations": 8424,
+          "io_write_bytes": 917504,
+          "io_write_operations": 304,
+          "memory_current_end_bytes": 10940416,
+          "memory_peak_bytes": 194244608,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 8.521424174308777
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 194244608,
+        "scope_unit": "guard-structural-text-linux-r01-18e6fcdc.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:35:07.443685Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 8.521424174308777,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-structural-text-linux-r01-18e6fcdc.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.00014000000000000001,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29573
+          },
+          "enabled": true,
+          "idle_seconds": 0.754215756431222,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:35:15.354840Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-structural-text-linux-r01-18e6fcdc.scope; invocation ID: 13577882977d45988b98037899647c01\n........................................................................ [ 51%]\n.....................................................................    [100%]\n=============================== warnings summary ===============================\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    events = pd.concat(parts, ignore_index=True)\n\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 46 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 14 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']\n\ntests/test_sse_public_adapter.py: 16 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:337: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],\n\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n141 passed, 132 warnings in 7.59s\n"
+  },
+  "structural-text-component-linux-r01": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/structural-text-component-linux-r01_20261029T053516Z_f1b17215b17345c8a3733bfba84fb0f5.json",
+      "sha256": "80708cc5802d5302004c7988284642c0e219c2c6a227745e9e206d523f6c2a34",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQganNvbg0KaW1wb3J0IHN0YXRpc3RpY3MNCmltcG9ydCBzeXMNCmltcG9ydCB0aW1lDQpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgNCnN5cy5wYXRoWzowXSA9IFsn5Zug5a2QL2FsZ29iZW5jaC9zcmMnLCAnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnXQ0KaW1wb3J0IG51bXB5IGFzIG5wDQppbXBvcnQgcGFuZGFzIGFzIHBkDQpmcm9tIGFsZ29iZW5jaCBpbXBvcnQgZm9ybWFsX3N0cnVjdHVyYWxfY2FsaWJyYXRpb24gYXMgY2FsaWJyYXRpb24NCmZyb20gYWxnb2JlbmNoLmZvcm1hbF9leGFjdG5lc3MgaW1wb3J0IGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eQ0KDQpvcmlnaW5hbCA9IGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dA0KYW5zd2VyID0gZGljdChjYXNlcz1bXSwgc291cmNlX3NoYTI1Nj1oYXNobGliLnNoYTI1NihQYXRoKGNhbGlicmF0aW9uLl9fZmlsZV9fKS5yZWFkX2J5dGVzKCkpLmhleGRpZ2VzdCgpKQ0KZm9yIHBhaXJzLCBjb3BpZXMgaW4gKCgyNTAwLCA2NCksICgyNTAwMCwgMTYpKToNCiAgICBheGlzID0gbnAuYXJhbmdlKHBhaXJzICogMykNCiAgICBzZXF1ZW5jZSA9IGF4aXMgKyAxDQogICAgZXZlbnRfa2luZCA9IG5wLnRpbGUoWydvcmRlcicsICdvcmRlcicsICd0cmFkZSddLCBwYWlycykNCiAgICBpZHMgPSBucC5yZXBlYXQobnAuYXJhbmdlKHBhaXJzKSAqIDIgKyAxLCAzKQ0KICAgIG93biA9IG5wLndoZXJlKGF4aXMgJSAzID09IDAsIGlkcywgbnAud2hlcmUoYXhpcyAlIDMgPT0gMSwgaWRzICsgMSwgMCkpDQogICAgc3RhbXBzID0gcGQuVGltZXN0YW1wKCcyMDI2LTAzLTE5IDA5OjMwJykgKyBwZC50b190aW1lZGVsdGEoYXhpcywgdW5pdD0nbXMnKQ0KICAgIGV2ZW50cyA9IHBkLkRhdGFGcmFtZShkaWN0KGZvcm1hbF92aWV3PSdldmlkZW5jZScsIGV0eXBlPWV2ZW50X2tpbmQsIGV2ZW50X3Bvcz1heGlzLA0KICAgICAgICBzZXE9c2VxdWVuY2UsIHRzPXN0YW1wcywgcXR5PTEwLCBwcmljZV90aWNrPTEwMCwgb3JkZXJfaWQ9b3duLA0KICAgICAgICBiaWRfaWQ9bnAud2hlcmUoYXhpcyAlIDMgPT0gMiwgaWRzICsgMSwgMCksIGFza19pZD1ucC53aGVyZShheGlzICUgMyA9PSAyLCBpZHMsIDApKSkNCiAgICBsaWZlID0gcGQuRGF0YUZyYW1lKGRpY3Qob3JkX3R5cGU9J0wnLCBvcmRlcl9pZD1ucC5hcmFuZ2UocGFpcnMgKiAyKSArIDEsDQogICAgICAgIHN1Ym1pdF9zZXE9c2VxdWVuY2VbYXhpcyAlIDMgIT0gMl0sIHNpZGU9bnAudGlsZShbJ1MnLCAnQiddLCBwYWlycyksDQogICAgICAgIHN1Ym1pdF9wcmljZV90aWNrPW5wLnRpbGUoWzEwMSwgOTldLCBwYWlycyksIHByZV9iZXN0X2JpZF90aWNrPTk5LiwgcHJlX2Jlc3RfYXNrX3RpY2s9MTAxLikpDQogICAgZXZlbnRzID0gcGQuY29uY2F0KFtldmVudHMsIHBkLkRhdGFGcmFtZSh7Zid1bnVzZWRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoMTApfSldLCBheGlzPTEpDQogICAgbGlmZSA9IHBkLmNvbmNhdChbbGlmZSwgcGQuRGF0YUZyYW1lKHtmJ3VudXNlZF97aX0nOiBucC5hcmFuZ2UobGVuKGxpZmUpKSArIGkgZm9yIGkgaW4gcmFuZ2UoMzUpfSldLCBheGlzPTEpDQogICAgbGlmZVsndHJhZGVfZXZlbnRzJ10gPSBbW2RpY3Qoc2VxPTEsIHF0eT0xKV1dICogbGVuKGxpZmUpDQogICAgbWVhc3VyZXMgPSBbXQ0KICAgIHRyeToNCiAgICAgICAgZm9yIHJlcGVhdCBpbiByYW5nZSgzKToNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgoJ3Blcl9yb3cnLCAnZGljdGlvbmFyeScpIGlmIHJlcGVhdCAlIDIgPT0gMCBlbHNlICgnZGljdGlvbmFyeScsICdwZXJfcm93JykpOg0KICAgICAgICAgICAgICAgIGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dCA9IChsYW1iZGEgdmFsdWVzLCBzdHJpcD1GYWxzZTogKHZhbHVlcy5zdHIuc3RyaXAoKSBpZiBzdHJpcCBlbHNlIHZhbHVlcykuc3RyLnVwcGVyKCkpIGlmIG1vZGUgPT0gJ3Blcl9yb3cnIGVsc2Ugb3JpZ2luYWwNCiAgICAgICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpLCB0aW1lLnBlcmZfY291bnRlcigpDQogICAgICAgICAgICAgICAgcmVzdWx0cyA9IFtjYWxpYnJhdGlvbi5idWlsZF9mNDBfdHJhZGVfZXBpc29kZXMobGlmZSwgY2Fub25pY2FsX2V2ZW50cz1ldmVudHMsDQogICAgICAgICAgICAgICAgICAgIGVwaXNvZGVfd2FsbF9zZWNvbmRzPTEuLCBlcGlzb2RlX2V2ZW50X2dhcD01KSBmb3IgXyBpbiByYW5nZShjb3BpZXMpXQ0KICAgICAgICAgICAgICAgIGNwdSwgd2FsbCA9IHRpbWUucHJvY2Vzc190aW1lKCkgLSBjcHUsIHRpbWUucGVyZl9jb3VudGVyKCkgLSB3YWxsDQogICAgICAgICAgICAgICAgaCA9IGhhc2hsaWIuc2hhMjU2KCkNCiAgICAgICAgICAgICAgICBmb3IgZXBpc29kZXMsIHdhbGxfc2FtcGxlcywgZXZlbnRfc2FtcGxlcyBpbiByZXN1bHRzOg0KICAgICAgICAgICAgICAgICAgICBoLnVwZGF0ZShqc29uLmR1bXBzKGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eShlcGlzb2RlcyksIHNvcnRfa2V5cz1UcnVlKS5lbmNvZGUoKSkNCiAgICAgICAgICAgICAgICAgICAgaC51cGRhdGUod2FsbF9zYW1wbGVzLnRvYnl0ZXMoKSArIGV2ZW50X3NhbXBsZXMudG9ieXRlcygpKQ0KICAgICAgICAgICAgICAgIG1lYXN1cmVzLmFwcGVuZChkaWN0KG1vZGU9bW9kZSwgY3B1X3NlY29uZHM9Y3B1LCB3YWxsX3NlY29uZHM9d2FsbCwgc2hhMjU2PWguaGV4ZGlnZXN0KCkpKQ0KICAgIGZpbmFsbHk6DQogICAgICAgIGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dCA9IG9yaWdpbmFsDQogICAgYXNzZXJ0IGxlbih7cm93WydzaGEyNTYnXSBmb3Igcm93IGluIG1lYXN1cmVzfSkgPT0gMQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChldmVudHM9bGVuKGV2ZW50cyksIG9yZGVycz1sZW4obGlmZSksIGNvcGllcz1jb3BpZXMsDQogICAgICAgIGNhbm9uaWNhbF9jb2x1bW5zPWxlbihldmVudHMuY29sdW1ucyksIGxpZmVjeWNsZV9jb2x1bW5zPWxlbihsaWZlLmNvbHVtbnMpLCBtZWFzdXJlbWVudHM9bWVhc3VyZXMsDQogICAgICAgIG1lZGlhbl9jcHU9e21vZGU6IHN0YXRpc3RpY3MubWVkaWFuKHJvd1snY3B1X3NlY29uZHMnXSBmb3Igcm93IGluIG1lYXN1cmVzIGlmIHJvd1snbW9kZSddID09IG1vZGUpDQogICAgICAgICAgICBmb3IgbW9kZSBpbiAoJ3Blcl9yb3cnLCAnZGljdGlvbmFyeScpfSkpDQpwcmludChqc29uLmR1bXBzKGFuc3dlcikpDQo='))"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 11.752544527873397,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-c",
+            "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQganNvbg0KaW1wb3J0IHN0YXRpc3RpY3MNCmltcG9ydCBzeXMNCmltcG9ydCB0aW1lDQpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgNCnN5cy5wYXRoWzowXSA9IFsn5Zug5a2QL2FsZ29iZW5jaC9zcmMnLCAnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnXQ0KaW1wb3J0IG51bXB5IGFzIG5wDQppbXBvcnQgcGFuZGFzIGFzIHBkDQpmcm9tIGFsZ29iZW5jaCBpbXBvcnQgZm9ybWFsX3N0cnVjdHVyYWxfY2FsaWJyYXRpb24gYXMgY2FsaWJyYXRpb24NCmZyb20gYWxnb2JlbmNoLmZvcm1hbF9leGFjdG5lc3MgaW1wb3J0IGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eQ0KDQpvcmlnaW5hbCA9IGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dA0KYW5zd2VyID0gZGljdChjYXNlcz1bXSwgc291cmNlX3NoYTI1Nj1oYXNobGliLnNoYTI1NihQYXRoKGNhbGlicmF0aW9uLl9fZmlsZV9fKS5yZWFkX2J5dGVzKCkpLmhleGRpZ2VzdCgpKQ0KZm9yIHBhaXJzLCBjb3BpZXMgaW4gKCgyNTAwLCA2NCksICgyNTAwMCwgMTYpKToNCiAgICBheGlzID0gbnAuYXJhbmdlKHBhaXJzICogMykNCiAgICBzZXF1ZW5jZSA9IGF4aXMgKyAxDQogICAgZXZlbnRfa2luZCA9IG5wLnRpbGUoWydvcmRlcicsICdvcmRlcicsICd0cmFkZSddLCBwYWlycykNCiAgICBpZHMgPSBucC5yZXBlYXQobnAuYXJhbmdlKHBhaXJzKSAqIDIgKyAxLCAzKQ0KICAgIG93biA9IG5wLndoZXJlKGF4aXMgJSAzID09IDAsIGlkcywgbnAud2hlcmUoYXhpcyAlIDMgPT0gMSwgaWRzICsgMSwgMCkpDQogICAgc3RhbXBzID0gcGQuVGltZXN0YW1wKCcyMDI2LTAzLTE5IDA5OjMwJykgKyBwZC50b190aW1lZGVsdGEoYXhpcywgdW5pdD0nbXMnKQ0KICAgIGV2ZW50cyA9IHBkLkRhdGFGcmFtZShkaWN0KGZvcm1hbF92aWV3PSdldmlkZW5jZScsIGV0eXBlPWV2ZW50X2tpbmQsIGV2ZW50X3Bvcz1heGlzLA0KICAgICAgICBzZXE9c2VxdWVuY2UsIHRzPXN0YW1wcywgcXR5PTEwLCBwcmljZV90aWNrPTEwMCwgb3JkZXJfaWQ9b3duLA0KICAgICAgICBiaWRfaWQ9bnAud2hlcmUoYXhpcyAlIDMgPT0gMiwgaWRzICsgMSwgMCksIGFza19pZD1ucC53aGVyZShheGlzICUgMyA9PSAyLCBpZHMsIDApKSkNCiAgICBsaWZlID0gcGQuRGF0YUZyYW1lKGRpY3Qob3JkX3R5cGU9J0wnLCBvcmRlcl9pZD1ucC5hcmFuZ2UocGFpcnMgKiAyKSArIDEsDQogICAgICAgIHN1Ym1pdF9zZXE9c2VxdWVuY2VbYXhpcyAlIDMgIT0gMl0sIHNpZGU9bnAudGlsZShbJ1MnLCAnQiddLCBwYWlycyksDQogICAgICAgIHN1Ym1pdF9wcmljZV90aWNrPW5wLnRpbGUoWzEwMSwgOTldLCBwYWlycyksIHByZV9iZXN0X2JpZF90aWNrPTk5LiwgcHJlX2Jlc3RfYXNrX3RpY2s9MTAxLikpDQogICAgZXZlbnRzID0gcGQuY29uY2F0KFtldmVudHMsIHBkLkRhdGFGcmFtZSh7Zid1bnVzZWRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoMTApfSldLCBheGlzPTEpDQogICAgbGlmZSA9IHBkLmNvbmNhdChbbGlmZSwgcGQuRGF0YUZyYW1lKHtmJ3VudXNlZF97aX0nOiBucC5hcmFuZ2UobGVuKGxpZmUpKSArIGkgZm9yIGkgaW4gcmFuZ2UoMzUpfSldLCBheGlzPTEpDQogICAgbGlmZVsndHJhZGVfZXZlbnRzJ10gPSBbW2RpY3Qoc2VxPTEsIHF0eT0xKV1dICogbGVuKGxpZmUpDQogICAgbWVhc3VyZXMgPSBbXQ0KICAgIHRyeToNCiAgICAgICAgZm9yIHJlcGVhdCBpbiByYW5nZSgzKToNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgoJ3Blcl9yb3cnLCAnZGljdGlvbmFyeScpIGlmIHJlcGVhdCAlIDIgPT0gMCBlbHNlICgnZGljdGlvbmFyeScsICdwZXJfcm93JykpOg0KICAgICAgICAgICAgICAgIGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dCA9IChsYW1iZGEgdmFsdWVzLCBzdHJpcD1GYWxzZTogKHZhbHVlcy5zdHIuc3RyaXAoKSBpZiBzdHJpcCBlbHNlIHZhbHVlcykuc3RyLnVwcGVyKCkpIGlmIG1vZGUgPT0gJ3Blcl9yb3cnIGVsc2Ugb3JpZ2luYWwNCiAgICAgICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpLCB0aW1lLnBlcmZfY291bnRlcigpDQogICAgICAgICAgICAgICAgcmVzdWx0cyA9IFtjYWxpYnJhdGlvbi5idWlsZF9mNDBfdHJhZGVfZXBpc29kZXMobGlmZSwgY2Fub25pY2FsX2V2ZW50cz1ldmVudHMsDQogICAgICAgICAgICAgICAgICAgIGVwaXNvZGVfd2FsbF9zZWNvbmRzPTEuLCBlcGlzb2RlX2V2ZW50X2dhcD01KSBmb3IgXyBpbiByYW5nZShjb3BpZXMpXQ0KICAgICAgICAgICAgICAgIGNwdSwgd2FsbCA9IHRpbWUucHJvY2Vzc190aW1lKCkgLSBjcHUsIHRpbWUucGVyZl9jb3VudGVyKCkgLSB3YWxsDQogICAgICAgICAgICAgICAgaCA9IGhhc2hsaWIuc2hhMjU2KCkNCiAgICAgICAgICAgICAgICBmb3IgZXBpc29kZXMsIHdhbGxfc2FtcGxlcywgZXZlbnRfc2FtcGxlcyBpbiByZXN1bHRzOg0KICAgICAgICAgICAgICAgICAgICBoLnVwZGF0ZShqc29uLmR1bXBzKGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eShlcGlzb2RlcyksIHNvcnRfa2V5cz1UcnVlKS5lbmNvZGUoKSkNCiAgICAgICAgICAgICAgICAgICAgaC51cGRhdGUod2FsbF9zYW1wbGVzLnRvYnl0ZXMoKSArIGV2ZW50X3NhbXBsZXMudG9ieXRlcygpKQ0KICAgICAgICAgICAgICAgIG1lYXN1cmVzLmFwcGVuZChkaWN0KG1vZGU9bW9kZSwgY3B1X3NlY29uZHM9Y3B1LCB3YWxsX3NlY29uZHM9d2FsbCwgc2hhMjU2PWguaGV4ZGlnZXN0KCkpKQ0KICAgIGZpbmFsbHk6DQogICAgICAgIGNhbGlicmF0aW9uLm5vcm1hbGl6ZWRfdGV4dCA9IG9yaWdpbmFsDQogICAgYXNzZXJ0IGxlbih7cm93WydzaGEyNTYnXSBmb3Igcm93IGluIG1lYXN1cmVzfSkgPT0gMQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChldmVudHM9bGVuKGV2ZW50cyksIG9yZGVycz1sZW4obGlmZSksIGNvcGllcz1jb3BpZXMsDQogICAgICAgIGNhbm9uaWNhbF9jb2x1bW5zPWxlbihldmVudHMuY29sdW1ucyksIGxpZmVjeWNsZV9jb2x1bW5zPWxlbihsaWZlLmNvbHVtbnMpLCBtZWFzdXJlbWVudHM9bWVhc3VyZXMsDQogICAgICAgIG1lZGlhbl9jcHU9e21vZGU6IHN0YXRpc3RpY3MubWVkaWFuKHJvd1snY3B1X3NlY29uZHMnXSBmb3Igcm93IGluIG1lYXN1cmVzIGlmIHJvd1snbW9kZSddID09IG1vZGUpDQogICAgICAgICAgICBmb3IgbW9kZSBpbiAoJ3Blcl9yb3cnLCAnZGljdGlvbmFyeScpfSkpDQpwcmludChqc29uLmR1bXBzKGFuc3dlcikpDQo='))"
+          ],
+          "end_epoch": 1793252128.1708887,
+          "exit_code": 0,
+          "raw_wall_seconds": 11.75252982787788,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793252116.418357
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:35:28.518173Z",
+        "exit_code": 0,
+        "git_revision": "afc3a84758bce92744c5f526086e0f9cb2c5c15e",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "structural-text-component-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13431435264
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.08 total=55773956302\nfull avg10=0.00 avg60=0.00 avg300=0.08 total=55432427196",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.09 total=55773956302\nfull avg10=0.00 avg60=0.00 avg300=0.09 total=55432427196"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9771310318171403,
+          "cpu_system_seconds": 0.49006,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 11.752084,
+          "cpu_user_seconds": 11.262025,
+          "io_read_bytes": 0,
+          "io_read_operations": 5010,
+          "io_write_bytes": 12288,
+          "io_write_operations": 5,
+          "memory_current_end_bytes": 11030528,
+          "memory_peak_bytes": 409747456,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 12.027132101356983
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 409747456,
+        "scope_unit": "guard-structural-text-component-linux-r01-d29995cb.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:35:16.336267Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 12.027132101356983,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-structural-text-component-linux-r01-d29995cb.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000143,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 28425
+          },
+          "enabled": true,
+          "idle_seconds": 0.5263363737612963,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:35:27.975753Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-structural-text-component-linux-r01-d29995cb.scope; invocation ID: 6e931f33c9014549b34fcf376633af57\n{\"cases\": [{\"events\": 7500, \"orders\": 5000, \"copies\": 64, \"canonical_columns\": 20, \"lifecycle_columns\": 43, \"measurements\": [{\"mode\": \"per_row\", \"cpu_seconds\": 0.623391194, \"wall_seconds\": 0.6234366130083799, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 0.5817076380000001, \"wall_seconds\": 0.5817292965948582, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 0.5719842770000001, \"wall_seconds\": 0.5720639321953058, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}, {\"mode\": \"per_row\", \"cpu_seconds\": 0.577279688, \"wall_seconds\": 0.5773204956203699, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}, {\"mode\": \"per_row\", \"cpu_seconds\": 0.5791441659999998, \"wall_seconds\": 0.5792259760200977, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 0.559242212, \"wall_seconds\": 0.5593022610992193, \"sha256\": \"b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78\"}], \"median_cpu\": {\"per_row\": 0.5791441659999998, \"dictionary\": 0.5719842770000001}}, {\"events\": 75000, \"orders\": 50000, \"copies\": 16, \"canonical_columns\": 20, \"lifecycle_columns\": 43, \"measurements\": [{\"mode\": \"per_row\", \"cpu_seconds\": 1.2313971950000004, \"wall_seconds\": 1.2314732372760773, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 1.2154163260000006, \"wall_seconds\": 1.2156303655356169, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 1.0916472979999998, \"wall_seconds\": 1.0917647276073694, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}, {\"mode\": \"per_row\", \"cpu_seconds\": 1.1555569539999997, \"wall_seconds\": 1.1556982155889273, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}, {\"mode\": \"per_row\", \"cpu_seconds\": 1.164651468999999, \"wall_seconds\": 1.164802199229598, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}, {\"mode\": \"dictionary\", \"cpu_seconds\": 1.0941256189999997, \"wall_seconds\": 1.0942218694835901, \"sha256\": \"9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac\"}], \"median_cpu\": {\"per_row\": 1.164651468999999, \"dictionary\": 1.0941256189999997}}], \"source_sha256\": \"06c42dd30871296f5acf6916c5a28d5f1167f48cc9e307230eeefee8cf3e8f79\"}\n",
+    "component": {
+      "cases": [
+        {
+          "events": 7500,
+          "orders": 5000,
+          "copies": 64,
+          "canonical_columns": 20,
+          "lifecycle_columns": 43,
+          "measurements": [
+            {
+              "mode": "per_row",
+              "cpu_seconds": 0.623391194,
+              "wall_seconds": 0.6234366130083799,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 0.5817076380000001,
+              "wall_seconds": 0.5817292965948582,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 0.5719842770000001,
+              "wall_seconds": 0.5720639321953058,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            },
+            {
+              "mode": "per_row",
+              "cpu_seconds": 0.577279688,
+              "wall_seconds": 0.5773204956203699,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            },
+            {
+              "mode": "per_row",
+              "cpu_seconds": 0.5791441659999998,
+              "wall_seconds": 0.5792259760200977,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 0.559242212,
+              "wall_seconds": 0.5593022610992193,
+              "sha256": "b8d4ba1ae55998ed876b29654a412002bb3324ebb235ab74bfb99c0639202d78"
+            }
+          ],
+          "median_cpu": {
+            "per_row": 0.5791441659999998,
+            "dictionary": 0.5719842770000001
+          }
+        },
+        {
+          "events": 75000,
+          "orders": 50000,
+          "copies": 16,
+          "canonical_columns": 20,
+          "lifecycle_columns": 43,
+          "measurements": [
+            {
+              "mode": "per_row",
+              "cpu_seconds": 1.2313971950000004,
+              "wall_seconds": 1.2314732372760773,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 1.2154163260000006,
+              "wall_seconds": 1.2156303655356169,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 1.0916472979999998,
+              "wall_seconds": 1.0917647276073694,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            },
+            {
+              "mode": "per_row",
+              "cpu_seconds": 1.1555569539999997,
+              "wall_seconds": 1.1556982155889273,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            },
+            {
+              "mode": "per_row",
+              "cpu_seconds": 1.164651468999999,
+              "wall_seconds": 1.164802199229598,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            },
+            {
+              "mode": "dictionary",
+              "cpu_seconds": 1.0941256189999997,
+              "wall_seconds": 1.0942218694835901,
+              "sha256": "9f843a5097b1959b6e548f24a4d1aa9d89d7499830d20f6d6b1ba740baed75ac"
+            }
+          ],
+          "median_cpu": {
+            "per_row": 1.164651468999999,
+            "dictionary": 1.0941256189999997
+          }
+        }
+      ],
+      "source_sha256": "06c42dd30871296f5acf6916c5a28d5f1167f48cc9e307230eeefee8cf3e8f79"
+    }
+  }
+}

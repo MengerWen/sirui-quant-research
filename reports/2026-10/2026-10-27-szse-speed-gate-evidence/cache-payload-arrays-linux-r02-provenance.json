@@ -1,0 +1,1276 @@
+{
+  "revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+  "checks": {
+    "cache-payload-arrays-linux-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-linux-r01_20261029T052033Z_a3e189c5c0504109bcb0aed239aa76b6.json",
+      "sha256": "55fcb867d39794b80455357ee38e254c652e9d8a0d8cc29f379fbc6ab41bbdd8",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_cache_payload_arrays.py",
+          "因子/algobench/tests/test_formal_scoring_workspace.py",
+          "因子/algobench/tests/test_formal_engine.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 15.81815318018198,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_cache_payload_arrays.py",
+            "因子/algobench/tests/test_formal_scoring_workspace.py",
+            "因子/algobench/tests/test_formal_engine.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r01"
+          ],
+          "end_epoch": 1793251248.9914725,
+          "exit_code": 1,
+          "raw_wall_seconds": 15.818138629198074,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793251233.1733315
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:20:49.338075Z",
+        "exit_code": 1,
+        "git_revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "cache-payload-arrays-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13308063744
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773660552\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55432131678",
+          "start": "some avg10=0.00 avg60=0.01 avg300=0.00 total=55773659966\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=55432131092"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.6775696644975703,
+          "cpu_system_seconds": 0.244034,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 10.866993,
+          "cpu_user_seconds": 10.622959,
+          "io_read_bytes": 1941504,
+          "io_read_operations": 9546,
+          "io_write_bytes": 1392480,
+          "io_write_operations": 15911,
+          "memory_current_end_bytes": 12546048,
+          "memory_peak_bytes": 231067648,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 16.038192925974727
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 231067648,
+        "scope_unit": "guard-cache-payload-arrays-linux-r01-5428a1a2.scope",
+        "sentinel_exit_code": 1,
+        "start_ts": "2026-10-29T05:20:33.097470Z",
+        "termination_reason": "command_nonzero_exit",
+        "trading_window": {
+          "active_wall_seconds": 16.038192925974727,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-cache-payload-arrays-linux-r01-5428a1a2.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000134,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 28439
+          },
+          "enabled": true,
+          "idle_seconds": 0.5851586349308491,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:20:48.737248Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "cache-payload-arrays-baseline-linux-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-baseline-linux-r01_20261029T052815Z_a71b5e8e63ad460fbda75c6b5884cbe9.json",
+      "sha256": "b3ceb7934e6b6c577fa9ac41103ecf4acedd6c53e6b83f07dc2925777c20c98b",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "import base64;exec(base64.b64decode('aW1wb3J0IGhhc2hsaWIKaW1wb3J0IGpzb24KaW1wb3J0IG9zCmltcG9ydCByZQppbXBvcnQgc3RhdAppbXBvcnQgc3VicHJvY2VzcwppbXBvcnQgc3lzCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKcm9vdCA9IFBhdGguY3dkKCkKY29udHJvbCA9IFBhdGgoJy9ob21lL3dhbmdseS8ubG9jYWwvc3RhdGUvc2lydWkvc3pzZS16My1zcGVlZC0yMDI2MTAyNycpCmhvdCA9IFBhdGgoJy90bXAvd2FuZ2x5LXN6c2UtejMtc3BlZWQtMjAyNjEwMjcvY2FjaGUtYXJyYXlzLWJhc2VsaW5lLXIwMicpCmhvdC5ta2RpcihleGlzdF9vaz1GYWxzZSkKYXNzZXJ0IHN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0JywgJ3Jldi1wYXJzZScsICdIRUFEJ10sIHRleHQ9VHJ1ZSkuc3RyaXAoKSA9PSAnM2FmYzRmN2E4ZTFmMDExOGRkNzMzNGVkODY2Njc2MmY1NDY0OTNjMCcKcmVmZXJlbmNlID0gJ2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnCnNvdXJjZV9wYXRoID0gJ+WboOWtkC9hbGdvYmVuY2gvc3JjL2FsZ29iZW5jaC9mb3JtYWxfc2NvcmluZ193b3Jrc3BhY2UucHknCnNvdXJjZSA9IHN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0JywgJ3Nob3cnLCByZWZlcmVuY2UgKyAnOicgKyBzb3VyY2VfcGF0aF0pCmNoaWxkID0gJycnaW1wb3J0IHN5cyxzdWJwcm9jZXNzCnN5cy5wYXRoWzowXT1bJ+WboOWtkC9hbGdvYmVuY2gvc3JjJywnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnLCdzY3JpcHRzJ10KaW1wb3J0IGFsZ29iZW5jaC5mb3JtYWxfc2NvcmluZ193b3Jrc3BhY2UgYXMgbW9kdWxlCnNvdXJjZT1zdWJwcm9jZXNzLmNoZWNrX291dHB1dChbJ2dpdCcsJ3Nob3cnLFJFRkVSRU5DRSsnOicrU09VUkNFX1BBVEhdKQpleGVjKGNvbXBpbGUoc291cmNlLFNPVVJDRV9QQVRILCdleGVjJyksbW9kdWxlLl9fZGljdF9fKQppbXBvcnQgcHl0ZXN0CnJhaXNlIFN5c3RlbUV4aXQocHl0ZXN0Lm1haW4oWyflm6DlrZAvYWxnb2JlbmNoL3Rlc3RzL3Rlc3RfZm9ybWFsX2VuZ2luZS5weScsJy1xJywnLS10Yj1zaG9ydCcsJy0tYmFzZXRlbXAnLEJBU0VfVEVNUF0pKQonJycucmVwbGFjZSgnUkVGRVJFTkNFJywgcmVwcihyZWZlcmVuY2UpKS5yZXBsYWNlKCdTT1VSQ0VfUEFUSCcsIHJlcHIoc291cmNlX3BhdGgpKS5yZXBsYWNlKCdCQVNFX1RFTVAnLCByZXByKHN0cihob3QgLyAncHl0ZXN0JykpKQpyZXN1bHQgPSBzdWJwcm9jZXNzLnJ1bihbc3lzLmV4ZWN1dGFibGUsICctYycsIGNoaWxkXSwgc3Rkb3V0PXN1YnByb2Nlc3MuUElQRSwgc3RkZXJyPXN1YnByb2Nlc3MuU1RET1VUKQpvdXRwdXQgPSByZXN1bHQuc3Rkb3V0LmRlY29kZSgndXRmLTgnLCBlcnJvcnM9J3JlcGxhY2UnKQooaG90IC8gJ2Jhc2VsaW5lLXB5dGVzdC5sb2cnKS53cml0ZV9ieXRlcyhyZXN1bHQuc3Rkb3V0KQpjdXJyZW50X3BhdGggPSBjb250cm9sIC8gJ2NhY2hlLXBheWxvYWQtYXJyYXlzLWxpbnV4LXIwMS5sb2cnCmN1cnJlbnQgPSBjdXJyZW50X3BhdGgucmVhZF90ZXh0KGVuY29kaW5nPSd1dGYtOCcpCmRlZiBmYWlsdXJlcyh0ZXh0KToKICAgIHJldHVybiBzb3J0ZWQocmUuZmluZGFsbChyJ15GQUlMRUQgKC4rPykoPzogLSAuKik/JCcsIHRleHQsIGZsYWdzPXJlLk0pKQpvcmlnaW5hbF9mYWlsdXJlcywgYmFzZWxpbmVfZmFpbHVyZXMgPSBmYWlsdXJlcyhjdXJyZW50KSwgZmFpbHVyZXMob3V0cHV0KQphc3NlcnQgcmVzdWx0LnJldHVybmNvZGUgPT0gMSBhbmQgb3JpZ2luYWxfZmFpbHVyZXMgYW5kIG9yaWdpbmFsX2ZhaWx1cmVzID09IGJhc2VsaW5lX2ZhaWx1cmVzLCBkaWN0KGNvZGU9cmVzdWx0LnJldHVybmNvZGUsIGN1cnJlbnQ9b3JpZ2luYWxfZmFpbHVyZXMsIGJhc2VsaW5lPWJhc2VsaW5lX2ZhaWx1cmVzLCB0YWlsPW91dHB1dFstMTAwMDpdKQphc3NlcnQgJ3NvdXJjZSByZWFjaGVzIHRoZSBleGNsdXNpdmUgY3V0b2ZmJyBpbiBjdXJyZW50IGFuZCAnc291cmNlIHJlYWNoZXMgdGhlIGV4Y2x1c2l2ZSBjdXRvZmYnIGluIG91dHB1dApyZWxlYXNlZF9saW5rcyA9IFtdCmZvciBkaXJlY3RvcnksIGRpcnMsIGZpbGVzIGluIG9zLndhbGsoaG90IC8gJ3B5dGVzdCcsIGZvbGxvd2xpbmtzPUZhbHNlKToKICAgIGZvciBuYW1lIGluIGRpcnMgKyBmaWxlczoKICAgICAgICBwYXRoID0gUGF0aChkaXJlY3RvcnkpIC8gbmFtZQogICAgICAgIGluZm8gPSBwYXRoLmxzdGF0KCkKICAgICAgICBpZiBub3Qgc3RhdC5TX0lTTE5LKGluZm8uc3RfbW9kZSk6CiAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgdGFyZ2V0ID0gUGF0aChvcy5yZWFkbGluayhwYXRoKSkKICAgICAgICBhc3NlcnQgbmFtZS5lbmRzd2l0aCgnY3VycmVudCcpIGFuZCBpbmZvLnN0X3VpZCA9PSBvcy5nZXR1aWQoKQogICAgICAgIGFzc2VydCB0YXJnZXQucGFyZW50ID09IHBhdGgucGFyZW50IGFuZCBob3QgaW4gdGFyZ2V0LnBhcmVudHMgYW5kIHRhcmdldC5pc19kaXIoKQogICAgICAgIHJlbGVhc2VkX2xpbmtzLmFwcGVuZChkaWN0KHBhdGg9c3RyKHBhdGgpLCB0YXJnZXQ9c3RyKHRhcmdldCkpKQogICAgICAgIHBhdGgudW5saW5rKCkKYW5zd2VyID0gZGljdChzY2hlbWFfdmVyc2lvbj0nY2FjaGUtYXJyYXlzLXByZWV4aXN0aW5nLWVuZ2luZS1mYWlsdXJlcy12MScsCiAgICBjdXJyZW50X3JldmlzaW9uPSczYWZjNGY3YThlMWYwMTE4ZGQ3MzM0ZWQ4NjY2NzYyZjU0NjQ5M2MwJywgcmVmZXJlbmNlX3JldmlzaW9uPXJlZmVyZW5jZSwKICAgIHJlZmVyZW5jZV9tb2R1bGU9ZGljdChwYXRoPXNvdXJjZV9wYXRoLCBzaGEyNTY9aGFzaGxpYi5zaGEyNTYoc291cmNlKS5oZXhkaWdlc3QoKSksCiAgICBjdXJyZW50X2xvZz1kaWN0KHBhdGg9c3RyKGN1cnJlbnRfcGF0aCksIHNoYTI1Nj1oYXNobGliLnNoYTI1NihjdXJyZW50X3BhdGgucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSksCiAgICBiYXNlbGluZV9sb2c9ZGljdChwYXRoPXN0cihob3QgLyAnYmFzZWxpbmUtcHl0ZXN0LmxvZycpLCBzaGEyNTY9aGFzaGxpYi5zaGEyNTYocmVzdWx0LnN0ZG91dCkuaGV4ZGlnZXN0KCkpLAogICAgYmFzZWxpbmVfZXhpdF9jb2RlPXJlc3VsdC5yZXR1cm5jb2RlLCBwcmVleGlzdGluZ19mYWlsdXJlc19lcXVhbD1UcnVlLAogICAgcmVtb3ZlZF9weXRlc3RfbmF2aWdhdGlvbl9saW5rcz1yZWxlYXNlZF9saW5rcywgZml4dHVyZV9wYXlsb2Fkc19yZXRhaW5lZD1UcnVlLAogICAgZmFpbGVkX25vZGVzPW9yaWdpbmFsX2ZhaWx1cmVzLCBmYWlsdXJlX2NvdW50PWxlbihvcmlnaW5hbF9mYWlsdXJlcyksCiAgICBjdXJyZW50X2NvdW50cz1yZS5maW5kYWxsKHInXGQrIGZhaWxlZCwgXGQrIHBhc3NlZFteXG5dKicsY3VycmVudClbLTFdLAogICAgYmFzZWxpbmVfY291bnRzPXJlLmZpbmRhbGwocidcZCsgZmFpbGVkLCBcZCsgcGFzc2VkW15cbl0qJyxvdXRwdXQpWy0xXSkKcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIsZW5zdXJlX2FzY2lpPUZhbHNlKSkK'))"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 14.789786009117961,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-c",
+            "import base64;exec(base64.b64decode('aW1wb3J0IGhhc2hsaWIKaW1wb3J0IGpzb24KaW1wb3J0IG9zCmltcG9ydCByZQppbXBvcnQgc3RhdAppbXBvcnQgc3VicHJvY2VzcwppbXBvcnQgc3lzCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKcm9vdCA9IFBhdGguY3dkKCkKY29udHJvbCA9IFBhdGgoJy9ob21lL3dhbmdseS8ubG9jYWwvc3RhdGUvc2lydWkvc3pzZS16My1zcGVlZC0yMDI2MTAyNycpCmhvdCA9IFBhdGgoJy90bXAvd2FuZ2x5LXN6c2UtejMtc3BlZWQtMjAyNjEwMjcvY2FjaGUtYXJyYXlzLWJhc2VsaW5lLXIwMicpCmhvdC5ta2RpcihleGlzdF9vaz1GYWxzZSkKYXNzZXJ0IHN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0JywgJ3Jldi1wYXJzZScsICdIRUFEJ10sIHRleHQ9VHJ1ZSkuc3RyaXAoKSA9PSAnM2FmYzRmN2E4ZTFmMDExOGRkNzMzNGVkODY2Njc2MmY1NDY0OTNjMCcKcmVmZXJlbmNlID0gJ2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnCnNvdXJjZV9wYXRoID0gJ+WboOWtkC9hbGdvYmVuY2gvc3JjL2FsZ29iZW5jaC9mb3JtYWxfc2NvcmluZ193b3Jrc3BhY2UucHknCnNvdXJjZSA9IHN1YnByb2Nlc3MuY2hlY2tfb3V0cHV0KFsnZ2l0JywgJ3Nob3cnLCByZWZlcmVuY2UgKyAnOicgKyBzb3VyY2VfcGF0aF0pCmNoaWxkID0gJycnaW1wb3J0IHN5cyxzdWJwcm9jZXNzCnN5cy5wYXRoWzowXT1bJ+WboOWtkC9hbGdvYmVuY2gvc3JjJywnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnLCdzY3JpcHRzJ10KaW1wb3J0IGFsZ29iZW5jaC5mb3JtYWxfc2NvcmluZ193b3Jrc3BhY2UgYXMgbW9kdWxlCnNvdXJjZT1zdWJwcm9jZXNzLmNoZWNrX291dHB1dChbJ2dpdCcsJ3Nob3cnLFJFRkVSRU5DRSsnOicrU09VUkNFX1BBVEhdKQpleGVjKGNvbXBpbGUoc291cmNlLFNPVVJDRV9QQVRILCdleGVjJyksbW9kdWxlLl9fZGljdF9fKQppbXBvcnQgcHl0ZXN0CnJhaXNlIFN5c3RlbUV4aXQocHl0ZXN0Lm1haW4oWyflm6DlrZAvYWxnb2JlbmNoL3Rlc3RzL3Rlc3RfZm9ybWFsX2VuZ2luZS5weScsJy1xJywnLS10Yj1zaG9ydCcsJy0tYmFzZXRlbXAnLEJBU0VfVEVNUF0pKQonJycucmVwbGFjZSgnUkVGRVJFTkNFJywgcmVwcihyZWZlcmVuY2UpKS5yZXBsYWNlKCdTT1VSQ0VfUEFUSCcsIHJlcHIoc291cmNlX3BhdGgpKS5yZXBsYWNlKCdCQVNFX1RFTVAnLCByZXByKHN0cihob3QgLyAncHl0ZXN0JykpKQpyZXN1bHQgPSBzdWJwcm9jZXNzLnJ1bihbc3lzLmV4ZWN1dGFibGUsICctYycsIGNoaWxkXSwgc3Rkb3V0PXN1YnByb2Nlc3MuUElQRSwgc3RkZXJyPXN1YnByb2Nlc3MuU1RET1VUKQpvdXRwdXQgPSByZXN1bHQuc3Rkb3V0LmRlY29kZSgndXRmLTgnLCBlcnJvcnM9J3JlcGxhY2UnKQooaG90IC8gJ2Jhc2VsaW5lLXB5dGVzdC5sb2cnKS53cml0ZV9ieXRlcyhyZXN1bHQuc3Rkb3V0KQpjdXJyZW50X3BhdGggPSBjb250cm9sIC8gJ2NhY2hlLXBheWxvYWQtYXJyYXlzLWxpbnV4LXIwMS5sb2cnCmN1cnJlbnQgPSBjdXJyZW50X3BhdGgucmVhZF90ZXh0KGVuY29kaW5nPSd1dGYtOCcpCmRlZiBmYWlsdXJlcyh0ZXh0KToKICAgIHJldHVybiBzb3J0ZWQocmUuZmluZGFsbChyJ15GQUlMRUQgKC4rPykoPzogLSAuKik/JCcsIHRleHQsIGZsYWdzPXJlLk0pKQpvcmlnaW5hbF9mYWlsdXJlcywgYmFzZWxpbmVfZmFpbHVyZXMgPSBmYWlsdXJlcyhjdXJyZW50KSwgZmFpbHVyZXMob3V0cHV0KQphc3NlcnQgcmVzdWx0LnJldHVybmNvZGUgPT0gMSBhbmQgb3JpZ2luYWxfZmFpbHVyZXMgYW5kIG9yaWdpbmFsX2ZhaWx1cmVzID09IGJhc2VsaW5lX2ZhaWx1cmVzLCBkaWN0KGNvZGU9cmVzdWx0LnJldHVybmNvZGUsIGN1cnJlbnQ9b3JpZ2luYWxfZmFpbHVyZXMsIGJhc2VsaW5lPWJhc2VsaW5lX2ZhaWx1cmVzLCB0YWlsPW91dHB1dFstMTAwMDpdKQphc3NlcnQgJ3NvdXJjZSByZWFjaGVzIHRoZSBleGNsdXNpdmUgY3V0b2ZmJyBpbiBjdXJyZW50IGFuZCAnc291cmNlIHJlYWNoZXMgdGhlIGV4Y2x1c2l2ZSBjdXRvZmYnIGluIG91dHB1dApyZWxlYXNlZF9saW5rcyA9IFtdCmZvciBkaXJlY3RvcnksIGRpcnMsIGZpbGVzIGluIG9zLndhbGsoaG90IC8gJ3B5dGVzdCcsIGZvbGxvd2xpbmtzPUZhbHNlKToKICAgIGZvciBuYW1lIGluIGRpcnMgKyBmaWxlczoKICAgICAgICBwYXRoID0gUGF0aChkaXJlY3RvcnkpIC8gbmFtZQogICAgICAgIGluZm8gPSBwYXRoLmxzdGF0KCkKICAgICAgICBpZiBub3Qgc3RhdC5TX0lTTE5LKGluZm8uc3RfbW9kZSk6CiAgICAgICAgICAgIGNvbnRpbnVlCiAgICAgICAgdGFyZ2V0ID0gUGF0aChvcy5yZWFkbGluayhwYXRoKSkKICAgICAgICBhc3NlcnQgbmFtZS5lbmRzd2l0aCgnY3VycmVudCcpIGFuZCBpbmZvLnN0X3VpZCA9PSBvcy5nZXR1aWQoKQogICAgICAgIGFzc2VydCB0YXJnZXQucGFyZW50ID09IHBhdGgucGFyZW50IGFuZCBob3QgaW4gdGFyZ2V0LnBhcmVudHMgYW5kIHRhcmdldC5pc19kaXIoKQogICAgICAgIHJlbGVhc2VkX2xpbmtzLmFwcGVuZChkaWN0KHBhdGg9c3RyKHBhdGgpLCB0YXJnZXQ9c3RyKHRhcmdldCkpKQogICAgICAgIHBhdGgudW5saW5rKCkKYW5zd2VyID0gZGljdChzY2hlbWFfdmVyc2lvbj0nY2FjaGUtYXJyYXlzLXByZWV4aXN0aW5nLWVuZ2luZS1mYWlsdXJlcy12MScsCiAgICBjdXJyZW50X3JldmlzaW9uPSczYWZjNGY3YThlMWYwMTE4ZGQ3MzM0ZWQ4NjY2NzYyZjU0NjQ5M2MwJywgcmVmZXJlbmNlX3JldmlzaW9uPXJlZmVyZW5jZSwKICAgIHJlZmVyZW5jZV9tb2R1bGU9ZGljdChwYXRoPXNvdXJjZV9wYXRoLCBzaGEyNTY9aGFzaGxpYi5zaGEyNTYoc291cmNlKS5oZXhkaWdlc3QoKSksCiAgICBjdXJyZW50X2xvZz1kaWN0KHBhdGg9c3RyKGN1cnJlbnRfcGF0aCksIHNoYTI1Nj1oYXNobGliLnNoYTI1NihjdXJyZW50X3BhdGgucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSksCiAgICBiYXNlbGluZV9sb2c9ZGljdChwYXRoPXN0cihob3QgLyAnYmFzZWxpbmUtcHl0ZXN0LmxvZycpLCBzaGEyNTY9aGFzaGxpYi5zaGEyNTYocmVzdWx0LnN0ZG91dCkuaGV4ZGlnZXN0KCkpLAogICAgYmFzZWxpbmVfZXhpdF9jb2RlPXJlc3VsdC5yZXR1cm5jb2RlLCBwcmVleGlzdGluZ19mYWlsdXJlc19lcXVhbD1UcnVlLAogICAgcmVtb3ZlZF9weXRlc3RfbmF2aWdhdGlvbl9saW5rcz1yZWxlYXNlZF9saW5rcywgZml4dHVyZV9wYXlsb2Fkc19yZXRhaW5lZD1UcnVlLAogICAgZmFpbGVkX25vZGVzPW9yaWdpbmFsX2ZhaWx1cmVzLCBmYWlsdXJlX2NvdW50PWxlbihvcmlnaW5hbF9mYWlsdXJlcyksCiAgICBjdXJyZW50X2NvdW50cz1yZS5maW5kYWxsKHInXGQrIGZhaWxlZCwgXGQrIHBhc3NlZFteXG5dKicsY3VycmVudClbLTFdLAogICAgYmFzZWxpbmVfY291bnRzPXJlLmZpbmRhbGwocidcZCsgZmFpbGVkLCBcZCsgcGFzc2VkW15cbl0qJyxvdXRwdXQpWy0xXSkKcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIsZW5zdXJlX2FzY2lpPUZhbHNlKSkK'))"
+          ],
+          "end_epoch": 1793251710.5843174,
+          "exit_code": 0,
+          "raw_wall_seconds": 14.789762498810887,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793251695.7945538
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:28:30.942591Z",
+        "exit_code": 0,
+        "git_revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "cache-payload-arrays-baseline-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13232611328
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.40 avg300=0.41 total=55773817168\nfull avg10=0.00 avg60=0.40 avg300=0.41 total=55432288152",
+          "start": "some avg10=0.00 avg60=0.50 avg300=0.43 total=55773814014\nfull avg10=0.00 avg60=0.50 avg300=0.43 total=55432284998"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.7163694800801633,
+          "cpu_system_seconds": 0.241848,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 10.77176,
+          "cpu_user_seconds": 10.529912,
+          "io_read_bytes": 2678784,
+          "io_read_operations": 9075,
+          "io_write_bytes": 1388362,
+          "io_write_operations": 15750,
+          "memory_current_end_bytes": 14573568,
+          "memory_peak_bytes": 238936064,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 15.036598151549697
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 238936064,
+        "scope_unit": "guard-cache-payload-arrays-baseline-linux-r01-a36de71e.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:28:15.679860Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 15.036598151549697,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-cache-payload-arrays-baseline-linux-r01-a36de71e.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000266,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29162
+          },
+          "enabled": true,
+          "idle_seconds": 0.3449263796210289,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:28:30.577207Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "cache-payload-arrays-linux-r02": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-linux-r02_20261029T052831Z_d74126919e514c9c82b8eb0511a29ed9.json",
+      "sha256": "c272efa1ac30843abe175f20d0146cda548be2b1ef8d027e02f16a1963c68dcd",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_cache_payload_arrays.py",
+          "因子/algobench/tests/test_formal_scoring_workspace.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r02"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 1.0826128870248795,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_cache_payload_arrays.py",
+            "因子/algobench/tests/test_formal_scoring_workspace.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r02"
+          ],
+          "end_epoch": 1793251712.4333878,
+          "exit_code": 0,
+          "raw_wall_seconds": 1.0826001148670912,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793251711.350786
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:28:32.985846Z",
+        "exit_code": 0,
+        "git_revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "cache-payload-arrays-linux-r02",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13152894976
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.38 avg300=0.41 total=55773817168\nfull avg10=0.00 avg60=0.38 avg300=0.41 total=55432288152",
+          "start": "some avg10=0.00 avg60=0.40 avg300=0.41 total=55773817168\nfull avg10=0.00 avg60=0.40 avg300=0.41 total=55432288152"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.7133863584377972,
+          "cpu_system_seconds": 0.095099,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 1.083495,
+          "cpu_user_seconds": 0.988396,
+          "io_read_bytes": 8192,
+          "io_read_operations": 7370,
+          "io_write_bytes": 884736,
+          "io_write_operations": 178,
+          "memory_current_end_bytes": 10989568,
+          "memory_peak_bytes": 152535040,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 1.5188053250312805
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 152535040,
+        "scope_unit": "guard-cache-payload-arrays-linux-r02-9e69a5aa.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:28:31.254949Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 1.5188053250312805,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-cache-payload-arrays-linux-r02-9e69a5aa.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.00014,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29528
+          },
+          "enabled": true,
+          "idle_seconds": 0.7014480978250504,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:28:32.262555Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "cache-payload-arrays-component-linux-r01": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/cache-payload-arrays-component-linux-r01_20261029T052833Z_fb149caba7504639bf8541855420d0de.json",
+      "sha256": "9e1244075dfc0b45a9132a50f9fb3974effcefe76c6ceadd8699d17be504e073",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "import base64;exec(base64.b64decode('aW1wb3J0IHN5cyxvcyx0aW1lLGpzb24saGFzaGxpYixzdWJwcm9jZXNzLHR5cGVzLHN0YXRpc3RpY3MNCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aA0Kcm9vdD1QYXRoLmN3ZCgpDQpmb3Iga2V5IGluICgnT01QX05VTV9USFJFQURTJywnT1BFTkJMQVNfTlVNX1RIUkVBRFMnLCdNS0xfTlVNX1RIUkVBRFMnLCdOVU1FWFBSX05VTV9USFJFQURTJyk6b3MuZW52aXJvbltrZXldPScxJw0Kc3lzLnBhdGhbOjBdPVtzdHIocm9vdC8n5Zug5a2QL2FsZ29iZW5jaC9zcmMnKV0NCmltcG9ydCBudW1weSBhcyBucA0KaW1wb3J0IHBhbmRhcyBhcyBwZA0KZnJvbSBhbGdvYmVuY2ggaW1wb3J0IGZvcm1hbF9zY29yaW5nX3dvcmtzcGFjZSBhcyBjdXJyZW50DQpwYXRoPSflm6DlrZAvYWxnb2JlbmNoL3NyYy9hbGdvYmVuY2gvZm9ybWFsX3Njb3Jpbmdfd29ya3NwYWNlLnB5Jw0KcmV2aXNpb249J2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnDQpzb3VyY2U9c3VicHJvY2Vzcy5jaGVja19vdXRwdXQoWydnaXQnLCdzaG93JyxyZXZpc2lvbisnOicrcGF0aF0pLmRlY29kZSgndXRmLTgnKQ0KcmVmZXJlbmNlPXR5cGVzLk1vZHVsZVR5cGUoJ2FsZ29iZW5jaC5fY2FjaGVfbWVtb3J5X3JlZmVyZW5jZScpO3N5cy5tb2R1bGVzW3JlZmVyZW5jZS5fX25hbWVfX109cmVmZXJlbmNlDQpleGVjKGNvbXBpbGUoc291cmNlLHBhdGgsJ2V4ZWMnKSxyZWZlcmVuY2UuX19kaWN0X18pDQphbnN3ZXI9ZGljdChyZWZlcmVuY2VfcmV2aXNpb249cmV2aXNpb24scmVmZXJlbmNlX2ZpbGVfc2hhMjU2PWhhc2hsaWIuc2hhMjU2KHNvdXJjZS5lbmNvZGUoKSkuaGV4ZGlnZXN0KCksY3VycmVudF9maWxlX3NoYTI1Nj1oYXNobGliLnNoYTI1Nigocm9vdC9wYXRoKS5yZWFkX2J5dGVzKCkpLmhleGRpZ2VzdCgpLGNhc2VzPVtdKQ0KZm9yIHNpemUscmVwZWF0cyBpbiAoKDIsNjQpLCgyMDAwLDgpLCgyMDAwMCw0KSk6DQogICAgYmFzZT1wZC5EYXRhRnJhbWUoeyoqe2YndGV4dF97aX0nOm5wLnJlc2l6ZShucC5hcnJheShbJ0InLCdTJywnbG9uZ2VyJyxOb25lXSxvYmplY3QpLHNpemUpIGZvciBpIGluIHJhbmdlKDQpfSwqKntmJ251bWJlcl97aX0nOm5wLmFyYW5nZShzaXplLGR0eXBlPWZsb2F0KS8oaSsxKSBmb3IgaSBpbiByYW5nZSgxMil9fSkNCiAgICByb3dzPVtdDQogICAgZm9yIHRyaWFsIGluIHJhbmdlKDUpOg0KICAgICAgICBmb3IgbW9kZSxtb2R1bGUgaW4gKCgncGFuZGFzX3RvdGFsJyxyZWZlcmVuY2UpLCgnYXJyYXlfdG90YWwnLGN1cnJlbnQpKSBpZiB0cmlhbCUyPT0wIGVsc2UgKCgnYXJyYXlfdG90YWwnLGN1cnJlbnQpLCgncGFuZGFzX3RvdGFsJyxyZWZlcmVuY2UpKToNCiAgICAgICAgICAgIHdvcmtzcGFjZXM9W10NCiAgICAgICAgICAgIGZvciBzdG9jayBpbiByYW5nZSgxNik6DQogICAgICAgICAgICAgICAgd29ya3NwYWNlPW1vZHVsZS5TY29yaW5nV29ya3NwYWNlKCkNCiAgICAgICAgICAgICAgICBmb3Igc2xvdCxuYW1lc3BhY2UgaW4gZW51bWVyYXRlKCgncGFpcl9zY29yZScsJ21hdGNoaW5nJywnY2hhaW4nLCdjbHVzdGVyJykpOndvcmtzcGFjZS5zdG9yZShuYW1lc3BhY2Usc2xvdCxiYXNlLmNvcHkoKSkNCiAgICAgICAgICAgICAgICBmb3Igc2xvdCBpbiByYW5nZSg2OSk6d29ya3NwYWNlLnN0b3JlKCdob3Jpem9uX21hc2snLHNsb3QsbnAub25lcyhzaXplLGR0eXBlPWJvb2wpKQ0KICAgICAgICAgICAgICAgIHdvcmtzcGFjZXMuYXBwZW5kKHdvcmtzcGFjZSkNCiAgICAgICAgICAgIGNwdT10aW1lLnByb2Nlc3NfdGltZSgpO3dhbGw9dGltZS5wZXJmX2NvdW50ZXIoKQ0KICAgICAgICAgICAgb3V0cHV0PVtbd29ya3NwYWNlLnJldGFpbmVkX2J5dGVzX2J5X2NhY2hlKCkgZm9yIHdvcmtzcGFjZSBpbiB3b3Jrc3BhY2VzXSBmb3IgXyBpbiByYW5nZShyZXBlYXRzKV0NCiAgICAgICAgICAgIHJvd3MuYXBwZW5kKGRpY3QobW9kZT1tb2RlLGNwdV9zZWNvbmRzPXRpbWUucHJvY2Vzc190aW1lKCktY3B1LHdhbGxfc2Vjb25kcz10aW1lLnBlcmZfY291bnRlcigpLXdhbGwsc2hhMjU2PWhhc2hsaWIuc2hhMjU2KGpzb24uZHVtcHMob3V0cHV0LHNvcnRfa2V5cz1UcnVlKS5lbmNvZGUoKSkuaGV4ZGlnZXN0KCkpKQ0KICAgIGFzc2VydCBsZW4oe3JbJ3NoYTI1NiddIGZvciByIGluIHJvd3N9KT09MQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChkYXRhZnJhbWVfcm93cz1zaXplLHdvcmtzcGFjZXM9MTYsZnJhbWVzX3Blcl93b3Jrc3BhY2U9NCxob3Jpem9uX2FycmF5c19wZXJfd29ya3NwYWNlPTY5LHJlcGVhdHM9cmVwZWF0cyxyb3dzPXJvd3MsbWVkaWFuX2NwdT17bW9kZTpzdGF0aXN0aWNzLm1lZGlhbihyWydjcHVfc2Vjb25kcyddIGZvciByIGluIHJvd3MgaWYgclsnbW9kZSddPT1tb2RlKSBmb3IgbW9kZSBpbiAoJ3BhbmRhc190b3RhbCcsJ2FycmF5X3RvdGFsJyl9KSkNCnByaW50KGpzb24uZHVtcHMoYW5zd2VyKSkNCg=='))"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 17.446629084646702,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-c",
+            "import base64;exec(base64.b64decode('aW1wb3J0IHN5cyxvcyx0aW1lLGpzb24saGFzaGxpYixzdWJwcm9jZXNzLHR5cGVzLHN0YXRpc3RpY3MNCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aA0Kcm9vdD1QYXRoLmN3ZCgpDQpmb3Iga2V5IGluICgnT01QX05VTV9USFJFQURTJywnT1BFTkJMQVNfTlVNX1RIUkVBRFMnLCdNS0xfTlVNX1RIUkVBRFMnLCdOVU1FWFBSX05VTV9USFJFQURTJyk6b3MuZW52aXJvbltrZXldPScxJw0Kc3lzLnBhdGhbOjBdPVtzdHIocm9vdC8n5Zug5a2QL2FsZ29iZW5jaC9zcmMnKV0NCmltcG9ydCBudW1weSBhcyBucA0KaW1wb3J0IHBhbmRhcyBhcyBwZA0KZnJvbSBhbGdvYmVuY2ggaW1wb3J0IGZvcm1hbF9zY29yaW5nX3dvcmtzcGFjZSBhcyBjdXJyZW50DQpwYXRoPSflm6DlrZAvYWxnb2JlbmNoL3NyYy9hbGdvYmVuY2gvZm9ybWFsX3Njb3Jpbmdfd29ya3NwYWNlLnB5Jw0KcmV2aXNpb249J2I4MGRmMGUzNzg3ZjdkNWRlZDk1YzdjNWE4YzdhM2MxN2YxM2E4ZTAnDQpzb3VyY2U9c3VicHJvY2Vzcy5jaGVja19vdXRwdXQoWydnaXQnLCdzaG93JyxyZXZpc2lvbisnOicrcGF0aF0pLmRlY29kZSgndXRmLTgnKQ0KcmVmZXJlbmNlPXR5cGVzLk1vZHVsZVR5cGUoJ2FsZ29iZW5jaC5fY2FjaGVfbWVtb3J5X3JlZmVyZW5jZScpO3N5cy5tb2R1bGVzW3JlZmVyZW5jZS5fX25hbWVfX109cmVmZXJlbmNlDQpleGVjKGNvbXBpbGUoc291cmNlLHBhdGgsJ2V4ZWMnKSxyZWZlcmVuY2UuX19kaWN0X18pDQphbnN3ZXI9ZGljdChyZWZlcmVuY2VfcmV2aXNpb249cmV2aXNpb24scmVmZXJlbmNlX2ZpbGVfc2hhMjU2PWhhc2hsaWIuc2hhMjU2KHNvdXJjZS5lbmNvZGUoKSkuaGV4ZGlnZXN0KCksY3VycmVudF9maWxlX3NoYTI1Nj1oYXNobGliLnNoYTI1Nigocm9vdC9wYXRoKS5yZWFkX2J5dGVzKCkpLmhleGRpZ2VzdCgpLGNhc2VzPVtdKQ0KZm9yIHNpemUscmVwZWF0cyBpbiAoKDIsNjQpLCgyMDAwLDgpLCgyMDAwMCw0KSk6DQogICAgYmFzZT1wZC5EYXRhRnJhbWUoeyoqe2YndGV4dF97aX0nOm5wLnJlc2l6ZShucC5hcnJheShbJ0InLCdTJywnbG9uZ2VyJyxOb25lXSxvYmplY3QpLHNpemUpIGZvciBpIGluIHJhbmdlKDQpfSwqKntmJ251bWJlcl97aX0nOm5wLmFyYW5nZShzaXplLGR0eXBlPWZsb2F0KS8oaSsxKSBmb3IgaSBpbiByYW5nZSgxMil9fSkNCiAgICByb3dzPVtdDQogICAgZm9yIHRyaWFsIGluIHJhbmdlKDUpOg0KICAgICAgICBmb3IgbW9kZSxtb2R1bGUgaW4gKCgncGFuZGFzX3RvdGFsJyxyZWZlcmVuY2UpLCgnYXJyYXlfdG90YWwnLGN1cnJlbnQpKSBpZiB0cmlhbCUyPT0wIGVsc2UgKCgnYXJyYXlfdG90YWwnLGN1cnJlbnQpLCgncGFuZGFzX3RvdGFsJyxyZWZlcmVuY2UpKToNCiAgICAgICAgICAgIHdvcmtzcGFjZXM9W10NCiAgICAgICAgICAgIGZvciBzdG9jayBpbiByYW5nZSgxNik6DQogICAgICAgICAgICAgICAgd29ya3NwYWNlPW1vZHVsZS5TY29yaW5nV29ya3NwYWNlKCkNCiAgICAgICAgICAgICAgICBmb3Igc2xvdCxuYW1lc3BhY2UgaW4gZW51bWVyYXRlKCgncGFpcl9zY29yZScsJ21hdGNoaW5nJywnY2hhaW4nLCdjbHVzdGVyJykpOndvcmtzcGFjZS5zdG9yZShuYW1lc3BhY2Usc2xvdCxiYXNlLmNvcHkoKSkNCiAgICAgICAgICAgICAgICBmb3Igc2xvdCBpbiByYW5nZSg2OSk6d29ya3NwYWNlLnN0b3JlKCdob3Jpem9uX21hc2snLHNsb3QsbnAub25lcyhzaXplLGR0eXBlPWJvb2wpKQ0KICAgICAgICAgICAgICAgIHdvcmtzcGFjZXMuYXBwZW5kKHdvcmtzcGFjZSkNCiAgICAgICAgICAgIGNwdT10aW1lLnByb2Nlc3NfdGltZSgpO3dhbGw9dGltZS5wZXJmX2NvdW50ZXIoKQ0KICAgICAgICAgICAgb3V0cHV0PVtbd29ya3NwYWNlLnJldGFpbmVkX2J5dGVzX2J5X2NhY2hlKCkgZm9yIHdvcmtzcGFjZSBpbiB3b3Jrc3BhY2VzXSBmb3IgXyBpbiByYW5nZShyZXBlYXRzKV0NCiAgICAgICAgICAgIHJvd3MuYXBwZW5kKGRpY3QobW9kZT1tb2RlLGNwdV9zZWNvbmRzPXRpbWUucHJvY2Vzc190aW1lKCktY3B1LHdhbGxfc2Vjb25kcz10aW1lLnBlcmZfY291bnRlcigpLXdhbGwsc2hhMjU2PWhhc2hsaWIuc2hhMjU2KGpzb24uZHVtcHMob3V0cHV0LHNvcnRfa2V5cz1UcnVlKS5lbmNvZGUoKSkuaGV4ZGlnZXN0KCkpKQ0KICAgIGFzc2VydCBsZW4oe3JbJ3NoYTI1NiddIGZvciByIGluIHJvd3N9KT09MQ0KICAgIGFuc3dlclsnY2FzZXMnXS5hcHBlbmQoZGljdChkYXRhZnJhbWVfcm93cz1zaXplLHdvcmtzcGFjZXM9MTYsZnJhbWVzX3Blcl93b3Jrc3BhY2U9NCxob3Jpem9uX2FycmF5c19wZXJfd29ya3NwYWNlPTY5LHJlcGVhdHM9cmVwZWF0cyxyb3dzPXJvd3MsbWVkaWFuX2NwdT17bW9kZTpzdGF0aXN0aWNzLm1lZGlhbihyWydjcHVfc2Vjb25kcyddIGZvciByIGluIHJvd3MgaWYgclsnbW9kZSddPT1tb2RlKSBmb3IgbW9kZSBpbiAoJ3BhbmRhc190b3RhbCcsJ2FycmF5X3RvdGFsJyl9KSkNCnByaW50KGpzb24uZHVtcHMoYW5zd2VyKSkNCg=='))"
+          ],
+          "end_epoch": 1793251730.82526,
+          "exit_code": 0,
+          "raw_wall_seconds": 17.446618666872382,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793251713.3786395
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T05:28:50.969788Z",
+        "exit_code": 0,
+        "git_revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "cache-payload-arrays-component-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13264416768
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.28 avg300=0.38 total=55773817168\nfull avg10=0.00 avg60=0.28 avg300=0.38 total=55432288153",
+          "start": "some avg10=0.00 avg60=0.37 avg300=0.40 total=55773817168\nfull avg10=0.00 avg60=0.37 avg300=0.40 total=55432288152"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9945930117988685,
+          "cpu_system_seconds": 0.425008,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 17.44566,
+          "cpu_user_seconds": 17.020653,
+          "io_read_bytes": 73728,
+          "io_read_operations": 2316,
+          "io_write_bytes": 8192,
+          "io_write_operations": 9,
+          "memory_current_end_bytes": 11010048,
+          "memory_peak_bytes": 262144000,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 17.540501283481717
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 262144000,
+        "scope_unit": "guard-cache-payload-arrays-component-linux-r01-1ad577db.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T05:28:33.266605Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 17.540501283481717,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-cache-payload-arrays-component-linux-r01-1ad577db.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 8.999999999999999e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 28872
+          },
+          "enabled": true,
+          "idle_seconds": 0.19458856992423534,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T05:28:50.753476Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    }
+  },
+  "baseline": {
+    "schema_version": "cache-arrays-preexisting-engine-failures-v1",
+    "current_revision": "3afc4f7a8e1f0118dd7334ed8666762f546493c0",
+    "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+    "reference_module": {
+      "path": "因子/algobench/src/algobench/formal_scoring_workspace.py",
+      "sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe"
+    },
+    "current_log": {
+      "path": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/cache-payload-arrays-linux-r01.log",
+      "sha256": "25ff0d9237b5e308920f2573d9766601aa661021f500bb6ec280f1e16d885783"
+    },
+    "baseline_log": {
+      "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/baseline-pytest.log",
+      "sha256": "1a9ba08dd8527155948aa49c9ae9376977ee6571d4f6331a61f532644034d525"
+    },
+    "baseline_exit_code": 1,
+    "preexisting_failures_equal": true,
+    "removed_pytest_navigation_links": [
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_daily_shard_with_formal_pcurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_daily_shard_with_formal_p0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_daily_shard_contains_all_current",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_daily_shard_contains_all_0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_pair_scoring_stream_does_current",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_pair_scoring_stream_does_0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_invalid_sufficient_store_current",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_invalid_sufficient_store_0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_empty_score_stream_retaincurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_empty_score_stream_retain0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_empty_sufficient_stream_ncurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_empty_sufficient_stream_n0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_sufficient_stream_never_ccurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_sufficient_stream_never_c0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_pair_scoring_store_shadowcurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_pair_scoring_store_shadow0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_catalog_rejects_frozen_thcurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_catalog_rejects_frozen_th0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_catalog_resolves_only_setcurrent",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_catalog_resolves_only_set0"
+      },
+      {
+        "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_engine_builds_observable_current",
+        "target": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_engine_builds_observable_0"
+      }
+    ],
+    "fixture_payloads_retained": true,
+    "failed_nodes": [
+      "因子/algobench/tests/test_formal_engine.py::test_daily_shard_contains_all_stocks_hashes_and_telemetry",
+      "因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-False]",
+      "因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-True]",
+      "因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-False]",
+      "因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-True]",
+      "因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]",
+      "因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]",
+      "因子/algobench/tests/test_formal_engine.py::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns",
+      "因子/algobench/tests/test_formal_engine.py::test_pair_lifecycle_projection_preserves_exact_candidates",
+      "因子/algobench/tests/test_formal_engine.py::test_pair_scoring_store_shadow_and_stream_are_output_equivalent",
+      "因子/algobench/tests/test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+      "因子/algobench/tests/test_formal_engine.py::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried",
+      "因子/algobench/tests/test_formal_engine.py::test_prepared_pair_lifecycle_preserves_exact_candidates",
+      "因子/algobench/tests/test_formal_engine.py::test_score_impact_dependency_builds_impacts_without_pairs",
+      "因子/algobench/tests/test_formal_engine.py::test_shared_artifacts_build_lifecycle_and_prestate_once",
+      "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-False]",
+      "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-True]",
+      "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-False]",
+      "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-True]",
+      "因子/algobench/tests/test_formal_engine.py::test_sufficient_stream_never_constructs_parquet_sink",
+      "因子/algobench/tests/test_formal_engine.py::test_vendor_trade_side_never_changes_score_v1_outputs"
+    ],
+    "failure_count": 21,
+    "current_counts": "21 failed, 120 passed in 15.34s",
+    "baseline_counts": "21 failed, 37 passed in 14.09s"
+  },
+  "current_failure_log": "Running as unit: guard-cache-payload-arrays-linux-r01-5428a1a2.scope; invocation ID: 34723cfbd6f74ebf968a692d5dfebc94\n........................................................................ [ 51%]\n...........FFFF.................FFF...FFFF......F..F.....FFF...FFFFF.    [100%]\n=================================== FAILURES ===================================\n___ test_shared_row_identities_match_each_independent_artifact[False-False] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[False-True] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[True-False] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[True-True] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n___________ test_shared_artifacts_build_lifecycle_and_prestate_once ____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:498: in test_shared_artifacts_build_lifecycle_and_prestate_once\n    artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_pair_lifecycle_projection_preserves_exact_candidates ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:517: in test_pair_lifecycle_projection_preserves_exact_candidates\n    full = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n___________ test_prepared_pair_lifecycle_preserves_exact_candidates ____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:555: in test_prepared_pair_lifecycle_preserves_exact_candidates\n    reference = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_____ test_direct_pair_preparation_preserves_structural_supports[1-False] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_direct_pair_preparation_preserves_structural_supports[1-True] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n_____ test_direct_pair_preparation_preserves_structural_supports[2-False] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_direct_pair_preparation_preserves_structural_supports[2-True] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_pending_and_blocked_specs_are_not_scored_and_are_telemetried _______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:841: in test_pending_and_blocked_specs_are_not_scored_and_are_telemetried\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_score_impact_dependency_builds_impacts_without_pairs ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1035: in test_score_impact_dependency_builds_impacts_without_pairs\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_ test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns _\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1171: in test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_______ test_pair_scoring_store_shadow_and_stream_are_output_equivalent ________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1300: in test_pair_scoring_store_shadow_and_stream_are_output_equivalent\n    results[mode] = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_____________ test_sufficient_stream_never_constructs_parquet_sink _____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1363: in test_sufficient_stream_never_constructs_parquet_sink\n    result = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3453: in build_pairs\n    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_pair_scoring_stream_does_not_reopen_candidate_parquet __________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1516: in test_pair_scoring_stream_does_not_reopen_candidate_parquet\n    result = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3453: in build_pairs\n    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1669: in test_engine_rejects_nonprior_historical_baseline_versions\n    with pytest.raises(ValueError, match=\"version_date < current date\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: Regex pattern did not match.\nE     Expected regex: 'version_date < current date'\nE     Actual message: 'source reaches the exclusive cutoff'\n____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1669: in test_engine_rejects_nonprior_historical_baseline_versions\n    with pytest.raises(ValueError, match=\"version_date < current date\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: Regex pattern did not match.\nE     Expected regex: 'version_date < current date'\nE     Actual message: 'source reaches the exclusive cutoff'\n____________ test_vendor_trade_side_never_changes_score_v1_outputs _____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1689: in test_vendor_trade_side_never_changes_score_v1_outputs\n    agrees_result = engine.run_stock_day(agrees)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_daily_shard_contains_all_stocks_hashes_and_telemetry ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1704: in test_daily_shard_contains_all_stocks_hashes_and_telemetry\n    run = engine.run_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2355: in run_day\n    result = self.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n=========================== short test summary info ============================\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_artifacts_build_lifecycle_and_prestate_once\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_lifecycle_projection_preserves_exact_candidates\nFAILED 因子/algobench/tests/test_formal_engine.py::test_prepared_pair_lifecycle_preserves_exact_candidates\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried\nFAILED 因子/algobench/tests/test_formal_engine.py::test_score_impact_dependency_builds_impacts_without_pairs\nFAILED 因子/algobench/tests/test_formal_engine.py::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_scoring_store_shadow_and_stream_are_output_equivalent\nFAILED 因子/algobench/tests/test_formal_engine.py::test_sufficient_stream_never_constructs_parquet_sink\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet\nFAILED 因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_vendor_trade_side_never_changes_score_v1_outputs\nFAILED 因子/algobench/tests/test_formal_engine.py::test_daily_shard_contains_all_stocks_hashes_and_telemetry\n21 failed, 120 passed in 15.34s\n",
+  "baseline_failure_log": "FFFF.................FFF...FFFF......F..F.....FFF...FFFFF.               [100%]\n=================================== FAILURES ===================================\n___ test_shared_row_identities_match_each_independent_artifact[False-False] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[False-True] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[True-False] ____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n____ test_shared_row_identities_match_each_independent_artifact[True-True] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:55: in test_shared_row_identities_match_each_independent_artifact\n    assert identities[\"evidence_events\"] == frame_exactness_identity(windows.evidence_events)\nE   AssertionError: assert {'schema_vers...t', ...}, ...} == {'schema_vers...t', ...}, ...}\nE     \nE     Omitting 3 identical items, use -vv to show\nE     Differing items:\nE     {'values_sha256': 'ee9b9af544fd10cc852d9e23c7cf3c85ede585867ba91005d60738f5d04ea65a'} != {'values_sha256': '23e1bceaf7caa168e558d9ee9cc60a694fe383503652d0cd9771db7cfdb3397f'}\nE     {'null_mask_sha256': '4701f6391b1e13cd6d59ab76f5dc931b377f2599d4de5dd2d29f97af5fd89add'} != {'null_mask_sha256': 'ba06ffcfa546f6b6b143621d3decb760fd4b80ae1f79676e343a81a3663b758c'}\nE     {'rows': 9} != {'rows': 11}\nE     Use -v to get more diff\n___________ test_shared_artifacts_build_lifecycle_and_prestate_once ____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:498: in test_shared_artifacts_build_lifecycle_and_prestate_once\n    artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_pair_lifecycle_projection_preserves_exact_candidates ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:517: in test_pair_lifecycle_projection_preserves_exact_candidates\n    full = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n___________ test_prepared_pair_lifecycle_preserves_exact_candidates ____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:555: in test_prepared_pair_lifecycle_preserves_exact_candidates\n    reference = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_____ test_direct_pair_preparation_preserves_structural_supports[1-False] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_direct_pair_preparation_preserves_structural_supports[1-True] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n_____ test_direct_pair_preparation_preserves_structural_supports[2-False] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_direct_pair_preparation_preserves_structural_supports[2-True] ______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:762: in test_direct_pair_preparation_preserves_structural_supports\n    expected = collect(direct=False)\n               ^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:747: in collect\n    market_impacts=build_market_impacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:243: in build_market_impacts\n    queue_side, queue_strength = _queue_dilution_arrays(before,\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_impacts.py:616: in _queue_dilution_arrays\n    raise ValueError('native queue residual requires initial matching evidence')\nE   ValueError: native queue residual requires initial matching evidence\n______ test_pending_and_blocked_specs_are_not_scored_and_are_telemetried _______\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:841: in test_pending_and_blocked_specs_are_not_scored_and_are_telemetried\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_score_impact_dependency_builds_impacts_without_pairs ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1035: in test_score_impact_dependency_builds_impacts_without_pairs\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_ test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns _\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1171: in test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns\n    result = engine.run_stock_day(_synthetic_events())\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_______ test_pair_scoring_store_shadow_and_stream_are_output_equivalent ________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1300: in test_pair_scoring_store_shadow_and_stream_are_output_equivalent\n    results[mode] = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n_____________ test_sufficient_stream_never_constructs_parquet_sink _____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1363: in test_sufficient_stream_never_constructs_parquet_sink\n    result = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3453: in build_pairs\n    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_pair_scoring_stream_does_not_reopen_candidate_parquet __________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1516: in test_pair_scoring_stream_does_not_reopen_candidate_parquet\n    result = engine.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3453: in build_pairs\n    graph.get(Artifact.IMPACTS) if needs_impacts else pd.DataFrame()\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1669: in test_engine_rejects_nonprior_historical_baseline_versions\n    with pytest.raises(ValueError, match=\"version_date < current date\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: Regex pattern did not match.\nE     Expected regex: 'version_date < current date'\nE     Actual message: 'source reaches the exclusive cutoff'\n____ test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03] _____\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1669: in test_engine_rejects_nonprior_historical_baseline_versions\n    with pytest.raises(ValueError, match=\"version_date < current date\"):\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE   AssertionError: Regex pattern did not match.\nE     Expected regex: 'version_date < current date'\nE     Actual message: 'source reaches the exclusive cutoff'\n____________ test_vendor_trade_side_never_changes_score_v1_outputs _____________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1689: in test_vendor_trade_side_never_changes_score_v1_outputs\n    agrees_result = engine.run_stock_day(agrees)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n__________ test_daily_shard_contains_all_stocks_hashes_and_telemetry ___________\n/home/wangly/src/sirui-quant-research/因子/algobench/tests/test_formal_engine.py:1704: in test_daily_shard_contains_all_stocks_hashes_and_telemetry\n    run = engine.run_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2355: in run_day\n    result = self.run_stock_day(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:2131: in run_stock_day\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3739: in run\n    result = self._build_artifacts()\n             ^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3916: in _build_artifacts\n    self.artifacts = build_shared_artifacts(\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:1904: in build_shared_artifacts\n    ).run()\n      ^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3182: in run\n    result = self._build_graph()\n             ^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3590: in _build_graph\n    self.graph.build(self.selected)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:99: in build\n    self.get(artifact)\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal/artifacts.py:89: in get\n    value = self._builders[key](self)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py:3574: in build_impacts\n    plan = ReplayPlan.from_events(self.canonical_events.frame)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:142: in from_events\n    return cls.from_tables(*frames, day=day, cutoff=cutoff,\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/szse.py:188: in from_tables\n    initial = szse_initial_processing(order, trade, cancel, day=day, cutoff=cutoff)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n/home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/replay/visible.py:110: in szse_initial_processing\n    raise ValueError('source reaches the exclusive cutoff')\nE   ValueError: source reaches the exclusive cutoff\n=========================== short test summary info ============================\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[False-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact[True-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_shared_artifacts_build_lifecycle_and_prestate_once\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_lifecycle_projection_preserves_exact_candidates\nFAILED 因子/algobench/tests/test_formal_engine.py::test_prepared_pair_lifecycle_preserves_exact_candidates\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[1-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-False]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_direct_pair_preparation_preserves_structural_supports[2-True]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pending_and_blocked_specs_are_not_scored_and_are_telemetried\nFAILED 因子/algobench/tests/test_formal_engine.py::test_score_impact_dependency_builds_impacts_without_pairs\nFAILED 因子/algobench/tests/test_formal_engine.py::test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_yaml_columns\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_scoring_store_shadow_and_stream_are_output_equivalent\nFAILED 因子/algobench/tests/test_formal_engine.py::test_sufficient_stream_never_constructs_parquet_sink\nFAILED 因子/algobench/tests/test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet\nFAILED 因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-02]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_engine_rejects_nonprior_historical_baseline_versions[2024-01-03]\nFAILED 因子/algobench/tests/test_formal_engine.py::test_vendor_trade_side_never_changes_score_v1_outputs\nFAILED 因子/algobench/tests/test_formal_engine.py::test_daily_shard_contains_all_stocks_hashes_and_telemetry\n21 failed, 37 passed in 14.09s\n",
+  "accepted_unit_log": "Running as unit: guard-cache-payload-arrays-linux-r02-9e69a5aa.scope; invocation ID: ac4ed9b121614a70929d59c3387a1edb\n........................................................................ [ 86%]\n...........                                                              [100%]\n83 passed in 0.74s\n",
+  "component": {
+    "reference_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+    "reference_file_sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe",
+    "current_file_sha256": "ecbbb78174cbf6fceaf608632252a3240353427db861700ea776f33e8a543978",
+    "cases": [
+      {
+        "dataframe_rows": 2,
+        "workspaces": 16,
+        "frames_per_workspace": 4,
+        "horizon_arrays_per_workspace": 69,
+        "repeats": 64,
+        "rows": [
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.560085063,
+            "wall_seconds": 0.5601055305451155,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.04957912799999997,
+            "wall_seconds": 0.0495808944106102,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.04949370899999994,
+            "wall_seconds": 0.04949582368135452,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.544543289,
+            "wall_seconds": 0.5446120779961348,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.555649292,
+            "wall_seconds": 0.5558048002421856,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.05273363199999981,
+            "wall_seconds": 0.05275770649313927,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.050741064999999974,
+            "wall_seconds": 0.05075150541961193,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.5792446460000003,
+            "wall_seconds": 0.5793130360543728,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.5409847390000002,
+            "wall_seconds": 0.5410540569573641,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.05036373999999988,
+            "wall_seconds": 0.05036592669785023,
+            "sha256": "db60598a0ec2cfa42a052c6773ec514684f108cdd792b2126d4b6b616a207012"
+          }
+        ],
+        "median_cpu": {
+          "pandas_total": 0.555649292,
+          "array_total": 0.05036373999999988
+        }
+      },
+      {
+        "dataframe_rows": 2000,
+        "workspaces": 16,
+        "frames_per_workspace": 4,
+        "horizon_arrays_per_workspace": 69,
+        "repeats": 8,
+        "rows": [
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.2994787249999997,
+            "wall_seconds": 0.29951896890997887,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.2332960260000001,
+            "wall_seconds": 0.2333054095506668,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.22858204900000034,
+            "wall_seconds": 0.22860162332654,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.29669642799999973,
+            "wall_seconds": 0.29676830768585205,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.3090652470000004,
+            "wall_seconds": 0.3090882897377014,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.2256984520000005,
+            "wall_seconds": 0.2257165890187025,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.22040988200000022,
+            "wall_seconds": 0.22045758552849293,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.2879678170000002,
+            "wall_seconds": 0.2879791557788849,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 0.2890261549999993,
+            "wall_seconds": 0.2890547029674053,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 0.2190933770000001,
+            "wall_seconds": 0.21910157054662704,
+            "sha256": "a00e4ece8c33e42e10419d0cebaec9a8e60cd214812f5b489dbd8f47d839be08"
+          }
+        ],
+        "median_cpu": {
+          "pandas_total": 0.29669642799999973,
+          "array_total": 0.2256984520000005
+        }
+      },
+      {
+        "dataframe_rows": 20000,
+        "workspaces": 16,
+        "frames_per_workspace": 4,
+        "horizon_arrays_per_workspace": 69,
+        "repeats": 4,
+        "rows": [
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 1.1138001859999997,
+            "wall_seconds": 1.1138820964843035,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 1.0671397649999994,
+            "wall_seconds": 1.0672084242105484,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 1.1041653670000002,
+            "wall_seconds": 1.1042374223470688,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 1.1273106530000003,
+            "wall_seconds": 1.1274076402187347,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 1.1180286289999994,
+            "wall_seconds": 1.1181648559868336,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 1.0602779130000002,
+            "wall_seconds": 1.0603723786771297,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 1.0625304479999986,
+            "wall_seconds": 1.062627650797367,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 1.1312010600000004,
+            "wall_seconds": 1.1312643811106682,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "pandas_total",
+            "cpu_seconds": 1.1066566679999994,
+            "wall_seconds": 1.10670374520123,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          },
+          {
+            "mode": "array_total",
+            "cpu_seconds": 1.0587870109999997,
+            "wall_seconds": 1.058832723647356,
+            "sha256": "8238937621c0effaa534c6a2134413b78b8a7f9e2827dba0a2f23d6a96382f70"
+          }
+        ],
+        "median_cpu": {
+          "pandas_total": 1.1180286289999994,
+          "array_total": 1.0625304479999986
+        }
+      }
+    ]
+  }
+}
