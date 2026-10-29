@@ -160,10 +160,22 @@ def _reference(times, seq, strengths, depths, positions, sides, visible, lookbac
     return winners, depletion, added, observed
 
 
+def _recovery_event_inputs(frame: pd.DataFrame) -> pd.DataFrame:
+    columns = ["event_pos", "seq", "ts", "event_leg", "action_side", "action_order_id",
+        "ord_type", "price_tick", "qty", "amount_reference_price_tick_pre",
+        "bid_depth_topn_pre", "ask_depth_topn_pre"]
+    for side in ("bid", "ask"):
+        boundary = (f"{side}_topn_count_pre", f"{side}_topn_boundary_pre")
+        columns.extend(boundary if all(name in frame for name in boundary)
+            else (f"{side}_prices_topn_pre",))
+    source = pd.DataFrame(frame, copy=False)
+    return source.loc[:, [name for name in columns if name in source]]
+
+
 def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.DataFrame, *, theta_wall: float = 1.9476383052001007, theta_events: float = 24785.500802472394, max_latency_seconds: float = 3.11, reference: bool = False) -> RecoveryPrimitives:
     if not all(np.isfinite(v) and v > 0 for v in (theta_wall, theta_events, max_latency_seconds)):
         raise ValueError("recovery kernel scales and lookback must be positive")
-    events = causal_quote_rows(event_prestate)
+    events = causal_quote_rows(_recovery_event_inputs(event_prestate))
     if events.empty:
         empty = np.empty(0)
         return RecoveryPrimitives(empty.astype(np.int64), empty.astype(np.int64), empty, empty, empty, empty.astype(bool), empty.astype(bool))

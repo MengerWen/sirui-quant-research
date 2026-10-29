@@ -221,7 +221,7 @@ def build_order_context_matrix(
     order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
         dtype=np.int64, copy=True
     )
-    prestates = _align_order_prestate(order_prestate, order_ids)
+    prestates = _align_order_prestate(_context_order_prestate(order_prestate), order_ids)
     count = len(order_ids)
     reference_values, reference_coverage = {}, {}
     values = np.zeros((count, len(ORDER_CONTEXT_IDS)), dtype=np.float64)
@@ -880,6 +880,16 @@ def _quote_age_seconds(values: np.ndarray, timestamps_ns: np.ndarray) -> np.ndar
     np.maximum.accumulate(last_change, out=last_change)
     # 保持 int64 时间差后再转 float64，包含原实现的时间戳回退和溢出语义。
     return np.maximum((timestamps_ns - timestamps_ns[last_change]).astype(np.float64) / 1.0e9, 0.0)
+
+
+def _context_order_prestate(frame: pd.DataFrame) -> pd.DataFrame:
+    columns = ("action_order_id", "event_pos", "spread_ticks_pre", "qty_ahead_pre",
+        "opponent_depth_topn_pre", "book_imbalance_pre", "bid_depth_topn_pre", "ask_depth_topn_pre",
+        "best_bid_tick_pre", "best_ask_tick_pre", "bid_prices_topn_pre", "ask_prices_topn_pre",
+        "bid_qty_topn_pre", "ask_qty_topn_pre", "same_best_qty_pre", "opponent_best_qty_pre",
+        "visible_display_best_bid_tick_pre", "visible_display_best_ask_tick_pre")
+    source = pd.DataFrame(frame, copy=False)
+    return source.loc[:, [name for name in columns if name in source]]
 
 
 def _align_order_prestate(frame: pd.DataFrame, order_ids: np.ndarray) -> pd.DataFrame:
