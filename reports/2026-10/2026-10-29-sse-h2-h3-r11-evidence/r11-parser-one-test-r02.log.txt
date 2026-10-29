@@ -1,0 +1,47 @@
+Running as unit: guard-sse-r11-parser-one-test-r02-b4a9e080.scope; invocation ID: d5043758fb4f4c7bbe7668209b62b80b
+........................................................................ [ 22%]
+........................................................................ [ 44%]
+........................................................................ [ 67%]
+........................................................................ [ 89%]
+..................................                                       [100%]
+=============================== warnings summary ===============================
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+::test_two_inflight_days_deliver_canonical_receipts_with_a_shared_lifetime
+  /usr/lib/python3.14/multiprocessing/popen_fork.py:70: DeprecationWarning: This process (pid=3100872) is multi-threaded, use of fork() may lead to deadlocks in the child.
+    self.pid = os.fork()
+
+: 1 warning
+tests/test_sse_public_adapter.py: 24 warnings
+tests/test_formal_sse_calibration.py: 9 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+: 1 warning
+tests/test_sse_public_adapter.py: 46 warnings
+tests/test_formal_sse_calibration.py: 13 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+: 1 warning
+tests/test_sse_public_adapter.py: 16 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:337: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+: 1 warning
+tests/test_sse_public_adapter.py: 8 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+tests/test_sse_public_adapter.py: 24 warnings
+  /home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_public_adapter.py: 14 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+322 passed, 172 warnings in 13.49s

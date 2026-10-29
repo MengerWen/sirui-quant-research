@@ -1,0 +1,10 @@
+{
+  "complete": true,
+  "plan_sha256": "eaa26163ab14b323a9ee671da56cb005e0484e091915a24d38587ff9273df204",
+  "completed_utc": "2026-10-29T03:08:03.193660+00:00",
+  "removed_local_files": 12,
+  "removed_local_bytes": 32295238,
+  "canonical_objects_retained": true,
+  "control_bytes": 32746516,
+  "ordinary_rm": true
+}

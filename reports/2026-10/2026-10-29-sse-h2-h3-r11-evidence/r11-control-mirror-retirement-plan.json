@@ -1,0 +1,226 @@
+{
+  "root": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027",
+  "created_utc": "2026-10-29T03:06:57.630256+00:00",
+  "entries": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01.json",
+      "bytes": 3658202,
+      "sha256": "6fcc8a212c370b71071a1671ea5b73edd94ba414082ef30a734e95f43654e762",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01.json",
+        "bytes": 3658202,
+        "etag": "\"f39bf0b3b2c39d192f58bf38eb0ddf9b\"",
+        "modified": "Thu, 29 Oct 2026 01:54:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "729db706eb75c40eb6cc463d886cd30231c2b514",
+      "source": "r11-buffer-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01.json",
+      "bytes": 3648898,
+      "sha256": "edb620a8fceb4a8c9540aafad7c6880b5140b6c5972124b0e29c0babf756ca59",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01.json",
+        "bytes": 3648898,
+        "etag": "\"f8c68ce1708b8136272844badd663c05\"",
+        "modified": "Thu, 29 Oct 2026 02:23:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "da6ede94626cf6329823fc32547776be517cfc64",
+      "source": "r11-buffer-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01.json",
+      "bytes": 3648858,
+      "sha256": "0fc1bda9726acc7de8a1892855d350a3fb54f62e4d41bd3be3ede4b6660119c7",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01.json",
+        "bytes": 3648858,
+        "etag": "\"b427676cd408b6daaadf44219ed3539b\"",
+        "modified": "Thu, 29 Oct 2026 02:22:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "da6ede94626cf6329823fc32547776be517cfc64",
+      "source": "r11-buffer-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component-4-r01.json",
+      "bytes": 3615880,
+      "sha256": "33e64ab6a13045eb98acfd53a1a252d5878254c4ebbfa3447af92aa614dd8b65",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-4-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-4-r01.json",
+        "bytes": 3615880,
+        "etag": "\"b7f0e54fed59cfa6f5784767bd588058\"",
+        "modified": "Wed, 28 Oct 2026 16:39:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "af42b06f953e53ca44f49398b936224de4a15b2e",
+      "source": "r11-inventory-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component-2-r01.json",
+      "bytes": 3615844,
+      "sha256": "20d49a3074430b279063e3d3312157e5d0f5fc1138b7b5b65b708ad323ff4ee1",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-2-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-2-r01.json",
+        "bytes": 3615844,
+        "etag": "\"a2ab64d979259c22427f2d5c0220c98b\"",
+        "modified": "Wed, 28 Oct 2026 16:39:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "af42b06f953e53ca44f49398b936224de4a15b2e",
+      "source": "r11-inventory-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component--r01.json",
+      "bytes": 3615781,
+      "sha256": "e9bb2587527063e405bb621597a11688f3125589dad31d410ea1be1c72409d91",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component--r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component--r01.json",
+        "bytes": 3615781,
+        "etag": "\"231c142e600a8a7a9101114c22221245\"",
+        "modified": "Wed, 28 Oct 2026 16:36:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "af42b06f953e53ca44f49398b936224de4a15b2e",
+      "source": "r11-inventory-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-side-borrow-r01.json",
+      "bytes": 3609512,
+      "sha256": "5d7520644ecb7d067037c7d2b0b1fb694feff9d0ad3d77d67849ae9b9e8581b7",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-borrow-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-borrow-r01.json",
+        "bytes": 3609512,
+        "etag": "\"1d26764fbd37400be50fd60d84fa98cd\"",
+        "modified": "Wed, 28 Oct 2026 17:45:52 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "779e60039bf37171812dd71f25eb4dd17cc708a9",
+      "source": "r11-inventory-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-side-serial-r01.json",
+      "bytes": 3607166,
+      "sha256": "ce086a3d648247c954e516f5b3402177e692fb182cc12c851a37368b78eeceeb",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-serial-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-side-serial-r01.json",
+        "bytes": 3607166,
+        "etag": "\"9f3f1a9065e526cd9de1dae8380b6f70\"",
+        "modified": "Wed, 28 Oct 2026 17:45:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "779e60039bf37171812dd71f25eb4dd17cc708a9",
+      "source": "r11-inventory-r01",
+      "purpose": "bounded_component_attribution_not_a_full_period_speed_estimate",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r01.json",
+      "bytes": 749141,
+      "sha256": "4c32a5d155bc9593362a369a02efa36f999b14d05447dc246b8d1bd870776d1d",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r01.json",
+        "bytes": 749141,
+        "etag": "\"2689a43c22da0103b824f53a71b33676\"",
+        "modified": "Wed, 28 Oct 2026 20:43:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "eb5aefa07776c95db8d1a974810893114d46d0da",
+      "source": null,
+      "purpose": "single_stock_collector_call_attribution_excluded_from_speed_projection",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r02.json",
+      "bytes": 867861,
+      "sha256": "f445af4d89a9808009665445180438f8009cc7762dece87bfe22f4bd9aa3c0fc",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r02.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r02.json",
+        "bytes": 867861,
+        "etag": "\"fc1a93d8cb04ad229ba358b57dfa3a2c\"",
+        "modified": "Wed, 28 Oct 2026 21:14:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "d8781d1aef7bdba23960dcd2f5d229945748f7ba",
+      "source": null,
+      "purpose": "single_stock_collector_call_attribution_excluded_from_speed_projection",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r03.json",
+      "bytes": 775316,
+      "sha256": "709594eb454dc4302b7e94456a4419af18881c5374b030b4d81258048f299b06",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r03.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r03.json",
+        "bytes": 775316,
+        "etag": "\"29260a6bfb8ac0bc21d475186f6e7c34\"",
+        "modified": "Wed, 28 Oct 2026 21:39:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "63da92a5328d360ba957470a4d57376e0e9646a2",
+      "source": null,
+      "purpose": "single_stock_collector_call_attribution_excluded_from_speed_projection",
+      "classification": "verified_duplicate_local_control_mirror"
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-certified-public-stock-r01.json",
+      "bytes": 882779,
+      "sha256": "1a0ce3b98801576b7e39eb8efe86191f1fdd6f638968e228368862d70e659be0",
+      "canonical_key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-certified-public-stock-r01.json",
+      "canonical_identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-certified-public-stock-r01.json",
+        "bytes": 882779,
+        "etag": "\"8f5ed54f20190b1051e4904c3853ebb9\"",
+        "modified": "Thu, 29 Oct 2026 02:06:10 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "revision": "f3559ef18bfd362c4db06613aad53f62704fce15",
+      "source": null,
+      "purpose": "single_stock_collector_call_attribution_excluded_from_speed_projection",
+      "classification": "verified_duplicate_local_control_mirror"
+    }
+  ],
+  "bytes": 32295238,
+  "run_references": [],
+  "lost_capability": null,
+  "retained": "Canonical S3 objects remain byte-identical; task evidence and published source retained"
+}

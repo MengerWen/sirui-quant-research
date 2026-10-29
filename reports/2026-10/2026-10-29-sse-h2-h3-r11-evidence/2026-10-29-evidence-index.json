@@ -1,6 +1,6 @@
 {
   "schema_version": "sse-r11-local-evidence-index-v1",
-  "created_utc": "2026-10-29T02:55:23.028904+00:00",
+  "created_utc": "2026-10-29T03:15:13.225217+00:00",
   "scope": [
     "Python参照与已完成候选的逐位门和外推",
     "组件剖析与冷SQL",
@@ -488,6 +488,26 @@
       "path": "r11-common-response-test-r02.log.txt",
       "bytes": 4090,
       "sha256": "8aa3bb80a47b01fa41d865a4bd8414c8b33694e47619925d1ee9efb33f8c479f"
+    },
+    {
+      "path": "r11-control-mirror-prepare-r01-guard.json",
+      "bytes": 5972,
+      "sha256": "3741fcbaa6093c267ab74bba8ef548db912966cde48167c2ac1617c6d4c0d769"
+    },
+    {
+      "path": "r11-control-mirror-prepare-r01.log.txt",
+      "bytes": 605,
+      "sha256": "62a7d069411a7a9f483a220a7abaf80023d0f23916a86b2964644df7f2eec1fc"
+    },
+    {
+      "path": "r11-control-mirror-retirement-plan.json",
+      "bytes": 10786,
+      "sha256": "eaa26163ab14b323a9ee671da56cb005e0484e091915a24d38587ff9273df204"
+    },
+    {
+      "path": "r11-control-mirror-retirement-receipt.json",
+      "bytes": 317,
+      "sha256": "8fe0694a3654dd00d9297567438e9f425751763536e81288db38264d5b95c5c4"
     },
     {
       "path": "r11-cycle-identity-unit-r01.log.json",
@@ -1228,6 +1248,36 @@
       "path": "r11-parser-one-cold-r01.log.txt",
       "bytes": 668726,
       "sha256": "5d6d67b438b98ede38f07c148f4fba3233435c2aae9e6ee89b109b6561e46762"
+    },
+    {
+      "path": "r11-parser-one-r01--admission.json",
+      "bytes": 3218,
+      "sha256": "2b1ceeab8923e17e095139fb43875f48ca59039065aecb36f3547780227b34af"
+    },
+    {
+      "path": "r11-parser-one-r01--run_identity.json",
+      "bytes": 51832,
+      "sha256": "2732bb836ed4ba85bd44a0736aa066918156789054f33b6c80b852a71cec0053"
+    },
+    {
+      "path": "r11-parser-one-r01-guard.json",
+      "bytes": 8432,
+      "sha256": "5891080a6b3d94a8a54f942d430e9af24d12c1075a434e1a669f2bf5f404742e"
+    },
+    {
+      "path": "r11-parser-one-r01.log.txt",
+      "bytes": 667522,
+      "sha256": "e6c214d24390406528417bd98da64c508c723e012ca61a2ee36c30a9fff3bb2c"
+    },
+    {
+      "path": "r11-parser-one-test-r02-guard.json",
+      "bytes": 7888,
+      "sha256": "5b6f3ce3f8d9bc84bdfb34485bce809b094571e079a92e1042ffa697471df7d2"
+    },
+    {
+      "path": "r11-parser-one-test-r02.log.txt",
+      "bytes": 4326,
+      "sha256": "cbba30f864d89bb4755d60de01d1d029e9646599f8931ca086baedacef23e918"
     },
     {
       "path": "r11-parser-slots-test-r01-guard.json",
