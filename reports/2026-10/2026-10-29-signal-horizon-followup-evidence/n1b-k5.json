@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "date": "2025-10-09",
+      "N": 2858,
+      "vector_relative_error_definition": "max_abs_difference / max_abs_reference",
+      "solver": "scipy.linalg.lstsq(gelsy), independent pandas average ranks",
+      "relative_errors": {
+        "fitted": 6.500332086608624e-15,
+        "residual": 2.9034816149329824e-15,
+        "original_A": 0.0,
+        "residual_A": 0.0,
+        "fitted_A": 0.0
+      },
+      "independent_A": {
+        "original": -0.0001229772539181113,
+        "residual": 0.0003165757253849706,
+        "fitted": -0.0005022307552322006
+      },
+      "vector_A": {
+        "original": -0.0001229772539181113,
+        "residual": 0.0003165757253849706,
+        "fitted": -0.0005022307552322006
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-02-12",
+      "N": 2875,
+      "vector_relative_error_definition": "max_abs_difference / max_abs_reference",
+      "solver": "scipy.linalg.lstsq(gelsy), independent pandas average ranks",
+      "relative_errors": {
+        "fitted": 2.3744795911200815e-15,
+        "residual": 1.4178818472853355e-15,
+        "original_A": 0.0,
+        "residual_A": 0.0,
+        "fitted_A": 0.0
+      },
+      "independent_A": {
+        "original": 0.0006468005097180487,
+        "residual": 0.0006882459259191359,
+        "fitted": 0.001973963746516543
+      },
+      "vector_A": {
+        "original": 0.0006468005097180487,
+        "residual": 0.0006882459259191359,
+        "fitted": 0.001973963746516543
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-06-30",
+      "N": 2881,
+      "vector_relative_error_definition": "max_abs_difference / max_abs_reference",
+      "solver": "scipy.linalg.lstsq(gelsy), independent pandas average ranks",
+      "relative_errors": {
+        "fitted": 2.211821247358323e-15,
+        "residual": 1.1258474540039357e-15,
+        "original_A": 5.640100361493686e-15,
+        "residual_A": 1.3254034394045163e-14,
+        "fitted_A": 0.0
+      },
+      "independent_A": {
+        "original": 0.00046135441697638373,
+        "residual": 0.0009161787249694587,
+        "fitted": -0.0019495087685369745
+      },
+      "vector_A": {
+        "original": 0.00046135441697638634,
+        "residual": 0.0009161787249694466,
+        "fitted": -0.0019495087685369745
+      },
+      "passed": true
+    }
+  ]
+}

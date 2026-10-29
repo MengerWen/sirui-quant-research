@@ -1,0 +1,266 @@
+{
+  "reference": [
+    {
+      "code": "001221",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "001222",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "001223",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "001225",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "001226",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "001227",
+      "date": "2025-10-09",
+      "industry": null,
+      "industry_name": null,
+      "classification_date": "2025-10-09",
+      "mode": "missing"
+    },
+    {
+      "code": "000001",
+      "date": "2025-10-09",
+      "industry": "480000",
+      "industry_name": "银行",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    },
+    {
+      "code": "000002",
+      "date": "2025-10-09",
+      "industry": "430000",
+      "industry_name": "房地产",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    },
+    {
+      "code": "000004",
+      "date": "2025-10-09",
+      "industry": "710000",
+      "industry_name": "计算机",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    },
+    {
+      "code": "000006",
+      "date": "2025-10-09",
+      "industry": "430000",
+      "industry_name": "房地产",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    },
+    {
+      "code": "000007",
+      "date": "2025-10-09",
+      "industry": "450000",
+      "industry_name": "商贸零售",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    },
+    {
+      "code": "000008",
+      "date": "2025-10-09",
+      "industry": "640000",
+      "industry_name": "机械设备",
+      "classification_date": "2025-10-09",
+      "mode": "historical"
+    }
+  ],
+  "responses": [
+    {
+      "date": "2025-10-09",
+      "before": {
+        "bytes_used": 2016518071,
+        "bytes_limit": 10737418240.0,
+        "remaining_days": 373,
+        "license_type": "TRIAL"
+      },
+      "after": {
+        "bytes_used": 2019147295,
+        "bytes_limit": 10737418240.0,
+        "remaining_days": 373,
+        "license_type": "TRIAL"
+      },
+      "rows": [
+        {
+          "order_book_id": "000001.XSHE",
+          "first_industry_code": "801780.INDX",
+          "first_industry_name": "银行"
+        },
+        {
+          "order_book_id": "000002.XSHE",
+          "first_industry_code": "801180.INDX",
+          "first_industry_name": "房地产"
+        },
+        {
+          "order_book_id": "000004.XSHE",
+          "first_industry_code": "801750.INDX",
+          "first_industry_name": "计算机"
+        },
+        {
+          "order_book_id": "000006.XSHE",
+          "first_industry_code": "801180.INDX",
+          "first_industry_name": "房地产"
+        },
+        {
+          "order_book_id": "000007.XSHE",
+          "first_industry_code": "801200.INDX",
+          "first_industry_name": "商贸零售"
+        },
+        {
+          "order_book_id": "000008.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001221.XSHE",
+          "first_industry_code": "801140.INDX",
+          "first_industry_name": "轻工制造"
+        },
+        {
+          "order_book_id": "001222.XSHE",
+          "first_industry_code": "801140.INDX",
+          "first_industry_name": "轻工制造"
+        },
+        {
+          "order_book_id": "001223.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001225.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001226.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001227.XSHE",
+          "first_industry_code": "801780.INDX",
+          "first_industry_name": "银行"
+        }
+      ]
+    },
+    {
+      "date": "2026-10-29",
+      "before": {
+        "bytes_used": 2019147295,
+        "bytes_limit": 10737418240.0,
+        "remaining_days": 373,
+        "license_type": "TRIAL"
+      },
+      "after": {
+        "bytes_used": 2019147295,
+        "bytes_limit": 10737418240.0,
+        "remaining_days": 373,
+        "license_type": "TRIAL"
+      },
+      "rows": [
+        {
+          "order_book_id": "000001.XSHE",
+          "first_industry_code": "801780.INDX",
+          "first_industry_name": "银行"
+        },
+        {
+          "order_book_id": "000002.XSHE",
+          "first_industry_code": "801180.INDX",
+          "first_industry_name": "房地产"
+        },
+        {
+          "order_book_id": "000006.XSHE",
+          "first_industry_code": "801180.INDX",
+          "first_industry_name": "房地产"
+        },
+        {
+          "order_book_id": "000007.XSHE",
+          "first_industry_code": "801200.INDX",
+          "first_industry_name": "商贸零售"
+        },
+        {
+          "order_book_id": "000008.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001221.XSHE",
+          "first_industry_code": "801140.INDX",
+          "first_industry_name": "轻工制造"
+        },
+        {
+          "order_book_id": "001222.XSHE",
+          "first_industry_code": "801140.INDX",
+          "first_industry_name": "轻工制造"
+        },
+        {
+          "order_book_id": "001223.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001225.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001226.XSHE",
+          "first_industry_code": "801890.INDX",
+          "first_industry_name": "机械设备"
+        },
+        {
+          "order_book_id": "001227.XSHE",
+          "first_industry_code": "801780.INDX",
+          "first_industry_name": "银行"
+        }
+      ]
+    }
+  ],
+  "network_control": {
+    "receive_limit_Bps": 65536,
+    "send_limit_Bps": 16384,
+    "received_payload_bytes": 2630950,
+    "sent_payload_bytes": 946,
+    "receive_calls": 940,
+    "send_calls": 9,
+    "reserved_wait_seconds": 58.8077392578125,
+    "elapsed_seconds": 60.08268992602825,
+    "chunk_bytes": 4096,
+    "requested_receive_buffer_bytes": 4096,
+    "actual_receive_buffer_bytes": [
+      8192
+    ]
+  }
+}

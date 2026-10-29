@@ -6,6 +6,12 @@
       "turn_id": "01a185b5-19b6-7710-9542-ae7adc33d94a",
       "model": "gpt-6.1-sol",
       "effort": "xhigh"
+    },
+    {
+      "timestamp": "2026-10-29T06:06:12.362Z",
+      "turn_id": "01a18644-1560-7b41-9d5f-b867bc9c4111",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
     }
   ],
   "all_match": true,
@@ -16,8 +22,10 @@
     "automation_id": "15",
     "kind": "heartbeat",
     "target": "same chat",
+    "status": "deleted",
+    "cancellation_confirmed_by_tool": true,
     "model_override_available_in_tool": false,
     "configuration_checked": "gpt-6.1-sol / xhigh",
-    "execution_audit": "verify the resumed turn_context after the scheduled turn starts"
+    "execution_audit": "both human-triggered turn_context records are checked"
   }
 }

@@ -1,4 +1,5 @@
 *.csv -text whitespace=cr-at-eol,-blank-at-eof
 *.json -text whitespace=cr-at-eol,-blank-at-eof
 *.txt -text whitespace=cr-at-eol,-blank-at-eof
-*.log -text whitespace=cr-at-eol,-blank-at-eof
+*.log -text whitespace=cr-at-eol,-blank-at-eof,-blank-at-eol
+*.gz -text

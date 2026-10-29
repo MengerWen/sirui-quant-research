@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "cells": 1360,
+  "max_absolute_difference": 0.0,
+  "compared_columns": [
+    "mean",
+    "std",
+    "t",
+    "positive_fraction",
+    "days",
+    "long_trades",
+    "short_trades"
+  ]
+}

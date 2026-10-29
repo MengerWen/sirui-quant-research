@@ -1,0 +1,7 @@
+6b19e16721bb0d16eaa11688424e318d2272af88
+{"account_summary_bytes": 167728343080, "quota_bytes": 644245094400, "conservative_peak_bytes": 633343443496, "executable": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"}
+From github.com:MengerWen/sirui-quant-research
+ * branch              main       -> FETCH_HEAD
+   ad0de3b5..6b19e167  main       -> origin/main
+Previous HEAD position was ad0de3b5 为行业补测设置早盘窗口和socket字节限速
+HEAD is now at 6b19e167 使行业限速覆盖SDK的socket文件读写

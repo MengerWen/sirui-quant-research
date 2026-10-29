@@ -1,0 +1,53 @@
+{
+  "variant": "n1b",
+  "revision": "a8eeedfab73f0e8a980915132363555989b61eb6",
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "industry_manifest_sha256": "38c673f1dbe74e95fa696149aab3ee1371838a665fd8ef716874e42a10cdf7ef",
+  "days": 176,
+  "source_analysis_sha256": "e0daf3d118fa47555160ce896bc03234e60ec61d63f06ce60c53bc0b5db760ed",
+  "files": [
+    {
+      "path": "n1b-daily.parquet",
+      "bytes": 2137014,
+      "sha256": "4359aeba8aa079d8a9d30ac55dd3579ba4c6da7a4b0ae251e0ff35b53e4e2c2d",
+      "rows": 25344
+    }
+  ],
+  "started_at": "2026-10-29T15:06:53.671122+08:00",
+  "ended_at": "2026-10-29T15:08:41.653996+08:00",
+  "wall_seconds": 107.98305588960648,
+  "cpu_seconds": 71.377690266,
+  "phase_seconds": {
+    "reference": 7.523816931992769,
+    "price_read": 25.386912247166038,
+    "opening_read": 19.39978930540383,
+    "regression": 6.094964513555169,
+    "evaluation": 46.080625949427485,
+    "summarize_write": 3.458113567903638
+  },
+  "phase_cpu_seconds": {
+    "reference": 5.347009808999999,
+    "price_read": 2.432933618000006,
+    "opening_read": 11.253354003999988,
+    "regression": 6.093440938000016,
+    "evaluation": 46.071763735000026,
+    "summarize_write": 0.14613568699999746
+  },
+  "r2_mean": 0.10186158523544506,
+  "r2_quantiles": {
+    "0.0": 0.045473795429614605,
+    "0.1": 0.05942758242951124,
+    "0.25": 0.07587604545303242,
+    "0.5": 0.09891596360172705,
+    "0.75": 0.12653820875095417,
+    "0.9": 0.15079498673641362,
+    "1.0": 0.1989156472931074
+  },
+  "residual_original_rank_correlation_mean": 0.9475198985750396,
+  "missing_feature_stock_days": 596,
+  "N1_stock_days": 505317,
+  "rank_deficient_days": 0,
+  "industry_reference": "交通运输",
+  "K5_passed": true
+}

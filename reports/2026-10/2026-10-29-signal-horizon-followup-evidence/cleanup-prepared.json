@@ -1,0 +1,31 @@
+{
+  "prepared_at": "2026-10-29T07:16:07.111817+00:00",
+  "target": "/tmp/wenjie-signal-horizon-followup-20261029-r01",
+  "head": "a8eeedfab73f0e8a980915132363555989b61eb6",
+  "files": 14367,
+  "ignored_reproducible_or_guard_files": 1145,
+  "logical_bytes": 1026194338,
+  "allocated_bytes": 1061691392,
+  "inventory_sha256": "6cd13cdd8f05ecadcaa077edfd7d0aed496141779020bf2e043f8ea5ea2d7335",
+  "retained": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01",
+      "files": 40,
+      "bytes": 5719254
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-industry/signal-industry-20261029-r01",
+      "files": 178,
+      "bytes": 7682398
+    }
+  ],
+  "preserved_inputs": {
+    "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-industry/signal-industry-20261029-r01/manifest.json": "38c673f1dbe74e95fa696149aab3ee1371838a665fd8ef716874e42a10cdf7ef",
+    "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1a.json": "7ad4eebc55f61d0bc7d4e1d51c1015f5e0ec47d070bdd7650f7ecb206c8e1df2",
+    "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n1b.json": "7cf8716f641841ab6f1171debdd7adf6c9c9a055426eb779d0a716cb56c9e5be",
+    "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/manifest.json": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f"
+  },
+  "no_runtime_references": true,
+  "no_uncommitted_source": true,
+  "recovery": "GitHub-published HEAD; bytecode reproducible; persistent research results kept"
+}

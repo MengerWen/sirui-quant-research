@@ -1,0 +1,50 @@
+[
+  {
+    "file": "n2.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2.json",
+    "sha256": "9f48b5cfd96c02063cfcd841cba710ba1222ef0787836ac3204b2fafeff7f59b",
+    "bytes": 695
+  },
+  {
+    "file": "n2-summary.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2-summary.csv",
+    "sha256": "e78d791bc2783c1d75ec343054ccf86d727a6ec6bb4e512f28f07808f89b1d4a",
+    "bytes": 510565
+  },
+  {
+    "file": "n2-signs.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2-signs.csv",
+    "sha256": "ea55ba2770022043d9ee870f8b43d87e22e5d6d48e08064c8933f24811aed1c3",
+    "bytes": 3007
+  },
+  {
+    "file": "full-market-states.csv",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/full-market-states.csv",
+    "sha256": "01a92022f74213a62c5e2bf0624135c86c05b00a5e3e8830760f1684e0dc3773",
+    "bytes": 216804
+  },
+  {
+    "file": "n2-guard-pointer.txt",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/n2-guard.json",
+    "sha256": "d524f4dd526a11a2af29d95255ef89f5055fd2c4cfd361be91e8be3f802c8fcd",
+    "bytes": 139
+  },
+  {
+    "file": "n2-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-followup-n2-r01_20261029T034130Z_01e522e364ef4c00ae3b88ae73292fec.json",
+    "sha256": "d8023493a53147e51600270a6fbf0aa17a401e299c4ed6b91607fb600ea50aa1",
+    "bytes": 6739
+  },
+  {
+    "file": "cleanup-prepared.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/cleanup-prepared.json",
+    "sha256": "b403b5d3170953bb8f1fd8da63daee897e1d3fa6b86c6931b22602fac65f2e07",
+    "bytes": 1626
+  },
+  {
+    "file": "final-audit.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/signal-followup-20261029-r01/final-audit.json",
+    "sha256": "6d6e032ef2e4559f3542c3bb29c3565fab07435b6d1f16bcde10a6a1df648480",
+    "bytes": 1640
+  }
+]
