@@ -921,7 +921,9 @@ class Calibration:
         control_root=Path('/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027') if self.a.timing_only else self.a.control
         hot,control=local_bytes(hot_root),local_bytes(control_root)
         if system['available_bytes']<SYSTEM_FREE_RESERVE_BYTES or hot>16*1024**3 or control>64*1024**2:
-            raise ValueError('SSE daily system/control/hot storage boundary failed')
+            raise ValueError('SSE daily system/control/hot storage boundary failed: '+str(dict(
+                system_available_bytes=system['available_bytes'],system_reserve_bytes=SYSTEM_FREE_RESERVE_BYTES,
+                hot_bytes=hot,hot_limit_bytes=16*1024**3,control_bytes=control,control_limit_bytes=64*1024**2)))
         result=dict(system=system,hot_bytes=hot,control_bytes=control)
         for phase,limit in (('kernel',5_000_000_000),('structural',320_000_000_000)):
             selected=[row for row in receipts if row['phase']==phase]
