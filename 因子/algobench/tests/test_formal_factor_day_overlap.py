@@ -54,9 +54,10 @@ def test_source_collection_continues_during_canonical_signing():
     assert [row.item for row in stream] == [1, 2]
 
 
-def test_fatal_failure_stops_dispatch_and_preserves_unsigned_sources():
+@pytest.mark.parametrize('unsigned_backlog', [2, 64])
+def test_fatal_failure_stops_dispatch_and_preserves_unsigned_sources(unsigned_backlog):
     failed = threading.Event()
-    pipeline = CanonicalFactorPipeline()
+    pipeline = CanonicalFactorPipeline(unsigned_backlog=unsigned_backlog)
     def work(day, tail):
         if day == 0:
             tail()

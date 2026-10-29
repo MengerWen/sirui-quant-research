@@ -12,8 +12,8 @@ class CanonicalFactorPipeline(DayPipeline):
 
     def __init__(self, *, max_days=2, admission=None, unsigned_backlog=2):
         super().__init__(max_days=max_days, admission=admission)
-        if type(unsigned_backlog) is not int or not 0 <= unsigned_backlog <= 2:
-            raise ValueError('factor unsigned backlog must fit two durable source days')
+        if type(unsigned_backlog) is not int or not 0 <= unsigned_backlog <= 64:
+            raise ValueError('factor unsigned backlog must fit sixty-four durable source days')
         self.unsigned_backlog = unsigned_backlog
         self.peak_unsigned_days = 0
 

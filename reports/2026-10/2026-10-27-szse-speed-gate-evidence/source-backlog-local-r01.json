@@ -1,0 +1,26 @@
+{
+  "status": "local_passed",
+  "distinct_checks": 28,
+  "execution_scope": "deterministic source metadata; no market data query",
+  "files": {
+    "因子/algobench/src/algobench/formal_factor_day_overlap.py": "cc51bdd48898eb27226b0fdeb385f4b4131cc982e7a73dd65a906038da7b0a5e",
+    "因子/algobench/src/algobench/formal_factor_day_pipeline.py": "e41520ac81fa1637fa26ab3f54e59ab468630f6bfe5b87adad14cecf230c81ee",
+    "因子/algobench/src/algobench/formal_model328_sources.py": "72b36c384da188878e30de678d0fbf3e39bfdd8ea9ad987b8e29ff887f7d607c",
+    "因子/algobench/configs/szse_model328_resources_speed_v7.json": "3467fe8f576e72781a31bf0a647cf91ef7cbe9906c9bb0ef99e75c5d37c5cc50",
+    "因子/algobench/tests/test_factor_source_backlog.py": "0ee4dd1882df573f6d8501b88f04ec08f8ff00c7ad28a98b1677629347f531fa",
+    "因子/algobench/tests/test_formal_factor_day_overlap.py": "e2ec3d87a4eee0e4ae7e7ff1f9c9bc12c1e77adb51396784d1b70ea88118df5f",
+    "因子/algobench/tests/test_formal_factor_day_pipeline.py": "057280b531dbd2dfdebc8e6d5fb07191623e6bf363967a12ce3de946d2fab4ff"
+  },
+  "checks": [
+    {
+      "name": "source-backlog-unit-r01",
+      "output": "{\"console_isolated\": true, \"console_pids\": [70528], \"pid\": 70528, \"console_signal_audit\": true}\n...........................                                              [100%]\n27 passed in 11.87s\n",
+      "sha256": "a1d40d63c63ba2647ac9cdf91807b48371c47679deb2d9f502a13b0d316d7cc6"
+    },
+    {
+      "name": "source-backlog-wiring-r02",
+      "output": "{\"console_isolated\": true, \"console_pids\": [34696], \"pid\": 34696, \"console_signal_audit\": true}\n.......                                                                  [100%]\n7 passed in 2.00s\n",
+      "sha256": "61eee1700e4aa4722cd4e9401d9f324d6c2ea1a1cbf45a79c2475794c6a2f66c"
+    }
+  ]
+}

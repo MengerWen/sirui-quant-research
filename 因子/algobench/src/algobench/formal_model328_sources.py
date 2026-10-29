@@ -79,6 +79,11 @@ def resource_settings(resources):
         raise ValueError('model328 worker CPU recording setting must be boolean')
     if resources.get("order_audit_storage", "full") not in ("full", "memory_summary"):
         raise ValueError("model328 order audit policy must be full or memory_summary")
+    backlog = resources.get('source_unsigned_backlog_days', 2)
+    if type(backlog) is not int or not 0 <= backlog <= 64:
+        raise ValueError('model328 unsigned source backlog must fit sixty-four days')
+    if backlog > 2 and (not unified or resources.get('order_audit_storage') != 'memory_summary'):
+        raise ValueError('larger unsigned source backlog requires shared compute and memory summaries')
     if resources.get("stock_scoring_mode", "reference") not in ("reference", "matrix"):
         raise ValueError("model328 stock scoring mode must be reference or matrix")
     threshold = resources.get("worker_reclaim_threshold_mib", 0)

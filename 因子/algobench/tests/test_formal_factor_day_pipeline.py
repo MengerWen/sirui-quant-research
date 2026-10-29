@@ -10,10 +10,11 @@ import pytest
 from algobench import formal_factor_day_pipeline as module
 
 
-def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False):
+def fixture(tmp_path, monkeypatch, *, fail=False, sharding=False,
+            resources_name='szse_model328_resources_v1.json'):
     import algobench.formal_raw_bank_startup as startup
     monkeypatch.setattr(startup, 'prepare_worker_parameter_preload', lambda path: None)
-    resources=json.loads((Path(__file__).parents[1]/'configs/szse_model328_resources_v1.json').read_text())
+    resources=json.loads((Path(__file__).parents[1]/'configs'/resources_name).read_text(encoding='utf-8'))
     resources['production_pair_sharding']['enabled']=sharding
     events=[];saved={};receipts={};second=threading.Event();failed=threading.Event()
     class Monitor:
@@ -61,6 +62,14 @@ def test_source_overlap_has_one_pool_monitor_and_canonical_delivery(tmp_path,mon
     record=saved['production_pipeline.json']
     assert record['peak_days']==2 and record['unsigned_dates']==[]
     assert record['compute']['workers']==16 and record['compute']['active_tasks']==0
+
+
+def test_candidate_resources_bind_the_durable_source_backlog(tmp_path, monkeypatch):
+    stream, events, saved, receipts = fixture(tmp_path, monkeypatch,
+        resources_name='szse_model328_resources_speed_v7.json')
+    assert len(list(stream)) == 3
+    assert saved['production_pipeline.json']['unsigned_backlog'] == 64
+    assert saved['production_pipeline.json']['unsigned_dates'] == []
 
 
 def test_d7_keeps_unsigned_prefixes_and_stops_third_date(tmp_path,monkeypatch):
