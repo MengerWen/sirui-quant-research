@@ -1,0 +1,1374 @@
+{
+  "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+  "inspection": {
+    "revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+    "branch": "main",
+    "status": ""
+  },
+  "prior_candidate_checks": [
+    {
+      "label": "f40-passive-input-linux-r01",
+      "guard": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_f40_passive_input_projection.py",
+          "因子/algobench/tests/test_formal_structural_calibration.py",
+          "因子/algobench/tests/test_f40_source_cache_identity.py",
+          "因子/algobench/tests/test_sse_public_adapter.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 9.25246249884367,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_f40_passive_input_projection.py",
+            "因子/algobench/tests/test_formal_structural_calibration.py",
+            "因子/algobench/tests/test_f40_source_cache_identity.py",
+            "因子/algobench/tests/test_sse_public_adapter.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01"
+          ],
+          "end_epoch": 1793249939.7713904,
+          "exit_code": 0,
+          "raw_wall_seconds": 9.252444280311465,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793249930.518945
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T04:59:00.118630Z",
+        "exit_code": 0,
+        "git_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "f40-passive-input-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13302145024
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773175671\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431647451",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773174115\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431645895"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9701343734236375,
+          "cpu_system_seconds": 0.178645,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 9.242499,
+          "cpu_user_seconds": 9.063854,
+          "io_read_bytes": 1441792,
+          "io_read_operations": 8116,
+          "io_write_bytes": 860160,
+          "io_write_operations": 270,
+          "memory_current_end_bytes": 12267520,
+          "memory_peak_bytes": 217743360,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 9.52702971175313
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 217743360,
+        "scope_unit": "guard-f40-passive-input-linux-r01-3479343f.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T04:58:50.433457Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 9.52702971175313,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-f40-passive-input-linux-r01-3479343f.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000294,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29608
+          },
+          "enabled": true,
+          "idle_seconds": 0.6376331765204668,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T04:58:59.463495Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    {
+      "label": "f40-passive-input-component-linux-r01",
+      "guard": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQganNvbg0KaW1wb3J0IHN0YXRpc3RpY3MNCmltcG9ydCBzeXMNCmltcG9ydCB0aW1lDQpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgNCnN5cy5wYXRoWzowXSA9IFsn5Zug5a2QL2FsZ29iZW5jaC9zcmMnLCAnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnXQ0KaW1wb3J0IG51bXB5IGFzIG5wDQppbXBvcnQgcGFuZGFzIGFzIHBkDQpmcm9tIGFsZ29iZW5jaCBpbXBvcnQgZm9ybWFsX3N0cnVjdHVyYWxfY2FsaWJyYXRpb24gYXMgY2FsaWJyYXRpb24NCmZyb20gYWxnb2JlbmNoLmZvcm1hbF9leGFjdG5lc3MgaW1wb3J0IGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eQ0KDQpvcmlnaW5hbCA9IGNhbGlicmF0aW9uLl9mNDBfcGFzc2l2ZV9pbnB1dHMNCmFuc3dlciA9IGRpY3QoY2FzZXM9W10sIHNvdXJjZV9zaGEyNTY9aGFzaGxpYi5zaGEyNTYoUGF0aChjYWxpYnJhdGlvbi5fX2ZpbGVfXykucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSkNCmZvciBwYWlycywgY29waWVzIGluICgoMjUwMCwgMTYpLCAoMjUwMDAsIDQpKToNCiAgICBheGlzID0gbnAuYXJhbmdlKHBhaXJzICogMykNCiAgICBzZXF1ZW5jZSA9IGF4aXMgKyAxDQogICAgZXZlbnRfa2luZCA9IG5wLnRpbGUoWydvcmRlcicsICdvcmRlcicsICd0cmFkZSddLCBwYWlycykNCiAgICBpZHMgPSBucC5yZXBlYXQobnAuYXJhbmdlKHBhaXJzKSAqIDIgKyAxLCAzKQ0KICAgIG93biA9IG5wLndoZXJlKGF4aXMgJSAzID09IDAsIGlkcywgbnAud2hlcmUoYXhpcyAlIDMgPT0gMSwgaWRzICsgMSwgMCkpDQogICAgc3RhbXBzID0gcGQuVGltZXN0YW1wKCcyMDI2LTAzLTE5IDA5OjMwJykgKyBwZC50b190aW1lZGVsdGEoYXhpcywgdW5pdD0nbXMnKQ0KICAgIGV2ZW50cyA9IHBkLkRhdGFGcmFtZShkaWN0KGZvcm1hbF92aWV3PSdldmlkZW5jZScsIGV0eXBlPWV2ZW50X2tpbmQsIGV2ZW50X3Bvcz1heGlzLA0KICAgICAgICBzZXE9c2VxdWVuY2UsIHRzPXN0YW1wcywgcXR5PTEwLCBwcmljZV90aWNrPTEwMCwgb3JkZXJfaWQ9b3duLA0KICAgICAgICBiaWRfaWQ9bnAud2hlcmUoYXhpcyAlIDMgPT0gMiwgaWRzICsgMSwgMCksIGFza19pZD1ucC53aGVyZShheGlzICUgMyA9PSAyLCBpZHMsIDApKSkNCiAgICBsaWZlID0gcGQuRGF0YUZyYW1lKGRpY3Qob3JkX3R5cGU9J0wnLCBvcmRlcl9pZD1ucC5hcmFuZ2UocGFpcnMgKiAyKSArIDEsDQogICAgICAgIHN1Ym1pdF9zZXE9c2VxdWVuY2VbYXhpcyAlIDMgIT0gMl0sIHNpZGU9bnAudGlsZShbJ1MnLCAnQiddLCBwYWlycyksDQogICAgICAgIHN1Ym1pdF9wcmljZV90aWNrPW5wLnRpbGUoWzEwMSwgOTldLCBwYWlycyksIHByZV9iZXN0X2JpZF90aWNrPTk5LiwgcHJlX2Jlc3RfYXNrX3RpY2s9MTAxLikpDQogICAgZXZlbnRzID0gcGQuY29uY2F0KFtldmVudHMsIHBkLkRhdGFGcmFtZSh7Zid1bnVzZWRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoMTApfSldLCBheGlzPTEpDQogICAgbGlmZSA9IHBkLmNvbmNhdChbbGlmZSwgcGQuRGF0YUZyYW1lKHtmJ3VudXNlZF97aX0nOiBucC5hcmFuZ2UobGVuKGxpZmUpKSArIGkgZm9yIGkgaW4gcmFuZ2UoMzUpfSldLCBheGlzPTEpDQogICAgbGlmZVsndHJhZGVfZXZlbnRzJ10gPSBbW2RpY3Qoc2VxPTEsIHF0eT0xKV1dICogbGVuKGxpZmUpDQogICAgbWVhc3VyZXMgPSBbXQ0KICAgIHRyeToNCiAgICAgICAgZm9yIHJlcGVhdCBpbiByYW5nZSgzKToNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgoJ2Z1bGwnLCAncHJvamVjdGVkJykgaWYgcmVwZWF0ICUgMiA9PSAwIGVsc2UgKCdwcm9qZWN0ZWQnLCAnZnVsbCcpKToNCiAgICAgICAgICAgICAgICBjYWxpYnJhdGlvbi5fZjQwX3Bhc3NpdmVfaW5wdXRzID0gKGxhbWJkYSBsaWZlLCBldmVudHM6IChsaWZlLCBldmVudHMpKSBpZiBtb2RlID09ICdmdWxsJyBlbHNlIG9yaWdpbmFsDQogICAgICAgICAgICAgICAgY3B1LCB3YWxsID0gdGltZS5wcm9jZXNzX3RpbWUoKSwgdGltZS5wZXJmX2NvdW50ZXIoKQ0KICAgICAgICAgICAgICAgIHJlc3VsdHMgPSBbY2FsaWJyYXRpb24uYnVpbGRfZjQwX3RyYWRlX2VwaXNvZGVzKGxpZmUsIGNhbm9uaWNhbF9ldmVudHM9ZXZlbnRzLA0KICAgICAgICAgICAgICAgICAgICBlcGlzb2RlX3dhbGxfc2Vjb25kcz0xLiwgZXBpc29kZV9ldmVudF9nYXA9NSkgZm9yIF8gaW4gcmFuZ2UoY29waWVzKV0NCiAgICAgICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpIC0gY3B1LCB0aW1lLnBlcmZfY291bnRlcigpIC0gd2FsbA0KICAgICAgICAgICAgICAgIGggPSBoYXNobGliLnNoYTI1NigpDQogICAgICAgICAgICAgICAgZm9yIGVwaXNvZGVzLCB3YWxsX3NhbXBsZXMsIGV2ZW50X3NhbXBsZXMgaW4gcmVzdWx0czoNCiAgICAgICAgICAgICAgICAgICAgaC51cGRhdGUoanNvbi5kdW1wcyhmcmFtZV9leGFjdG5lc3NfaWRlbnRpdHkoZXBpc29kZXMpLCBzb3J0X2tleXM9VHJ1ZSkuZW5jb2RlKCkpDQogICAgICAgICAgICAgICAgICAgIGgudXBkYXRlKHdhbGxfc2FtcGxlcy50b2J5dGVzKCkgKyBldmVudF9zYW1wbGVzLnRvYnl0ZXMoKSkNCiAgICAgICAgICAgICAgICBtZWFzdXJlcy5hcHBlbmQoZGljdChtb2RlPW1vZGUsIGNwdV9zZWNvbmRzPWNwdSwgd2FsbF9zZWNvbmRzPXdhbGwsIHNoYTI1Nj1oLmhleGRpZ2VzdCgpKSkNCiAgICBmaW5hbGx5Og0KICAgICAgICBjYWxpYnJhdGlvbi5fZjQwX3Bhc3NpdmVfaW5wdXRzID0gb3JpZ2luYWwNCiAgICBhc3NlcnQgbGVuKHtyb3dbJ3NoYTI1NiddIGZvciByb3cgaW4gbWVhc3VyZXN9KSA9PSAxDQogICAgYW5zd2VyWydjYXNlcyddLmFwcGVuZChkaWN0KGV2ZW50cz1sZW4oZXZlbnRzKSwgb3JkZXJzPWxlbihsaWZlKSwgY29waWVzPWNvcGllcywNCiAgICAgICAgY2Fub25pY2FsX2NvbHVtbnM9bGVuKGV2ZW50cy5jb2x1bW5zKSwgbGlmZWN5Y2xlX2NvbHVtbnM9bGVuKGxpZmUuY29sdW1ucyksIG1lYXN1cmVtZW50cz1tZWFzdXJlcywNCiAgICAgICAgbWVkaWFuX2NwdT17bW9kZTogc3RhdGlzdGljcy5tZWRpYW4ocm93WydjcHVfc2Vjb25kcyddIGZvciByb3cgaW4gbWVhc3VyZXMgaWYgcm93Wydtb2RlJ10gPT0gbW9kZSkNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgnZnVsbCcsICdwcm9qZWN0ZWQnKX0pKQ0KcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIpKQ0K'))"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 3.7695368360728025,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-c",
+            "import base64;exec(base64.b64decode('aW1wb3J0IG9zDQpmb3IgbmFtZSBpbiAoJ09NUF9OVU1fVEhSRUFEUycsICdPUEVOQkxBU19OVU1fVEhSRUFEUycsICdNS0xfTlVNX1RIUkVBRFMnLCAnTlVNRVhQUl9OVU1fVEhSRUFEUycpOg0KICAgIG9zLmVudmlyb25bbmFtZV0gPSAnMScNCmltcG9ydCBoYXNobGliDQppbXBvcnQganNvbg0KaW1wb3J0IHN0YXRpc3RpY3MNCmltcG9ydCBzeXMNCmltcG9ydCB0aW1lDQpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgNCnN5cy5wYXRoWzowXSA9IFsn5Zug5a2QL2FsZ29iZW5jaC9zcmMnLCAnbHYyX3NuYXBzaG90X3dvcmtzcGFjZS9zcmMnXQ0KaW1wb3J0IG51bXB5IGFzIG5wDQppbXBvcnQgcGFuZGFzIGFzIHBkDQpmcm9tIGFsZ29iZW5jaCBpbXBvcnQgZm9ybWFsX3N0cnVjdHVyYWxfY2FsaWJyYXRpb24gYXMgY2FsaWJyYXRpb24NCmZyb20gYWxnb2JlbmNoLmZvcm1hbF9leGFjdG5lc3MgaW1wb3J0IGZyYW1lX2V4YWN0bmVzc19pZGVudGl0eQ0KDQpvcmlnaW5hbCA9IGNhbGlicmF0aW9uLl9mNDBfcGFzc2l2ZV9pbnB1dHMNCmFuc3dlciA9IGRpY3QoY2FzZXM9W10sIHNvdXJjZV9zaGEyNTY9aGFzaGxpYi5zaGEyNTYoUGF0aChjYWxpYnJhdGlvbi5fX2ZpbGVfXykucmVhZF9ieXRlcygpKS5oZXhkaWdlc3QoKSkNCmZvciBwYWlycywgY29waWVzIGluICgoMjUwMCwgMTYpLCAoMjUwMDAsIDQpKToNCiAgICBheGlzID0gbnAuYXJhbmdlKHBhaXJzICogMykNCiAgICBzZXF1ZW5jZSA9IGF4aXMgKyAxDQogICAgZXZlbnRfa2luZCA9IG5wLnRpbGUoWydvcmRlcicsICdvcmRlcicsICd0cmFkZSddLCBwYWlycykNCiAgICBpZHMgPSBucC5yZXBlYXQobnAuYXJhbmdlKHBhaXJzKSAqIDIgKyAxLCAzKQ0KICAgIG93biA9IG5wLndoZXJlKGF4aXMgJSAzID09IDAsIGlkcywgbnAud2hlcmUoYXhpcyAlIDMgPT0gMSwgaWRzICsgMSwgMCkpDQogICAgc3RhbXBzID0gcGQuVGltZXN0YW1wKCcyMDI2LTAzLTE5IDA5OjMwJykgKyBwZC50b190aW1lZGVsdGEoYXhpcywgdW5pdD0nbXMnKQ0KICAgIGV2ZW50cyA9IHBkLkRhdGFGcmFtZShkaWN0KGZvcm1hbF92aWV3PSdldmlkZW5jZScsIGV0eXBlPWV2ZW50X2tpbmQsIGV2ZW50X3Bvcz1heGlzLA0KICAgICAgICBzZXE9c2VxdWVuY2UsIHRzPXN0YW1wcywgcXR5PTEwLCBwcmljZV90aWNrPTEwMCwgb3JkZXJfaWQ9b3duLA0KICAgICAgICBiaWRfaWQ9bnAud2hlcmUoYXhpcyAlIDMgPT0gMiwgaWRzICsgMSwgMCksIGFza19pZD1ucC53aGVyZShheGlzICUgMyA9PSAyLCBpZHMsIDApKSkNCiAgICBsaWZlID0gcGQuRGF0YUZyYW1lKGRpY3Qob3JkX3R5cGU9J0wnLCBvcmRlcl9pZD1ucC5hcmFuZ2UocGFpcnMgKiAyKSArIDEsDQogICAgICAgIHN1Ym1pdF9zZXE9c2VxdWVuY2VbYXhpcyAlIDMgIT0gMl0sIHNpZGU9bnAudGlsZShbJ1MnLCAnQiddLCBwYWlycyksDQogICAgICAgIHN1Ym1pdF9wcmljZV90aWNrPW5wLnRpbGUoWzEwMSwgOTldLCBwYWlycyksIHByZV9iZXN0X2JpZF90aWNrPTk5LiwgcHJlX2Jlc3RfYXNrX3RpY2s9MTAxLikpDQogICAgZXZlbnRzID0gcGQuY29uY2F0KFtldmVudHMsIHBkLkRhdGFGcmFtZSh7Zid1bnVzZWRfe2l9JzogYXhpcyArIGkgZm9yIGkgaW4gcmFuZ2UoMTApfSldLCBheGlzPTEpDQogICAgbGlmZSA9IHBkLmNvbmNhdChbbGlmZSwgcGQuRGF0YUZyYW1lKHtmJ3VudXNlZF97aX0nOiBucC5hcmFuZ2UobGVuKGxpZmUpKSArIGkgZm9yIGkgaW4gcmFuZ2UoMzUpfSldLCBheGlzPTEpDQogICAgbGlmZVsndHJhZGVfZXZlbnRzJ10gPSBbW2RpY3Qoc2VxPTEsIHF0eT0xKV1dICogbGVuKGxpZmUpDQogICAgbWVhc3VyZXMgPSBbXQ0KICAgIHRyeToNCiAgICAgICAgZm9yIHJlcGVhdCBpbiByYW5nZSgzKToNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgoJ2Z1bGwnLCAncHJvamVjdGVkJykgaWYgcmVwZWF0ICUgMiA9PSAwIGVsc2UgKCdwcm9qZWN0ZWQnLCAnZnVsbCcpKToNCiAgICAgICAgICAgICAgICBjYWxpYnJhdGlvbi5fZjQwX3Bhc3NpdmVfaW5wdXRzID0gKGxhbWJkYSBsaWZlLCBldmVudHM6IChsaWZlLCBldmVudHMpKSBpZiBtb2RlID09ICdmdWxsJyBlbHNlIG9yaWdpbmFsDQogICAgICAgICAgICAgICAgY3B1LCB3YWxsID0gdGltZS5wcm9jZXNzX3RpbWUoKSwgdGltZS5wZXJmX2NvdW50ZXIoKQ0KICAgICAgICAgICAgICAgIHJlc3VsdHMgPSBbY2FsaWJyYXRpb24uYnVpbGRfZjQwX3RyYWRlX2VwaXNvZGVzKGxpZmUsIGNhbm9uaWNhbF9ldmVudHM9ZXZlbnRzLA0KICAgICAgICAgICAgICAgICAgICBlcGlzb2RlX3dhbGxfc2Vjb25kcz0xLiwgZXBpc29kZV9ldmVudF9nYXA9NSkgZm9yIF8gaW4gcmFuZ2UoY29waWVzKV0NCiAgICAgICAgICAgICAgICBjcHUsIHdhbGwgPSB0aW1lLnByb2Nlc3NfdGltZSgpIC0gY3B1LCB0aW1lLnBlcmZfY291bnRlcigpIC0gd2FsbA0KICAgICAgICAgICAgICAgIGggPSBoYXNobGliLnNoYTI1NigpDQogICAgICAgICAgICAgICAgZm9yIGVwaXNvZGVzLCB3YWxsX3NhbXBsZXMsIGV2ZW50X3NhbXBsZXMgaW4gcmVzdWx0czoNCiAgICAgICAgICAgICAgICAgICAgaC51cGRhdGUoanNvbi5kdW1wcyhmcmFtZV9leGFjdG5lc3NfaWRlbnRpdHkoZXBpc29kZXMpLCBzb3J0X2tleXM9VHJ1ZSkuZW5jb2RlKCkpDQogICAgICAgICAgICAgICAgICAgIGgudXBkYXRlKHdhbGxfc2FtcGxlcy50b2J5dGVzKCkgKyBldmVudF9zYW1wbGVzLnRvYnl0ZXMoKSkNCiAgICAgICAgICAgICAgICBtZWFzdXJlcy5hcHBlbmQoZGljdChtb2RlPW1vZGUsIGNwdV9zZWNvbmRzPWNwdSwgd2FsbF9zZWNvbmRzPXdhbGwsIHNoYTI1Nj1oLmhleGRpZ2VzdCgpKSkNCiAgICBmaW5hbGx5Og0KICAgICAgICBjYWxpYnJhdGlvbi5fZjQwX3Bhc3NpdmVfaW5wdXRzID0gb3JpZ2luYWwNCiAgICBhc3NlcnQgbGVuKHtyb3dbJ3NoYTI1NiddIGZvciByb3cgaW4gbWVhc3VyZXN9KSA9PSAxDQogICAgYW5zd2VyWydjYXNlcyddLmFwcGVuZChkaWN0KGV2ZW50cz1sZW4oZXZlbnRzKSwgb3JkZXJzPWxlbihsaWZlKSwgY29waWVzPWNvcGllcywNCiAgICAgICAgY2Fub25pY2FsX2NvbHVtbnM9bGVuKGV2ZW50cy5jb2x1bW5zKSwgbGlmZWN5Y2xlX2NvbHVtbnM9bGVuKGxpZmUuY29sdW1ucyksIG1lYXN1cmVtZW50cz1tZWFzdXJlcywNCiAgICAgICAgbWVkaWFuX2NwdT17bW9kZTogc3RhdGlzdGljcy5tZWRpYW4ocm93WydjcHVfc2Vjb25kcyddIGZvciByb3cgaW4gbWVhc3VyZXMgaWYgcm93Wydtb2RlJ10gPT0gbW9kZSkNCiAgICAgICAgICAgIGZvciBtb2RlIGluICgnZnVsbCcsICdwcm9qZWN0ZWQnKX0pKQ0KcHJpbnQoanNvbi5kdW1wcyhhbnN3ZXIpKQ0K'))"
+          ],
+          "end_epoch": 1793249944.5102768,
+          "exit_code": 0,
+          "raw_wall_seconds": 3.7695133071392775,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793249940.740761
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T04:59:04.867298Z",
+        "exit_code": 0,
+        "git_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "f40-passive-input-component-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13348012032
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773175929\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431647709",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773175671\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431647451"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.938310721963627,
+          "cpu_system_seconds": 0.468933,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 3.770184,
+          "cpu_user_seconds": 3.301252,
+          "io_read_bytes": 0,
+          "io_read_operations": 5016,
+          "io_write_bytes": 12288,
+          "io_write_operations": 5,
+          "memory_current_end_bytes": 10502144,
+          "memory_peak_bytes": 292855808,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 4.018054906278849
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 292855808,
+        "scope_unit": "guard-f40-passive-input-component-linux-r01-06b11b4f.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T04:59:00.651716Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 4.018054906278849,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-f40-passive-input-component-linux-r01-06b11b4f.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.00015900000000000002,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29513
+          },
+          "enabled": true,
+          "idle_seconds": 0.6058927103877068,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T04:59:04.244275Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    }
+  ],
+  "file_hash_basis": "published execution commit tree",
+  "files": [
+    {
+      "path": "scripts/run_open5m_raw_bank.py",
+      "sha256": "ab6a563c32e5653f46f57c36634aadcc247061f7c8a5379750b338745fc62e0c"
+    },
+    {
+      "path": "scripts/benchmark_corrected344_factors.py",
+      "sha256": "fe1b8923d65a8cd287a3cce4794c865176efb0f91eb47a18fffe44f341358691"
+    },
+    {
+      "path": "scripts/run_corrected344_factor_production.py",
+      "sha256": "1a774d81ddf57baa447943a1e65207149e79b6f9e09314643d005efdae9101d1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_engine.py",
+      "sha256": "4e95b9d4ae6af35da2add34d8a5cde8a75e6732ffadc4509f0c692694cf95037"
+    },
+    {
+      "path": "因子/algobench/src/algobench/event_prestate.py",
+      "sha256": "68eebefbd3403b806a76dafb7458511844efe4a775f7b76541e3abfb4d7edee9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_event_replay.py",
+      "sha256": "209430a1d053fa9db0d02dee972fea1b408924b06dda6bcbe2e8e33f1c2711e3"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_impacts.py",
+      "sha256": "f4d26c65e3987d6083e9664066004afddbc98df10325ad37efeaf3198acd7072"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_exactness.py",
+      "sha256": "850aae29bc1123573db19fa070fa5640254fac2195fcb053d9a85f1c8a63a32a"
+    },
+    {
+      "path": "因子/algobench/configs/szse_model328_resources_speed_v6.json",
+      "sha256": "ebd2ede5a45d9805aaa402e36417b271661ec58b25199bfd596e3a32f6c22990"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_response_audit.py",
+      "sha256": "20f3c19137fc6bec17f21b8cb1607b740b482dff4b27f0c2ba5fd10744598672"
+    },
+    {
+      "path": "因子/algobench/tests/test_formal_response_summary_arrays.py",
+      "sha256": "377d932cfdea3edb76faef2ef2c3b98a6874e66f19169bb9954a4cb2f02b5b45"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_chains.py",
+      "sha256": "fd3bb6f55ab8b54f320cc32e7eeabf3bd9b0ea9c7c6b1203f11cd55a95440f9b"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_cancel_primitives.py",
+      "sha256": "8a6bcaeba117dc6d1f458962d1a09a115d403768f3b50bc36e7f56db1a13121f"
+    },
+    {
+      "path": "scripts/_system_storage_policy.py",
+      "sha256": "d39d3e3ff7954857f2660db1944d8dd3295008a869bfc2b9f3343c9b419a1ce8"
+    },
+    {
+      "path": "scripts/run_factor_computation_z3.py",
+      "sha256": "66497eafbc7d156b895d353c4a66c38ab0836667b00a4320e4a05202aacf2e25"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_window_states_v2.py",
+      "sha256": "67f6b8be166629822f0b5c64ec4d08d70e5a78dcd6e494570e847b97397512b9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/algorithm_purpose_factors.py",
+      "sha256": "a922a72d63c51a1f54aa9b3102bc686ce383290416051849c7b140c110f59629"
+    },
+    {
+      "path": "scripts/benchmark_factor_speed_gate.py",
+      "sha256": "d48dadfd47ef257461200e4c733400f82d03bb18de53eb8b75a7f8aea8fe2177"
+    },
+    {
+      "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/project_day_cycles.py",
+      "sha256": "2fb4d6bea44e10a301419d799f1932555f5ba6d46e63026722e6e62c6f6c7c3a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-27-szse-speed-gate-evidence/project_overlap_wall_clock.py",
+      "sha256": "347be808d0a0c0df5e5db2623156cd2876cf6aba7d8eeae7d3507f41abf734a9"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_contexts.py",
+      "sha256": "0bb116a723decb983a0cff0ee120448d130314fa554d0874e4417fc819a98906"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_recovery.py",
+      "sha256": "40f0a04b56a0cf87507da7e9defba9448703c2d3b4eec69869ad21fd2adb8a41"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_scorers.py",
+      "sha256": "ea815a8d697c5597547f35034c5b3c231cff212fe0739dcfd08ce768026162f7"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_factor_day_overlap.py",
+      "sha256": "cc51bdd48898eb27226b0fdeb385f4b4131cc982e7a73dd65a906038da7b0a5e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_factor_day_pipeline.py",
+      "sha256": "e41520ac81fa1637fa26ab3f54e59ab468630f6bfe5b87adad14cecf230c81ee"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_model328_sources.py",
+      "sha256": "72b36c384da188878e30de678d0fbf3e39bfdd8ea9ad987b8e29ff887f7d607c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_scoring_workspace.py",
+      "sha256": "ccef4d560daea8deabdd27311101c47ec3135bf5b93e479eae28800b324f77fe"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_structural_calibration.py",
+      "sha256": "68e1944cfd96750e880b531571baf63579b64563ef09d67b0e104e321418ee92"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_text.py",
+      "sha256": "db03cc2c72a4a08212028c4e8cce31964b32666175bd7a696e19e8364b75fff9"
+    },
+    {
+      "path": "因子/algobench/tests/test_f40_passive_input_projection.py",
+      "sha256": "52e60c238e5671695a43de7d2d204aceda28afe79e302f306924427e82d6b560"
+    }
+  ],
+  "pre_sync": {
+    "scan": {
+      "identity": "wangly",
+      "root": "/home/wangly/src/sirui-quant-research",
+      "branch": "main",
+      "revision": "535f63b176396067d8d060060390d2103004fa51",
+      "remote": "git@github.com:MengerWen/sirui-quant-research.git",
+      "status": "",
+      "ignored": "!! .local-output/\n!! .pytest_cache/\n!! .pytest_tmp/\n!! lv2_snapshot_workspace/.pytest_cache/\n!! lv2_snapshot_workspace/src/__pycache__/\n!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/__pycache__/\n!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/\n!! lv2_snapshot_workspace/tests/__pycache__/\n!! scripts/__pycache__/\n!! scripts/tests/__pycache__/\n!! \"\\345\\233\\240\\345\\255\\220/algobench/.pytest_cache/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/audits/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/formal/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/src/algobench/ml/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/algobench/tests/__pycache__/\"\n!! \"\\345\\233\\240\\345\\255\\220/lowlat/src/lowlat/__pycache__/\"\n",
+      "worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 535f63b176396067d8d060060390d2103004fa51\nbranch refs/heads/main\n\nworktree /tmp/wangly-pair-engine-r3-20261029\nHEAD 318d836cd380a64bb58031e8f3ac4af4e527a03f\ndetached\n\n",
+      "references": [],
+      "errors": [
+        {
+          "pid": "531847",
+          "error": "[Errno 13] Permission denied: '/proc/531847/cwd'"
+        },
+        {
+          "pid": "531849",
+          "error": "[Errno 13] Permission denied: '/proc/531849/cwd'"
+        },
+        {
+          "pid": "2393212",
+          "error": "[Errno 13] Permission denied: '/proc/2393212/cwd'"
+        }
+      ]
+    },
+    "permission_roles": " 531847       1 wangly   /usr/lib/systemd/systemd --user --deserialize=11\n 531849  531847 wangly   (sd-pam)\n",
+    "verified_transport_roles": {
+      "2393212": {
+        "pid": 2393212,
+        "start_ticks": "905295345",
+        "leader": 2393161,
+        "parent_uid": 0,
+        "command": "sshd-session: wangly@notty",
+        "session": {
+          "User": "1007",
+          "Name": "wangly",
+          "Remote": "yes",
+          "Service": "sshd",
+          "Leader": "2393161",
+          "State": "active"
+        },
+        "cgroup": "0::/user.slice/user-1007.slice/session-55030.scope",
+        "scope": "仅连接守护进程；所有业务子进程继续逐一扫描"
+      }
+    }
+  },
+  "guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-f40-input-r01_20261029T045939Z_0e55e2cf0f7a41fba5f939399c7850a3.json",
+    "sha256": "3a75785b2058175673d548477a2d2da9e0e4bba2419918cb49c460ffdf67beb1",
+    "record": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/benchmark_factor_speed_gate.py",
+        "run",
+        "--definition",
+        "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-f40-input-r01-definition.json",
+        "--baseline-definition",
+        "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 1044.8361257966608,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "scripts/benchmark_factor_speed_gate.py",
+          "run",
+          "--definition",
+          "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-f40-input-r01-definition.json",
+          "--baseline-definition",
+          "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/speed-baseline-r02-definition.json"
+        ],
+        "end_epoch": 1793251024.0734086,
+        "exit_code": 0,
+        "raw_wall_seconds": 1044.8361124955118,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793249979.2372937
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-10-29T05:17:04.318566Z",
+      "exit_code": 0,
+      "git_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "speed-f40-input-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 76214435840
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773639546\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55432110697",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773176183\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431647963"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 10.32234876776142,
+        "cpu_system_seconds": 346.225261,
+        "cpu_throttled_seconds": 6.784362,
+        "cpu_usage_seconds": 10786.820979,
+        "cpu_user_seconds": 10440.595717,
+        "io_read_bytes": 41680896,
+        "io_read_operations": 5809007,
+        "io_write_bytes": 100329722,
+        "io_write_operations": 16261307,
+        "memory_current_end_bytes": 48816128,
+        "memory_peak_bytes": 63904952320,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1044.9967562314123
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 63904952320,
+      "scope_unit": "guard-speed-f40-input-r01-fc7c90a3.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-10-29T04:59:39.153855Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 1044.9967562314123,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-29T08:57:00+08:00",
+            "missing_started": "2026-10-29T08:52:00+08:00",
+            "thaw": "2026-10-29T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-speed-f40-input-r01-fc7c90a3.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00019299999999999997,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 26850433,
+          "marks": 34,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 10764734578
+        },
+        "enabled": true,
+        "idle_seconds": 2.7710949201136827,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-10-29T05:17:01.531758Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "readback_guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/speed-f40-input-r01-readback-r01_20261029T051733Z_810ec6458a4147abae2198a5fc50f69e.json",
+    "sha256": "f9ca3b2c19ae4a800ecf6b9e079e8c8b32e7afa1e37e9dc40716e12022a5e342",
+    "record": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-c",
+        "from pathlib import Path\nimport sys,json,gzip,tempfile,time\nsys.path[:0]=['scripts','因子/algobench/src','lv2_snapshot_workspace/src']\nfrom algobench.artifact_io import ObjectPublication\nfrom algobench.formal_factor_run_schedule import ReceiptStore,business_clock\nfrom algobench.formal_corrected344_manifest import load_corrected344_manifest,CURRENT_METHOD_SCOPE\nfrom algobench.ml.artifacts import atomic_write_json\nfrom run_factor_computation_z3 import CONTROL,HOT\nfrom cleanup_wangly_s3 import Objects\nfrom run_corrected344_factor_production import reconcile_signed_inventory,measure_registered_files\n\nattempt='speed-f40-input-r01'\npublication=ObjectPublication('/home/wangly/hdd-store','sirui-wangly/wangly')\ndefinition=json.loads((CONTROL/(attempt+'-definition.json')).read_text(encoding='utf-8'))\nresult=json.loads((CONTROL/(attempt+'-result.json')).read_text(encoding='utf-8'))\nassert result['status']=='accepted' and len(result['completed'])==3\nbank=Path(definition['output_root'])\nidentity=publication.read_json(bank/'run_identity.json')\nstore=ReceiptStore(bank,HOT/attempt,identity,load_corrected344_manifest(CURRENT_METHOD_SCOPE),publisher=publication)\nanswer=dict(definition=definition,result=result,days=[],comparisons=[])\nfor day in definition['dates']:\n receipt=store.load(day,'old')\n raw=bank/'old256/runs'/day/receipt['attempt']\n runner=publication.read_json(raw/'result.json')\n reference=runner['factor_manifests'][0]['manifest_reference']\n with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n  local=Path(temporary)/'manifest'\n  publication.stage_verified(reference['path'],local,expected_sha256=reference['sha256'],maximum_bytes=512*1024**2)\n  data=local.read_bytes()\n  manifest=json.loads(gzip.decompress(data) if reference.get('compression')=='gzip' else data)\n depth=store.load(day,'depth')\n telemetry=publication.read_json(next(row['path'] for row in depth['artifacts'] if Path(row['path']).name=='telemetry.json'))\n acceptance=publication.read_json(next(row['path'] for row in receipt['artifacts'] if Path(row['path']).name=='acceptance.json'))\n stocks=telemetry['stock_metrics']\n phase=manifest['stock_day_phase_timing_seconds']\n answer['days'].append(dict(date=day,worker_cpu=store.read_json(Path('production_days')/day/'worker_cpu.json'),\n  stock_phase_sums={key:value['sum'] for key,value in phase.items()},\n  stock_phase_max={key:value['max'] for key,value in phase.items()},timing_seconds=manifest['timing_seconds'],\n  scorer_phase_seconds=manifest['scorer_phase_seconds'],cache_counts=manifest['cache_counts'],\n  query_numeric=[{key:value for key,value in row.items() if isinstance(value,(int,float,bool))} for row in telemetry['query']],\n  shared_replay=dict(stocks=len(stocks),reused=sum(bool(row.get('shared_replay_reused')) for row in stocks),\n   book_replays=sum(row.get('native_book_replays') or 0 for row in stocks),\n   replay_plan_builds=sum(row.get('replay_plan_builds') or 0 for row in stocks),\n   maximum_array_bytes=max(row.get('shared_replay_array_bytes') or 0 for row in stocks)),\n  order_audits=[{key:row.get(key) for key in ('date','row_counts','order_audit_storage','memory_summary_sha256','verification_workers','verification_wall_seconds')}\n   for row in acceptance['order_audits']]))\n proof=json.loads((CONTROL/(attempt+'-'+day+'-comparison.json')).read_text(encoding='utf-8'))\n assert proof['passed'] is True\n answer['comparisons'].append(proof)\nimport pyarrow.parquet as pq\nfrom algobench.formal_tolerance import table_tolerance_comparison\nbaseline=json.loads((CONTROL/'speed-baseline-r02-definition.json').read_text(encoding='utf-8'))\nbaseline_root=Path(baseline['output_root'])\nbaseline_store=ReceiptStore(baseline_root,HOT/baseline['attempt'],publication.read_json(baseline_root/'run_identity.json'),\n load_corrected344_manifest(CURRENT_METHOD_SCOPE),publisher=publication)\nanswer['structural_tolerance_panels']=[]\nfor day in definition['dates']:\n tables=[]\n with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n  for number,sample_store in enumerate((baseline_store,store)):\n   receipt=sample_store.load(day,'model328')\n   artifact=next(row for row in receipt['artifacts'] if row['role']=='panel')\n   path=Path(temporary)/(str(number)+'.parquet')\n   publication.stage_verified(artifact['path'],path,expected_sha256=artifact['sha256'],maximum_bytes=64*1024**2)\n   tables.append(pq.ParquetFile(path).read())\n  compared=table_tolerance_comparison(*tables,key_columns=('date','code'),ordered=True)\n assert compared['passed'] is True and not compared['boundary_flips']\n answer['structural_tolerance_panels'].append(dict(date=day,result=compared))\nobjects=Objects(timeout=20)\nlast=definition['dates'][-1]\nstarted=business_clock()\nreconcile_signed_inventory(objects,store,last,result['finalizations'][last]['inventory'],[attempt])\nreconciliation=business_clock()-started\nmonths={day[:7] for day in definition['dates']}\npaths={bank/name for name in ('run_identity.json','attempt_registry.json','speed_progress.json','production_pipeline.json')}\npaths.update(bank/'production_audits'/(month+'.json') for month in months)\nstarted=business_clock()\nglobal_rows=measure_registered_files(objects,store.root,paths,set(),{})\nglobal_seconds=business_clock()-started\nanswer['inventory_probe']=dict(reconciliation_seconds=reconciliation,\n global_inventory=dict(wall_seconds=global_seconds,objects=len(global_rows),bytes=sum(row['bytes'] for row in global_rows)))\nanswer['guard']=publication.read_json(Path((CONTROL/(attempt+'-guard.path')).read_text().strip()))\nanswer['preparation_guard']=publication.read_json(Path((CONTROL/'speed-f40-input-r01-prepare-guard.path').read_text().strip()))\natomic_write_json(CONTROL/(attempt+'-readback.json'),answer)\nprint(json.dumps(dict(status='saved',path=str(CONTROL/(attempt+'-readback.json')),days=len(answer['days']),comparisons=[x['passed'] for x in answer['comparisons']])))\n"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 28.204714002087712,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-c",
+          "from pathlib import Path\nimport sys,json,gzip,tempfile,time\nsys.path[:0]=['scripts','因子/algobench/src','lv2_snapshot_workspace/src']\nfrom algobench.artifact_io import ObjectPublication\nfrom algobench.formal_factor_run_schedule import ReceiptStore,business_clock\nfrom algobench.formal_corrected344_manifest import load_corrected344_manifest,CURRENT_METHOD_SCOPE\nfrom algobench.ml.artifacts import atomic_write_json\nfrom run_factor_computation_z3 import CONTROL,HOT\nfrom cleanup_wangly_s3 import Objects\nfrom run_corrected344_factor_production import reconcile_signed_inventory,measure_registered_files\n\nattempt='speed-f40-input-r01'\npublication=ObjectPublication('/home/wangly/hdd-store','sirui-wangly/wangly')\ndefinition=json.loads((CONTROL/(attempt+'-definition.json')).read_text(encoding='utf-8'))\nresult=json.loads((CONTROL/(attempt+'-result.json')).read_text(encoding='utf-8'))\nassert result['status']=='accepted' and len(result['completed'])==3\nbank=Path(definition['output_root'])\nidentity=publication.read_json(bank/'run_identity.json')\nstore=ReceiptStore(bank,HOT/attempt,identity,load_corrected344_manifest(CURRENT_METHOD_SCOPE),publisher=publication)\nanswer=dict(definition=definition,result=result,days=[],comparisons=[])\nfor day in definition['dates']:\n receipt=store.load(day,'old')\n raw=bank/'old256/runs'/day/receipt['attempt']\n runner=publication.read_json(raw/'result.json')\n reference=runner['factor_manifests'][0]['manifest_reference']\n with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n  local=Path(temporary)/'manifest'\n  publication.stage_verified(reference['path'],local,expected_sha256=reference['sha256'],maximum_bytes=512*1024**2)\n  data=local.read_bytes()\n  manifest=json.loads(gzip.decompress(data) if reference.get('compression')=='gzip' else data)\n depth=store.load(day,'depth')\n telemetry=publication.read_json(next(row['path'] for row in depth['artifacts'] if Path(row['path']).name=='telemetry.json'))\n acceptance=publication.read_json(next(row['path'] for row in receipt['artifacts'] if Path(row['path']).name=='acceptance.json'))\n stocks=telemetry['stock_metrics']\n phase=manifest['stock_day_phase_timing_seconds']\n answer['days'].append(dict(date=day,worker_cpu=store.read_json(Path('production_days')/day/'worker_cpu.json'),\n  stock_phase_sums={key:value['sum'] for key,value in phase.items()},\n  stock_phase_max={key:value['max'] for key,value in phase.items()},timing_seconds=manifest['timing_seconds'],\n  scorer_phase_seconds=manifest['scorer_phase_seconds'],cache_counts=manifest['cache_counts'],\n  query_numeric=[{key:value for key,value in row.items() if isinstance(value,(int,float,bool))} for row in telemetry['query']],\n  shared_replay=dict(stocks=len(stocks),reused=sum(bool(row.get('shared_replay_reused')) for row in stocks),\n   book_replays=sum(row.get('native_book_replays') or 0 for row in stocks),\n   replay_plan_builds=sum(row.get('replay_plan_builds') or 0 for row in stocks),\n   maximum_array_bytes=max(row.get('shared_replay_array_bytes') or 0 for row in stocks)),\n  order_audits=[{key:row.get(key) for key in ('date','row_counts','order_audit_storage','memory_summary_sha256','verification_workers','verification_wall_seconds')}\n   for row in acceptance['order_audits']]))\n proof=json.loads((CONTROL/(attempt+'-'+day+'-comparison.json')).read_text(encoding='utf-8'))\n assert proof['passed'] is True\n answer['comparisons'].append(proof)\nimport pyarrow.parquet as pq\nfrom algobench.formal_tolerance import table_tolerance_comparison\nbaseline=json.loads((CONTROL/'speed-baseline-r02-definition.json').read_text(encoding='utf-8'))\nbaseline_root=Path(baseline['output_root'])\nbaseline_store=ReceiptStore(baseline_root,HOT/baseline['attempt'],publication.read_json(baseline_root/'run_identity.json'),\n load_corrected344_manifest(CURRENT_METHOD_SCOPE),publisher=publication)\nanswer['structural_tolerance_panels']=[]\nfor day in definition['dates']:\n tables=[]\n with tempfile.TemporaryDirectory(dir=HOT) as temporary:\n  for number,sample_store in enumerate((baseline_store,store)):\n   receipt=sample_store.load(day,'model328')\n   artifact=next(row for row in receipt['artifacts'] if row['role']=='panel')\n   path=Path(temporary)/(str(number)+'.parquet')\n   publication.stage_verified(artifact['path'],path,expected_sha256=artifact['sha256'],maximum_bytes=64*1024**2)\n   tables.append(pq.ParquetFile(path).read())\n  compared=table_tolerance_comparison(*tables,key_columns=('date','code'),ordered=True)\n assert compared['passed'] is True and not compared['boundary_flips']\n answer['structural_tolerance_panels'].append(dict(date=day,result=compared))\nobjects=Objects(timeout=20)\nlast=definition['dates'][-1]\nstarted=business_clock()\nreconcile_signed_inventory(objects,store,last,result['finalizations'][last]['inventory'],[attempt])\nreconciliation=business_clock()-started\nmonths={day[:7] for day in definition['dates']}\npaths={bank/name for name in ('run_identity.json','attempt_registry.json','speed_progress.json','production_pipeline.json')}\npaths.update(bank/'production_audits'/(month+'.json') for month in months)\nstarted=business_clock()\nglobal_rows=measure_registered_files(objects,store.root,paths,set(),{})\nglobal_seconds=business_clock()-started\nanswer['inventory_probe']=dict(reconciliation_seconds=reconciliation,\n global_inventory=dict(wall_seconds=global_seconds,objects=len(global_rows),bytes=sum(row['bytes'] for row in global_rows)))\nanswer['guard']=publication.read_json(Path((CONTROL/(attempt+'-guard.path')).read_text().strip()))\nanswer['preparation_guard']=publication.read_json(Path((CONTROL/'speed-f40-input-r01-prepare-guard.path').read_text().strip()))\natomic_write_json(CONTROL/(attempt+'-readback.json'),answer)\nprint(json.dumps(dict(status='saved',path=str(CONTROL/(attempt+'-readback.json')),days=len(answer['days']),comparisons=[x['passed'] for x in answer['comparisons']])))\n"
+        ],
+        "end_epoch": 1793251081.8029208,
+        "exit_code": 0,
+        "raw_wall_seconds": 28.204679602757096,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793251053.5982392
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-10-29T05:18:02.265643Z",
+      "exit_code": 0,
+      "git_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "speed-f40-input-r01-readback-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 18541477888
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773640195\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55432111346",
+        "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773639550\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55432110700"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 1.1279704127539387,
+        "cpu_system_seconds": 8.870256,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 32.215053,
+        "cpu_user_seconds": 23.344796,
+        "io_read_bytes": 8192,
+        "io_read_operations": 295199,
+        "io_write_bytes": 1372160,
+        "io_write_operations": 46395,
+        "memory_current_end_bytes": 25681920,
+        "memory_peak_bytes": 5669588992,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 28.56019327789545
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 5669588992,
+      "scope_unit": "guard-speed-f40-input-r01-readback-r01-1e249963.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-10-29T05:17:33.504910Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 28.56019327789545,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-10-29T08:57:00+08:00",
+            "missing_started": "2026-10-29T08:52:00+08:00",
+            "thaw": "2026-10-29T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-speed-f40-input-r01-readback-r01-1e249963.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00014,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 30.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 0,
+          "marks": 0,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 28912
+        },
+        "enabled": true,
+        "idle_seconds": 2.2157212179154158,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-10-29T05:18:00.032268Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 600.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  },
+  "linux_test": {
+    "guard": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/f40-passive-input-linux-r01_20261029T045850Z_7691594b2a9542558bd2b698f0cdc95e.json",
+      "sha256": "ad6605f1ab9218d43f1857421f49fab20b37e22b24c51c9fcca9afa3167342ec",
+      "record": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-m",
+          "pytest",
+          "因子/algobench/tests/test_f40_passive_input_projection.py",
+          "因子/algobench/tests/test_formal_structural_calibration.py",
+          "因子/algobench/tests/test_f40_source_cache_identity.py",
+          "因子/algobench/tests/test_sse_public_adapter.py",
+          "-q",
+          "--tb=short",
+          "-o",
+          "tmp_path_retention_policy=failed",
+          "--basetemp",
+          "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 9.25246249884367,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "-m",
+            "pytest",
+            "因子/algobench/tests/test_f40_passive_input_projection.py",
+            "因子/algobench/tests/test_formal_structural_calibration.py",
+            "因子/algobench/tests/test_f40_source_cache_identity.py",
+            "因子/algobench/tests/test_sse_public_adapter.py",
+            "-q",
+            "--tb=short",
+            "-o",
+            "tmp_path_retention_policy=failed",
+            "--basetemp",
+            "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01"
+          ],
+          "end_epoch": 1793249939.7713904,
+          "exit_code": 0,
+          "raw_wall_seconds": 9.252444280311465,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793249930.518945
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-10-29T04:59:00.118630Z",
+        "exit_code": 0,
+        "git_revision": "b80df0e3787f7d5ded95c7c5a8c7a3c17f13a8e0",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "f40-passive-input-linux-r01",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 13302145024
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773175671\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431647451",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55773174115\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55431645895"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9701343734236375,
+          "cpu_system_seconds": 0.178645,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 9.242499,
+          "cpu_user_seconds": 9.063854,
+          "io_read_bytes": 1441792,
+          "io_read_operations": 8116,
+          "io_write_bytes": 860160,
+          "io_write_operations": 270,
+          "memory_current_end_bytes": 12267520,
+          "memory_peak_bytes": 217743360,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 9.52702971175313
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 217743360,
+        "scope_unit": "guard-f40-passive-input-linux-r01-3479343f.scope",
+        "sentinel_exit_code": 0,
+        "start_ts": "2026-10-29T04:58:50.433457Z",
+        "termination_reason": null,
+        "trading_window": {
+          "active_wall_seconds": 9.52702971175313,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-10-29T08:57:00+08:00",
+              "missing_started": "2026-10-29T08:52:00+08:00",
+              "thaw": "2026-10-29T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-f40-passive-input-linux-r01-3479343f.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 0.000294,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 0,
+            "marks": 0,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 29608
+          },
+          "enabled": true,
+          "idle_seconds": 0.6376331765204668,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-10-29T04:58:59.463495Z",
+          "paths": [],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    },
+    "log": "Running as unit: guard-f40-passive-input-linux-r01-3479343f.scope; invocation ID: 1dbf618d30894af59e935894b66b8f9b\n........................................................................ [ 64%]\n........................................                                 [100%]\n=============================== warnings summary ===============================\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    events = pd.concat(parts, ignore_index=True)\n\ntests/test_sse_public_adapter.py: 24 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:297: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 46 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:314: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)\n\ntests/test_sse_public_adapter.py: 14 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']\n\ntests/test_sse_public_adapter.py: 16 warnings\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:337: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.\n    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],\n\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[0-S-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-B-resting-True]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-False]\ntests/test_sse_public_adapter.py::test_structural_projection_preserves_consumed_public_states[9007199254741009-S-resting-True]\n  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/sse_public_adapter.py:417: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.\n    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n112 passed, 132 warnings in 8.70s\n"
+  }
+}
