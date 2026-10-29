@@ -28,3 +28,14 @@ def test_exception_releases_capture_and_unmeasured_calls_preserve_behavior():
     with timer.capture() as functions:
         assert timer.wrap('ok', lambda: 'result')() == 'result'
     assert set(functions) == {'ok'}
+
+
+def test_collector_boundary_capture_restores_shared_functions_after_error(monkeypatch):
+    from algobench import formal_impacts as impacts
+    from profile_sse_public_inputs import boundary_call
+    original=impacts.build_market_impacts
+    def fail():
+        impacts.build_market_impacts(None)
+    with pytest.raises(TypeError):
+        boundary_call(fail)
+    assert impacts.build_market_impacts is original

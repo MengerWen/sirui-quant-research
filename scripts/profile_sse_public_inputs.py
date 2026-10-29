@@ -20,6 +20,26 @@ from algobench.formal_factor_resources import observe_scope_resources
 from benchmark_sse_h2_h3_speed import HOT,CONTROL,persist
 from run_sse_public340_calibration import signed
 
+BOUNDARY_CPU=False
+
+
+def boundary_call(function):
+    from measure_sse_cpu_boundaries import BoundaryTimer
+    from algobench import formal_impacts as impacts
+    timer=BoundaryTimer()
+    names=('build_market_impacts','_validate_common_state_per_event','_queue_dilution_arrays',
+           '_trade_pressure_arrays','_prior_rolling_rms','_inclusive_rolling_rms')
+    originals={name:getattr(impacts,name) for name in names}
+    try:
+        for name,original in originals.items():
+            setattr(impacts,name,timer.wrap('formal_impacts.'+name,original))
+        with timer.capture() as functions:
+            value=function()
+        return value,dict(boundary_cpu=functions)
+    finally:
+        for name,original in originals.items():
+            setattr(impacts,name,original)
+
 
 def profile_call(function,*args,**kwargs):
     profiler=cProfile.Profile(timer=time.process_time)
@@ -84,13 +104,14 @@ def profile_collectors(value,local,*,date,code,scales):
     quote=resolve_quote_tick_metadata(date=date,code=code,exchange='XSHG')
     results=[]
     with pair_native_execution(PairNativeExecution()):
-        for mode in ('timing','profile'):
+        for mode in ('timing','boundaries' if BOUNDARY_CPU else 'profile'):
             telemetry={};source=local/(mode+'-f40.parquet')
             def collect():
                 return collect_structural(value,window_spec=SPEC,quote=quote,scales=scales,
                     f40_source_path=source,telemetry_out=telemetry,method_version=3)
             start=time.perf_counter();cpu=time.process_time()
-            output,cost=profile_call(collect) if mode=='profile' else (collect(),{})
+            output,cost=(profile_call(collect) if mode=='profile' else
+                         boundary_call(collect) if mode=='boundaries' else (collect(),{}))
             measured=dict(wall_seconds=time.perf_counter()-start,cpu_seconds=time.process_time()-cpu)
             result,facts,lineage,variants=output
             science=dict(supports={name:support_identity(run) for name,run in result.supports.items()},
@@ -99,18 +120,23 @@ def profile_collectors(value,local,*,date,code,scales):
             results.append(dict(mode=mode,timing=measured,execution=telemetry,science=science,**cost))
     if results[0]['science']!=results[1]['science']:
         raise ValueError('collector profiling changes scientific output')
-    return dict(passed=True,profile_timer='process_time',runs=results)
+    return dict(passed=True,profile_timer=('thread_time function boundaries' if BOUNDARY_CPU else 'process_time'),runs=results)
 
 
 def main():
+    global BOUNDARY_CPU
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
     parser.add_argument('--label',required=True)
     parser.add_argument('--date',default='2026-06-30')
     parser.add_argument('--codes',nargs='+',default=['600839','603322'])
     parser.add_argument('--collectors',action='store_true')
+    parser.add_argument('--boundary-cpu',action='store_true')
     parser.add_argument('--reference-revision')
     args=parser.parse_args()
+    if args.boundary_cpu and not args.collectors:
+        parser.error('boundary CPU requires collector mode')
+    BOUNDARY_CPU=args.boundary_cpu
     if args.reference_revision and (args.collectors or not re.fullmatch('[0-9a-f]{40}',args.reference_revision)):
         parser.error('input comparison requires a full reference revision and no collector profiling')
     if not re.fullmatch('[a-z0-9-]{1,64}',args.label) or not 1<=len(args.codes)<=2:
@@ -183,6 +209,7 @@ def main():
     result=signed(dict(revision=args.expected_revision,reference_revision=args.reference_revision,
         date=args.date,codes=args.codes,stocks=output,
         pair_native_enabled=False,raw_data_persisted=False,complete_day_receipt=False,
+        boundary_cpu=BOUNDARY_CPU,
         cyclic_gc_enabled_during_stock=False,
         purpose=('single_stock_input_revision_comparison_excluded_from_speed_projection' if args.reference_revision else
             'single_stock_collector_call_attribution_excluded_from_speed_projection' if args.collectors else
