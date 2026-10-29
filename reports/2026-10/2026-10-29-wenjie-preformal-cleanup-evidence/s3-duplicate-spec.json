@@ -1,0 +1,559 @@
+{
+  "account": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/"
+  ],
+  "protected_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/"
+  ],
+  "targets": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "expected_bytes": 84167363,
+      "expected_etag": "\"0bdb812612258ff01e785647473af80c\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "expected_bytes": 129298709,
+      "expected_etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "expected_bytes": 180078711,
+      "expected_etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "expected_bytes": 18422308,
+      "expected_etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "expected_bytes": 28906676,
+      "expected_etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "expected_bytes": 37356500,
+      "expected_etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "expected_bytes": 1157530,
+      "expected_etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "expected_bytes": 1373770,
+      "expected_etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "expected_bytes": 84167363,
+      "expected_etag": "\"0bdb812612258ff01e785647473af80c\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "expected_bytes": 129298709,
+      "expected_etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "expected_bytes": 180078711,
+      "expected_etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "expected_bytes": 18422308,
+      "expected_etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "expected_bytes": 28906676,
+      "expected_etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "expected_bytes": 37356500,
+      "expected_etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "expected_bytes": 1157530,
+      "expected_etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "expected_bytes": 1373770,
+      "expected_etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "expected_bytes": 84167363,
+      "expected_etag": "\"0bdb812612258ff01e785647473af80c\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "expected_bytes": 129298709,
+      "expected_etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "expected_bytes": 180078711,
+      "expected_etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "expected_bytes": 18422308,
+      "expected_etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "expected_bytes": 28906676,
+      "expected_etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "expected_bytes": 37356500,
+      "expected_etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "expected_bytes": 1157530,
+      "expected_etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "expected_bytes": 1373770,
+      "expected_etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "expected_bytes": 84167363,
+      "expected_etag": "\"0bdb812612258ff01e785647473af80c\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "expected_bytes": 129298709,
+      "expected_etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "expected_bytes": 180078711,
+      "expected_etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "expected_bytes": 18422308,
+      "expected_etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "expected_bytes": 28906676,
+      "expected_etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "expected_bytes": 37356500,
+      "expected_etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "expected_bytes": 1157530,
+      "expected_etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "expected_bytes": 1373770,
+      "expected_etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "expected_bytes": 84167363,
+      "expected_etag": "\"0bdb812612258ff01e785647473af80c\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "expected_bytes": 129298709,
+      "expected_etag": "\"f3066b8596e6b8a0a7a373a275fe821a\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "expected_bytes": 180078711,
+      "expected_etag": "\"aefa9800ddd623b64687b7eea8a6b1ed\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "expected_bytes": 18422308,
+      "expected_etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "expected_bytes": 28906676,
+      "expected_etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "expected_bytes": 37356500,
+      "expected_etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "expected_bytes": 1157530,
+      "expected_etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "expected_bytes": 1373770,
+      "expected_etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+      "retained_source": "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+      "classification": "duplicate",
+      "reason": "Completed earlier SSE speed trial; exact payload is retained by a protected reference run.",
+      "proof": {
+        "retention_ended": "superseded trial; old key restoration uses the retained identical object",
+        "scientific_comparison": "codec-r02 and r13 strict reference comparisons",
+        "candidate_identity": "size and etag screen; full SHA must match before deletion"
+      }
+    }
+  ],
+  "retained_keys": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz"
+  ],
+  "lifecycle": {
+    "purpose": "preformal cleanup of completed SSE trials",
+    "kept": [
+      "historical best",
+      "final SH7 verified version",
+      "Python reference",
+      "codec reference",
+      "all parameters, receipts, comparisons and timing"
+    ],
+    "old_reader": "restore removed keys from the exact retained source before replaying a retired trial; no prior receipt is rewritten"
+  }
+}

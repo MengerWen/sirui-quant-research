@@ -1,0 +1,9 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T14-58-06-01a18673-9d41-7ce2-b60b-a9d7ead1ffa6.jsonl",
+  "latest_turn_context": {
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "auxiliary_model_calls": false,
+  "subagents_started": false
+}

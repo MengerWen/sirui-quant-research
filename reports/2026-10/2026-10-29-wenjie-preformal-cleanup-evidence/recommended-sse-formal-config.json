@@ -1,0 +1,90 @@
+{
+  "schema": "sse-formal-execution-recommendation-v1",
+  "recommended_business_revision": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "historical_fastest_business_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "historical_fastest_hours": 12.60971857752621,
+  "final_verified_hours": 12.625094099352383,
+  "target_hours": 12,
+  "speed_gate_passed": false,
+  "formal_601_days_started": false,
+  "formal_parameters": "Recompute kernels from all 601 dates before starting the structural pass. Do not use bounded timing-only parameters or the engineering kernel.",
+  "validated_identity_sha256": "6981cbc760d25ea99e36f61e53c1f15f5c647c2c0faa24b7a99f377270481ad4",
+  "native_builds": [
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-assignment-build-r01/BUILD.json",
+      "manifest_sha256": "4a6bf7fd7935ce4cb08d21e967f1b53ff8bf0d5611e4d44c5578efbcba1ecc94",
+      "library_sha256": "4b681fe13e0839bdc3520f3f1efa0c82985567cb830b8480f8362a86480b3c4f",
+      "bytes": 25968
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-build-r01/BUILD.json",
+      "manifest_sha256": "45fe579c7bee07451fce9bcd1d9f69e9ef54ed41f7f01a42b8c022af8479e669",
+      "library_sha256": "92a8738a996a0e15fa51f1eb276746c55f54385408fcad2b0753c57729ba4f2e",
+      "bytes": 22152
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-build-r01/BUILD.json",
+      "manifest_sha256": "2530868374e716e13e91f81d5da2bcb6c9b88119ce8ff7d42ebedb6e5b4909d8",
+      "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+      "bytes": 279592
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-build-r01/BUILD.json",
+      "manifest_sha256": "2683812083f699da29b8c7cf19534611bded835b5e5ac0baa9647bf09da80539",
+      "library_sha256": "3122d4509c39d1dc05086b54bcf0ede1e243a70c6c245671cf44ebfaf9ed43b1",
+      "bytes": 59792
+    },
+    {
+      "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-build-r01/BUILD.json",
+      "manifest_sha256": "0f9fd2925425087924d1f65ac9d69b0e598ccb41e73f2f66d607d92fa07d871e",
+      "library_sha256": "c2e3195cfab8cc65d03e83776db0d915b97757d16a9e5b60b3e8fb100001396f",
+      "bytes": 21328
+    }
+  ],
+  "execution": {
+    "f40_date_schedule": {
+      "days": 6,
+      "anchor_days": 6,
+      "borrow_sides": true,
+      "prepared_use_dictionary": false
+    },
+    "daily_schedule": {
+      "overlap_days": 6,
+      "raw_memory_budget_bytes": 17179869184,
+      "parser_threads": 1,
+      "clock_gc": "disabled_during_channel_task",
+      "raw_admission": "shared_actual_bytes_v1",
+      "maximum_raw_day_bytes": 4294967296
+    },
+    "structural_reduction_workers": 16,
+    "batch_input_identities": true,
+    "page_workload": {
+      "model_sha256": "19e2d6d3519ebaa9699dbe6b3368b00a770ffb3ff8ee0807b3decf2ca4f48846",
+      "target": 1.0
+    }
+  },
+  "pair_dispatch": {
+    "minimum_workload_h2": 80000000,
+    "h3": "python",
+    "native_threads": 1,
+    "logical_partitions": 1,
+    "production_algorithms": true,
+    "policy": "因子/algobench/configs/sse_pair_dispatch_v1.json",
+    "policy_sha256": "f6bc86068279027add88d67898feef475556157dbeb22e2327296e1b63a83210"
+  },
+  "page_workload_model": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-page-workload-model.json",
+  "scientific_checks": {
+    "linux_tests": 333,
+    "three_day_comparisons": 18,
+    "day_cycle_comparisons": 36,
+    "f40_cycle_comparisons": 72,
+    "sh7_science": true,
+    "new_boundary_flips": 0
+  },
+  "launch_requirements": [
+    "Use a new formal output/control/hot root and preserve existing references.",
+    "Use --formal-run without --timing-only, --dates or --engineering-kernel.",
+    "Keep the published revision and all five native library identities fixed.",
+    "Check current quota, other task budgets and trading-window guard before launch."
+  ]
+}
