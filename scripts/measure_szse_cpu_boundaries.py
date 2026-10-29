@@ -42,10 +42,10 @@ def run(args):
         for item in collection:
             with item.shared_compute.external(4):
                 store.accept_completed_day(merge_day(item.args)(item.day, args.attempt, store),
-                    started=item.started, fresh_sources=item.fresh_sources,
-                    finalize=lambda current, day: finalize_accepted_day(current, day, shared_worker_runtime=True))
+                    started=item.started, fresh_sources=item.fresh_sources)
     finally:
         collection.close()
+    finalize_accepted_day(store, args.date)
     result = dict(role='diagnostic', profile_instrumented=True, identity=identity,
         wall_seconds=business_clock()-started, counters_before=before, counters_after=counters())
     store.write_json('boundary_result.json', result)

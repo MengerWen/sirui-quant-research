@@ -1,0 +1,885 @@
+{
+  "complete": true,
+  "revision": "39f5676a9814fff19397e2f1db0d1ce3e097b3aa",
+  "scope_cpu_seconds": 3600.788828,
+  "guard": {
+    "argv": [
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/profile_factor_boundaries.py",
+      "--output-root",
+      "/tmp/wangly-szse-cpp-final-20261029/p75-cpu-r02",
+      "--",
+      "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scripts/measure_szse_cpu_boundaries.py",
+      "--input-preflight",
+      "/tmp/wangly-szse-cpp-final-20261029/boundary-p75-r02-inputs.json",
+      "--resource-config",
+      "/home/wangly/src/sirui-quant-research/\u56e0\u5b50/algobench/configs/szse_model328_resources_speed_v6.json",
+      "--output-root",
+      "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/cpp-boundary-p75-r02",
+      "--scratch-root",
+      "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02/scratch",
+      "--hot-root",
+      "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02",
+      "--expected-revision",
+      "39f5676a9814fff19397e2f1db0d1ce3e097b3aa",
+      "--date",
+      "2026-03-19",
+      "--attempt",
+      "cpp-boundary-p75-r02",
+      "--object-publication-prefix",
+      "sirui-wangly/wangly",
+      "--object-publication-mount",
+      "/home/wangly/hdd-store"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 303.3802922554314,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/profile_factor_boundaries.py",
+        "--output-root",
+        "/tmp/wangly-szse-cpp-final-20261029/p75-cpu-r02",
+        "--",
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "scripts/measure_szse_cpu_boundaries.py",
+        "--input-preflight",
+        "/tmp/wangly-szse-cpp-final-20261029/boundary-p75-r02-inputs.json",
+        "--resource-config",
+        "/home/wangly/src/sirui-quant-research/\u56e0\u5b50/algobench/configs/szse_model328_resources_speed_v6.json",
+        "--output-root",
+        "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/cpp-boundary-p75-r02",
+        "--scratch-root",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02/scratch",
+        "--hot-root",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02",
+        "--expected-revision",
+        "39f5676a9814fff19397e2f1db0d1ce3e097b3aa",
+        "--date",
+        "2026-03-19",
+        "--attempt",
+        "cpp-boundary-p75-r02",
+        "--object-publication-prefix",
+        "sirui-wangly/wangly",
+        "--object-publication-mount",
+        "/home/wangly/hdd-store"
+      ],
+      "end_epoch": 1793258906.5166554,
+      "exit_code": 1,
+      "raw_wall_seconds": 303.3802806492895,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793258603.1363735
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-29T07:28:26.663223Z",
+    "exit_code": 1,
+    "git_revision": "39f5676a9814fff19397e2f1db0d1ce3e097b3aa",
+    "guard_error": null,
+    "hostname": "dataserver-2",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "cpp-boundary-p75-r02",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+      "peak_bytes": 58016862208
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55776222096\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55434687136",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=55775861579\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55434328615"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 11.867963341754779,
+      "cpu_system_seconds": 103.108705,
+      "cpu_throttled_seconds": 2.012243,
+      "cpu_usage_seconds": 3600.788828,
+      "cpu_user_seconds": 3497.680123,
+      "io_read_bytes": 45473792,
+      "io_read_operations": 1458664,
+      "io_write_bytes": 32904842,
+      "io_write_operations": 5817849,
+      "memory_current_end_bytes": 38027264,
+      "memory_peak_bytes": 45206953984,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 303.4041077066213
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 45206953984,
+    "scope_unit": "guard-cpp-boundary-p75-r02-8bdec972.scope",
+    "sentinel_exit_code": 1,
+    "start_ts": "2026-10-29T07:23:23.052620Z",
+    "termination_reason": "command_nonzero_exit",
+    "trading_window": {
+      "active_wall_seconds": 303.4041077066213,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-29T08:57:00+08:00",
+          "missing_started": "2026-10-29T08:52:00+08:00",
+          "thaw": "2026-10-29T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/guard-runtime/trading-events/guard-cpp-boundary-p75-r02-8bdec972.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.00028,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 30.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 57620677,
+        "marks": 10,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 3596192745
+      },
+      "enabled": true,
+      "idle_seconds": 0.8377028368413448,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-10-29T07:28:25.809259Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "processes": [
+    {
+      "pid": 3724958,
+      "process_cpu_seconds": 0.625514549,
+      "functions": 0
+    },
+    {
+      "pid": 3724934,
+      "process_cpu_seconds": 94.727425675,
+      "functions": 2
+    },
+    {
+      "pid": 3724959,
+      "process_cpu_seconds": 2.375222244,
+      "functions": 0
+    },
+    {
+      "pid": 3725371,
+      "process_cpu_seconds": 213.469513082,
+      "functions": 64
+    },
+    {
+      "pid": 3725022,
+      "process_cpu_seconds": 214.218582698,
+      "functions": 64
+    },
+    {
+      "pid": 3725341,
+      "process_cpu_seconds": 214.467910448,
+      "functions": 64
+    },
+    {
+      "pid": 3725019,
+      "process_cpu_seconds": 213.905711337,
+      "functions": 64
+    },
+    {
+      "pid": 3726134,
+      "process_cpu_seconds": 195.967940775,
+      "functions": 64
+    },
+    {
+      "pid": 3726133,
+      "process_cpu_seconds": 197.551898408,
+      "functions": 64
+    },
+    {
+      "pid": 3726131,
+      "process_cpu_seconds": 199.220793256,
+      "functions": 64
+    },
+    {
+      "pid": 3725219,
+      "process_cpu_seconds": 215.397934837,
+      "functions": 64
+    },
+    {
+      "pid": 3725026,
+      "process_cpu_seconds": 213.751291449,
+      "functions": 64
+    },
+    {
+      "pid": 3726135,
+      "process_cpu_seconds": 197.753833648,
+      "functions": 64
+    },
+    {
+      "pid": 3725025,
+      "process_cpu_seconds": 214.826847433,
+      "functions": 64
+    },
+    {
+      "pid": 3725114,
+      "process_cpu_seconds": 213.843922145,
+      "functions": 64
+    },
+    {
+      "pid": 3725023,
+      "process_cpu_seconds": 215.070991252,
+      "functions": 64
+    },
+    {
+      "pid": 3725357,
+      "process_cpu_seconds": 214.839920411,
+      "functions": 64
+    },
+    {
+      "pid": 3725394,
+      "process_cpu_seconds": 212.751065587,
+      "functions": 64
+    },
+    {
+      "pid": 3725024,
+      "process_cpu_seconds": 212.276514133,
+      "functions": 64
+    },
+    {
+      "pid": 3740037,
+      "process_cpu_seconds": 22.589516552,
+      "functions": 2
+    },
+    {
+      "pid": 3740030,
+      "process_cpu_seconds": 14.925659538,
+      "functions": 2
+    },
+    {
+      "pid": 3740036,
+      "process_cpu_seconds": 21.055984892,
+      "functions": 2
+    },
+    {
+      "pid": 3740027,
+      "process_cpu_seconds": 11.576965916,
+      "functions": 2
+    },
+    {
+      "pid": 3740074,
+      "process_cpu_seconds": 11.58665349,
+      "functions": 2
+    },
+    {
+      "pid": 3740076,
+      "process_cpu_seconds": 12.819610587,
+      "functions": 2
+    },
+    {
+      "pid": 3740066,
+      "process_cpu_seconds": 7.270953529,
+      "functions": 2
+    },
+    {
+      "pid": 3740032,
+      "process_cpu_seconds": 8.114517134,
+      "functions": 2
+    },
+    {
+      "pid": 3740046,
+      "process_cpu_seconds": 5.199065765,
+      "functions": 2
+    },
+    {
+      "pid": 3740058,
+      "process_cpu_seconds": 5.14112084,
+      "functions": 2
+    },
+    {
+      "pid": 3740041,
+      "process_cpu_seconds": 3.834022995,
+      "functions": 2
+    },
+    {
+      "pid": 3740031,
+      "process_cpu_seconds": 2.365635284,
+      "functions": 2
+    }
+  ],
+  "functions": [
+    {
+      "function": "algobench.formal_engine._produce_pair_candidate_source",
+      "cpu_seconds": 500.0934287769998,
+      "exclusive_cpu_seconds": 433.7756950220014,
+      "calls": 2884,
+      "full_day_cpu_fraction": 0.1204668520544525
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._reduce_outputs",
+      "cpu_seconds": 407.2081908859999,
+      "exclusive_cpu_seconds": 310.9974182450012,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.08636924660137309
+    },
+    {
+      "function": "algobench.formal_exactness.frame_exactness_identities",
+      "cpu_seconds": 297.4030564379962,
+      "exclusive_cpu_seconds": 187.95156756398532,
+      "calls": 80589,
+      "full_day_cpu_fraction": 0.05219733134652608
+    },
+    {
+      "function": "algobench.event_prestate.build_event_prestate",
+      "cpu_seconds": 241.31797229700013,
+      "exclusive_cpu_seconds": 187.79032395600106,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.052152551267580484
+    },
+    {
+      "function": "algobench.formal_scorers.score_iceberg_like_replenishment",
+      "cpu_seconds": 185.85122486499984,
+      "exclusive_cpu_seconds": 185.85122486499984,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.051614030631234736
+    },
+    {
+      "function": "algobench.formal_scorers.score_response_template",
+      "cpu_seconds": 178.12378776200683,
+      "exclusive_cpu_seconds": 178.12378776200683,
+      "calls": 60438,
+      "full_day_cpu_fraction": 0.0494679905627631
+    },
+    {
+      "function": "algobench.formal_engine._SharedArtifactBuild._build_graph",
+      "cpu_seconds": 1125.0320302640002,
+      "exclusive_cpu_seconds": 145.97493888000054,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.04053971111687767
+    },
+    {
+      "function": "algobench.formal_event_replay.build_formal_event_replay",
+      "cpu_seconds": 385.00781737799997,
+      "exclusive_cpu_seconds": 143.68984508099982,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.03990510189424522
+    },
+    {
+      "function": "algobench.formal_exactness._hashable_series",
+      "cpu_seconds": 115.2598566560058,
+      "exclusive_cpu_seconds": 115.2598566560058,
+      "calls": 471807,
+      "full_day_cpu_fraction": 0.03200961293806975
+    },
+    {
+      "function": "algobench.formal_impacts.build_market_impacts",
+      "cpu_seconds": 93.21747910499991,
+      "exclusive_cpu_seconds": 93.21747910499991,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.02588807163034219
+    },
+    {
+      "function": "algobench.formal_chains.build_aggressive_clusters",
+      "cpu_seconds": 83.720690377001,
+      "exclusive_cpu_seconds": 83.720690377001,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.02325065266976578
+    },
+    {
+      "function": "algobench.formal_chains.build_order_chains",
+      "cpu_seconds": 67.82311339099977,
+      "exclusive_cpu_seconds": 67.82311339099977,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.018835626478176732
+    },
+    {
+      "function": "snapshot.replay.szse.ReplayPlan.from_tables",
+      "cpu_seconds": 54.28885029699915,
+      "exclusive_cpu_seconds": 54.28885029699915,
+      "calls": 2928,
+      "full_day_cpu_fraction": 0.01507693255290203
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._assemble_result",
+      "cpu_seconds": 43.877880333998824,
+      "exclusive_cpu_seconds": 43.877880333998824,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.012185629991073395
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._aggregate_scoring_matrix",
+      "cpu_seconds": 43.537554288000095,
+      "exclusive_cpu_seconds": 43.537554288000095,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.012091115688165009
+    },
+    {
+      "function": "algobench.formal_contexts.build_order_context_matrix",
+      "cpu_seconds": 75.47873270199952,
+      "exclusive_cpu_seconds": 41.93453283699924,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.011645929500478675
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution.run",
+      "cpu_seconds": 2745.1542205709998,
+      "exclusive_cpu_seconds": 40.919791516999595,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.011364118661667763
+    },
+    {
+      "function": "algobench.formal_scorers.score_active_revision_cycle",
+      "cpu_seconds": 37.78982207299917,
+      "exclusive_cpu_seconds": 37.78982207299917,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.010494873173106604
+    },
+    {
+      "function": "algobench.formal_scorers.score_state_adaptive_run",
+      "cpu_seconds": 36.50338652399992,
+      "exclusive_cpu_seconds": 36.50338652399992,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.010137608248544566
+    },
+    {
+      "function": "algobench.formal_contexts._frontloaded_vectors",
+      "cpu_seconds": 33.54419986500029,
+      "exclusive_cpu_seconds": 33.54419986500029,
+      "calls": 5756,
+      "full_day_cpu_fraction": 0.009315792029834716
+    },
+    {
+      "function": "algobench.formal_scorers.score_queue_priority_component",
+      "cpu_seconds": 29.923422963001673,
+      "exclusive_cpu_seconds": 29.923422963001673,
+      "calls": 11512,
+      "full_day_cpu_fraction": 0.008310241003392069
+    },
+    {
+      "function": "algobench.formal_engine._SharedArtifactBuild._prepare_events",
+      "cpu_seconds": 24.8489452620011,
+      "exclusive_cpu_seconds": 24.8489452620011,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.006900972661538456
+    },
+    {
+      "function": "algobench.formal_scorers.score_long_run_saturation",
+      "cpu_seconds": 24.729707004000545,
+      "exclusive_cpu_seconds": 24.729707004000545,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.006867858179213542
+    },
+    {
+      "function": "algobench.formal_scorers.score_marketable_fill",
+      "cpu_seconds": 21.259417038000247,
+      "exclusive_cpu_seconds": 21.259417038000247,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00590409992185197
+    },
+    {
+      "function": "algobench.formal_scorers.score_queue_optimizing_run",
+      "cpu_seconds": 20.234225726999377,
+      "exclusive_cpu_seconds": 20.234225726999377,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.005619386943676492
+    },
+    {
+      "function": "algobench.formal_scorers.score_multi_level_sweep",
+      "cpu_seconds": 18.24375343200065,
+      "exclusive_cpu_seconds": 18.24375343200065,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0050665990991018055
+    },
+    {
+      "function": "algobench.formal_scorers.score_soft_run_membership",
+      "cpu_seconds": 17.999793665000006,
+      "exclusive_cpu_seconds": 17.999793665000006,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0049988473428467335
+    },
+    {
+      "function": "algobench.formal_scorers.score_best_quote_response",
+      "cpu_seconds": 17.62403116599976,
+      "exclusive_cpu_seconds": 17.62403116599976,
+      "calls": 5756,
+      "full_day_cpu_fraction": 0.0048944917371865826
+    },
+    {
+      "function": "algobench.formal_scorers.score_cancel_urgency",
+      "cpu_seconds": 15.577009245000271,
+      "exclusive_cpu_seconds": 15.577009245000271,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.004325999104382988
+    },
+    {
+      "function": "algobench.formal_scorers.score_reactive_nonperiodic_run",
+      "cpu_seconds": 15.312881521000229,
+      "exclusive_cpu_seconds": 15.312881521000229,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.004252646365131476
+    },
+    {
+      "function": "algobench.formal_scorers.score_near_touch_fleeting",
+      "cpu_seconds": 15.56414752899964,
+      "exclusive_cpu_seconds": 15.19596110399939,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.004220175586481071
+    },
+    {
+      "function": "algobench.formal_scorers.score_soft_repost",
+      "cpu_seconds": 14.098012430000463,
+      "exclusive_cpu_seconds": 14.098012430000463,
+      "calls": 8634,
+      "full_day_cpu_fraction": 0.003915256657200577
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._prepare_scorers",
+      "cpu_seconds": 12.393809856000729,
+      "exclusive_cpu_seconds": 12.393809856000729,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0034419707591918603
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._prepare_execution",
+      "cpu_seconds": 12.063991120999278,
+      "exclusive_cpu_seconds": 12.063991120999278,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0033503745143810687
+    },
+    {
+      "function": "algobench.formal_scorers.score_spread_regime_response",
+      "cpu_seconds": 8.003062602999591,
+      "exclusive_cpu_seconds": 8.003062602999591,
+      "calls": 5756,
+      "full_day_cpu_fraction": 0.002222585934717189
+    },
+    {
+      "function": "algobench.formal_scorers.score_aggressive_escalation_run",
+      "cpu_seconds": 7.564228571000927,
+      "exclusive_cpu_seconds": 7.564228571000927,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0021007142968732092
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._score_specifications",
+      "cpu_seconds": 954.963384297001,
+      "exclusive_cpu_seconds": 6.392492792990717,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0017753034399802124
+    },
+    {
+      "function": "algobench.formal_scorers.score_repricing_run",
+      "cpu_seconds": 6.196022584000088,
+      "exclusive_cpu_seconds": 6.196022584000088,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0017207403377335984
+    },
+    {
+      "function": "algobench.formal_scorers.score_high_confidence_run",
+      "cpu_seconds": 5.914868022000809,
+      "exclusive_cpu_seconds": 5.914868022000809,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.001642658957394657
+    },
+    {
+      "function": "algobench.formal_scorers.score_liquidity_switching_cycle",
+      "cpu_seconds": 73.68084415100014,
+      "exclusive_cpu_seconds": 5.857730760000375,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0016267909727030441
+    },
+    {
+      "function": "algobench.formal_scorers.score_execution_completing_run",
+      "cpu_seconds": 5.791886684000243,
+      "exclusive_cpu_seconds": 5.791886684000243,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.001608504958403032
+    },
+    {
+      "function": "algobench.formal_scorers.score_bbo_following_run",
+      "cpu_seconds": 5.7856649720005,
+      "exclusive_cpu_seconds": 5.7856649720005,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0016067770836797597
+    },
+    {
+      "function": "algobench.formal_scorers.score_cost_saving_run",
+      "cpu_seconds": 5.767439484000644,
+      "exclusive_cpu_seconds": 5.767439484000644,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0016017155572003025
+    },
+    {
+      "function": "algobench.formal_scorers.score_aggressive_burst",
+      "cpu_seconds": 88.89478343000064,
+      "exclusive_cpu_seconds": 5.1740930529996385,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0014369332110690603
+    },
+    {
+      "function": "algobench.formal_scorers.score_depth_consuming",
+      "cpu_seconds": 4.537498800999565,
+      "exclusive_cpu_seconds": 4.537498800999565,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0012601402130876542
+    },
+    {
+      "function": "algobench.formal_scorers.score_aggressive_repost",
+      "cpu_seconds": 4.424745102999711,
+      "exclusive_cpu_seconds": 4.424745102999711,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.001228826602824516
+    },
+    {
+      "function": "algobench.formal_scorers.score_depletion_or_large_trade_response",
+      "cpu_seconds": 4.357503371999687,
+      "exclusive_cpu_seconds": 4.357503371999687,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0012101524360760673
+    },
+    {
+      "function": "algobench.formal_scorers.score_queue_dilution_response",
+      "cpu_seconds": 4.2117212619997115,
+      "exclusive_cpu_seconds": 4.2117212619997115,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0011696662768027537
+    },
+    {
+      "function": "algobench.formal_scorers.score_urgent_repost",
+      "cpu_seconds": 4.019464575999057,
+      "exclusive_cpu_seconds": 4.019464575999057,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0011162733412032949
+    },
+    {
+      "function": "algobench.formal_scorers.score_imbalance_flip_response",
+      "cpu_seconds": 3.921623520000308,
+      "exclusive_cpu_seconds": 3.921623520000308,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010891012240166582
+    },
+    {
+      "function": "algobench.formal_scorers.score_volatility_jump_response",
+      "cpu_seconds": 3.897615789001078,
+      "exclusive_cpu_seconds": 3.897615789001078,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010824338707932355
+    },
+    {
+      "function": "algobench.formal_scorers.score_residual_size_repost",
+      "cpu_seconds": 3.7586705519996695,
+      "exclusive_cpu_seconds": 3.7586705519996695,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010438464268640163
+    },
+    {
+      "function": "algobench.formal_scorers.score_same_level_refresh",
+      "cpu_seconds": 3.7347480439993186,
+      "exclusive_cpu_seconds": 3.7347480439993186,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010372027415097608
+    },
+    {
+      "function": "algobench.formal_scorers.score_price_saving_repost",
+      "cpu_seconds": 3.730407920999469,
+      "exclusive_cpu_seconds": 3.730407920999469,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010359974158971894
+    },
+    {
+      "function": "algobench.formal_scorers.score_cancel_to_marketable",
+      "cpu_seconds": 3.71839017199943,
+      "exclusive_cpu_seconds": 3.71839017199943,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0010326598836024354
+    },
+    {
+      "function": "algobench.formal_scorers.score_child_execution_sequence",
+      "cpu_seconds": 1.6010831820007398,
+      "exclusive_cpu_seconds": 1.6010831820007398,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00044464789758027427
+    },
+    {
+      "function": "algobench.formal_engine._SharedArtifactBuild._assemble_artifacts",
+      "cpu_seconds": 1.1085037809999863,
+      "exclusive_cpu_seconds": 1.1085037809999863,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00030785026113727606
+    },
+    {
+      "function": "algobench.formal_scorers.score_instant_fill_fraction",
+      "cpu_seconds": 1.066085370999616,
+      "exclusive_cpu_seconds": 1.066085370999616,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00029606995075902743
+    },
+    {
+      "function": "algobench.formal_scorers.score_fleeting_unfilled",
+      "cpu_seconds": 0.6389395940004619,
+      "exclusive_cpu_seconds": 0.6389395940004619,
+      "calls": 5756,
+      "full_day_cpu_fraction": 0.00017744433914924983
+    },
+    {
+      "function": "algobench.formal_engine._SharedArtifactBuild._capture_exactness",
+      "cpu_seconds": 122.30169451699948,
+      "exclusive_cpu_seconds": 0.6265709110007092,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.0001740093465433039
+    },
+    {
+      "function": "algobench.formal_scorers.score_subhuman_latency_cancel",
+      "cpu_seconds": 0.5215618210007689,
+      "exclusive_cpu_seconds": 0.5215618210007689,
+      "calls": 5756,
+      "full_day_cpu_fraction": 0.00014484654499732547
+    },
+    {
+      "function": "algobench.formal_scorers.score_cancel_fraction",
+      "cpu_seconds": 0.4925114689997425,
+      "exclusive_cpu_seconds": 0.4925114689997425,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00013677877057658504
+    },
+    {
+      "function": "algobench.formal_engine._StockDayExecution._build_artifacts",
+      "cpu_seconds": 1273.7271725600003,
+      "exclusive_cpu_seconds": 0.43599873599975636,
+      "calls": 2878,
+      "full_day_cpu_fraction": 0.00012108422815839628
+    },
+    {
+      "function": "algobench.formal_scorers.score_partial_fill_exit",
+      "cpu_seconds": 0.335529646999869,
+      "exclusive_cpu_seconds": 0.335529646999869,
+      "calls": 2878,
+      "full_day_cpu_fraction": 9.318226172853171e-05
+    }
+  ]
+}

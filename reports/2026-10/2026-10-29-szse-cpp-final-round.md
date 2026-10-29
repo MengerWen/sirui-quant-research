@@ -56,3 +56,41 @@ P75 日 2026-03-19，来源 worker 实际 process CPU 共 **3234.942250 秒**：
 | 本轮报告和边界诊断待提交 | 尚无本轮新提交 | 当前 `521c509d`，待按规约快进 | 旧线已停，本轮诊断未启动 |
 
 最终 Z3 B/C/D 重签、32 小时速度门均未通过。本轮新增边界翻转：尚无生产改动，未产生新的比较结论。
+
+## P75 函数 CPU 测量
+
+`39f5676a` 在 wangly 完成 2026-03-19 全部 2,878 个有证据股票及四来源计算、合并与持久 COMMIT；31 个进程的边界收据已汇总。只在函数入口/出口读取 `thread_time`，没有 cProfile 或逐元素回调。此表按 exclusive CPU 排序，扣除已列子函数，分母为该诊断 guard 实际 CPU **3600.788828 秒**。
+
+诊断 guard 自然墙钟 303.404108 秒，内存峰值 45,206,953,984 字节、swap 0；单日平均 11.868 核只作本次诊断资源说明，不代替 R4 完整日周期。计算完成后的订单材料释放因尚存 worker 的路径引用检查退出，原始 guard 保留 exit 1；阶段 CPU 有效，未签为速度门，释放另从既有 COMMIT 恢复，不重算或再采样该日。
+
+| 函数边界 | exclusive CPU 秒 | 本次 guard CPU 占比 | 实现属性与处理范围 |
+|---|---:|---:|---|
+| `algobench.formal_engine._produce_pair_candidate_source` | 433.776 | 12.05% | 混合 NumPy/Numba/C++ 可选；按 C3 重股分流 |
+| `algobench.formal_engine._StockDayExecution._reduce_outputs` | 310.997 | 8.64% | Python/NumPy；包含未另计的目的因子、最大值审计与银行归约 |
+| `algobench.formal_exactness.frame_exactness_identities` | 187.952 | 5.22% | Python 编排、Numba 数值 hash 与 hashlib |
+| `algobench.event_prestate.build_event_prestate` | 187.790 | 5.22% | Python 数据准备及已编译盘口内核 |
+| `algobench.formal_scorers.score_iceberg_like_replenishment` | 185.851 | 5.16% | 正式 v2 F40 staged 路径；候选和匹配属沪市会话 |
+| `algobench.formal_scorers.score_response_template` | 178.124 | 4.95% | Python 模板装配及 NumPy/Numba；属本会话 |
+| `algobench.formal_engine._SharedArtifactBuild._build_graph` | 145.975 | 4.05% | 共享构造中未另列子函数的 CPU |
+| `algobench.formal_event_replay.build_formal_event_replay` | 143.690 | 3.99% | 主要为生命周期构造及未单列部分 |
+| `algobench.formal_exactness._hashable_series` | 115.260 | 3.20% | 对象规范化含唯一值路径及逐元素 fallback |
+| `algobench.formal_impacts.build_market_impacts` | 93.217 | 2.59% | NumPy/Numba 与 DataFrame 物化 |
+| `algobench.formal_chains.build_aggressive_clusters` | 83.721 | 2.33% | Python/NumPy/Numba 混合 |
+| `algobench.formal_chains.build_order_chains` | 67.823 | 1.88% | Python/NumPy/Numba 混合 |
+| `snapshot.replay.szse.ReplayPlan.from_tables` | 54.289 | 1.51% | 列式计划及诊断；现码已移除旧 namedtuple 主路径 |
+| `algobench.formal_engine._StockDayExecution._assemble_result` | 43.878 | 1.22% | Python 结果、诊断和身份装配 |
+| `algobench.formal_engine._StockDayExecution._aggregate_scoring_matrix` | 43.538 | 1.21% | NumPy 评分矩阵准备；约 1.2%，优先级低于归约编排 |
+| `algobench.formal_contexts.build_order_context_matrix` | 41.935 | 1.16% | NumPy 与 Python；已扣除 frontloaded 子函数 |
+| `algobench.formal_engine._StockDayExecution.run` | 40.920 | 1.14% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_scorers.score_active_revision_cycle` | 37.790 | 1.05% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_scorers.score_state_adaptive_run` | 36.503 | 1.01% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_contexts._frontloaded_vectors` | 33.544 | 0.93% | Python 形状分组及 NumPy 固定深度运算；不足 1% |
+| `algobench.formal_scorers.score_queue_priority_component` | 29.923 | 0.83% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_engine._SharedArtifactBuild._prepare_events` | 24.849 | 0.69% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_scorers.score_long_run_saturation` | 24.730 | 0.69% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_scorers.score_marketable_fill` | 21.259 | 0.59% | Python 评分编排与数组准备；按真实组件继续细分 |
+| `algobench.formal_scorers.score_queue_optimizing_run` | 20.234 | 0.56% | Python 评分编排与数组准备；按真实组件继续细分 |
+
+原始函数清单与 guard 保存在 [边界 CPU 收据](2026-10-29-szse-cpp-final-round-evidence/p75-boundary-cpu-r02.json)。函数排名与旧 cProfile 不能互换；例如固定深度分组只有 33.544 秒，不作为首项。后续先在真实单股中细分 `_reduce_outputs` 的数值审计与归约，复用 `formal_raw_consensus_audit.maximum_audit` 的输入、成员顺序、并列位图和证据哈希；其逐成员 NumPy 临时数组可一对一移入单个 C++ 循环。保留 Python 参照，组件没有稳定收益则不接默认路径。F40 的 185.851 秒列为交接信息，其候选与匹配仍由沪市会话处理。
+
+Linux 93 项检查和安装自检已通过；本轮没有改变科学规则，没有新的边界翻转。诊断执行版本已在本地、GitHub 和 wangly 核对为 `39f5676a`。该日不再进行第二次全日采样。
