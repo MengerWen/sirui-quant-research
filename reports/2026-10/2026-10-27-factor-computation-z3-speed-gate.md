@@ -156,6 +156,8 @@ F40 轮关闭日志 r07 已完成完整 S3 回读、四成员恢复、身份复�
 
 完整周期 **496.036129 秒 / 5835.099366 CPU 秒，11.763456 核**。R4 **52.869647 小时**、上界 **73.166186**、CPU/16 **33.415590**，距 CPU/16 **19.454056** 小时。分解为普通日流水线 45.044145、极端历史日 3.748355、普通历史尾部 3.671842、首次库存 0.321292、周期核对 0.076695、全局库存上界 0.003591 小时，启动收尾 13.416458 秒；SQL 双槽 4.591244、串行回调及释放 3.971251 小时为嵌套项。相对 F40 轮 CPU 减少约 1.40%，活动墙钟相近，但完整周期核数更低，外推没有改善；组件收益与单项全期收益不混算，**本轮未签收为最终执行配置**，当前最好点估计仍是 47.373827 小时。[完整回读](2026-10-27-szse-speed-gate-evidence/speed-column-array-text-r01-readback.json)、[R4 外推](2026-10-27-szse-speed-gate-evidence/speed-column-array-text-r01-r4-projection.json)、[发布、同步及运行身份](2026-10-27-szse-speed-gate-evidence/speed-column-array-text-r01-provenance.json)。
 
+联合轮关闭日志 r08 已完成 S3 全字节回读、四成员恢复、条件删除及缺失复查。归档 **234,099 字节**、SHA `912a31847955a4be9b5d7c5521869f71bde9ee3b0278e63ce0d596a2986fa6a1`；释放逻辑 **2,231,186**、分配 **2,240,512 字节**。释放后 CONTROL **62,556,228**、HOT **454,849,309 字节**，系统盘可用 **2,646,503,424 字节**，要求 **1,078,294,460 字节**。当前生命周期轮新增按 4 MiB 准入，CONTROL 合计 **66,750,532 < 67,108,864 字节**；原三日、参照与所有科学证据保留。[r08 归档恢复](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r08-manifest.json)、[r08 释放复查](2026-10-27-szse-speed-gate-evidence/closed-round-log-archive-r08-release.json)。
+
 ## 版本、输入与执行边界
 
 本轮 `speed-sz1-sz7-r09` 使用 wangly/main `d67d7fcb0b31f16102dd55d16299d5f35362185e`、资源 [v5](../../因子/algobench/configs/szse_model328_resources_speed_v5.json)，资源文件 SHA `3dba7fc3a43fc58d931a50a29d777e5249148a94c84d0cc9debb7e7b80316ff8`。固定 16 核、guard 100G、swap 0；16 个计算 worker、4 个解析线程、内部线程 1、80 GiB 共享流式预算、两日在途和最多四个未签收来源日；解析、发布、审计与签收共用 SharedCompute。发布 16、审计 12，流式目标 512 MiB、64 桶，热暂存上限 8 GiB。资源开关启用整股矩阵、内存审计摘要、主/深度共享回放和逐日来源 CPU；配对引擎、股内配对分片关闭。重股按 L1 工作量动态排序，覆盖历史日期优先项，不按日期固定执行规则。
