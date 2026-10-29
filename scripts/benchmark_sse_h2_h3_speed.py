@@ -124,6 +124,7 @@ def sql_grade(args):
         durable_json(ledger,previous)
         before=scope_sample()
         raw,telemetry=load_memory_day(day,maximum_bytes=16*1024**3,
+            arrow_threads=args.parser_threads,
             page_density_history_path=CONTROL/label/'paging-density.json',
             workload_by_code=None if model is None else workload_page_hints(reference.loc[reference.date.eq(day)],model),
             workload_target=args.page_workload_target)
@@ -134,6 +135,7 @@ def sql_grade(args):
             telemetry=telemetry))
         del raw
         persist(result_name,dict(revision=args.expected_revision,configuration=configured,records=records,
+            parser_threads=args.parser_threads,
             page_workload_model=None if model is None else model['content_sha256'],page_workload_target=args.page_workload_target))
         print(json.dumps(records[-1]),flush=True)
 
@@ -439,7 +441,8 @@ def anchor_configuration(args, target, day, engineering, research_sha):
     options=['--output',str(OUTPUT/target),'--control',str(CONTROL/target),
         '--hot',str(HOT/target),'--expected-revision',args.expected_revision,'--timing-only','--dates',day,
         '--engineering-kernel',str(engineering/'summary.json'),'--engineering-kernel-sha256',research_sha,
-        '--overlap-days','3','--batch-input-identities','--sql-limit','3']
+        '--overlap-days','3','--batch-input-identities','--sql-limit','3',
+        '--parser-threads',str(getattr(args,'parser_threads',4))]
     if args.pair_native_build is not None:
         options.extend(['--pair-native-build',str(args.pair_native_build),'--pair-native-threads',str(args.pair_native_threads)])
     if getattr(args,'page_workload_model',None) is not None:
@@ -876,6 +879,7 @@ def verified_day_cycles(args,publication,root,result):
             or probe['dates']!=result['dates'] or concurrency not in (3,4,6) or repetitions!=concurrency
             or source_identity['daily_schedule']['overlap_days']!=concurrency
             or source_identity['daily_schedule'].get('completed_day_buffer',0)!=probe.get('completed_day_buffer',0)
+            or source_identity['daily_schedule'].get('parser_threads',4)!=probe.get('parser_threads',4)
             or probe['pair_native_enabled'] or probe['raw_data_persisted'] or probe['formal_601_days_started']
             or not probe['passed'] or len(checks)!=len(expected) or not all(row['passed'] for row in checks)
             or {(row['phase'],row['cycle'],row['date']) for row in checks}!=expected
@@ -905,12 +909,15 @@ def project(args):
     ratio=workload['full_proxy_total']/sum(proxies[day] for day in dates)
     root=OUTPUT/args.candidate
     sql_limit=publication.read_json(root/'account_sql.json')['limit']
-    if sql_limit==2:
+    source_parser_threads=publication.read_json(root/'run_identity.json')['daily_schedule'].get('parser_threads',4)
+    if sql_limit==2 and source_parser_threads==4 and getattr(args,'sql_series',None) is None:
         sql_rows=37_403_528
         sql_seconds=104.0188916158
     else:
         series=getattr(args,'sql_series',None)
         grade=publication.read_json(OUTPUT/('sql-grade-'+(series+'-' if series else '')+str(sql_limit)+'.json'))
+        if grade.get('parser_threads',4)!=source_parser_threads:
+            raise ValueError('cold SQL parser threads differ from the measured source')
         sql_rows=sum(row['rows'] for row in grade['records'])
         sql_seconds=sum(row['seconds'] for row in grade['records'])
     cold_throughput=sql_rows/sql_seconds
@@ -995,6 +1002,7 @@ def main(argv=None):
     parser.add_argument('--anchor-candidate')
     parser.add_argument('--page-workload-model',type=Path)
     parser.add_argument('--page-workload-target',type=float,default=.8)
+    parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--dates',nargs='+')
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')

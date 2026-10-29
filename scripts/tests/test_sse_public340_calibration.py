@@ -13,16 +13,18 @@ from algobench.formal_calibration_quantiles import reduce_stock_day
 
 
 @pytest.mark.parametrize('native', [False, True])
-def test_anchor_uses_formal_native_budget_and_preserves_reference_configuration(tmp_path, monkeypatch, native):
+@pytest.mark.parametrize('parser_threads',[1,4])
+def test_anchor_uses_formal_native_budget_and_preserves_reference_configuration(tmp_path, monkeypatch, native,parser_threads):
     import benchmark_sse_h2_h3_speed as benchmark
     for name in ('OUTPUT', 'CONTROL', 'HOT'):
         monkeypatch.setattr(benchmark, name, tmp_path/name)
     args=SimpleNamespace(expected_revision='revision',pair_native_build=Path('BUILD.json') if native else None,
-        pair_native_threads=4)
+        pair_native_threads=4,parser_threads=parser_threads)
     settings=benchmark.anchor_configuration(args,'anchor','2026-06-30',tmp_path/'engineering','a'*64)
     assert settings.timing_only and settings.dates==['2026-06-30']
     assert settings.engineering_kernel_sha256=='a'*64
     assert settings.overlap_days==3 and settings.batch_input_identities and settings.sql_limit==3
+    assert settings.parser_threads==parser_threads
     assert settings.resource_ledger.workers==16 and settings.resource_ledger.memory_bytes==64*1024**3
     assert settings.resource_ledger.snapshot()['active_slots']==0
     if native:

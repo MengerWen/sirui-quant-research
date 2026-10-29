@@ -625,6 +625,7 @@ class Calibration:
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
                 daily_schedule=dict(overlap_days=self.a.overlap_days,raw_memory_budget_bytes=16*1024**3,
+                    parser_threads=getattr(self.a,'parser_threads',4),
                     clock_gc='disabled_during_channel_task',raw_admission='shared_actual_bytes_v1',
                     maximum_raw_day_bytes=raw_day_limit(self.a.overlap_days)),
                 batch_input_identities=getattr(self.a,'batch_input_identities',False)))
@@ -691,8 +692,10 @@ class Calibration:
         resource_ledger=getattr(self.a,'resource_ledger',None)
         ledger = self.a.control.parent/'cold-read-ledger.json'
         cold = record_day_read(ledger,day)
-        with resource_lease(resource_ledger,4):
+        parser_threads=getattr(self.a,'parser_threads',4)
+        with resource_lease(resource_ledger,parser_threads):
             raw, telemetry = load_memory_day(day, maximum_bytes=raw_day_limit(self.a.overlap_days) if resource_ledger else 16*1024**3,
+                arrow_threads=parser_threads,
                 page_density_history_path=self.a.control/'paging-density.json',
                 workload_by_code=getattr(self.a,'page_workloads',{}).get(day),workload_target=getattr(self.a,'page_workload_target',.8))
         resize=getattr(self.a,'raw_day_resize',None)
@@ -1298,6 +1301,7 @@ def parse_args(argv=None):
     parser.add_argument('--f40-anchor-concurrency', type=int, choices=(1,2,3,6), default=1)
     parser.add_argument('--overlap-days',type=int,choices=(1,2,3,4,6),default=1)
     parser.add_argument('--f40-prepared-plain',action='store_true')
+    parser.add_argument('--parser-threads',type=int,choices=(1,2,4),default=4)
     parser.add_argument('--sql-limit', type=int, default=2)
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)

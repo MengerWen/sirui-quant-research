@@ -36,7 +36,7 @@ def context_plan(day, *, page_density_history_path=None,workload_by_code=None,wo
         workload_by_code=workload_by_code,workload_target=workload_target)
 
 
-def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8):
+def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,workload_by_code=None,workload_target=.8,arrow_threads=4):
     """Keep non-PIT context securities for the native channel sequence clock."""
     telemetry = []
     started = time.perf_counter()
@@ -44,7 +44,7 @@ def load_memory_day(day, *, maximum_bytes=None,page_density_history_path=None,wo
     if page_density_history_path is not None:options['page_density_history_path']=page_density_history_path
     if workload_by_code is not None:options.update(workload_by_code=workload_by_code,workload_target=workload_target)
     plan=context_plan(day,**options)
-    raw = load_raw_day(plan, arrow_threads=4, telemetry_sink=telemetry.append)
+    raw = load_raw_day(plan, arrow_threads=arrow_threads, telemetry_sink=telemetry.append)
     retained = raw.parent_retained_bytes()
     if maximum_bytes is not None and retained > maximum_bytes:
         raise ValueError('SSE memory day exceeds its admitted raw-input budget')

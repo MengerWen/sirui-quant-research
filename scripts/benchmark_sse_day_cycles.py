@@ -159,6 +159,7 @@ def main():
     result=job.signed(dict(schema_version='sse-complete-day-cycle-probe-v1',revision=args.expected_revision,
         source_root=str(source),source_complete_sha256=complete['content_sha256'],dates=dates,
         repetitions=repetitions,day_concurrency=concurrency,
+        parser_threads=settings.parser_threads,
         resources=resources,pair_native_enabled=False,
         formal_601_days_started=False,raw_data_persisted=False,
         cycle_boundary='parent_dispatch_to_next_parent_dispatch_including_acceptance',

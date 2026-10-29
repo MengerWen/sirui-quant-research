@@ -39,6 +39,20 @@ class MemoryProcess:
         return 0
 
 
+@pytest.mark.parametrize('threads',[1,2,4])
+def test_query_parser_threads_preserve_large_identifiers_duplicates_and_nulls(threads):
+    class IntegerProcess(MemoryProcess):
+        def __init__(self,*args,**kwargs):
+            super().__init__(*args,**kwargs)
+            self.stdout=io.BytesIO(DATA.replace(b'3\t1\t000002',b'9007199254740993\t1\t000002',1))
+    expected=doris_io._load_table_code_range_sorted(spec(),popen_factory=IntegerProcess,arrow_threads=1)
+    actual=doris_io._load_table_code_range_sorted(spec(),popen_factory=IntegerProcess,arrow_threads=threads)
+    assert set(actual)==set(expected)
+    for code in expected:
+        pd.testing.assert_frame_equal(actual[code],expected[code],check_exact=True)
+    assert actual['000002'].seq.max()==9007199254740993
+
+
 @pytest.mark.parametrize("parser,threads", [("incremental", 1), ("buffered", 1), ("buffered", 4)])
 def test_unordered_page_matches_production_values_row_order_and_types(parser, threads):
     baseline = doris_io._load_table_code_range_sorted(spec(), popen_factory=MemoryProcess, arrow_threads=1)
