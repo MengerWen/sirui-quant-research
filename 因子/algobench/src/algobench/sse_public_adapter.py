@@ -251,7 +251,8 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         locations=np.searchsorted(pre_sequences,first_sequences)
         valid=locations<len(pre_sequences)
         valid[valid]&=pre_sequences[locations[valid]]==first_sequences[valid]
-        birth_pre=pre.iloc[trade_positions[locations[valid]]].reset_index(drop=True)
+        birth_pre=pre.iloc[trade_positions[locations[valid]]].copy(deep=False)
+        birth_pre.index=pd.RangeIndex(len(birth_pre))
     else:
         pre_lookup=pre.loc[pre.event_leg.isin(('trade_bid','trade_ask'))].set_index(['seq','action_order_id'])
         keys=pd.MultiIndex.from_arrays([first_sequences,births.order_id.to_numpy(np.int64)],
@@ -276,9 +277,10 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         births = pd.DataFrame(columns=mapped.columns)
     if birth_pre.empty:
         birth_pre = pd.DataFrame(columns=pre.columns)
-    birth_post = None if kernel_projection else birth_pre.copy()
+    birth_post = None if kernel_projection else birth_pre
     if kernel_projection:
-        pre = pre.loc[pre.event_leg.isin(('order', 'cancel'))].reset_index(drop=True)
+        pre = pre.loc[pre.event_leg.isin(('order', 'cancel'))].copy(deep=False)
+        pre.index=pd.RangeIndex(len(pre))
     residual=initial.loc[initial.has_add]
     residual_ids=set(residual.order_id.to_numpy(np.int64))
     residual_post_sequences=dict(zip(residual.last_initial_seq.to_numpy(np.int64),
@@ -348,7 +350,7 @@ def build_public_input(events, *, window_spec, channel_index, variant='px', top_
         public_post.attrs = {}
         public_pre.attrs['szse_post_state_frame'] = _PostStateFrame(public_post)
     component('public_states')
-    mapped_facts = facts.copy()
+    mapped_facts = facts.copy(deep=False)
     # 公开匹配末端是最后一笔执行；原生 episode_closed_seq 是后继闭合凭证。
     endpoints=facts.last_initial_seq.where(facts.initial_quantity.gt(0),facts.native_add_seq).to_numpy(np.int64)
     mapped_facts['initial_end_seq'] = sequence[_sequence_positions(native_sequences,endpoints)]

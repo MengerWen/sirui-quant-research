@@ -9,9 +9,10 @@ import os
 from pathlib import Path
 import pstats
 import re
+import statistics
 import subprocess
 import time
-from types import SimpleNamespace
+from types import ModuleType,SimpleNamespace
 
 import _bootstrap
 from algobench.formal_pair_native import PairNativeExecution
@@ -42,6 +43,34 @@ def profile_builder(function,records,*,captured=None):
             input_phases=value[1]['phases'],numeric_prestate=value[1]['numeric_prestate'],
             **cost))
         return value
+    return collect
+
+
+def comparison_builder(function,reference,records):
+    from run_sse_adapter_acceptance import input_frame_identity
+    def collect(*args,**kwargs):
+        samples=[]
+        for repeat in range(4):
+            outputs={}
+            for mode in (('reference','candidate') if repeat%2==0 else ('candidate','reference')):
+                started,cpu=time.perf_counter(),time.process_time()
+                outputs[mode]=(reference if mode=='reference' else function)(*args,**kwargs)
+                samples.append(dict(repeat=repeat,mode=mode,wall_seconds=time.perf_counter()-started,
+                    cpu_seconds=time.process_time()-cpu))
+            checks={}
+            for name in ('events','lifecycle','event_prestate'):
+                left=input_frame_identity(getattr(outputs['reference'][0],name),{})
+                right=input_frame_identity(getattr(outputs['candidate'][0],name),{})
+                checks[name]=dict(reference_sha256=left['hash'],candidate_sha256=right['hash'],
+                    equal=left['hash']==right['hash'])
+            if not all(row['equal'] for row in checks.values()):
+                raise ValueError('public input comparison differs: '+str(checks))
+            samples[-1]['comparison']=checks
+        records.append(dict(phase='kernel' if kwargs.get('kernel_projection') else 'structural',
+            samples=samples,median_cpu_seconds={mode:statistics.median(row['cpu_seconds']
+                for row in samples if row['mode']==mode) for mode in ('reference','candidate')},
+            input_phases=outputs['candidate'][1]['phases']))
+        return outputs['candidate']
     return collect
 
 
@@ -80,7 +109,10 @@ def main():
     parser.add_argument('--date',default='2026-06-30')
     parser.add_argument('--codes',nargs='+',default=['600839','603322'])
     parser.add_argument('--collectors',action='store_true')
+    parser.add_argument('--reference-revision')
     args=parser.parse_args()
+    if args.reference_revision and (args.collectors or not re.fullmatch('[0-9a-f]{40}',args.reference_revision)):
+        parser.error('input comparison requires a full reference revision and no collector profiling')
     if not re.fullmatch('[a-z0-9-]{1,64}',args.label) or not 1<=len(args.codes)<=2:
         parser.error('profile requires one or two stocks and a bounded label')
     if any(not re.fullmatch('(?:60|68)[0-9]{4}',code) for code in args.codes):
@@ -107,6 +139,15 @@ def main():
     prepare_event_prestate_kernel();prepare_lifecycle_kernel();_prepare_structural_numeric_kernels()
     import benchmark_pair_native_sse_stock as reference
     import run_sse_adapter_acceptance as adapter
+    reference_builder=None
+    if args.reference_revision:
+        subprocess.run(['git','merge-base','--is-ancestor',args.reference_revision,'origin/main'],check=True)
+        path='因子/algobench/src/algobench/sse_public_adapter.py'
+        source=subprocess.check_output(['git','show',args.reference_revision+':'+path])
+        module=ModuleType('algobench._sse_public_input_reference')
+        module.__package__='algobench'
+        exec(compile(source,args.reference_revision+':'+path,'exec'),module.__dict__)
+        reference_builder=module.build_public_input
     scales=None
     if args.collectors:
         from algobench.artifact_io import ObjectPublication
@@ -122,7 +163,8 @@ def main():
         records=[]
         captured=[] if args.collectors else None
         original=adapter.build_public_input
-        adapter.build_public_input=profile_builder(original,records,captured=captured)
+        adapter.build_public_input=(comparison_builder(original,reference_builder,records)
+            if reference_builder is not None else profile_builder(original,records,captured=captured))
         gc_enabled=gc.isenabled()
         gc.disable()
         try:
@@ -138,10 +180,12 @@ def main():
         output.append(dict(code=code,input_rows=source['input_rows'],events=source['events'],
             clock_identity=source['clock_identity'],queries=source['queries'],profiles=records,
             collector_profiles=source['stages'] if args.collectors else None))
-    result=signed(dict(revision=args.expected_revision,date=args.date,codes=args.codes,stocks=output,
+    result=signed(dict(revision=args.expected_revision,reference_revision=args.reference_revision,
+        date=args.date,codes=args.codes,stocks=output,
         pair_native_enabled=False,raw_data_persisted=False,complete_day_receipt=False,
         cyclic_gc_enabled_during_stock=False,
-        purpose=('single_stock_collector_call_attribution_excluded_from_speed_projection' if args.collectors else
+        purpose=('single_stock_input_revision_comparison_excluded_from_speed_projection' if args.reference_revision else
+            'single_stock_collector_call_attribution_excluded_from_speed_projection' if args.collectors else
             'single_stock_input_call_attribution_excluded_from_speed_projection')))
     persist(args.label+'.json',result)
     print(json.dumps(dict(stocks=len(output),content_sha256=result['content_sha256'])),flush=True)
