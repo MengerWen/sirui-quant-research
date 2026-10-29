@@ -4,6 +4,8 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import gc
+import os
+import sysconfig
 from pathlib import Path
 import sys
 import time
@@ -49,6 +51,10 @@ def measured_call(operation, report_path, *, suspend=False):
         gc.enable() if enabled else gc.disable()
         durable_json(Path(report_path), dict(schema_version='szse-stock-gc-diagnostic-v1',
             succeeded=succeeded, suspended_during_call=suspend,
+            python_executable=sys.executable,
+            python_allocator_environment=os.environ.get('PYTHONMALLOC'),
+            python_allocator_build=dict(zip(('pymalloc', 'mimalloc', 'gil_disabled'),
+                sysconfig.get_config_vars('WITH_PYMALLOC', 'WITH_MIMALLOC', 'Py_GIL_DISABLED'))),
             enabled_before=enabled, enabled_after=gc.isenabled(),
             process_cpu_seconds=cpu, wall_seconds=wall, generations=rows,
             collection_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
