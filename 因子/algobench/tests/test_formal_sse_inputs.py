@@ -4,6 +4,35 @@ import pytest
 from algobench.formal_sse_inputs import context_plan, stock_row_identity, normalized_stock_rows, FIELDS
 
 
+@pytest.mark.parametrize('bytes_values',[False,True])
+def test_stock_event_stream_preserves_stable_ties_duplicate_choice_and_cutoff(bytes_values):
+    from algobench.formal_sse_inputs import stock_event_stream
+    from snapshot.events import build_event_stream
+    day='2026-06-30'
+    order=pd.DataFrame(dict(seq=np.array([2**53+3,2**53+1,2**53+1,2**53+4],np.int64),
+        channel_no=[1]*4,code=['600000']*4,data_time=pd.to_datetime([day+' 09:30:00']*3+[day+' 09:35:00']),
+        qty=[3,1,1,4],price=[10.]*4,side=['B']*4,order_id=[3,1,1,4],ord_type=['L']*4,
+        received_time=pd.to_datetime([day+' 09:30:01',day+' 09:30:02',day+' 09:30:03',day+' 09:35:01'])))
+    trade=order.iloc[:1].copy().drop(columns=['order_id','ord_type'])
+    trade['bid_id']=3;trade['ask_id']=1
+    cancel=order.iloc[1:2].copy().drop(columns=['price','ord_type'])
+    if bytes_values:
+        for frame in (order,trade,cancel):
+            for name in ('code','side','ord_type'):
+                if name in frame:frame[name]=frame[name].str.encode('ascii')
+    expected=build_event_stream(order,trade,cancel)
+    expected=expected.loc[expected.ts.lt(day+' 09:35:00')].copy()
+    expected=expected.drop_duplicates([name for name in expected if name!='received_ts'])
+    expected=expected.sort_values(['channel_no','seq'],kind='stable').reset_index(drop=True)
+    expected['event_pos']=np.arange(len(expected),dtype=np.int64)
+    actual=stock_event_stream(order,trade,cancel,day=day)
+    pd.testing.assert_frame_equal(actual,expected,check_exact=True)
+    assert len(actual)==4 and actual.seq.max()==2**53+3
+    cancel.loc[:,'channel_no']=2
+    with pytest.raises(ValueError,match='one certified channel'):
+        stock_event_stream(order,trade,cancel,day=day)
+
+
 @pytest.mark.parametrize('mixed_schema',[False,True])
 def test_batch_input_identity_matches_each_stock_with_duplicates_and_large_ids(mixed_schema):
     from algobench.formal_sse_inputs import batch_stock_row_identities

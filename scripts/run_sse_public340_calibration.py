@@ -405,13 +405,8 @@ def stock_worker(code):
         for frame in frames:
             frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
         mark = active_monotonic()
-        events = adapter.build_event_stream(*frames)
-        events = events.loc[events.ts.lt(day+' 09:35:00')].copy()
-        events = events.drop_duplicates([name for name in events if name != 'received_ts'])
-        events = events.sort_values(['channel_no', 'seq'], kind='stable').reset_index(drop=True)
-        events['event_pos'] = np.arange(len(events), dtype=np.int64)
-        if events.channel_no.nunique() != 1:
-            raise ValueError('stock requires one certified channel')
+        from algobench.formal_sse_inputs import stock_event_stream
+        events = stock_event_stream(*frames, day=day)
         row['normalize_seconds'] = active_monotonic()-mark
         mark = active_monotonic()
         value, diagnostics = adapter.build_public_input(events, window_spec=SPEC,

@@ -17,6 +17,18 @@ COMPONENTS = ((600000,605999), (688000,689999))
 FIELDS = {name:tuple(c for c in TABLE_COLUMNS[name] if c != 'received_time') for name in TABLES}
 
 
+def stock_event_stream(order, trade, cancel, *, day):
+    """复用网关的稳定排序；截窗和保留首条去重保持相同事件次序。"""
+    from snapshot.events import build_event_stream
+    events = build_event_stream(order, trade, cancel)
+    events = events.loc[events.ts.lt(day+' 09:35:00')].copy()
+    events = events.drop_duplicates([name for name in events if name != 'received_ts']).reset_index(drop=True)
+    events['event_pos'] = np.arange(len(events), dtype=np.int64)
+    if events.channel_no.nunique() != 1:
+        raise ValueError('stock requires one certified channel')
+    return events
+
+
 def context_plan(day, *, page_density_history_path=None,workload_by_code=None,workload_target=.8):
     codes = tuple(f'{code:06}' for lower, upper in COMPONENTS for code in range(lower, upper+1))
     return QueryPlan.for_research(day, codes, tables=TABLES, columns_by_table=FIELDS,
