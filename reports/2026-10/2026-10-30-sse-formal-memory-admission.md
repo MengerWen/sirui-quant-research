@@ -23,3 +23,13 @@
 业务库的科学源码 SHA 仍为 `b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854`；同一 Python 解释器下，协调器科学 AST 与 `17e9a303` 相同。没有修改参数、打分或匹配选择规则。验收日志见 [定向失败复现](2026-10-30-sse-memory-admission-evidence/red.log) 和 [原版回归](2026-10-30-sse-memory-admission-evidence/regression.log)。跨 Python 版本的 AST 文本摘要由服务器当前解释器另行核对。
 
 wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA 仍为 `845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff`。同组 Linux 验收为 81 项通过，测试 guard 正常退出。修正提交 `8d774eba2517932ce80c12e8e099429d56eb6831` 已从 GitHub 分发，并于 2026-10-30 04:49:37 在原正式目录续跑；核阶段使用既有签收材料恢复，验收详见 [续跑凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-02-startup.json)。
+
+## 续跑容量口径
+
+容量准入使用同一结果根中实际保留的字节，以及对应收据覆盖的日期数进行外推。续跑本轮刚交接的日期数可以小于已经保留的日期数，不能将全目录 601 日字节除以本轮刚交接的 5 日。未签收的支持或失败载荷继续计入占用，但不能增加日期覆盖。5 GB 核包络、320 GB 结构包络及全账户保守余量保持不变。
+
+直接复用 `Calibration.capacity` 的既有盘点与准入、`reconcile_capacity_inventory` 的身份核对和 `storage_forecast` 的外推公式；仅将外推分母改为当前日历与 codec 下的已保留收据日期数，并保存 `forecast_coverage_dates`。没有新增另一套存储扫描器，也未调整输出契约。
+
+完整 `Calibration.capacity` 的回归覆盖 5、42、601 日已保留材料但本轮只交接 5 日，以及未签收材料不能充作覆盖日期的情形。修正前 42、601 日场景触发与正式恢复相同的空间误报，修正后通过；本地相关检查 60 项通过、2 项平台跳过，Linux 85 项全部通过。[失败复现](2026-10-30-sse-memory-admission-evidence/capacity-red.log)及[原版回归](2026-10-30-sse-memory-admission-evidence/capacity-regression.log)保存验收结果。
+
+提交 `0ba257978ad65cb3cc5e446a70852212ec8365f1` 在前一运行修正上增加容量恢复处理，仍保持 `17e9a303` 的科学源码与协调器身份。GitHub 发布、wenjie 拉取和精确 SHA 已核对。2026-10-30 05:01:06 再次恢复，实际启动准入以 601 个已保留收据日期计量，核材料外推 3,254,719,958 字节，低于 5 GB 包络；全账户保守峰值 572,934,636,514 字节，低于硬限。参数和核数据没有重算。

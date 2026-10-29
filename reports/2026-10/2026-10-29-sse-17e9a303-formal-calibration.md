@@ -71,3 +71,7 @@
 续跑版本 `8d774eba2517932ce80c12e8e099429d56eb6831` 是 `17e9a303` 的直接子提交，只含运行准入、错误日志和相关测试文档；已经合入并推送 main。wenjie 从 GitHub 拉取后，核对精确 SHA、清洁检出，以及与原版相同的科学源码身份和协调器科学 AST。Linux 上 81 项相关检查全部通过。
 
 2026-10-30 04:49:37 在原正式结果根续跑，逐份核验并复用 601 日核收据；未修改日期、参数、计算配置、76 GiB 派发线或 100 GiB 上限。原轮次 `STOPPED.json` 保留为历史，活动状态以续跑 scope、`resume-02-run.log` 及本轮签收为准。[续跑启动与服务器验收凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-02-startup.json) 保存实际 argv、版本及 Linux guard。续跑稳定后继续每半小时现场监控。
+
+04:54:37，恢复核验触发旧容量外推的误报，未重新采集核数据：目录已经保留 601 日，原函数却将其全部字节按本轮刚交接的 5 日外推。[该轮终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-02-final.json) 保留原错误。修正仅使用已保留收据覆盖日期作为外推分母，未签收文件只计字节，不计日期；既有空间限额均保留。
+
+当前续跑版本为 `0ba257978ad65cb3cc5e446a70852212ec8365f1`，是 `17e9a303` 加两项运行恢复修正；科学源码身份和协调器科学 SHA 未变。Linux 85 项检查通过，05:01:06 在原结果根恢复。启动准入已经以 601 日覆盖核对约 3.25 GB 核材料，全账户保守峰值约 572.93 GB。[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-03-startup.json) 保存版本、argv 和 Linux 验收。活动 scope 为 `guard-sse-formal17-r03-1d14007e.scope`，当前日志为 `resume-03-run.log`。

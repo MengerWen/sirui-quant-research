@@ -1,0 +1,27 @@
+{"console_isolated": true, "console_pids": [74372], "pid": 74372, "console_signal_audit": true}
+FFF.                                                                     [100%]
+================================== FAILURES ===================================
+___________ test_resume_forecast_uses_all_retained_receipt_dates[5] ___________
+scripts\tests\test_sse_resume_capacity.py:60: in test_resume_forecast_uses_all_retained_receipt_dates
+    assert result['kernel']['forecast_coverage_dates'] == retained_dates
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'forecast_coverage_dates'
+__________ test_resume_forecast_uses_all_retained_receipt_dates[42] ___________
+scripts\tests\test_sse_resume_capacity.py:56: in test_resume_forecast_uses_all_retained_receipt_dates
+    result = campaign.capacity(completed=5, receipts=receipts)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1094: in capacity
+    raise ValueError('SSE calibration five-date forecast exceeds envelope')
+E   ValueError: SSE calibration five-date forecast exceeds envelope
+__________ test_resume_forecast_uses_all_retained_receipt_dates[601] __________
+scripts\tests\test_sse_resume_capacity.py:56: in test_resume_forecast_uses_all_retained_receipt_dates
+    result = campaign.capacity(completed=5, receipts=receipts)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1094: in capacity
+    raise ValueError('SSE calibration five-date forecast exceeds envelope')
+E   ValueError: SSE calibration five-date forecast exceeds envelope
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_resume_capacity.py::test_resume_forecast_uses_all_retained_receipt_dates[5]
+FAILED scripts/tests/test_sse_resume_capacity.py::test_resume_forecast_uses_all_retained_receipt_dates[42]
+FAILED scripts/tests/test_sse_resume_capacity.py::test_resume_forecast_uses_all_retained_receipt_dates[601]
+3 failed, 1 passed in 4.09s
