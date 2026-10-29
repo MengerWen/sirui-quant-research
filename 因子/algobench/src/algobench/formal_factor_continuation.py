@@ -29,6 +29,7 @@ CORRECTED344_CONTROL_FILES = frozenset({
     'scripts/run_corrected344_factor_production.sh',
     'scripts/build_szse_model328_performance_gate.py',
     '因子/algobench/src/algobench/formal_factor_continuation.py',
+    '因子/algobench/src/algobench/formal_accepted_detail_retention.py',
 })
 
 
