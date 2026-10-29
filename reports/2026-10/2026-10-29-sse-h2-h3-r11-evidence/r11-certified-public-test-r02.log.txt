@@ -1,0 +1,42 @@
+Running as unit: guard-sse-r11-certified-public-test-r02-15d45a41.scope; invocation ID: 550337a3f89240b09a8addd7cf7a5882
+........................................................................ [ 32%]
+........................................................................ [ 65%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=============================== warnings summary ===============================
+tests/test_sse_public_adapter.py: 24 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_public_adapter.py: 24 warnings
+tests/test_formal_sse_calibration.py: 9 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:319: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 46 warnings
+tests/test_formal_sse_calibration.py: 13 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:336: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 14 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+tests/test_sse_public_adapter.py: 16 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:359: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+tests/test_sse_public_adapter.py: 8 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:439: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+tests/test_execution_event_array_projection.py::test_generic_execution_fields_keep_the_complete_parser_contract[ts-bad]
+tests/test_execution_event_array_projection.py::test_generic_execution_fields_keep_the_complete_parser_contract[ts-bad]
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_datetime.py:11: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    return pd.to_datetime(values, *args, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+220 passed, 168 warnings in 8.71s

@@ -1,0 +1,122 @@
+{
+  "revision": "729db706eb75c40eb6cc463d886cd30231c2b514",
+  "source": "/home/wenjie/hdd-store/outputs/sirui/sse-stage1-20261011/integrity/equity-2026-06-30-channel-1.npz",
+  "source_manifest_sha256": "50bf88db018cf13e8bf3bc9b3ebf22c0e8e764a9e1216ed7ccc324bb4094b45a",
+  "source_payload_sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9",
+  "source_identity": {
+    "clock": "sse-reconstructed-seq-equity-v1",
+    "day": "2026-06-30",
+    "channel_no": 1,
+    "kappa_enabled": false,
+    "descriptive_kappa": null,
+    "input_sha256": "6c58432f88bd296df6cdcd57eb4e2bbd834e2e174ee7b68b44dfde49b3309282",
+    "code_version": "e6ecfb4782762bdf10cf40a4a709e20672659b44896c5a799bc4da94ed7fb916",
+    "arrays": {
+      "births": "b514e97d41474002be00f650c4174aa0711ed45439511db9aa72e482db3c8d29",
+      "residuals": "ae08af396a8be987336bf983ac1a8aefbb7ddf740d089e0fb3550bb5b2b42543",
+      "observed": "237420941ea4b96505770a0f6cbaef11f5d19aed1d34111fd2349411d3becb2c"
+    },
+    "completeness": {
+      "birth_ratio": 0.1681257094704647,
+      "births": 555851,
+      "births_window": 555851,
+      "cancel_window_known": true,
+      "completeness_applicable": false,
+      "cutoff_exclusive": "2026-06-30 09:35:00",
+      "missing_positions": 263082,
+      "native_max": 3572448,
+      "native_min": 3204,
+      "native_span": 3569245,
+      "native_window_messages": 2918350,
+      "observed_messages": 3306163,
+      "reconstructed_window_messages": 3444319,
+      "residuals": 29882,
+      "residuals_window": 29882,
+      "securities": 416,
+      "securities_basis": "all observed equity prefixes",
+      "stock_messages": 3306163
+    },
+    "content_sha256": "72006fdb02a26bb0b8e37cabd4d7064d160690e789e3e1b2d1270b1f08e9ed9a"
+  },
+  "records": [
+    {
+      "repeat": 0,
+      "compressed": true,
+      "bytes": 5927228,
+      "write_cpu_seconds": 1.3260792209999999,
+      "read_cpu_seconds": 0.1604966990000003,
+      "wall_seconds": 1.4868133310228586,
+      "payload_sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9"
+    },
+    {
+      "repeat": 0,
+      "compressed": false,
+      "bytes": 31135932,
+      "write_cpu_seconds": 0.020111655000000006,
+      "read_cpu_seconds": 0.11443923400000022,
+      "wall_seconds": 0.13456790521740913,
+      "payload_sha256": "c423a4a9b37c4c2058c4139d3ea433dd1b4cf0a72897c6125b179f4d13098b7d"
+    },
+    {
+      "repeat": 1,
+      "compressed": false,
+      "bytes": 31135932,
+      "write_cpu_seconds": 0.015869096000000305,
+      "read_cpu_seconds": 0.18619524999999992,
+      "wall_seconds": 0.20209189131855965,
+      "payload_sha256": "c423a4a9b37c4c2058c4139d3ea433dd1b4cf0a72897c6125b179f4d13098b7d"
+    },
+    {
+      "repeat": 1,
+      "compressed": true,
+      "bytes": 5927228,
+      "write_cpu_seconds": 1.3129130589999995,
+      "read_cpu_seconds": 0.0741782130000006,
+      "wall_seconds": 1.390184985473752,
+      "payload_sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9"
+    },
+    {
+      "repeat": 2,
+      "compressed": true,
+      "bytes": 5927228,
+      "write_cpu_seconds": 1.3066382700000005,
+      "read_cpu_seconds": 0.07107623199999935,
+      "wall_seconds": 1.3778441082686186,
+      "payload_sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9"
+    },
+    {
+      "repeat": 2,
+      "compressed": false,
+      "bytes": 31135932,
+      "write_cpu_seconds": 0.014227062999999873,
+      "read_cpu_seconds": 0.04378711700000082,
+      "wall_seconds": 0.05801907554268837,
+      "payload_sha256": "c423a4a9b37c4c2058c4139d3ea433dd1b4cf0a72897c6125b179f4d13098b7d"
+    }
+  ],
+  "resources": {
+    "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-r11-clock-cache-r01-343510ef.scope",
+    "memory_max_bytes": 107374182400,
+    "memory_peak_bytes": 156450816,
+    "swap_current_bytes": 0,
+    "cpu_cores": 16.0,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "capacity_proof": "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/admission.json",
+  "capacity_sha256": "fd286b85dae91ef271e200d80b9b0a15328663c91f8b206b9fa9c87e1dc6d959",
+  "passed": true,
+  "raw_doris_queries": 0,
+  "raw_data_persisted": false,
+  "clock_arrays_persisted": false,
+  "formal_601_days_started": false,
+  "purpose": "certified_derived_clock_serialization_selection_excluded_from_speed_projection",
+  "content_sha256": "e6502b14911cd5884e2f59f31983b29365a68f4290040052df1518d9232b3ef3"
+}

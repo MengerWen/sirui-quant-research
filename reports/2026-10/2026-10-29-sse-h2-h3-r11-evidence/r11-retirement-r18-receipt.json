@@ -1,0 +1,659 @@
+{
+  "plan_sha256": "a042ba7814ed91a0a2bfa75c3ebbbd36b15571c617d13b497c82859aa1940e21",
+  "started_utc": "2026-10-29T01:56:07.108987+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+      "bytes": 73037385,
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+      "bytes": 107706717,
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+      "bytes": 146961742,
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/kernel/2024-02-22/day_pack.arrow",
+      "bytes": 2671058,
+      "sha256": "c8ca0c850583f5a6f0bb6ab3ff833ddafebc6baf56afab1d2642abc88b53e2b9",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/kernel/2025-02-10/day_pack.arrow",
+      "bytes": 2788018,
+      "sha256": "a081b9af99f1bc58fde8722c2167336f6f9aabd380988296c036e85688fe8022",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/kernel/2026-06-10/day_pack.arrow",
+      "bytes": 3221802,
+      "sha256": "c5efb160ae26d86c34ab8ac77e0409332e7788bf5800a15525074673a5df5f6d",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/structural/2024-02-22/day_pack.arrow",
+      "bytes": 47447250,
+      "sha256": "0a97291d89572fec785ff9acde3f3cd32dec9857d4a26fd65567c952dfc14559",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/structural/2025-02-10/day_pack.arrow",
+      "bytes": 65958154,
+      "sha256": "d91d9a29cce15dcff7ced047d613c60b4f8595691316e4969f47f50302ba72c2",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5/structural/2026-06-10/day_pack.arrow",
+      "bytes": 95095482,
+      "sha256": "a5a887da937973c37b3221b4282fa991c56b9fd31661b40e09428fef7db1799b",
+      "retained_source": null,
+      "reason": "Completed 36-check full six-day cycle probe; derived daily packs and F40 facts have no further consumer; all supports, stock metadata and audit evidence retained",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+        "lost_capability": "Original intermediate archive bytes; baseline and current verified source remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 3269325648,
+  "completed_utc": "2026-10-29T02:00:11.325536+00:00",
+  "retained_verified_utc": "2026-10-29T02:00:13.217295+00:00"
+}

@@ -1,0 +1,419 @@
+Running as unit: guard-sse-r11-certified-public-test-r01-177d9503.scope; invocation ID: 98654623580447b3b0964ed6a0b09de3
+..........................................................FFF.F.FF...... [ 32%]
+........................................................................ [ 65%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=================================== FAILURES ===================================
+________ test_sse_scope_has_340_sources_518_identities_and_eight_groups ________
+
+    def test_sse_scope_has_340_sources_518_identities_and_eight_groups():
+>       scope = scope_manifest()
+                ^^^^^^^^^^^^^^^^
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+____________ test_sse_sixth_kernel_is_a_source_bound_derived_field _____________
+
+    def test_sse_sixth_kernel_is_a_source_bound_derived_field():
+        observed = dict(zip(OBSERVED_SCALES, [1., 2., 3., 4., 7.]))
+>       actual, source = bind_marketability(observed, source_sha256='a'*64,
+                                           marketability_method='bbo-reference-v1')
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:119: in bind_marketability
+    scope_sha256=scope_manifest(method_version=method_version)['content_sha256'])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+_ test_sse_independent_entry_requires_six_observed_fields_and_allows_distinct_scale _
+
+    def test_sse_independent_entry_requires_six_observed_fields_and_allows_distinct_scale():
+        observed = dict.fromkeys(OBSERVED_SCALES, 2.)
+        with pytest.raises(ValueError, match='explicit observed scales'):
+            bind_marketability(observed, source_sha256='a'*64)
+        observed['theta_marketability_ticks'] = 13.
+>       scales, source = bind_marketability(observed, source_sha256='a'*64)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:65: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:115: in bind_marketability
+    scope_sha256=scope_manifest(method_version=method_version)['content_sha256'])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+______ test_public_kernel_direct_arrays_match_lifecycle_candidate_summary ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f3d0bddd5c0>
+
+    def test_public_kernel_direct_arrays_match_lifecycle_candidate_summary(monkeypatch):
+        from dataclasses import replace
+        from test_sse_order_flow import tables, book
+        from test_sse_public_adapter import adapt_tables, WINDOW
+        from algobench.formal_sse_calibration import collect_kernels
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench import formal_lifecycle_accel as lifecycle_accel
+        if lifecycle_accel.njit is None:
+            monkeypatch.setattr(lifecycle_accel, 'njit', True)
+        raw = tables(book()+[(4, '09:30:00', 10, 'B', 100, 9.98),
+                             (6, '09:30:02', 11, 'B', 100, 9.98)], [],
+                     [(5, '09:30:01', 10, 'B', 100)])
+        value, _ = adapt_tables(raw)
+        quote = resolve_quote_tick_metadata(date='2026-06-30', code='600000', exchange='XSHG')
+        results = [collect_kernels(value, window_spec=replace(WINDOW, market='XSHG'), quote=quote,
+>           config=kernel_config(), direct_pairs=direct) for direct in (False, True)]
+                   ^^^^^^^^^^^^^^^
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:105: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:89: in kernel_config
+    return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/scripts/calibrate_kernel_scales.py:343: in load_full_period_calibration_config
+    provenance = dict(feature_scope_sha256=scope_manifest(method_version=method_version)['content_sha256'],
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+______ test_current_run_candidates_preserve_fresh_kernels_and_supports[1] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f3d02505710>
+budget_bytes = 1
+
+    @pytest.mark.parametrize('budget_bytes',[1,1024**2])
+    def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes):
+        pytest.importorskip('numba')
+        import multiprocessing
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables,book
+        from test_sse_public_adapter import adapt_tables,WINDOW
+        from algobench.formal_sse_calibration import collect_kernels,collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench.formal_memory_pairs import CurrentRunPairReplay
+        from algobench.formal_worker_memory import SharedByteBudget
+        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine,'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial=book()
+        initial[0]=(1,'09:29:58',1,'B',500,9.96)
+        raw=tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)],[],
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value,_=adapt_tables(raw,calibration_projection=True)
+        window=replace(WINDOW,market='XSHG')
+        quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        budget=SharedByteBudget(budget_bytes,multiprocessing.get_context())
+        replay=CurrentRunPairReplay(value,window=window,quote=quote,
+            columns=PAIR_REDUCER_STREAM_COLUMNS,budget=budget)
+>       original=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config())
+                                                                             ^^^^^^^^^^^^^^^
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:89: in kernel_config
+    return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/scripts/calibrate_kernel_scales.py:343: in load_full_period_calibration_config
+    provenance = dict(feature_scope_sha256=scope_manifest(method_version=method_version)['content_sha256'],
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+___ test_current_run_candidates_preserve_fresh_kernels_and_supports[1048576] ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f3d02403c40>
+budget_bytes = 1048576
+
+    @pytest.mark.parametrize('budget_bytes',[1,1024**2])
+    def test_current_run_candidates_preserve_fresh_kernels_and_supports(monkeypatch,budget_bytes):
+        pytest.importorskip('numba')
+        import multiprocessing
+        import numpy as np
+        from dataclasses import replace
+        from test_sse_order_flow import tables,book
+        from test_sse_public_adapter import adapt_tables,WINDOW
+        from algobench.formal_sse_calibration import collect_kernels,collect_structural
+        from algobench.formal_price_units import resolve_quote_tick_metadata
+        from algobench.formal_memory_pairs import CurrentRunPairReplay
+        from algobench.formal_worker_memory import SharedByteBudget
+        from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+        from algobench import formal_engine
+        monkeypatch.setattr(formal_engine,'COUNT_PROXY_PAIR_BATCH_CONFIG',
+            replace(formal_engine.COUNT_PROXY_PAIR_BATCH_CONFIG,cancel_batch_size=1,max_pairs_per_batch=2))
+        initial=book()
+        initial[0]=(1,'09:29:58',1,'B',500,9.96)
+        raw=tables(initial+[(4,'09:30:00',10,'B',100,9.97),
+            (5,'09:30:00.2',20,'B',100,9.98),(7,'09:30:01',11,'B',100,9.99),
+            (10,'09:30:02',12,'B',100,9.99)],[],
+            [(6,'09:30:00.5',10,'B',50),(9,'09:30:01.5',10,'B',50)])
+        value,_=adapt_tables(raw,calibration_projection=True)
+        window=replace(WINDOW,market='XSHG')
+        quote=resolve_quote_tick_metadata(date='2026-06-30',code='600000',exchange='XSHG')
+        budget=SharedByteBudget(budget_bytes,multiprocessing.get_context())
+        replay=CurrentRunPairReplay(value,window=window,quote=quote,
+            columns=PAIR_REDUCER_STREAM_COLUMNS,budget=budget)
+>       original=collect_kernels(value,window_spec=window,quote=quote,config=kernel_config())
+                                                                             ^^^^^^^^^^^^^^^
+
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/tests/test_formal_sse_calibration.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:89: in kernel_config
+    return load_full_period_calibration_config(REPO/'因子/algobench/configs'/files[marketability_method])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/scripts/calibrate_kernel_scales.py:343: in load_full_period_calibration_config
+    provenance = dict(feature_scope_sha256=scope_manifest(method_version=method_version)['content_sha256'],
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_sse_calibration.py:59: in scope_manifest
+    scope = load_corrected344_manifest()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:97: in load_corrected344_manifest
+    return validate_corrected344_manifest(json.loads(Path(path).read_text(encoding="utf-8")), historical=historical)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:69: in validate_corrected344_manifest
+    reference = _validated_manifest(version, _manifest_validation_identity(version))
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_corrected344_manifest.py:81: in _manifest_validation_identity
+    identity = {item for source in sources for item in preregister_file_identity(source)}
+                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal/preregister.py:254: in preregister_file_identity
+    content = source.read_bytes()
+              ^^^^^^^^^^^^^^^^^^^
+/usr/lib/python3.14/pathlib/__init__.py:778: in read_bytes
+    with self.open(mode='rb', buffering=0) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml')
+mode = 'rb', buffering = 0, encoding = None, errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-r11-verify-20261029/PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml'
+
+/usr/lib/python3.14/pathlib/__init__.py:772: FileNotFoundError
+=============================== warnings summary ===============================
+tests/test_sse_public_adapter.py: 24 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/lv2_snapshot_workspace/src/snapshot/events.py:34: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+tests/test_sse_public_adapter.py: 24 warnings
+tests/test_formal_sse_calibration.py: 8 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:319: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_events = pd.concat([mapped.loc[~remove], pd.DataFrame(births, columns=mapped.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 46 warnings
+tests/test_formal_sse_calibration.py: 12 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:336: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result = pd.concat([result, pd.DataFrame(added, columns=frame.columns)], ignore_index=True)
+
+tests/test_sse_public_adapter.py: 14 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_visible_input.py:117: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    prestate.loc[trade,'price_tick'] = prestate.loc[trade,'trade_price_tick']
+
+tests/test_sse_public_adapter.py: 16 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:359: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    public_post=pd.concat([projected_post.loc[keep_states,list(quote_columns)],
+
+tests/test_sse_public_adapter.py: 8 warnings
+tests/test_formal_sse_calibration.py: 4 warnings
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/sse_public_adapter.py:439: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value '[]' has dtype incompatible with float64, please explicitly cast to a compatible dtype first.
+    public_pre.loc[trade,'price_tick']=public_pre.loc[trade,'trade_price_tick']
+
+tests/test_execution_event_array_projection.py::test_generic_execution_fields_keep_the_complete_parser_contract[ts-bad]
+tests/test_execution_event_array_projection.py::test_generic_execution_fields_keep_the_complete_parser_contract[ts-bad]
+  /tmp/wenjie-sse-r11-verify-20261029/因子/algobench/src/algobench/formal_datetime.py:11: UserWarning: Could not infer format, so each element will be parsed individually, falling back to `dateutil`. To ensure parsing is consistent and as-expected, please specify a format.
+    return pd.to_datetime(values, *args, **kwargs)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_sse_scope_has_340_sources_518_identities_and_eight_groups
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_sse_sixth_kernel_is_a_source_bound_derived_field
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_sse_independent_entry_requires_six_observed_fields_and_allows_distinct_scale
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_public_kernel_direct_arrays_match_lifecycle_candidate_summary
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1]
+FAILED 因子/algobench/tests/test_formal_sse_calibration.py::test_current_run_candidates_preserve_fresh_kernels_and_supports[1048576]
+6 failed, 214 passed, 166 warnings in 21.65s

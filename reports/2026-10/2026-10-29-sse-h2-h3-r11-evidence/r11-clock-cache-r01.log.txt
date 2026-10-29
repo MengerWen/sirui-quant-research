@@ -1,0 +1,2 @@
+Running as unit: guard-sse-r11-clock-cache-r01-343510ef.scope; invocation ID: 063d966415124057811e62ae29ce2a7c
+{"passed": true, "records": 6, "content_sha256": "e6502b14911cd5884e2f59f31983b29365a68f4290040052df1518d9232b3ef3"}
