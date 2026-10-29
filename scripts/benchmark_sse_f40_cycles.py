@@ -128,7 +128,7 @@ def main():
         resources=resources,input_cache_bytes=0,prepared_use_dictionary=prepared_dictionary,
         cache_policy='all_archive_misses_conservative_for_full_period',
         pair_native_enabled=False,day_concurrency=args.day_concurrency,stage_day_concurrency=configured,
-        component_only=args.only_anchor,component_workers=1,borrow_sides=True,
+        component_only=args.only_anchor,component_workers=1,borrow_sides='match_1' in measurements,
         raw_doris_queries=0,formal_601_days_started=False,stages=measurements,checks=checks,
         passed=len(checks)==(3 if args.only_anchor else 12)*args.day_concurrency and all(row['passed'] for row in checks))
     capacity.f40_inventory_pending=True
