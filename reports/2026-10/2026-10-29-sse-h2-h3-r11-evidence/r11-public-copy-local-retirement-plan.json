@@ -1,0 +1,62 @@
+{
+  "created_utc": "2026-10-29T05:56:38.4003209Z",
+  "allowed_parent": "D:\\MG\\.tmp",
+  "targets": [
+    {
+      "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r02",
+      "purpose": "Synthetic fixtures from completed cycle-CPU or public-input tests",
+      "files": [
+        {
+          "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r02\\test_projection_keeps_the_larg0\\workload.json",
+          "bytes": 149,
+          "sha256": "42ccfce97cd7ace71aa496a8a882403c9887ea63c7677fbe65c10ef27257464a"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r02\\test_projection_keeps_the_larg1\\workload.json",
+          "bytes": 149,
+          "sha256": "42ccfce97cd7ace71aa496a8a882403c9887ea63c7677fbe65c10ef27257464a"
+        }
+      ],
+      "bytes": 298,
+      "active_references": 0,
+      "reparse_entries": 0
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r03",
+      "purpose": "Synthetic fixtures from completed cycle-CPU or public-input tests",
+      "files": [
+        {
+          "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r03\\test_projection_keeps_the_larg0\\workload.json",
+          "bytes": 150,
+          "sha256": "2b88b67b20bf1061534e326ca1c2d1f702e87a0dbc21bf084eefae4b45042795"
+        },
+        {
+          "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r03\\test_projection_keeps_the_larg1\\workload.json",
+          "bytes": 150,
+          "sha256": "2b88b67b20bf1061534e326ca1c2d1f702e87a0dbc21bf084eefae4b45042795"
+        }
+      ],
+      "bytes": 300,
+      "active_references": 0,
+      "reparse_entries": 0
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-public-copy-r01",
+      "purpose": "Synthetic fixtures from completed cycle-CPU or public-input tests",
+      "files": [],
+      "bytes": 0,
+      "active_references": 0,
+      "reparse_entries": 0
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-public-copy-r05",
+      "purpose": "Synthetic fixtures from completed cycle-CPU or public-input tests",
+      "files": [],
+      "bytes": 0,
+      "active_references": 0,
+      "reparse_entries": 0
+    }
+  ],
+  "retained_evidence": "Committed test logs and real server receipts",
+  "lost_capability": "Re-reading disposable synthetic fixture files"
+}

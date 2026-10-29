@@ -1,0 +1,123 @@
+{
+  "created_utc": "2026-10-29T06:54:13.038040+00:00",
+  "targets": [
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01",
+      "files": [
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/structural-reduction-ledger/9062733579918531/state.json",
+          "bytes": 118,
+          "sha256": "f228d842b7dfb417d1b01d0a18737d476a17ec55f1969ebe5c4b603581242df7",
+          "state": {
+            "workers": 16,
+            "memory_budget_bytes": 77309411328,
+            "leases": {},
+            "peak_slots": 10,
+            "peak_reserved_bytes": 7479994832
+          }
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/structural-reduction-ledger/9062733579918531/lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "state": null
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/resource-ledgers/structural/9062552390706342/state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4",
+          "state": {
+            "workers": 16,
+            "memory_budget_bytes": 68719476736,
+            "leases": {},
+            "peak_slots": 16,
+            "peak_reserved_bytes": 68719476736
+          }
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/resource-ledgers/structural/9062552390706342/lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "state": null
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/resource-ledgers/kernel/9062469247358847/state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4",
+          "state": {
+            "workers": 16,
+            "memory_budget_bytes": 68719476736,
+            "leases": {},
+            "peak_slots": 16,
+            "peak_reserved_bytes": 68719476736
+          }
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01/resource-ledgers/kernel/9062469247358847/lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "state": null
+        }
+      ],
+      "run_references": [],
+      "links": []
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r01",
+      "files": [],
+      "run_references": [],
+      "links": []
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02",
+      "files": [
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02/resource-ledgers/structural/state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4",
+          "state": {
+            "workers": 16,
+            "memory_budget_bytes": 68719476736,
+            "leases": {},
+            "peak_slots": 16,
+            "peak_reserved_bytes": 68719476736
+          }
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02/resource-ledgers/structural/lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "state": null
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02/resource-ledgers/kernel/state.json",
+          "bytes": 119,
+          "sha256": "ee23add022240bc0de4e5829f096a92b30f96fc7b21c0c1e4bdc993a1fa4adc4",
+          "state": {
+            "workers": 16,
+            "memory_budget_bytes": 68719476736,
+            "leases": {},
+            "peak_slots": 16,
+            "peak_reserved_bytes": 68719476736
+          }
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02/resource-ledgers/kernel/lock",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "state": null
+        }
+      ],
+      "run_references": [],
+      "links": []
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-f40-dispatch-r01",
+      "files": [],
+      "run_references": [],
+      "links": []
+    }
+  ],
+  "purpose": "Completed public-input source and cycle probes; only closed admission-ledger metadata remains",
+  "retained": "Signed scientific comparisons, projections, day CPU receipts and original source are preserved on S3 and mirrored evidence"
+}

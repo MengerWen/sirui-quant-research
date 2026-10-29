@@ -1,0 +1,26 @@
+{
+  "verified_utc": "2026-10-29T05:57:05.5852261Z",
+  "plan_sha256": "538bd3fb58add5bb8906cf3dcff9c745e82040996bde91095c425c6d73682060",
+  "targets": [
+    {
+      "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r02",
+      "absent": true,
+      "bytes": 298
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-cycle-cpu-r03",
+      "absent": true,
+      "bytes": 300
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-public-copy-r01",
+      "absent": true,
+      "bytes": 0
+    },
+    {
+      "path": "D:\\MG\\.tmp\\sse-public-copy-r05",
+      "absent": true,
+      "bytes": 0
+    }
+  ]
+}

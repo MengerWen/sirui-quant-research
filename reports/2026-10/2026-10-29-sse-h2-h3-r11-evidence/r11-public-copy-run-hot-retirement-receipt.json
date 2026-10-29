@@ -1,0 +1,26 @@
+{
+  "verified_utc": "2026-10-29T06:55:02.729098+00:00",
+  "plan_sha256": "e7e60e3554d01d5d75a97f9cd3d44175bde9a118c41870dcc08d1af193286376",
+  "targets": [
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-r01",
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r01",
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02",
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-f40-dispatch-r01",
+      "absent": true
+    }
+  ],
+  "active_task_scopes": [],
+  "primary_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "main_run_references": [],
+  "complete": true
+}

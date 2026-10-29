@@ -1,0 +1,136 @@
+{
+  "r11-identity-lease-r01": {
+    "sources": [
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2024-02-22/stocks.json.gz",
+        "bytes": 2086368,
+        "sha256": "fbe8d4bdb12d19997b696a5eb778ce10d8485364be4421db08fd6bf9428e7ef2"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2025-02-10/stocks.json.gz",
+        "bytes": 2107882,
+        "sha256": "92194b8b786d4352840804e82100b4250b8694497be48d4e1bd30786540663fe"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2026-06-10/stocks.json.gz",
+        "bytes": 2167137,
+        "sha256": "3a272a4a9ad34bad60d33a9db758bbb64e072c6512c19f4911438b1ee6012302"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2024-02-22/stocks.json.gz",
+        "bytes": 3344323,
+        "sha256": "09bf7e0292f4643af76b95533cf6d4637463f6e8d66435b1033b930f722662c7"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2025-02-10/stocks.json.gz",
+        "bytes": 3400962,
+        "sha256": "755cb13f5c9a3558147cbc15d4f933b5557f1379c5e966a3d1ba8c7f78ccbccc"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2026-06-10/stocks.json.gz",
+        "bytes": 3516266,
+        "sha256": "c1da553daa6619fc3e76da3edb882e420ad2a1b16e364b9a584da75253f2c28a"
+      }
+    ],
+    "metrics": {
+      "kernel": {
+        "stock_cpu": 779.2826854540016,
+        "adapter_cpu.reconstruction": 63.35744088500013,
+        "adapter_cpu.facts": 9.49415125300004,
+        "adapter_cpu.prestate": 104.48241183400017,
+        "adapter_cpu.input_construction": 258.05139260000016,
+        "adapter_component_cpu.source_and_births": 53.88740920099984,
+        "adapter_component_cpu.public_events": 30.36246930399997,
+        "adapter_component_cpu.public_states": 22.537097391999946,
+        "adapter_component_cpu.lifecycle": 90.77892562700015,
+        "adapter_component_cpu.public_fields": 48.267744328999925,
+        "adapter_component_cpu.qualification": 12.19188943599999
+      },
+      "structural": {
+        "stock_cpu": 1279.0761335010056,
+        "adapter_cpu.reconstruction": 61.54848568900033,
+        "adapter_cpu.facts": 9.105246751000083,
+        "adapter_cpu.prestate": 123.97025974300023,
+        "adapter_cpu.input_construction": 293.35784698600014,
+        "adapter_component_cpu.source_and_births": 35.68945746000006,
+        "adapter_component_cpu.public_events": 48.962240433000034,
+        "adapter_component_cpu.public_states": 35.91024264699997,
+        "adapter_component_cpu.lifecycle": 90.82809084800007,
+        "adapter_component_cpu.public_fields": 69.41452461699994,
+        "adapter_component_cpu.qualification": 12.527032948000047,
+        "collector_cpu.artifacts": 437.32430042200104,
+        "collector_cpu.structural_supports": 94.28987827200018,
+        "collector_cpu.f40_source": 69.48208011799993,
+        "collector_cpu.lineage_and_release": 0.8951824940000794,
+        "collector_cpu.variant_supports": 0.8805400620000362
+      }
+    }
+  },
+  "r11-public-copy-r01": {
+    "sources": [
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/kernel/2024-02-22/stocks.json.gz",
+        "bytes": 2084554,
+        "sha256": "958b3b62f77c4182082e988bf48f4b48c570d188b505ce4fe1cdd8aab0be2a29"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/kernel/2025-02-10/stocks.json.gz",
+        "bytes": 2106767,
+        "sha256": "5ebb1a1c37cddc75b273768e92c0ec25cfcdbed5aeefb10df0609837ce55f3eb"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/kernel/2026-06-10/stocks.json.gz",
+        "bytes": 2166828,
+        "sha256": "6370ad8f333f5abc57ce5b0cd4a2ced40f793952d7a114bb26da0b168e8d405e"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/structural/2024-02-22/stocks.json.gz",
+        "bytes": 3347622,
+        "sha256": "ab990a8c9793daff5fb3d879ae9b3ec86f5d9916fa1c8cc1c9cad269bc0daf41"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/structural/2025-02-10/stocks.json.gz",
+        "bytes": 3403881,
+        "sha256": "6e1986ef339ad40d098557fbcdc82f8a422756c81a80c6ab11215b57270a46fd"
+      },
+      {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/structural/2026-06-10/stocks.json.gz",
+        "bytes": 3514786,
+        "sha256": "8e32fc20ae009050ab6a72d41ea992ea261d6dbc87d4b7e57c25384dd0c5cfbf"
+      }
+    ],
+    "metrics": {
+      "kernel": {
+        "stock_cpu": 762.3902404760004,
+        "adapter_cpu.reconstruction": 62.044538672999934,
+        "adapter_cpu.facts": 9.304526236000072,
+        "adapter_cpu.prestate": 104.50177369199974,
+        "adapter_cpu.input_construction": 249.3251596020006,
+        "adapter_component_cpu.source_and_births": 50.50753235299997,
+        "adapter_component_cpu.public_events": 29.066622828000074,
+        "adapter_component_cpu.public_states": 22.030906586999933,
+        "adapter_component_cpu.lifecycle": 88.57664774199976,
+        "adapter_component_cpu.public_fields": 47.16597429300021,
+        "adapter_component_cpu.qualification": 11.95228511500001
+      },
+      "structural": {
+        "stock_cpu": 1288.3464301000008,
+        "adapter_cpu.reconstruction": 60.45411771599997,
+        "adapter_cpu.facts": 9.35376753900011,
+        "adapter_cpu.prestate": 131.28081810500052,
+        "adapter_cpu.input_construction": 290.1815668869989,
+        "adapter_component_cpu.source_and_births": 35.273877144999844,
+        "adapter_component_cpu.public_events": 46.51464945099994,
+        "adapter_component_cpu.public_states": 35.6412723260001,
+        "adapter_component_cpu.lifecycle": 91.08280110099969,
+        "adapter_component_cpu.public_fields": 68.90769565699982,
+        "adapter_component_cpu.qualification": 12.732869203999918,
+        "collector_cpu.artifacts": 436.2845998430001,
+        "collector_cpu.structural_supports": 93.58610712799974,
+        "collector_cpu.f40_source": 72.09481554999999,
+        "collector_cpu.lineage_and_release": 0.9125851849999662,
+        "collector_cpu.variant_supports": 0.8973543860000538
+      }
+    }
+  }
+}

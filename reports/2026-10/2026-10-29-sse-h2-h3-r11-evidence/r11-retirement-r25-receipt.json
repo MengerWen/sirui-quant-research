@@ -1,0 +1,1793 @@
+{
+  "plan_sha256": "4fca7f7d6a232f242593e158000649be5feed15566936e0c00ebc7a7379b863a",
+  "started_utc": "2026-10-29T06:00:25.382012+00:00",
+  "removed": [
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55773440,
+      "sha256": "ab2543077db257e852476f798299f9344a9f5456a2a3d1cf935e2e66eb903e8f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79661166,
+      "sha256": "27bbdde9e4ea1a230f1dfad31df5d5dc7a5d0258b473bedca391da38664e3d75",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108539587,
+      "sha256": "365cd4d9f14f1bb199949a6fe85cbb1f1537d62d82d66c1106c9796871e15aac",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481531,
+      "sha256": "7edb116945a06fec3e275673101fdbc9ff1e0a93ae94255c0785240380f1d07c",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483926,
+      "sha256": "28827a7f47d5e033f1126a24a38891fede773aeed38895bbe77fe8c8d9ed3778",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 491972,
+      "sha256": "542426cec8cbc4feb554ac12520ff130b984bdd1889aa298b68b3db349e97e99",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496988,
+      "sha256": "57821b0531c607754e3f331e4399f5d5e81c8141a481dc9cfd4e0ab1b7064fb8",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500295,
+      "sha256": "d403999dba56c95b0c3d8300d27b070a49e27d5dd726c305ed6b596412e5d361",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509057,
+      "sha256": "d64df61dbdb585cfd6b4f03c323cef51537126b4e3454592ca4622ba380cb925",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385383,
+      "sha256": "95afdfee15980eea2671946cfcc7b38cb257d2ed0d96716f628efcac8000f446",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387299,
+      "sha256": "1fa14ecf35e5b7f0e93a09e7d5a4d1b5d15943040b55a5df66e788b6dfcbb902",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393693,
+      "sha256": "3d7e0a626560f680cb5f7e0df748aaeae58211c5f8ba3b030053c23e22832dbc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303360,
+      "sha256": "7f0803a1f556e5d284e0d2c65f99ba2fc04d1b6d4d45de90cf4196926cb094ea",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771797,
+      "sha256": "1549d5efac856feb370437f766abdb65344601ef4f36f9bd496a0de6a0423dbd",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602818,
+      "sha256": "3fce7a0bb7ba37ee78ea16af5ac7d823b578d7335345d1bd06149b4b85398425",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-0/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55773440,
+      "sha256": "bd2c21c1c6adac2d55985ea449910e8320bfe9bc0ee90a7315d81e09d752898b",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79676963,
+      "sha256": "fe5dc0bbcd276690974994ce6a93ab6905bee91b21b500d59fc77e5faf82581f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108473562,
+      "sha256": "76030b812733a9d4ca219167c99b095b588b1e75c5163dab9bfbfacbe0c88646",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481484,
+      "sha256": "7d9e7411b0648e8eb09108db68e960cd59b687c29d5de272fbeacb8d5456db75",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 483908,
+      "sha256": "942b10535e59b9d544f0c42859862d9994710d8af7cae1ce33395eac783d7bb3",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 491950,
+      "sha256": "8277567c9398a874cd082fb896679ea653546ba8f56df7ad3ee8938c35da19b4",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496940,
+      "sha256": "53547b5d52a271c4e1a512d1499427f892554801f343bfaf4a2eca687abeb6d3",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500302,
+      "sha256": "4bc0ebe09c338dc98f8b44370cbad4b66960958c543b78f58e079ea9ff61db5c",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509062,
+      "sha256": "24154c8f7894c42aa3ca5a1f3598d230b88aab1580a2f50f7c5d21dfef4d6379",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385436,
+      "sha256": "c5048ad507b6d652998aac60e9dd4ef52c5202c70c53214c40f4439b9a6639f4",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387371,
+      "sha256": "158772dcb646072a45f61995bacc1d32bcb5d1c452329874a54d7315788efb32",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393735,
+      "sha256": "ae0537fae926f9cb4c46c375bd69f3d6c54d38f570b3a652da503c7d22acf714",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303379,
+      "sha256": "dcbd3d663ff55425c93282d72d28476814db52e874e3349cfc10eebafc3046a0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771858,
+      "sha256": "c86baaeb1c3f39566c7e431edc1a665d183318b6c6f44b804715c4942bfb29c3",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602816,
+      "sha256": "0443f4164bf4cd23ed3fcdff6e7a51cd4d7a52b2b026fc9553a2088bf01df7e8",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-1/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55779946,
+      "sha256": "8f98ee7fdcdf361fc1551520e98127149921a4ed58643458e1f4155f3d840ede",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79686858,
+      "sha256": "aea0788a68ae94dd1724a9de2cb3ae8fa82616b671b64967b3dda6d9df8136af",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108500479,
+      "sha256": "eae155613a3f482fbfde38ce4564fddbe1126be52d300bfe72c201bf84e80f24",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481653,
+      "sha256": "9aa5b6b60b3a4bf93d4fa0c327d57c83f85cc8b1a54cae913a14e3f643b17676",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484083,
+      "sha256": "28c0ff86e691713d1db6bb9ac74e98ba6a7257577a744929b9eddd4a70bddfab",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492188,
+      "sha256": "657e02bfc2ab5f4da796d1f86fe1b87902d5e240d4efa5c80944908f456a93e7",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496929,
+      "sha256": "02b3b3de88cc1d6a2cf6ac14f0bb295481019d99ae1999b6a090e86a73d53c52",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500359,
+      "sha256": "c1f8cb07c971eba57b9d7149e4c984e6c57e4e6db189cdc557806c8a3e0138c7",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509067,
+      "sha256": "cf2d4ce696dac7bfc40a560c06b64d0d10380b7d40b28c0f30e5b9141171128d",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385275,
+      "sha256": "935e7e6d040c807facc09ac93a83a99e31279afa7e8c3c50c1717ace95942da6",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387369,
+      "sha256": "01ac6e2c524288c0cc482839c36ef7f8bfb49d9f1e64f4912fedb90601a43d1a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393843,
+      "sha256": "5148a0fc10d85d7d5bf3ad6cc1dd10d60d4a4ac318bb058c30519ac1af0e58b5",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303387,
+      "sha256": "6f99b3f39889f6effb19480bb38258a5ba523de58b1cc92e4c17cca60663ee7c",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771838,
+      "sha256": "6df90bfa184232105b8950ea4279e7c8d92fbcdb09375ff5d486413747585a43",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602890,
+      "sha256": "76c2a7e12c7ac8da1d97fe8af6c47f80bd7555617eaf8967b179e24d887fd685",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-2/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55792974,
+      "sha256": "0fabd51f4238844046c82141b0c39ac56a74d2a76db5b1a2d71b0ba4ce41c541",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79647900,
+      "sha256": "8761a1f045e5323e7c955ccd585d264043d4443b8c485ee10008660c349ccc06",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108515958,
+      "sha256": "9ea88058ff0fb34630dea2570dc15c622a1292b5c4ab4aa829e9b0ff8325818e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481726,
+      "sha256": "b63862b4b07707de57e7d846d4b3ed3aa3aef56fb9cd2ad0f36e1029a95573f6",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484195,
+      "sha256": "8e7ce1dae228b95081b32a9983644d8ee1807f42dac8c89be16dfec29924186b",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492265,
+      "sha256": "9b3c94b9a4b029fd5ff027b4a172a87316a58ee8164ae095d58d02b4c9f35855",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496958,
+      "sha256": "1e67bacff18f356b468332cd4dd1e5b1ce518ad20e5a515e304947fbd424035d",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500310,
+      "sha256": "17ad160e47276efa6ffbcfe1dfa35dd254683bf146777f9ca68525b836b865e2",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509067,
+      "sha256": "9b89e5dbcb0ecf2a9108ae43644339476678bc69165258bc17413627e6425f83",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385547,
+      "sha256": "cc2599cc241529e22126879bcd018981b447f0fe5de86bc971e7e8ea026c2407",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387465,
+      "sha256": "76206911e6e14454e56e1c92b0b377166f300ae7d2275227e428cdb917de4aaf",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393794,
+      "sha256": "2991050891ebb7b20bf97f85e84cf68f1bb8b45a0bf9562ee6105566bbf60926",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303347,
+      "sha256": "3c69fcabd3c5b49832baef7e1903e40fb20bfc4dd246cba982a4bd619ca84b2f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771889,
+      "sha256": "a1cfbddcfff44c6860fc053e1ca86337f3b8438f95b46cc654919d7e2d7c17dd",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602908,
+      "sha256": "941c96b4c4590fdcb7329a9b0af30d78590b6c597679433ee0e5a4209567eaa7",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-3/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55791076,
+      "sha256": "d751c645ac7677aafa6a6c08a1db7767a49dabe5f071b38510c2de5d1d2678e3",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79695653,
+      "sha256": "cdbde87f2798882c59a08851eb3e82f5dde1e1e8f2848514275734eda71e1eea",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108483551,
+      "sha256": "7eb6150fc0091177b9561279624362031447518700966b5b6ab8896584a8719f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481756,
+      "sha256": "854690c37ccabb1b98e657614604327f95bd45939c2984b07ec687fd2ee92ef5",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484162,
+      "sha256": "60292f505dfdc77b2c851bd1787c3ec1c07fd0b97c1eb96cc766cf5bac46b9ea",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492272,
+      "sha256": "2af0c8186714d886ca97ec9aee801db3ecc23ea23b5f753ab3faf35719b1ab66",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496889,
+      "sha256": "7915b8cf2775e4c4739349bc2b6c8638a3f2b61da32d5be598d1d0afc759b16f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500309,
+      "sha256": "0091820041855f6debd3d60fd7833e53fe71d53e5ffdc2bfdd0c5afbe7a55dd7",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509035,
+      "sha256": "931471baa46f64f603bb7392c43814341d68e0e10ff70351dca84f83a69def56",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385557,
+      "sha256": "832d9dcf4a1ff5d5565d440529a95a077ed078e67c8d359013d647ca53b36401",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387283,
+      "sha256": "f76127e14b0b05cad3ded41bfd88f2a820ea49a798c8ac3298b5e4798908ba80",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393843,
+      "sha256": "cadfe8cf62a4f6e303314010d2b628d593198f564906fee7cb0d4015886ef702",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303411,
+      "sha256": "21194400c9fa7848a86f6e9b6d47da26ba36cbc95e565e85ca9ae3778968270d",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771798,
+      "sha256": "c6dca6b11d27c474d5e94584dee6f1b8ff266e1ebc03cc1dba430369ffc3bf84",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602860,
+      "sha256": "7a0fb5e34e42ef4d9e5d0e3f12304b973efc9117c5df21eda7fa96dcc36c6e00",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-4/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+      "bytes": 55787865,
+      "sha256": "ecbbf50d39fb4b646b47c33d10814cf2ac5fd8113a3684fac3d8e250dc524d24",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+      "bytes": 79668570,
+      "sha256": "53230493e42b915f197cd1b38d5c278c26324f27054a59844ce31b55b26ce721",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+      "bytes": 108528063,
+      "sha256": "738931130b543c00702e71d6fac385147cafb4bb407c7ddee950cfcaf129984c",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 481811,
+      "sha256": "1504133954184f843fddf86b6a2775f5e6151f5e32458f231d50457de5df9176",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2024-02-22/supports.npz",
+      "bytes": 518580,
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 484178,
+      "sha256": "148b1e9576270bc134a9bbd364e1cdbae9a9b3d3a9938a2a28e9e1ec32146763",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2025-02-10/supports.npz",
+      "bytes": 680500,
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 492244,
+      "sha256": "9e156532f2258738f5ffea58804cb97fa001b41192884502d3a1c8cfea485d4c",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/anchor/date=2026-06-10/supports.npz",
+      "bytes": 857492,
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 496890,
+      "sha256": "20c61bb3a4f44da4d1d99c150307b865f4554bfd73f99996d8610f25d5344be9",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2024-02-22/supports.npz",
+      "bytes": 18422308,
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 500342,
+      "sha256": "392dc18e5113c28b8202f7ecd215299b2daa8b7be79569db8535dfa7c932a428",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2025-02-10/supports.npz",
+      "bytes": 28906676,
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 509112,
+      "sha256": "637571d7526fe9eea29c2a5a429fa0ee59bf96c53f61970362714e636f173ee1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/cost/date=2026-06-10/supports.npz",
+      "bytes": 37356500,
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 385518,
+      "sha256": "e8e29a34222edb53d11a81cc20ca1aa52b936adae98e0ed1d7a2b082418cdc82",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2024-02-22/supports.npz",
+      "bytes": 907706,
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 387397,
+      "sha256": "94b170d87789ac85322506386d13df8a12e45850136c0a589c5e76e19e73b989",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2025-02-10/supports.npz",
+      "bytes": 1157530,
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 393794,
+      "sha256": "862e15d0a9d13f563845e0c674dfedc0aec091695ca4eeb7ac4959b4c8ef7b79",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/episode/date=2026-06-10/supports.npz",
+      "bytes": 1373770,
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+      "bytes": 20303409,
+      "sha256": "b92f0f384a41425f719c0ae3222b7efa102fb2e78b94039710598df6eadc1de2",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2024-02-22/supports.npz",
+      "bytes": 872,
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+      "bytes": 24771787,
+      "sha256": "03db75fab68ab701c754e1fbe9096f02e2630daeceaf1d12ad6522f19169f301",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2025-02-10/supports.npz",
+      "bytes": 936,
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+      "bytes": 28602900,
+      "sha256": "9886dd50a8cd0890c701d33c69c568bf62caf7ec7034fd7b66d4ff0e06ac7a7f",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    },
+    {
+      "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/cycle-5/f40_stages/match_1/date=2026-06-10/supports.npz",
+      "bytes": 1016,
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "retained_source": null,
+      "reason": "Completed 72-check F40 cycle probe; current source retains the same complete scientific payload; cycle timing and comparisons remain available",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "lost_capability": "Repeated probe prepared-archive, support-array and per-stock audit bytes; complete original source, cycle metadata and signed 72-check result remain available"
+      }
+    }
+  ],
+  "prepared": null,
+  "complete": true,
+  "removed_bytes": 2471733636,
+  "completed_utc": "2026-10-29T06:02:01.325903+00:00",
+  "retained_verified_utc": "2026-10-29T06:02:01.602601+00:00"
+}

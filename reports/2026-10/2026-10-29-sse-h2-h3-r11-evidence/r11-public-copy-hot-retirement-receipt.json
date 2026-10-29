@@ -1,0 +1,17 @@
+{
+  "verified_utc": "2026-10-29T06:03:19.536920+00:00",
+  "plan_sha256": "ea97e9059f0a34b35f43ef835c4c491480862aeb88df33dda3922efa167117bd",
+  "targets": [
+    {
+      "root": "/tmp/wenjie-r11-public-copy-test-r01",
+      "absent": true,
+      "bytes": 49936
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01",
+      "absent": true,
+      "bytes": 9265902
+    }
+  ],
+  "complete": true
+}

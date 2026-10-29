@@ -1,0 +1,110 @@
+{
+  "created_utc": "2026-10-29T06:02:46.940648+00:00",
+  "targets": [
+    {
+      "root": "/tmp/wenjie-r11-public-copy-test-r01",
+      "files": [
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre5/True.parquet",
+          "bytes": 4158,
+          "sha256": "e6a9cf8013cd4c7465b969ced69e00ddbcc341a39d6b045dfb013f0447ba6df0"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre5/False.parquet",
+          "bytes": 4158,
+          "sha256": "e6a9cf8013cd4c7465b969ced69e00ddbcc341a39d6b045dfb013f0447ba6df0"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre4/True.parquet",
+          "bytes": 4158,
+          "sha256": "e6a9cf8013cd4c7465b969ced69e00ddbcc341a39d6b045dfb013f0447ba6df0"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre4/False.parquet",
+          "bytes": 4158,
+          "sha256": "e6a9cf8013cd4c7465b969ced69e00ddbcc341a39d6b045dfb013f0447ba6df0"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre3/True.parquet",
+          "bytes": 4162,
+          "sha256": "04692b7064d26cacfc173e8013b37356ff65521dab8e5b5066989e7863e060d1"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre3/False.parquet",
+          "bytes": 4162,
+          "sha256": "04692b7064d26cacfc173e8013b37356ff65521dab8e5b5066989e7863e060d1"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre2/True.parquet",
+          "bytes": 4162,
+          "sha256": "04692b7064d26cacfc173e8013b37356ff65521dab8e5b5066989e7863e060d1"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre2/False.parquet",
+          "bytes": 4162,
+          "sha256": "04692b7064d26cacfc173e8013b37356ff65521dab8e5b5066989e7863e060d1"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre1/True.parquet",
+          "bytes": 4164,
+          "sha256": "8a06371fb04ec92b1245a0cfe51848bd429b598c4e96e9c990786990367527bf"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre1/False.parquet",
+          "bytes": 4164,
+          "sha256": "8a06371fb04ec92b1245a0cfe51848bd429b598c4e96e9c990786990367527bf"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre0/True.parquet",
+          "bytes": 4164,
+          "sha256": "8a06371fb04ec92b1245a0cfe51848bd429b598c4e96e9c990786990367527bf"
+        },
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre0/False.parquet",
+          "bytes": 4164,
+          "sha256": "8a06371fb04ec92b1245a0cfe51848bd429b598c4e96e9c990786990367527bf"
+        }
+      ],
+      "bytes": 49936,
+      "run_references": [],
+      "links": [
+        {
+          "path": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_precurrent",
+          "target": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre5",
+          "resolved": "/tmp/wenjie-r11-public-copy-test-r01/test_public_shared_windows_pre5",
+          "purpose": "pytest current fixture alias"
+        }
+      ]
+    },
+    {
+      "root": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01",
+      "files": [
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01/600839/equity-2026-06-30-channel-4.npz.json",
+          "bytes": 1272,
+          "sha256": "ff12e5dfd80b2a07946db5358fc9f69809c7dc3aedba246b6d53243181ffc9cb"
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01/600839/equity-2026-06-30-channel-4.npz",
+          "bytes": 3336128,
+          "sha256": "33b611b4aa16110cb004aac272fc703ade5e883751207db9222c1d8c96339b55"
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01/600584/equity-2026-06-30-channel-1.npz.json",
+          "bytes": 1274,
+          "sha256": "08a2dc19721da8c982173c46e72aee7682aba18174c0a399a054c5cbee7c474c"
+        },
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-copy-stock-r01/600584/equity-2026-06-30-channel-1.npz",
+          "bytes": 5927228,
+          "sha256": "b7ab8db8edd0f3c09e5d75e93ba10a887416b4ef3de9fe0ff3c75302662882e9"
+        }
+      ],
+      "bytes": 9265902,
+      "run_references": [],
+      "links": []
+    }
+  ],
+  "purpose": "Completed public-input tests and single-stock comparison; retain logs and signed comparison evidence, original clock source remains on S3",
+  "lost_capability": "Disposable synthetic fixtures and diagnostic derivative clock copies"
+}

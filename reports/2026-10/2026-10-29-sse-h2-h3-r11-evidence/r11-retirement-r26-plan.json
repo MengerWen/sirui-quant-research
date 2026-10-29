@@ -1,0 +1,3829 @@
+{
+  "schema": "wangly-s3-cleanup-v1",
+  "bucket": "wenjie",
+  "allowed_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/"
+  ],
+  "cleanup_batch": "primary",
+  "protected_prefixes": [
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/",
+    "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/"
+  ],
+  "entries": [
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2024-02-22/f40-facts.tar.zst",
+        "bytes": 73037385,
+        "etag": "\"a636236fe9899835524268ea1d9e1b36\"",
+        "modified": "Thu, 29 Oct 2026 04:23:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2710b1e2e9a0deaeb9468a124b0080c7f5c69166fdf192c6a6acf138bc25072b",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2025-02-10/f40-facts.tar.zst",
+        "bytes": 107706717,
+        "etag": "\"e765ea435cee19904655238af5eb8da7\"",
+        "modified": "Thu, 29 Oct 2026 04:23:31 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3987e4d1cfad0663511801e47b8afeae3d2deff028f679d8867d9356a9af91f",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2026-06-10/f40-facts.tar.zst",
+        "bytes": 146961742,
+        "etag": "\"95502a32a6a85e32c2a10d3865cd39a1\"",
+        "modified": "Thu, 29 Oct 2026 04:23:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0d15742c9bae7199a40c2af4c78641055e01bee7772e240448fddda07eec8c72",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/daily_supports/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/episodes.tar",
+        "bytes": 55786994,
+        "etag": "\"bba9a67153858079adffdfaceaccf807-4\"",
+        "modified": "Thu, 29 Oct 2026 04:24:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "140565b9ce300f1e073c07684de693ee8367c923d975d0c95739fba46567ff23",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2024-02-22/dfbf1356d672deabc5ff62c20b786b844bf6df3658f6e3dadfb7e2000ded03ec/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/episodes.tar",
+        "bytes": 79651140,
+        "etag": "\"15680497667a326975844e90cd7107f0-5\"",
+        "modified": "Thu, 29 Oct 2026 04:24:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "03e1d0f5c294c94f1bcf92e73ae0a17fcf1c1568b9a7105c84c750653ef13011",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2025-02-10/ac2250508772be65cec7946defc69c906618e8e6a21c61cbbeedb0f20741246d/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/episodes.tar",
+        "bytes": 108490714,
+        "etag": "\"4c61e02b774df402fc38c8b2d92b5210-7\"",
+        "modified": "Thu, 29 Oct 2026 04:24:06 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1b5cb687333463a7794eaee0f3e31f8d9f626bae5c69022fb0f9cd5a50d6f0bb",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2026-06-10/2770371d5bd7af651b996d89018b8cfe397affab53d299e2979d539ccfe515c8/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_episode_cache/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481556,
+        "etag": "\"85e0a5ec87f77706ee9da9dc8c233252\"",
+        "modified": "Thu, 29 Oct 2026 04:24:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "27fbba958133611723f0f726fa2fbf7adfce45f74b32aaf2963092b0728b6ece",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Thu, 29 Oct 2026 04:24:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483980,
+        "etag": "\"33816dd23052b805d0ae10db7ee8f4a9\"",
+        "modified": "Thu, 29 Oct 2026 04:24:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cca1d3c79b3b46d840d61b17d93bcc9fabfa689cb57b3cc06130e76c8ac48572",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Thu, 29 Oct 2026 04:24:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 492002,
+        "etag": "\"91607cc935630c18ab11a61e2fa26983\"",
+        "modified": "Thu, 29 Oct 2026 04:24:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "401f349b1015f03dea1a9c49888a329a8f49fa16958bcbd02aaf83fbe1dd25fb",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Thu, 29 Oct 2026 04:24:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494672,
+        "etag": "\"62a5a79299dbf495e1045865c176eb43\"",
+        "modified": "Thu, 29 Oct 2026 04:24:15 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7387421ecd7847963154f1de04e5e7ab24808d25e0df82c320308c08d06288bc",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Thu, 29 Oct 2026 04:24:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498071,
+        "etag": "\"82098010a3136836d0b6e437a465abb4\"",
+        "modified": "Thu, 29 Oct 2026 04:24:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d54c9b0f1ab90faaa85753b863aba838a3ea7d0d40f5084967e99c227a5117fc",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Thu, 29 Oct 2026 04:24:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506773,
+        "etag": "\"4e914245c36201926728579ddb219af3\"",
+        "modified": "Thu, 29 Oct 2026 04:24:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6d822afbffcf9af76eb99c5936345722c4329eb457f18aa213a3e052b35ee203",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Thu, 29 Oct 2026 04:24:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385440,
+        "etag": "\"4726a388311cf9fe9b537fccc63b6bfb\"",
+        "modified": "Thu, 29 Oct 2026 04:23:55 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cffad2345a04c8031723d32d1ae85096446f1a19203db75ae19e65cee50feff4",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Thu, 29 Oct 2026 04:23:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387385,
+        "etag": "\"f4b8f9f134fde9321182c49c5e3d26c6\"",
+        "modified": "Thu, 29 Oct 2026 04:23:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a76bca5a924553be26f4cb091abc01dfaf2d9be44365f686e565c6ac53138f2d",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Thu, 29 Oct 2026 04:23:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393794,
+        "etag": "\"1decc878c2540b5951c039437aad500e\"",
+        "modified": "Thu, 29 Oct 2026 04:23:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "898b32809f7b29f6a6404775570bdd5dd4c64484a9db1d7247306247ad1d72e3",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Thu, 29 Oct 2026 04:23:57 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303390,
+        "etag": "\"c3b38c9894411311e5134473cc849d91\"",
+        "modified": "Thu, 29 Oct 2026 04:24:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "46134f22ee5eb05f43492ef8f88bc26472f9a69d2c1e363a05a74ef563f61d17",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Thu, 29 Oct 2026 04:24:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771814,
+        "etag": "\"3d2edfd0c03bff1dad843dd226c9cda9\"",
+        "modified": "Thu, 29 Oct 2026 04:24:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "afb3c2ba13fc39952a7744a9e901ee863ebe7a55111466d06c6e07a0f9c46538",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Thu, 29 Oct 2026 04:24:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602879,
+        "etag": "\"042d75730abca26ac2d31771e9d8ef13\"",
+        "modified": "Thu, 29 Oct 2026 04:24:42 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "305882c1ef0b311196d832e1ff36228581fa471d2d9a00285927f21456cd4c97",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Thu, 29 Oct 2026 04:24:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2024-02-22/day_pack.arrow",
+        "bytes": 2671058,
+        "etag": "\"8432d79b009e032f848f5803d1b2c8f6\"",
+        "modified": "Thu, 29 Oct 2026 04:21:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcabf712c38eb1e2c50c1648d6a44f11774db41e3b6fa863bda378f435f3dca0",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2025-02-10/day_pack.arrow",
+        "bytes": 2788018,
+        "etag": "\"8a72a17fc553b7d3e67d28d43a0489b1\"",
+        "modified": "Thu, 29 Oct 2026 04:21:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6ad7e7dc89cedcc1317c24a5bf634d65de9742db3381c0f7d1b8a58c06b4f4ea",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2026-06-10/day_pack.arrow",
+        "bytes": 3221802,
+        "etag": "\"d7f94e66550ad1f3a2eade9766a2d7a8\"",
+        "modified": "Thu, 29 Oct 2026 04:21:43 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b0e5099da7a3919f723e7081cf5ecc22366d88c3e9f875bc9f8f4f2950d7511f",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2024-02-22/day_pack.arrow",
+        "bytes": 47447250,
+        "etag": "\"039edb35890a7966a77671279d24fe63\"",
+        "modified": "Thu, 29 Oct 2026 04:23:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "68ea6929a8bc2694debec7c77d44f2133e8b248037e7c75b877c11048420f232",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2025-02-10/day_pack.arrow",
+        "bytes": 65958154,
+        "etag": "\"3af5faecfa400c3526697a80362c4e3f\"",
+        "modified": "Thu, 29 Oct 2026 04:23:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b4f353165f262a872ad70b45c83216f2144f760ce6b87efb50aab6dfbc225727",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2026-06-10/day_pack.arrow",
+        "bytes": 95095482,
+        "etag": "\"97a76c46c77183ed7a42376d1eecda7a\"",
+        "modified": "Thu, 29 Oct 2026 04:23:41 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6da662781f29856d0312705e106aea1d75bd24fe7868bd0ea6079189502283b9",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 481483,
+        "etag": "\"1dcdba2717f17a7b8e3f738228c34026\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "926ea5169364293a6744232abd14208d4a31f4afa3f6104c2ff2ede061c388ec",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/supports.npz",
+        "bytes": 518580,
+        "etag": "\"ce88d4669b7536ff61710c3be9ca34a9\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d96cd5b4035a62b409a37b40f5e943007cd800c1dcdef8a7b3c1aab853c0b104",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 483888,
+        "etag": "\"eff261b4e817b57c2ef3b509346dffe6\"",
+        "modified": "Wed, 28 Oct 2026 23:45:59 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "dc7d25a6a249295df321004ae23a635a9b87f761d38f3ebcf6af64d0af2e5bb4",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/supports.npz",
+        "bytes": 680500,
+        "etag": "\"92af0301cf30e56d17aa47f7a3aa110e\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "32da1d43076c977f7b07f7ec68a7dba1c8150dec46284e7a2c4f98ccd6515b6e",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 491936,
+        "etag": "\"30df2b2a9f7b9afee2d7b8ff37cded8a\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "589774066745415775fc49476cfa33aa4c413927ba562a191ac0c32534cb3727",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/supports.npz",
+        "bytes": 857492,
+        "etag": "\"50b4821329ad9dc37b6c1e93716e1553\"",
+        "modified": "Wed, 28 Oct 2026 23:46:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "6c5e62a2d08fdff5e0fae9db44c3f608aa6a436f22ad57aef56be3cd6e800b2a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/anchor/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 494679,
+        "etag": "\"3509bc73bc425f7d98a4c1a6db673031\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2fc7e659fd15146f53bcce5166db33f08e89ca6d41f38af2079cff7d21bc6cf2",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/supports.npz",
+        "bytes": 18422308,
+        "etag": "\"edb59377a7131ce2f64efc3cbc7f05b9\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcf2f1ed70deaef5f74447b5daee5795cb26feb35410c50c70ac12a5912af506",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 498008,
+        "etag": "\"f44041bdc994d7ff6e8919bfec925384\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5c93ea64fb0e64a6630657a1f424815fc934b01f9211778dcaa5ee417a84bc37",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/supports.npz",
+        "bytes": 28906676,
+        "etag": "\"7f193237e8bb3a214d5728cd3564cb4e\"",
+        "modified": "Wed, 28 Oct 2026 23:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "971d3bf25f8ac7b5dd611e1bcab539662e2c879d97eba552403916bffad8dc9a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 506728,
+        "etag": "\"65bf3b7b132b3b012cfa4fc186066d3f\"",
+        "modified": "Wed, 28 Oct 2026 23:46:09 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "443fd81d605b57292b3a1e86f90312b6a86673b45d94d984f576400fe803b544",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/supports.npz",
+        "bytes": 37356500,
+        "etag": "\"4d55c1d61b2ff9ce36238f0cf1e7c7f4\"",
+        "modified": "Wed, 28 Oct 2026 23:46:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a8bac48089b462cc502ad0e52378f6317221575482438dd4f38bfb78223763a",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/cost/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 385448,
+        "etag": "\"18451e6bc570302fae66113f93dde476\"",
+        "modified": "Wed, 28 Oct 2026 23:45:45 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "73a62ed1f085f3744d58056eb2f7c8c53bf62b6138b886baccd341a90fafbb3b",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/supports.npz",
+        "bytes": 907706,
+        "etag": "\"50b74a20eaf9bc6f8eb11a8e1ccb6399\"",
+        "modified": "Wed, 28 Oct 2026 23:45:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "0a0c50d40c2b0194356016864957b9df7db5bdd06395c51a37fb7684da95e9f1",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 387369,
+        "etag": "\"f533e68cf25e55b7450c61fe1b8a5383\"",
+        "modified": "Wed, 28 Oct 2026 23:45:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a2ba3f379e6bed448ac533e69f0d230ccca99a4e67ab43b4d658a2592c1d148d",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/supports.npz",
+        "bytes": 1157530,
+        "etag": "\"cbdfd5a858c4969bc20124f30da012ac\"",
+        "modified": "Wed, 28 Oct 2026 23:45:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3685e5be59da5489c117c61ec44acd31d88b22be2661dc49095c785bb8cc1422",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 393842,
+        "etag": "\"6e672adca1467633c582c224bd77e11b\"",
+        "modified": "Wed, 28 Oct 2026 23:45:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2eebb5f1605c06a82f5da486e23e0fb7c54eac8064cc23fae7f6f126eb2dd7fe",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/supports.npz",
+        "bytes": 1373770,
+        "etag": "\"a184bee3dc84d8e23073dc5020f6d987\"",
+        "modified": "Wed, 28 Oct 2026 23:45:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7316e98dcf5a169bc9591b5e1f7fd735b66adf6a6199ef2242a71943100ddace",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/episode/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/stock_audit.jsonl",
+        "bytes": 20303340,
+        "etag": "\"b4f85ba55108429ae410ef20f9332462\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "159ac9ca21aa1471b025924b2f3f733a35edc2aafed01e4060f9a82150d833bb",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/supports.npz",
+        "bytes": 872,
+        "etag": "\"c3a52aabd053d2d80426d23e327d32a3\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "af4d159d9c96079d1c76eb582995f2d6e845e93dbbcfa75ceaf675f70d52ef57",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2024-02-22/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/stock_audit.jsonl",
+        "bytes": 24771791,
+        "etag": "\"b86c6e415d80d25971763e8a6e5bbedc\"",
+        "modified": "Wed, 28 Oct 2026 23:46:47 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7ff6a8307732b100c171f278624108152ef4285d597bd834607560c60eab6379",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/supports.npz",
+        "bytes": 936,
+        "etag": "\"59ea60e235a0cb72a4850c3fe6bdefb3\"",
+        "modified": "Wed, 28 Oct 2026 23:46:46 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7cef3cd250b7fb2fc5784e2686ad79cc4250856869300a7a51dbff29b32034cc",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2025-02-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/stock_audit.jsonl",
+        "bytes": 28602797,
+        "etag": "\"dfc50ddd4a9ca08c3920425283e43eda\"",
+        "modified": "Wed, 28 Oct 2026 23:46:40 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "65247bfbcfa54f3fb6e70d3f80dc2043b20a8573315f55477e888f5650f332a3",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    },
+    {
+      "target": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+        "bytes": 1016,
+        "etag": "\"9d66e2c7c3c0e022f38bc6b9ec59794d\"",
+        "modified": "Wed, 28 Oct 2026 23:46:39 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efc4d9a727e704148035eb3868994a7289e7b97f978a3021c82d916abb5f67d0",
+      "classification": "obsolete",
+      "reason": "Completed superseded same-task source payload; the new complete source passed all 18 bitwise comparisons and retains full scientific data",
+      "proof": {
+        "current_source": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "current_comparison": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "lost_capability": "Exact intermediate daily-pack and F40 archive bytes; original receipts, stock metadata, frozen parameters, timing and signed comparison/projection records remain available"
+      },
+      "path_check": {
+        "projection": "virtual-directory",
+        "markers": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/date=2026-06-10/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/match_1/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/f40_stages/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/f40/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "virtual": true
+          },
+          {
+            "key": "outputs/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          },
+          {
+            "key": "outputs/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "Wed, 15 Jul 2026 01:28:43 GMT",
+            "uid": "1005",
+            "mode": "509"
+          }
+        ]
+      }
+    }
+  ],
+  "retained": [
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/COMPLETE.json",
+        "bytes": 984,
+        "etag": "\"68202614429b941ae3da4fb00fde216c\"",
+        "modified": "Tue, 27 Oct 2026 08:08:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "eb2f8d3d02dee999063fc538182a0d09c8c76ccc825db82a11e20297a6d5ac6a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+        "bytes": 2616,
+        "etag": "\"3595ea23dea789e2405ce03c31967172\"",
+        "modified": "Thu, 29 Oct 2026 04:25:35 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4dfe4ba1eda347703832514751b2e9bb98a4062137dc8a8dc722d9b0bbb1f709"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-projection-v6.json",
+        "bytes": 40505,
+        "etag": "\"383676b0a9d64611e6a812b33b029068\"",
+        "modified": "Thu, 29 Oct 2026 05:35:54 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1089e40a1f877066f6ebced515ae36d22e27a5c110e98b8d30d4ebc5d13895b7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/COMPLETE.json",
+        "bytes": 998,
+        "etag": "\"d15d2ba011b2e42c0bb6552d13b52486\"",
+        "modified": "Thu, 29 Oct 2026 04:25:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3ca1f28d0a4d26061630b8a5349677058f78f237f43e44e7fc652dbef1b1c2c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01-comparison.json",
+        "bytes": 2613,
+        "etag": "\"6381da03f6f9f538285e05f0ed7fbf42\"",
+        "modified": "Thu, 29 Oct 2026 06:10:07 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9a889e848faa740512fddea0917a7b4b161b775601219bbf9aec05b7d2624885"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01/COMPLETE.json",
+        "bytes": 1002,
+        "etag": "\"ef318949137c1c5e3b591ac29b3b789b\"",
+        "modified": "Thu, 29 Oct 2026 06:09:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9392ec82fec7371bb17e700cfab9a193e75e4d9ca565d1733ed9b2644110eacd"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01/COMPLETE.json",
+        "bytes": 995,
+        "etag": "\"92c0bc32dc2b0e6a7160c82317ed954d\"",
+        "modified": "Wed, 28 Oct 2026 16:07:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3aaaa6eec3a1f46d437a78cfdf46c2ec264d7fef1e7041fbc2d478bf5b08709d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01-comparison.json",
+        "bytes": 2606,
+        "etag": "\"b732206658b58a642e69cd42b71e4cdb\"",
+        "modified": "Wed, 28 Oct 2026 23:56:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b4395d636323494c528d752b5866e7677e265d11b0d7555c3f8b09df9a9a996f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/COMPLETE.json",
+        "bytes": 987,
+        "etag": "\"39465fbba93f82d1a5999401d9bae32d\"",
+        "modified": "Wed, 28 Oct 2026 23:47:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "382f4679df60238095bca888a50f1d951aa5a00c3f568d26990324f06eb6c8e5"
+    }
+  ],
+  "created_utc": "2026-10-29T06:17:27.608285+00:00",
+  "lifecycle": "Retire superseded same-task derived daily packs and F40 archives only, after full current bitwise verification. Keep current source, canonical references, all metadata and historical cost proofs; old intermediate support arrays and stage audit bytes are no longer recoverable. No raw data involved.",
+  "execution_revision": "17e9a30313398c4799b308644e207b0b60343889",
+  "max_delete_bytes": 1124787293
+}

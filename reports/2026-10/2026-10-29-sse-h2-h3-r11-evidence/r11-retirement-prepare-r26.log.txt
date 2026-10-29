@@ -1,0 +1,6 @@
+Running as unit: guard-sse-r11-retirement-prepare-r26-82854d7c.scope; invocation ID: 0b55c99b08574734af36f9ee38bfc4f8
+{"prefix": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/", "selected": 12, "bytes": 788816456}
+{"prefix": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/", "selected": 0, "bytes": 0}
+Traceback (most recent call last):
+  File "<stdin>", line 31, in <module>
+ValueError: selected payload does not satisfy bounded capacity need

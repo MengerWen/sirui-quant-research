@@ -1,0 +1,4 @@
+Running as unit: guard-sse-r11-retirement-prepare-r26b-551eb113.scope; invocation ID: c04abb8217a540fd800add1a798e8e9d
+{"prefix": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/", "selected": 36, "bytes": 956802098}
+{"prefix": "outputs/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01/", "selected": 24, "bytes": 167985195}
+{"plan_sha256": "a6c2d246f067495c1acf6bf01de5caf05a8214bb9545796c94db8eb165fe7ded", "objects": 60, "bytes": 1124787293}
