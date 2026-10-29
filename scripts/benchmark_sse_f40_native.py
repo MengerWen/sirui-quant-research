@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -66,6 +67,41 @@ def summary(records):
                 exceeds_both_repeat_ranges=benefit>max(b-a for a,b in ranges.values()))
 
 
+def compare_solver(receipt, parameters, theta_length, orders, episodes, tick, assignment):
+    from algobench import formal_sparse_assignment as sparse_assignment
+    original=sparse_assignment._rectangular_assignment
+    largest=[]
+    def capture(first,columns,costs,nr,nc):
+        if not largest or len(costs)>len(largest[0][2]):
+            largest[:]=[(first,columns,costs,nr,nc)]
+        return original(first,columns,costs,nr,nc)
+    sparse_assignment._rectangular_assignment=capture
+    try:
+        with pair_native_execution(PairNativeExecution()):
+            _,science=evaluate(receipt,'match',parameters,theta_length,orders,episodes,tick)
+    finally:
+        sparse_assignment._rectangular_assignment=original
+    if not largest:
+        return dict(applicable=False,reason='no_sparse_component',science=science)
+    arguments=largest[0]
+    first,columns,costs,nr,nc=arguments
+    records=[]
+    reference=None
+    for repeat in range(4):
+        for mode in (('python','native') if repeat%2==0 else ('native','python')):
+            start,cpu=time.perf_counter(),time.process_time()
+            result=(assignment.solve if mode=='native' else original)(*arguments)
+            timing=dict(cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-start)
+            if reference is None:reference=result
+            if not (result.dtype==reference.dtype and result.tobytes()==reference.tobytes()):
+                raise ValueError('typed sparse assignment differs: '+receipt['code'])
+            records.append(dict(mode=mode,repeat=repeat,timing=timing))
+    identity={str(i):dict(dtype=str(a.dtype),shape=list(a.shape),sha256=hashlib.sha256(a.tobytes()).hexdigest())
+              for i,a in enumerate(arguments[:3])}
+    return dict(applicable=True,records=records,input_identity=identity,rows=nr,columns=nc,edges=len(costs),
+                bitwise_passed=True,science=science,**summary(records))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--expected-revision',required=True)
@@ -74,10 +110,13 @@ def main():
     parser.add_argument('--codes',nargs='+',default=['603322','600120','600839'])
     parser.add_argument('--build',type=Path)
     parser.add_argument('--assignment-build',type=Path)
+    parser.add_argument('--solver-only',action='store_true')
     parser.add_argument('--label',required=True)
     args = parser.parse_args()
     if (args.build is None)==(args.assignment_build is None):
         parser.error('select exactly one aligned pair build or typed assignment build')
+    if args.solver_only and args.assignment_build is None:
+        parser.error('solver-only comparison requires the typed assignment build')
     if (not all(re.fullmatch('[a-z0-9-]{1,64}',s) for s in (args.source,args.label))
             or not 1<=len(args.codes)<=4 or len(set(args.codes))!=len(args.codes)):
         parser.error('comparison requires bounded labels and one through four unique stocks')
@@ -123,6 +162,12 @@ def main():
             specification = next(row for row in definitions if row['stage']=='match_1')
             parameters = StructuralCalibrationParameters(**specification['input_parameters'])
             orders, episodes, tick = stages.read_f40_prepared_source(folder/item['file'],item,parameters)
+            if args.solver_only:
+                row=dict(code=code,stage='sparse_assignment',**compare_solver(item,parameters,
+                    specification['theta40_L_input'],orders,episodes,tick,assignment))
+                output.append(row)
+                print(json.dumps({k:v for k,v in row.items() if k not in ('science','records')}),flush=True)
+                continue
             for name in (('match_1',) if assignment is not None else ('cost','match_1')):
                 definition = next(row for row in definitions if row['stage']==name)
                 parameters = StructuralCalibrationParameters(**definition['input_parameters'])
