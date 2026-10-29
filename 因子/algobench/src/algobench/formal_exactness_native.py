@@ -32,10 +32,11 @@ class NativeExactObjectLibrary:
             raise ValueError('native exact object ABI differs')
         self.library.exact_object_hashes.argtypes = [ct.c_int64] + [ct.c_void_p]*7
         self.library.exact_object_hashes.restype = ct.c_int
-        self.types = np.asarray([id(value) for value in (int, float, str, bool, list, tuple, dict)], dtype=np.uintp)
+        self.types = np.asarray([id(value) for value in (int, float, str, bool, list, tuple, dict,
+            pd.Timestamp, np.bool_, np.integer, np.floating)], dtype=np.uintp)
         self.identity = dict(manifest=str(path), manifest_sha256=_sha(path), **payload)
 
-    def hashes(self, series):
+    def hashes(self, series, *, diagnostic_sink=None):
         from .formal_exactness import _canonical_cell
         from .formal_numeric_hash import hash_array
         values = np.require(series.to_numpy(dtype=object, copy=False), dtype=object,
@@ -47,6 +48,11 @@ class NativeExactObjectLibrary:
         if status:
             raise MemoryError('native exact object token workspace allocation failed')
         unsupported = np.flatnonzero(~supported)
+        if diagnostic_sink is not None:
+            from collections import Counter
+            diagnostic_sink(dict(column=str(series.name), rows=len(values), supported=int(supported.sum()),
+                fallback_types=dict(Counter(type(value).__module__+'.'+type(value).__name__
+                    for value in values[unsupported]))))
         if len(unsupported):
             normalized = np.asarray([_canonical_cell(value) for value in values[unsupported]], dtype=object)
             hashes[unsupported] = hash_array(normalized)
@@ -63,7 +69,12 @@ def native_object_column_hashes(series):
     settings = current_array_native_execution()
     if not settings.enabled or not settings.object_hash_manifest:
         return None
-    if (isinstance(series.dtype, (pd.StringDtype, pd.ArrowDtype))
-            or pd.api.types.infer_dtype(series, skipna=True) in ('string', 'bytes', 'empty')):
+    if isinstance(series.dtype, (pd.StringDtype, pd.ArrowDtype)):
         return None
+    for value in series.to_numpy(dtype=object, copy=False)[:16]:
+        if value is None or value is pd.NA:
+            continue
+        if isinstance(value, (str, bytes, np.ndarray)):
+            return None
+        break
     return load_exact_object_library(settings.object_hash_manifest).hashes(series)

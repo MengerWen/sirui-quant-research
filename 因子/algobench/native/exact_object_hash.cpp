@@ -14,6 +14,10 @@ struct _object;
 using PyObject = _object;
 using PySize = std::intptr_t;
 PyObject* PyObject_Type(PyObject*);
+PyObject* PyObject_GetAttrString(PyObject*, const char*);
+int PyObject_IsInstance(PyObject*, PyObject*);
+int PyObject_IsTrue(PyObject*);
+PyObject* PyErr_Occurred();
 void Py_DecRef(PyObject*);
 long long PyLong_AsLongLongAndOverflow(PyObject*, int*);
 double PyFloat_AsDouble(PyObject*);
@@ -116,16 +120,21 @@ bool text(PyObject* value, const char*& bytes, PySize& size) {
     return size >= 0 && static_cast<std::size_t>(size) <= maximum_token_bytes;
 }
 
+bool integer_cell(std::string& out, PyObject* value) {
+    int overflow = 0;
+    const auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
+    if (overflow || PyErr_Occurred()) { PyErr_Clear(); return false; }
+    out += "{\"kind\":\"int\",\"value\":"; integer(out, number); out += '}';
+    return true;
+}
+
 bool canonical(std::string& out, PyObject* value, PyObject* const* types,
         PyObject* none, PyObject* missing, PyObject* truth, unsigned depth) {
     if (depth > 64 || out.size() > maximum_token_bytes) return false;
     if (value == none || value == missing) { out += "{\"kind\":\"null\"}"; return true; }
     const auto* type = exact_type(value);
     if (type == types[0]) {
-        int overflow = 0;
-        const auto number = PyLong_AsLongLongAndOverflow(value, &overflow);
-        if (overflow) { PyErr_Clear(); return false; }
-        out += "{\"kind\":\"int\",\"value\":"; integer(out, number); out += '}';
+        return integer_cell(out, value);
     } else if (type == types[1]) {
         out += "{\"kind\":\"float\",\"value\":\"";
         float_hex(out, PyFloat_AsDouble(value)); out += "\"}";
@@ -165,7 +174,26 @@ bool canonical(std::string& out, PyObject* value, PyObject* const* types,
             if (!canonical(out,entry.value,types,none,missing,truth,depth+1)) return false;
         }
         out += "}}";
-    } else return false;
+    } else if (type == types[7]) {
+        auto* nanoseconds = PyObject_GetAttrString(value, "value");
+        if (nanoseconds == nullptr) { PyErr_Clear(); return false; }
+        int overflow = 0;
+        const auto number = PyLong_AsLongLongAndOverflow(nanoseconds, &overflow);
+        Py_DecRef(nanoseconds);
+        if (overflow || PyErr_Occurred()) { PyErr_Clear(); return false; }
+        out += "{\"kind\":\"timestamp\",\"value\":"; integer(out,number); out += '}';
+    } else if (type == types[8]) {
+        out += PyObject_IsTrue(value) ? "{\"kind\":\"bool\",\"value\":true}" : "{\"kind\":\"bool\",\"value\":false}";
+    } else if (PyObject_IsInstance(value,types[9]) == 1) {
+        return integer_cell(out,value);
+    } else if (PyObject_IsInstance(value,types[10]) == 1) {
+        const double number = PyFloat_AsDouble(value);
+        if (PyErr_Occurred()) { PyErr_Clear(); return false; }
+        out += "{\"kind\":\"float\",\"value\":\""; float_hex(out,number); out += "\"}";
+    } else {
+        PyErr_Clear();
+        return false;
+    }
     return out.size() <= maximum_token_bytes;
 }
 }
