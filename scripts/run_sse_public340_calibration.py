@@ -461,10 +461,13 @@ def measured_stock_worker(code):
     start, cpu = active_monotonic(), time.process_time()
     from algobench.formal_pair_native import PairNativeExecution,pair_native_execution
     from algobench.formal_calibration_priority_native import calibration_priority_execution
+    from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution
     options=STATE.get('pair_native_options')
     settings=PairNativeExecution(**options,ledger=STATE.get('resource_ledger')) if options else PairNativeExecution()
-    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')):
+    with pair_native_execution(settings), calibration_priority_execution(STATE.get('priority_build')), sse_pair_dispatch_execution(STATE.get('pair_dispatch'),ledger=STATE.get('resource_ledger')) as routes:
         row = profile_worker_call('stock',stock_worker,code)
+    if STATE.get('pair_dispatch') is not None:
+        row['pair_dispatch']=routes
     if row['status']=='error' and stop is not None:
         stop.set()
     row.update(worker_seconds=active_monotonic()-start, cpu_seconds=time.process_time()-cpu,
@@ -569,6 +572,25 @@ class Calibration:
         from algobench.formal_calibration_priority_native import load_calibration_priority
         return dict(build_manifest=str(path),library=load_calibration_priority(str(path)).identity)
 
+    def dispatch_configuration(self):
+        path=getattr(self.a,'pair_dispatch_policy',None)
+        if path is None:return None
+        from algobench.formal_sse_pair_dispatch import load_sse_pair_policy
+        policy=load_sse_pair_policy(path)
+        options=dict(enabled=True,production_algorithms=True,threads=1,logical_partitions=1,
+            build_manifest=str(self.a.pair_dispatch_build),maximum_workspace_bytes=1024**3,
+            maximum_state_bytes=2*1024**3)
+        return dict(**policy,native_options=options)
+
+    def dispatch_identity(self):
+        configuration=self.dispatch_configuration()
+        if configuration is None:return None
+        from algobench.formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
+        with pair_native_execution(PairNativeExecution(**configuration['native_options'])):
+            library=dict(current_native_library().identity)
+        return dict(configuration=configuration,library=library,
+            parent_stock_reservation_bytes=4*1024**3)
+
     def publish(self, relative, value):
         relative=Path(relative)
         compressed=(len(relative.parts)==3 and relative.parts[0] in ('kernel','structural')
@@ -635,6 +657,7 @@ class Calibration:
         self.identity=signed({k:v for k,v in self.identity.items() if k!='content_sha256'} |
             dict(pair_native_execution=self.native_identity(),f40_assignment_native=self.assignment_identity(),
                 priority_native=self.priority_identity(),
+                pair_dispatch=self.dispatch_identity(),
                 f40_date_schedule=dict(days=self.a.f40_day_concurrency,anchor_days=self.a.f40_anchor_concurrency,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
                     prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False)),
                 structural_reduction_workers=self.a.structural_reduction_workers,
@@ -678,9 +701,10 @@ class Calibration:
         native=self.native_identity()
         assignment=self.assignment_identity()
         priority=self.priority_identity()
-        if native is None and assignment is None and priority is None:return source
+        dispatch=self.dispatch_identity()
+        if native is None and assignment is None and priority is None and dispatch is None:return source
         return signed(dict(source_identity=source,pair_native_execution=native,
-            f40_assignment_native=assignment,priority_native=priority))
+            f40_assignment_native=assignment,priority_native=priority,pair_dispatch=dispatch))
 
     def accepted(self, phase, day):
         name='receipt.json.gz' if self.identity.get('daily_control_codec')=='gzip-v1' else 'receipt.json'
@@ -769,6 +793,7 @@ class Calibration:
             day=day, phase=phase, scales=scales, config=self.config, hot=hot,
             resource_ledger=resource_ledger,pair_native_options=self.native_options(),
             priority_build=str(self.a.priority_build) if getattr(self.a,'priority_build',None) else None,
+            pair_dispatch=self.dispatch_configuration(),
             input_identities=input_identities,
             function_profile_root=profile_root,
             stop_event=getattr(self.a,'stop_event',None))
@@ -1333,6 +1358,8 @@ def parse_args(argv=None):
     parser.add_argument('--pair-native-build',type=Path)
     parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--priority-build',type=Path)
+    parser.add_argument('--pair-dispatch-policy',type=Path)
+    parser.add_argument('--pair-dispatch-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--batch-input-identities',action='store_true')
     parser.add_argument('--page-workload-model',type=Path)
@@ -1341,6 +1368,10 @@ def parse_args(argv=None):
     parser.add_argument('--structural-config', type=Path,
         default=REPO/'因子/algobench/configs/formal_real_data_calibration_sse_public_340_v1.yaml')
     args=parser.parse_args(argv)
+    if bool(args.pair_dispatch_policy)!=bool(args.pair_dispatch_build):
+        parser.error('SSE selective pairing requires both policy and native build')
+    if args.pair_dispatch_policy is not None and (args.pair_native_build is not None or args.overlap_days<2):
+        parser.error('SSE selective pairing requires the shared ledger and its own native scope')
     if args.f40_borrow_sides and args.pair_native_build is not None:
         parser.error('F40 side borrowing requires the Python pairing path')
     if args.f40_anchor_concurrency>args.f40_day_concurrency:

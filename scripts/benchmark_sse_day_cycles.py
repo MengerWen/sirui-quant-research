@@ -160,7 +160,8 @@ def main():
         source_root=str(source),source_complete_sha256=complete['content_sha256'],dates=dates,
         repetitions=repetitions,day_concurrency=concurrency,
         parser_threads=settings.parser_threads,
-        resources=resources,pair_native_enabled=False,
+        resources=resources,pair_native_enabled=campaign.identity.get('pair_dispatch') is not None,
+        pair_dispatch=campaign.identity.get('pair_dispatch'),priority_native=campaign.identity.get('priority_native'),
         formal_601_days_started=False,raw_data_persisted=False,
         cycle_boundary='parent_dispatch_to_next_parent_dispatch_including_acceptance',
         stages=stages,checks=checks,passed=len(checks)==6*repetitions and all(row['passed'] for row in checks)))

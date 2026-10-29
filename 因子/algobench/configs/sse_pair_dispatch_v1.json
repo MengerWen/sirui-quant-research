@@ -1,0 +1,9 @@
+{
+  "schema_version": "sse-pair-dispatch-v1",
+  "workload_proxy": "public_order_cancel_time_window_upper_bound_3p11s",
+  "minimum_workload": {
+    "kernel": 80000000,
+    "structural": null
+  },
+  "component_evidence": "reports/2026-10/2026-10-29-sse-cpp-final-round-evidence/h2-prefix-crossover-r02.json"
+}

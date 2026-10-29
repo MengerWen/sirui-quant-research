@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from algobench.formal_sse_pair_dispatch import sse_pair_workload
+from algobench.formal_sse_pair_dispatch import sse_pair_dispatch_execution,sse_pair_backend,load_sse_pair_policy
+from algobench.formal_pair_native import current_pair_native_execution
 
 
 def value(submit,cancel):
@@ -22,3 +24,39 @@ def test_workload_preserves_empty_axis_and_rejects_missing_clocks():
     assert sse_pair_workload(value([],[]))==0
     with pytest.raises(ValueError,match='complete'):
         sse_pair_workload(value([pd.NaT],[]))
+
+
+def test_sse_backend_separates_h2_threshold_from_h3_and_restores_after_failure():
+    date=pd.Timestamp('2026-06-30 09:30:00')
+    public=value([date,date],[date,date])
+    configuration=dict(policy=dict(minimum_workload=dict(kernel=4,structural=None)),
+        native_options=dict(enabled=True,production_algorithms=True,threads=1,logical_partitions=1,
+            build_manifest='/frozen/BUILD.json'))
+    with sse_pair_dispatch_execution(configuration) as routes:
+        with sse_pair_backend(public,structural=False):
+            assert current_pair_native_execution().enabled
+            assert current_pair_native_execution().production_algorithms
+        with sse_pair_backend(public,structural=True):
+            assert not current_pair_native_execution().enabled
+        with sse_pair_backend(value([date],[date]),structural=False):
+            assert not current_pair_native_execution().enabled
+        with pytest.raises(RuntimeError),sse_pair_backend(public,structural=False):
+            raise RuntimeError('collection error')
+        assert not current_pair_native_execution().enabled
+    assert [r['native_selected'] for r in routes]==[True,False,False,True]
+    with sse_pair_dispatch_execution(None),sse_pair_backend(public,structural=False):
+        assert not current_pair_native_execution().enabled
+
+
+def test_policy_binds_execution_thresholds_and_rejects_scientific_gates(tmp_path):
+    import json,hashlib
+    policy=dict(schema_version='sse-pair-dispatch-v1',
+        workload_proxy='public_order_cancel_time_window_upper_bound_3p11s',
+        minimum_workload=dict(kernel=80_000_000,structural=None),component_evidence='component.json')
+    path=tmp_path/'policy.json'
+    path.write_text(json.dumps(policy),encoding='utf-8')
+    assert load_sse_pair_policy(path)==dict(policy=policy,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    policy['quantity_gate_fraction']=.2
+    path.write_text(json.dumps(policy),encoding='utf-8')
+    with pytest.raises(ValueError,match='execution contract'):
+        load_sse_pair_policy(path)

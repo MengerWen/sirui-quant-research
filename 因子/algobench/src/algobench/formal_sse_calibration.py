@@ -151,7 +151,11 @@ def _build(value, *, window_spec, quote, sinks, execution, structural=True, dire
         if not structural:
             columns=tuple(dict.fromkeys((*columns,*candidate_replay.columns)))
             sinks=(*sinks,candidate_replay)
-    return build_shared_artifacts(value.events, factor_input=value,
+    from .formal_sse_pair_dispatch import sse_pair_backend
+    def build(*args,**kwargs):
+        with sse_pair_backend(value,structural=structural):
+            return build_shared_artifacts(*args,**kwargs)
+    return build(value.events, factor_input=value,
         replay_options=ReplayOptions(NATIVE_SSE_CUTOFF_REPLAY, True),
         window_spec=window_spec, quote_tick_metadata=quote, prestate_top_n=5,
         pair_candidate_window_seconds=3.11, pair_candidate_window_events=None,

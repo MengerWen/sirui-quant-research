@@ -445,6 +445,9 @@ def anchor_configuration(args, target, day, engineering, research_sha):
         '--parser-threads',str(getattr(args,'parser_threads',4))]
     if args.pair_native_build is not None:
         options.extend(['--pair-native-build',str(args.pair_native_build),'--pair-native-threads',str(args.pair_native_threads)])
+    for name in ('pair_dispatch_policy','pair_dispatch_build','priority_build','f40_assignment_build'):
+        value=getattr(args,name,None)
+        if value is not None:options.extend(['--'+name.replace('_','-'),str(value)])
     if getattr(args,'page_workload_model',None) is not None:
         options.extend(['--page-workload-model',str(args.page_workload_model),
             '--page-workload-target',str(args.page_workload_target)])
@@ -579,7 +582,8 @@ def anchor(args):
         evidence=signed(dict(passed=True,date=day,revision=args.expected_revision,stocks=2296,
             five_kernel_reference_sha256=original_sha,independent_order_reference_sha256=research_sha,
             all_physical_order_supports_compared=True,heavy_codes=heavy,heavy_checks=records,
-            pair_native_execution=campaign.native_identity(),resource_ledger=None if ledger is None else ledger.snapshot(),
+            pair_native_execution=campaign.native_identity(),pair_dispatch=campaign.dispatch_identity(),
+            priority_native=campaign.priority_identity(),resource_ledger=None if ledger is None else ledger.snapshot(),
             raw_persistent_files=0,intended_use='correctness_and_component_timing_only'))
         campaign.publish('ANCHOR.json',evidence)
         print(json.dumps({key:value for key,value in evidence.items() if key!='heavy_checks'}),flush=True)
@@ -837,10 +841,13 @@ def project_complete_boundary(args,publication,root,result,phases,workload,prior
         capacity.get('cpu_seconds',0.),len(result['dates']))
     anchor_name=getattr(args,'anchor_candidate',None)
     anchor=check_signed(publication.read_json(OUTPUT/(anchor_name or 'anchor-r01')/'ANCHOR.json'))
+    anchor_identity=check_signed(publication.read_json(root/'run_identity.json')) if anchor_name else None
     if anchor_name and (not anchor['passed'] or anchor['revision']!=result['revision']
             or anchor['stocks']!=2296 or not anchor['all_physical_order_supports_compared']
-            or anchor['pair_native_execution'] is not None):
-        raise ValueError('final anchor must pass the complete Python checks at the measured revision')
+            or anchor['pair_native_execution'] is not None
+            or anchor.get('pair_dispatch')!=anchor_identity.get('pair_dispatch')
+            or anchor.get('priority_native')!=anchor_identity.get('priority_native')):
+        raise ValueError('final anchor must pass complete checks with the measured execution identity')
     d8_checks=[next(row for row in anchor['heavy_checks'] if row['workers']==1),anchor['heavy_checks'][-1]]
     d8_wall=sum(row['timing']['wall_seconds'] for row in d8_checks)
     d8_cpu=sum(row['timing']['cpu_seconds'] for row in d8_checks)
@@ -917,7 +924,10 @@ def verified_day_cycles(args,publication,root,result,*,proxy_scale=None):
             or source_identity['daily_schedule']['overlap_days']!=concurrency
             or source_identity['daily_schedule'].get('completed_day_buffer',0)!=probe.get('completed_day_buffer',0)
             or source_identity['daily_schedule'].get('parser_threads',4)!=probe.get('parser_threads',4)
-            or probe['pair_native_enabled'] or probe['raw_data_persisted'] or probe['formal_601_days_started']
+            or bool(probe['pair_native_enabled'])!=bool(source_identity.get('pair_dispatch'))
+            or probe.get('pair_dispatch')!=source_identity.get('pair_dispatch')
+            or probe.get('priority_native')!=source_identity.get('priority_native')
+            or probe['raw_data_persisted'] or probe['formal_601_days_started']
             or not probe['passed'] or len(checks)!=len(expected) or not all(row['passed'] for row in checks)
             or {(row['phase'],row['cycle'],row['date']) for row in checks}!=expected
             or guard['exit_code']!=0 or guard['git_revision']!=result['revision']
@@ -1056,12 +1066,18 @@ def main(argv=None):
     parser.add_argument('--baseline')
     parser.add_argument('--candidate')
     parser.add_argument('--pair-native-build',type=Path)
+    parser.add_argument('--pair-dispatch-policy',type=Path)
+    parser.add_argument('--pair-dispatch-build',type=Path)
+    parser.add_argument('--priority-build',type=Path)
+    parser.add_argument('--f40-assignment-build',type=Path)
     parser.add_argument('--pair-native-threads',type=int,choices=(1,4,8,16),default=4)
     parser.add_argument('--response-block-size',type=int,choices=(1024,8192,65536),default=65536)
     parser.add_argument('--response-time-bucket-ns',type=int,choices=(250_000_000,1_000_000_000,3_110_000_000),default=250_000_000)
     args=parser.parse_args(argv)
     if args.pair_native_build is not None and args.mode!='anchor':
         parser.error('native build selection is restricted to the correctness anchor')
+    if any(getattr(args,name) is not None for name in ('pair_dispatch_policy','pair_dispatch_build','priority_build','f40_assignment_build')) and args.mode!='anchor':
+        parser.error('native component selection is restricted to the correctness anchor')
     if args.sql_series is not None and (not args.sql_series or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.sql_series)):
         parser.error('SQL series must use lowercase letters, digits and hyphens')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.expected_revision:
