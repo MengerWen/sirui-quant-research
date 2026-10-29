@@ -1,0 +1,311 @@
+{
+  "attempt": "speed-window-identity-trigger-r01",
+  "days": [
+    {
+      "date": "2024-03-20",
+      "manifest": {
+        "compression": "gzip",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-window-identity-trigger-r01/old256/runs/2024-03-20/speed-window-identity-trigger-r01/panel_win0930_0935/shards/date=2024-03-20.telemetry.json.gz",
+        "sha256": "7febf7af7c6df4f092634aac8f6db6445fed10d334278a42691e9c5a6504b4db"
+      },
+      "stocks": 2844,
+      "attempted": 2841,
+      "reclaimed": 9,
+      "reclaim_wall_seconds": 1.3766496200114489,
+      "maximum_reclaim_wall_seconds": 0.18131893686950207,
+      "per_worker": {
+        "2306430": {
+          "stocks": 111,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.014041446149349213
+        },
+        "2305569": {
+          "stocks": 94,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.0832189042121172
+        },
+        "2305431": {
+          "stocks": 161,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.02096244879066944
+        },
+        "null": {
+          "stocks": 3,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.0
+        },
+        "2306426": {
+          "stocks": 204,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.13971923291683197
+        },
+        "2305593": {
+          "stocks": 117,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.015517355874180794
+        },
+        "2305580": {
+          "stocks": 201,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.028344430029392242
+        },
+        "2306429": {
+          "stocks": 171,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.02353079617023468
+        },
+        "2305432": {
+          "stocks": 256,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.11244995705783367
+        },
+        "2305426": {
+          "stocks": 139,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.12102575786411762
+        },
+        "2305433": {
+          "stocks": 159,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.20367315784096718
+        },
+        "2305555": {
+          "stocks": 184,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.02368401549756527
+        },
+        "2305429": {
+          "stocks": 249,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.27745154686272144
+        },
+        "2305543": {
+          "stocks": 155,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.22496534138917923
+        },
+        "2305430": {
+          "stocks": 347,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.047908563166856766
+        },
+        "2306428": {
+          "stocks": 179,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.02514110691845417
+        },
+        "2305530": {
+          "stocks": 114,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.015015559270977974
+        }
+      },
+      "daily_compute": 577.4563003666699,
+      "daily_extraction": 20.625397035852075
+    },
+    {
+      "date": "2026-03-19",
+      "manifest": {
+        "compression": "gzip",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-window-identity-trigger-r01/old256/runs/2026-03-19/speed-window-identity-trigger-r01/panel_win0930_0935/shards/date=2026-03-19.telemetry.json.gz",
+        "sha256": "5089d5fe7be5fd8b29ae0e0956e10aa710939a0524b68dfe3cc0cef569d07644"
+      },
+      "stocks": 2884,
+      "attempted": 2878,
+      "reclaimed": 26,
+      "reclaim_wall_seconds": 3.2314563058316708,
+      "maximum_reclaim_wall_seconds": 0.23251909017562866,
+      "per_worker": {
+        "2305430": {
+          "stocks": 220,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.107749342918396
+        },
+        "2305433": {
+          "stocks": 133,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.2512158155441284
+        },
+        "2305569": {
+          "stocks": 230,
+          "reclaims": 3,
+          "reclaim_wall_seconds": 0.33208041824400425
+        },
+        "2305426": {
+          "stocks": 204,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.1935295034199953
+        },
+        "2305555": {
+          "stocks": 154,
+          "reclaims": 3,
+          "reclaim_wall_seconds": 0.3618956748396158
+        },
+        "2305530": {
+          "stocks": 212,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.27485697343945503
+        },
+        "2306429": {
+          "stocks": 137,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.18655884452164173
+        },
+        "2305431": {
+          "stocks": 178,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.10334211960434914
+        },
+        "2305593": {
+          "stocks": 203,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.35485907830297947
+        },
+        "2305543": {
+          "stocks": 180,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.12034419178962708
+        },
+        "2305432": {
+          "stocks": 152,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.20162304118275642
+        },
+        "2306430": {
+          "stocks": 210,
+          "reclaims": 3,
+          "reclaim_wall_seconds": 0.2842460200190544
+        },
+        "2306426": {
+          "stocks": 196,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.22038623318076134
+        },
+        "2306428": {
+          "stocks": 178,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.02492302842438221
+        },
+        "2305429": {
+          "stocks": 170,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.1963124480098486
+        },
+        "2305580": {
+          "stocks": 121,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.017533572390675545
+        },
+        "null": {
+          "stocks": 6,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.0
+        }
+      },
+      "daily_compute": 286.847395086661,
+      "daily_extraction": 18.0607459358871
+    },
+    {
+      "date": "2026-06-15",
+      "manifest": {
+        "compression": "gzip",
+        "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-window-identity-trigger-r01/old256/runs/2026-06-15/speed-window-identity-trigger-r01/panel_win0930_0935/shards/date=2026-06-15.telemetry.json.gz",
+        "sha256": "182fc33d81a8c1b9ce7111d3a3e4e0bad40d591e38adae151efa8b1367862305"
+      },
+      "stocks": 2893,
+      "attempted": 2882,
+      "reclaimed": 62,
+      "reclaim_wall_seconds": 7.317762643098831,
+      "maximum_reclaim_wall_seconds": 0.2041596006602049,
+      "per_worker": {
+        "2305433": {
+          "stocks": 183,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.6029654107987881
+        },
+        "2305429": {
+          "stocks": 164,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.6382255330681801
+        },
+        "null": {
+          "stocks": 11,
+          "reclaims": 0,
+          "reclaim_wall_seconds": 0.0
+        },
+        "2306429": {
+          "stocks": 199,
+          "reclaims": 6,
+          "reclaim_wall_seconds": 0.6186027675867081
+        },
+        "2305543": {
+          "stocks": 185,
+          "reclaims": 6,
+          "reclaim_wall_seconds": 0.5738257523626089
+        },
+        "2305432": {
+          "stocks": 167,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.47721926122903824
+        },
+        "2306428": {
+          "stocks": 197,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.23940317332744598
+        },
+        "2305580": {
+          "stocks": 184,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.12479773350059986
+        },
+        "2305426": {
+          "stocks": 176,
+          "reclaims": 2,
+          "reclaim_wall_seconds": 0.24063325487077236
+        },
+        "2305569": {
+          "stocks": 186,
+          "reclaims": 4,
+          "reclaim_wall_seconds": 0.5157691799104214
+        },
+        "2305431": {
+          "stocks": 178,
+          "reclaims": 4,
+          "reclaim_wall_seconds": 0.43503585644066334
+        },
+        "2306426": {
+          "stocks": 170,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.6160530149936676
+        },
+        "2306430": {
+          "stocks": 184,
+          "reclaims": 3,
+          "reclaim_wall_seconds": 0.44830106012523174
+        },
+        "2305593": {
+          "stocks": 186,
+          "reclaims": 3,
+          "reclaim_wall_seconds": 0.4831385500729084
+        },
+        "2305530": {
+          "stocks": 188,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.5464658457785845
+        },
+        "2305555": {
+          "stocks": 173,
+          "reclaims": 5,
+          "reclaim_wall_seconds": 0.6175265870988369
+        },
+        "2305430": {
+          "stocks": 162,
+          "reclaims": 1,
+          "reclaim_wall_seconds": 0.13979966193437576
+        }
+      },
+      "daily_compute": 467.4342922605574,
+      "daily_extraction": 19.0589680634439
+    }
+  ]
+}

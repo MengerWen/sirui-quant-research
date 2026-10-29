@@ -1,0 +1,24 @@
+{
+  "archive": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/control-archives/2026-10-29-completed-speed-round-logs-r06/completed-speed-round-logs.tar.gz",
+    "sha256": "06c3b07f6abb6b8ecda522a80df7239f0e803d6cae86f45b7b9faf0ca5d41459",
+    "bytes": 240010
+  },
+  "profiles": [
+    {
+      "prepared_pid": 2305074,
+      "book_seconds": 0.7877290137112141,
+      "numeric_hash_seconds": 0.02440354973077774,
+      "parameter_preload": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "file_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+      },
+      "parameter_seconds": 1.3456647861748934,
+      "frozen_core_objects": 263501,
+      "core_freeze_seconds": 0.2261601872742176,
+      "preparation_seconds": 2.4778350107371807,
+      "started_monotonic": 9051178.567052912,
+      "finished_monotonic": 9051181.044888772
+    }
+  ]
+}
