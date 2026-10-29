@@ -614,7 +614,9 @@ def finalize_accepted_day(store, day, *, shared_worker_runtime=False):
             bucket = formal_day_bucket_root(store.root/'old256/runs'/day/old['attempt'], day,
                 window_token='win_0930_0935')
             record = summary_completion(bucket, publisher=store.publisher, run_identity_sha256=store.identity_hash)
-            compact_day(record, VersioningObjects(), local_release_root(bucket)/'detail-staging', storage='s3')
+            objects = VersioningObjects()
+            require_unversioned(objects)
+            compact_day(record, objects, local_release_root(bucket)/'detail-staging', storage='s3')
         return result
     return release_day(store, day)
 
