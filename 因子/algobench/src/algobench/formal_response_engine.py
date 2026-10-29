@@ -3577,11 +3577,18 @@ class ResponseBatchEvaluator:
 
         response = self.context.response
         result: dict[int, set[int]] = {}
-        for position in range(response.event_count):
-            start = int(response.trigger_offsets[position])
-            end = int(response.trigger_offsets[position + 1])
-            for order_id in response.trigger_order_ids[start:end]:
-                result.setdefault(int(order_id), set()).add(position)
+        for start in range(0, len(response.trigger_order_ids), 32768):
+            stop = min(start + 32768, len(response.trigger_order_ids))
+            # right 越过空事件的重复偏移，并保持边界触发项所属的事件。
+            positions = np.searchsorted(response.trigger_offsets,
+                np.arange(start, stop, dtype=np.int64), side="right") - 1
+            for value, position in zip(response.trigger_order_ids[start:stop].tolist(), positions.tolist()):
+                order_id = int(value)
+                existing = result.get(order_id)
+                if existing is None:
+                    result[order_id] = {position}
+                else:
+                    existing.add(position)
         return result
 
     def _time_weighted_batch_rule_range_winners_no_exclusion(
