@@ -14,13 +14,14 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
-from algobench.signal_horizon_study import analyze, check_k1, check_k2, check_k3, download, probe_minute_source
+from algobench.signal_horizon_study import (analyze, analyze_overnight, fetch_overnight_limits,
+    check_k1, check_k2, check_k3, download, probe_minute_source)
 from sirui_trading_window import is_trading_day
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "download", "k1", "k2", "k3", "probe", "analyze"))
+    parser.add_argument("phase", choices=("pilot", "download", "k1", "k2", "k3", "probe", "analyze", "overnight", "overnight-limits"))
     parser.add_argument("--signal", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -28,13 +29,26 @@ def main(argv=None):
     parser.add_argument("--reference-cache", type=Path, action="append", default=[])
     parser.add_argument("--stock-batch-size", type=int, default=256)
     parser.add_argument("--reuse-k1", type=Path, help="复用与数据 manifest 绑定的首轮根数、覆盖和停牌检查")
+    parser.add_argument("--source", type=Path, help="已通过检查的10-29价格及完整精度指标目录")
+    parser.add_argument("--limits", type=Path, help="跌停价离线参考；缺少时D4受阻，其余测量继续")
     args = parser.parse_args(argv)
     actual_revision = subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip()
     if args.revision != actual_revision:
         parser.error("--revision must equal the executing checkout HEAD")
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    if args.phase in {"pilot", "download"}:
+    if args.phase == "overnight-limits":
+        result = fetch_overnight_limits(signal=args.signal, output=args.output, revision=args.revision,
+                                        is_trading_day=is_trading_day)
+        print(json.dumps(result, default=str), flush=True)
+    elif args.phase == "overnight":
+        if args.source is None:
+            parser.error("overnight requires --source")
+        result = analyze_overnight(signal=args.signal, root=args.root, source=args.source, output=args.output,
+                                   revision=args.revision, limits=args.limits)
+        print(json.dumps(result, default=str), flush=True)
+        return 0 if all(result[k] for k in ("K1", "K2", "K3")) else 2
+    elif args.phase in {"pilot", "download"}:
         result = download(signal=args.signal, root=args.root, revision=args.revision, phase=args.phase,
                           is_trading_day=is_trading_day, cache_files=tuple(args.reference_cache),
                           stock_batch_size=args.stock_batch_size)

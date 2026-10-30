@@ -447,3 +447,232 @@ def analyze(*, signal: Path, root: Path, output: Path, revision: str) -> dict:
     result = cleaned(result)
     durable_json(output / "analysis.json", result)
     return result
+
+
+def fetch_overnight_limits(*, signal: Path, output: Path, revision: str, is_trading_day) -> dict:
+    """仅补取旧预测覆盖日期与证券的一个日线字段。"""
+    from .anchors.rqdata_fetch import _atomic_write_parquet
+    panel = read_signal(signal)
+    now = lambda: datetime.now(ZoneInfo("Asia/Shanghai"))
+    window = lambda: assert_download_window(now(), is_trading_day=is_trading_day)
+    budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
+    output.mkdir(parents=True, exist_ok=True)
+    started = now().isoformat()
+    try:
+        window()
+        client = load_paced_client(budget)
+        before = dict(client.user.get_quota())
+        if quota_remaining(before) < 32 * 1024**2:
+            raise QuotaWait("insufficient quota for limit-down reference")
+        codes = [c + ".XSHE" for c in sorted(panel["code"].unique())]
+        window()
+        raw = client.get_price(codes, start_date=panel["date"].min(), end_date=panel["date"].max(),
+            frequency="1d", fields=["limit_down"], adjust_type="none", skip_suspended=False, expect_df=True)
+        after = dict(client.user.get_quota())
+        window()
+        frame = raw.reset_index().rename(columns={"order_book_id": "rq_code"})
+        frame["date"] = pd.to_datetime(frame["date"]).dt.strftime("%Y-%m-%d")
+        frame["code"] = frame["rq_code"].str.split(".").str[0]
+        if frame.duplicated(["date", "code"]).any() or frame.empty:
+            raise ValueError("invalid limit-down reference keys")
+        path = output / "limit_down.parquet"
+        _atomic_write_parquet(frame[["date", "code", "limit_down"]], path, compression="zstd")
+        result = dict(status="complete", revision=revision, started_at=started, ended_at=now().isoformat(),
+            calls=1, fields=["limit_down"], adjust_type="none", rows=len(frame), before=before, after=after,
+            path=str(path), bytes=path.stat().st_size, sha256=_sha256_file(path), network=budget.snapshot())
+    except Exception as error:
+        # 供应商异常可能含连接信息；D4 受阻不阻止其余离线测量。
+        result = dict(status="blocked", revision=revision, started_at=started, ended_at=now().isoformat(),
+                      error_type=type(error).__name__, network=budget.snapshot())
+    durable_json(output / "limit_down.json", result)
+    return result
+
+
+def _overnight_independent(scores, current_bars, next_bars, reference, *, next_date):
+    """K2 直接逐股读原始分钟与日线，独立排序、取均值和计算基准。"""
+    def minute_price(block, stamp):
+        times = pd.to_datetime(block["timestamp"])
+        exact = block.loc[times.eq(stamp)]
+        if len(exact) and exact["volume"].iloc[0] > 0 and exact["total_turnover"].iloc[0] > 0:
+            return float(exact["total_turnover"].iloc[0] / exact["volume"].iloc[0])
+        prior = block.loc[(times < stamp) & block["volume"].gt(0) & block["total_turnover"].gt(0)
+                          & np.isfinite(block["close"]) & block["close"].gt(0)].sort_values("timestamp")
+        return float(prior["close"].iloc[-1]) if len(prior) else math.nan
+    first = {str(c).split(".")[0]: b for c, b in current_bars.groupby("rq_code", sort=False)}
+    second = {str(c).split(".")[0]: b for c, b in next_bars.groupby("rq_code", sort=False)}
+    refs = reference.set_index("code").to_dict("index")
+    rows = []
+    day = str(scores["date"].iloc[0])
+    for r in scores.to_dict("records"):
+        code = r["code"]
+        if not r["rank_base"] or not r["entry_valid"] or code not in first:
+            continue
+        current = first[code]
+        exact = current.loc[pd.to_datetime(current["timestamp"]).eq(pd.Timestamp(day + " 09:36"))]
+        if exact.empty or not (exact["volume"].iloc[0] > 0 and exact["total_turnover"].iloc[0] > 0):
+            continue
+        entry = float(exact["total_turnover"].iloc[0] / exact["volume"].iloc[0])
+        ref = refs[code]
+        if ref["is_suspended"]:
+            close = current.loc[pd.to_datetime(current["timestamp"]).eq(pd.Timestamp(day + " 15:00"))]
+            close_price = (float(close["close"].iloc[0]) if len(close) and close["volume"].iloc[0] > 0
+                           and close["total_turnover"].iloc[0] > 0 else
+                           float(current.loc[current["volume"].gt(0) & current["total_turnover"].gt(0)]
+                                 .sort_values("timestamp")["close"].iloc[-1]))
+            opening, following = close_price, close_price
+        else:
+            opening = float(ref["open"])
+            following = minute_price(second[code], pd.Timestamp(next_date + " 09:36"))
+        rows.append((float(r["score"]), code, bool(r["no_long"]), opening / entry - 1, following / entry - 1))
+    rows.sort(key=lambda r: (-r[0], r[1]))
+    k = math.ceil(.2 * len(rows))
+    result = {}
+    for clock, column in (("next_open", 3), ("next_09:35", 4)):
+        pool = sum(r[column] for r in rows) / len(rows)
+        selected = [r[column] for r in rows[:k] if not r[2]]
+        l = sum(selected) / len(selected)
+        result[clock] = dict(L=l, L_excess=l - pool)
+    return result
+
+
+def analyze_overnight(*, signal: Path, root: Path, source: Path, output: Path, revision: str,
+                      limits: Path | None = None) -> dict:
+    from .signal_horizon import (OVERNIGHT_EXITS, QUANTILES, overnight_prices, overnight_day,
+                                summarize_overnight)
+    from .anchors.rqdata_fetch import _atomic_write_parquet
+    started, cpu = time.perf_counter(), time.process_time()
+    started_at = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    panel, identity = _checked_identity(signal=signal, root=root, output=source)
+    old = json.loads((source / "analysis.json").read_text(encoding="utf-8"))
+    if any(old[k] != v for k, v in identity.items()) or old["days"] != panel["date"].nunique():
+        raise ValueError("source analysis input identity differs")
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    inputs = []
+    inventory = {x["path"]: x for x in manifest["files"]}
+    def read(path, *, dataset=False):
+        digest = _sha256_file(path)
+        if dataset and digest != inventory[path.relative_to(root).as_posix()]["sha256"]:
+            raise ValueError("dataset content mismatch: " + str(path))
+        inputs.append(dict(path=str(path), sha256=digest, bytes=path.stat().st_size))
+        return pd.read_parquet(path)
+    days = sorted(panel["date"].unique())
+    scores = {day: part for day, part in panel.groupby("date", sort=True)}
+    calendar = json.loads((root / "reference_calendar.json").read_text(encoding="utf-8"))
+    positions = [calendar.index(day) for day in days]
+    if any(b != a+1 for a, b in zip(positions[:-1], positions[1:])):
+        raise ValueError("signal dates skip a trading day; next-day pairing is undefined")
+    cached, same_rows = {}, []
+    output.mkdir(parents=True, exist_ok=True)
+    for day in days:
+        prices = read(source / "exit_prices" / f"{day}.parquet")
+        cached[day] = prices
+        same_rows.append(evaluate_day(scores[day], prices, exits=("close",))[0])
+    same = pd.concat(same_rows, ignore_index=True)
+    original = read(source / "daily_metrics.parquet")
+    original = original.loc[original["exit"].eq("close")].sort_values(["date", "q"]).reset_index(drop=True)
+    same = same.sort_values(["date", "q"]).reset_index(drop=True)
+    if same[["date", "q"]].to_dict("records") != original[["date", "q"]].to_dict("records"):
+        raise ValueError("K1 daily keys differ")
+    metrics = ["L", "S", "A", "spread", "L_excess", "S_excess", "A_excess", "spread_excess", "market_return", "IC", "sigma"]
+    differences = {m: float((same[m] - original[m]).abs().max() * (1 if m == "IC" else 1e4)) for m in metrics}
+    old_summary = pd.read_csv(source / "summary.csv", float_precision="round_trip")
+    new_summary = summarize_daily(same)
+    comparison = new_summary.merge(old_summary.loc[old_summary["exit"].eq("close")],
+        on=["exit", "minutes", "q", "metric"], suffixes=("_new", "_old"), validate="one_to_one")
+    summary_error = max(float((comparison[f"{c}_new"] - comparison[f"{c}_old"]).abs().max())
+                        for c in ("mean", "std", "t", "positive_fraction", "days", "long_trades", "short_trades"))
+    counts_equal = all(same[c].equals(original[c]) for c in ("N", "selected_each", "long_trades", "short_trades", "fallback_count"))
+    nulls_equal = same[metrics].isna().equals(original[metrics].isna())
+    k1 = dict(passed=counts_equal and nulls_equal and all(v <= 1e-9 for v in differences.values()) and summary_error <= 1e-9,
+              days=len(days), daily_cells=len(same) * len(metrics), daily_max_differences_bp=differences,
+              counts_equal=counts_equal, nulls_equal=nulls_equal,
+              summary_max_difference=summary_error, summary_rows=len(comparison))
+    durable_json(output / "k1.json", k1)
+    if not k1["passed"]:
+        raise ValueError("K1 same-day close differs from source results")
+    def reference_dataset(name):
+        return pd.concat([read(root / p, dataset=True) for p in inventory if p.startswith("reference/" + name + "/")])
+    ref = reference_dataset("price_reference")
+    suspension = reference_dataset("suspension_reference")
+    ref = ref.merge(suspension[["date", "rq_code", "is_suspended"]], on=["date", "rq_code"], validate="one_to_one")
+    ref["date"] = pd.to_datetime(ref["date"]).dt.strftime("%Y-%m-%d")
+    ref["code"] = ref["rq_code"].str.split(".").str[0]
+    if limits is not None:
+        lim = read(limits)
+        ref = ref.merge(lim[["date", "code", "limit_down"]], on=["date", "code"], how="left", validate="one_to_one")
+    index_daily = read(root / "reference/index_daily.parquet", dataset=True).set_index("date")
+    index_prices = {}
+    for day in days:
+        bars = read(root / "indices" / f"{day}.parquet", dataset=True)
+        index = bars.loc[bars["rq_code"].eq("000852.XSHG")].set_index("timestamp")
+        # 指数成交量额是成分股合计；指数基准使用同一分钟末的指数点位。
+        index_prices[day] = {clock: float(index.loc[pd.Timestamp(day + " " + stamp), "close"])
+                            for clock, stamp in (("entry", "09:36"), ("09:35", "09:36"), ("10:00", "10:01"),
+                                                 ("11:29", "11:30"), ("close", "15:00"))}
+    daily, checks, diagnostics, coverage = [], [], [], []
+    previous = None
+    sample_days = {days[0], days[(len(days)-1)//2], days[-2]}
+    phase = dict(k1_reference_seconds=time.perf_counter()-started, minute_read=0., prices=0., metrics=0., write=0.)
+    max_error = 0.
+    (output / "exit_prices").mkdir(exist_ok=True)
+    for day, following_day in zip(days[:-1], days[1:]):
+        stamp = time.perf_counter()
+        bars = read(root / "stocks" / f"{following_day}.parquet", dataset=True)
+        phase["minute_read"] += time.perf_counter()-stamp
+        stamp = time.perf_counter()
+        following = build_exit_prices(bars, codes=scores[day]["code"], exits=("09:35", "10:00", "11:29", "close"))
+        prices = overnight_prices(cached[day], following, ref, bars, next_date=following_day)
+        denominator = index_prices[day]["entry"]
+        index_returns = dict(same_close=index_prices[day]["close"]/denominator-1,
+                            next_open=float(index_daily.loc[following_day, "open"])/denominator-1,
+                            **{"next_"+clock:index_prices[following_day][clock]/denominator-1
+                               for clock in ("09:35", "10:00", "11:29", "close")})
+        phase["prices"] += time.perf_counter()-stamp
+        stamp = time.perf_counter()
+        measured, previous, diagnostic = overnight_day(scores[day], prices, index_returns, previous_longs=previous)
+        max_error = max(max_error, diagnostic["max_chain_error"])
+        if day in sample_days:
+            current = read(root / "stocks" / f"{day}.parquet", dataset=True)
+            independent = _overnight_independent(scores[day], current, bars,
+                ref.loc[ref["date"].eq(following_day)], next_date=following_day)
+            for clock, values in independent.items():
+                vector = measured.loc[measured["exit"].eq(clock) & measured["q"].eq(.2)].iloc[0]
+                errors = {m:abs(v-float(vector[m]))/max(abs(v), 1e-300) for m,v in values.items()}
+                checks.append(dict(date=day, exit=clock, independent=values, vector={m:float(vector[m]) for m in values},
+                                   relative_errors=errors, passed=all(e<=1e-12 for e in errors.values())))
+        for clock in OVERNIGHT_EXITS:
+            valid = prices.loc[np.isfinite(prices["entry_price"]) & prices["entry_price"].gt(0)]
+            coverage.append(dict(date=day, exit=clock, N=len(valid),
+                suspended=int(valid["suspended"].sum()) if clock != "same_close" else 0,
+                stuck=int(valid[f"stuck_{clock}"].sum()), fallback=int(valid[f"fallback_{clock}"].sum()),
+                missing_limit=int(valid["limit_down"].isna().sum()) if clock != "same_close" else 0))
+        phase["metrics"] += time.perf_counter()-stamp
+        stamp = time.perf_counter()
+        _atomic_write_parquet(prices, output / "exit_prices" / f"{day}.parquet", compression="zstd")
+        phase["write"] += time.perf_counter()-stamp
+        diagnostics.append(dict(date=day, next_date=following_day, **diagnostic))
+        daily.append(measured)
+        print(json.dumps(dict(date=day, next_date=following_day, max_chain_error=max_error)), flush=True)
+    full = pd.concat(daily, ignore_index=True)
+    _atomic_write_parquet(full, output / "daily_metrics.parquet", compression="zstd")
+    summary = summarize_overnight(full)
+    summary.to_csv(output / "summary.csv", index=False)
+    periods = []
+    for label in ("month", "half"):
+        part = full.assign(period=full["date"].str[:7] if label=="month" else np.where(
+            full["date"].lt("2026-03"), "2025-10..2026-02", "2026-03..2026-06"))
+        periods.append(summarize_overnight(part, keys=("period", "exit", "q")).assign(period_type=label))
+    pd.concat(periods).to_csv(output / "periods.csv", index=False)
+    summarize_overnight(full, keys=("nontrading_gap", "exit", "q")).to_csv(output / "gaps.csv", index=False)
+    pd.DataFrame(coverage).to_csv(output / "coverage.csv", index=False)
+    durable_json(output / "k2.json", dict(passed=all(x["passed"] for x in checks), checks=checks))
+    durable_json(output / "k3.json", dict(passed=max_error<=1e-12, max_chain_error=max_error, days=diagnostics))
+    durable_json(output / "inputs.json", dict(**identity, files=inputs))
+    result = cleaned(dict(**identity, revision=revision, dataset_run_id=root.name, days=len(days)-1,
+        started_at=started_at, ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
+        wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu, phase_seconds=phase,
+        K1=k1["passed"], K2=all(x["passed"] for x in checks), K3=max_error<=1e-12,
+        D4="complete" if limits is not None and not any(x["missing_limit"] for x in coverage) else "blocked_or_partial",
+        index_price_definition="minute-end close at 09:36/10:01/11:30, daily opening, 15:00 close; index turnover/volume is not index points"))
+    durable_json(output / "analysis.json", result)
+    return result

@@ -273,6 +273,119 @@ def opening_market_quotes(bars: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([first, last], axis=1).reset_index()
 
 
+OVERNIGHT_EXITS = ("same_close", "next_open", "next_09:35", "next_10:00", "next_11:29", "next_close")
+
+
+def overnight_prices(current: pd.DataFrame, following: pd.DataFrame, reference: pd.DataFrame,
+                     bars: pd.DataFrame, *, next_date: str) -> pd.DataFrame:
+    """配对相邻交易日；全天停牌按进场日收盘估值，其余缺价不静默剔除。"""
+    day = str(current["date"].iloc[0])
+    if next_date <= day or set(following["date"].astype(str)) != {next_date}:
+        raise ValueError("following prices must belong to the next trading date")
+    result = current[["date", "code", "entry_price", "price_close", "fallback_close"]].copy()
+    result = result.rename(columns={"price_close": "price_same_close", "fallback_close": "fallback_same_close"})
+    ref = reference.copy()
+    if "code" not in ref:
+        ref["code"] = ref["rq_code"].str.split(".").str[0]
+    ref = ref.loc[ref["date"].astype(str).eq(next_date)].set_index("code")
+    if ref.index.has_duplicates:
+        raise ValueError("duplicate next-day reference")
+    ref = ref.reindex(result["code"])
+    if ref["is_suspended"].isna().any():
+        raise ValueError("unknown next-day suspension status")
+    result["next_date"] = next_date
+    result["nontrading_gap"] = (pd.Timestamp(next_date) - pd.Timestamp(day)).days > 1
+    result["suspended"] = ref["is_suspended"].to_numpy(dtype=bool)
+    result["price_next_open"] = ref["open"].to_numpy(dtype=float)
+    result["fallback_next_open"] = False
+    follow = following.set_index("code").reindex(result["code"])
+    for clock in ("09:35", "10:00", "11:29", "close"):
+        result[f"price_next_{clock}"] = follow[f"price_{clock}"].to_numpy()
+        result[f"fallback_next_{clock}"] = follow[f"fallback_{clock}"].fillna(False).to_numpy(dtype=bool)
+    for clock in OVERNIGHT_EXITS[1:]:
+        result.loc[result["suspended"], f"price_{clock}"] = result.loc[result["suspended"], "price_same_close"]
+        result.loc[result["suspended"], f"fallback_{clock}"] = False
+    work = minute_frame(bars)
+    limit = ref["limit_down"].to_numpy(dtype=float) if "limit_down" in ref else np.full(len(ref), np.nan)
+    result["limit_down"] = limit
+    known = np.isfinite(limit) & (limit > 0) & ~result["suspended"].to_numpy()
+    for clock in OVERNIGHT_EXITS:
+        result[f"stuck_{clock}"] = False
+    result["stuck_next_open"] = known & np.isclose(result["price_next_open"], limit, rtol=0, atol=1e-8)
+    for clock in ("09:35", "10:00", "11:29", "close"):
+        stamp = pd.Timestamp(next_date + (" 15:00" if clock == "close" else " " + clock))
+        if clock != "close":
+            stamp += pd.Timedelta(minutes=1)
+        exact = work.loc[work["timestamp"].eq(stamp)].set_index("code").reindex(result["code"])
+        result[f"stuck_next_{clock}"] = (known & np.isclose(exact["high"], limit, rtol=0, atol=1e-8)
+                                         & np.isclose(exact["low"], limit, rtol=0, atol=1e-8))
+    return result
+
+
+def overnight_day(panel: pd.DataFrame, prices: pd.DataFrame, index_returns: dict, *,
+                  previous_longs: dict | None = None, quantiles=QUANTILES):
+    """沿用当日股票池与排序；分段及标记在同一个多头集合上归约。"""
+    work = eligible_panel(panel).merge(prices, on=["date", "code"], how="left", validate="one_to_one")
+    missing = ~np.isfinite(work["entry_price"]) | work["entry_price"].le(0)
+    work = work.loc[~missing].copy()
+    for clock in OVERNIGHT_EXITS:
+        if not (np.isfinite(work[f"price_{clock}"]) & work[f"price_{clock}"].gt(0)).all():
+            raise ValueError(f"missing overnight exit valuation: {clock}")
+    ordered = work.sort_values(["score", "code"], ascending=[False, True], kind="stable")
+    selections, rows, max_error = {}, [], 0.
+    for q in quantiles:
+        long = ordered.iloc[:math.ceil(q * len(ordered))].loc[lambda x: ~x["no_long"]]
+        selections[q] = set(long["code"])
+        turnover = (len(selections[q] - previous_longs[q]) / len(long)
+                    if previous_longs is not None and len(long) else math.nan)
+        for clock in OVERNIGHT_EXITS:
+            values = work.assign(**{"return": work[f"price_{clock}"] / work["entry_price"] - 1})
+            selected_return = long[f"price_{clock}"] / long["entry_price"] - 1
+            first = long["price_same_close"] / long["entry_price"] - 1
+            overnight = long["price_next_open"] / long["price_same_close"] - 1
+            last = long[f"price_{clock}"] / long["price_next_open"] - 1
+            if clock == "same_close":
+                overnight, last = overnight * 0, last * 0
+            error = float(np.max(np.abs((1 + first) * (1 + overnight) * (1 + last) - 1 - selected_return))) if len(long) else 0.
+            # K3 覆盖整个股票池，包括没有入选多头的股票。
+            all_first = work["price_same_close"] / work["entry_price"]
+            all_overnight = work["price_next_open"] / work["price_same_close"]
+            all_last = work[f"price_{clock}"] / work["price_next_open"]
+            all_error = (all_first * all_overnight * all_last - work[f"price_{clock}"] / work["entry_price"]).abs().max()
+            max_error = max(max_error, error, float(all_error))
+            flags = {}
+            for name, mask in (("suspended", long["suspended"] & (clock != "same_close")),
+                               ("stuck", long[f"stuck_{clock}"]), ("fallback", long[f"fallback_{clock}"])):
+                flags.update({f"{name}_count": int(mask.sum()), f"{name}_fraction": float(mask.mean()),
+                              f"{name}_return": float(selected_return.loc[mask].mean())})
+            rows.append(dict(date=str(work["date"].iloc[0]), next_date=str(work["next_date"].iloc[0]),
+                exit=clock, nontrading_gap=bool(work["nontrading_gap"].iloc[0]),
+                **tail_metrics(values, quantile=q), L_index_excess=float(selected_return.mean()) - index_returns[clock],
+                index_return=index_returns[clock], segment_day=float(first.mean()), segment_overnight=float(overnight.mean()),
+                segment_next=float(last.mean()), turnover=turnover, **flags))
+    return pd.DataFrame(rows), selections, dict(missing_entry=int(missing.sum()), max_chain_error=max_error)
+
+
+def summarize_overnight(daily: pd.DataFrame, *, keys=("exit", "q")) -> pd.DataFrame:
+    base = summarize_daily(daily, keys=keys)
+    extra = ("L_index_excess", "segment_day", "segment_overnight", "segment_next", "turnover",
+             "suspended_fraction", "stuck_fraction", "fallback_fraction", "suspended_return", "stuck_return", "fallback_return")
+    rows = []
+    for key, group in daily.groupby(list(keys), dropna=False, sort=True):
+        key = key if isinstance(key, tuple) else (key,)
+        for metric in extra:
+            values = group[metric].dropna().to_numpy(dtype=float)
+            n = len(values)
+            mean = float(np.mean(values)) if n else math.nan
+            std = float(np.std(values, ddof=1)) if n > 1 else math.nan
+            scale = 1 if metric == "turnover" or metric.endswith("_fraction") else 1e4
+            rows.append(dict(zip(keys, key), metric=metric, mean=mean * scale, std=std * scale,
+                t=mean / std * math.sqrt(n) if std > 0 else math.nan,
+                positive_fraction=float(np.mean(values > 0)) if n else math.nan, days=n,
+                long_trades=int(group["long_trades"].sum()), short_trades=int(group["short_trades"].sum())))
+    return pd.concat([base, pd.DataFrame(rows)], ignore_index=True)
+
+
 def grouped_day(panel: pd.DataFrame, prices: pd.DataFrame, features: pd.DataFrame, *,
                 quantiles: Sequence[float] = (.1, .2)) -> tuple[pd.DataFrame, dict, dict]:
     _, diagnostics, priced = evaluate_day(panel, prices)

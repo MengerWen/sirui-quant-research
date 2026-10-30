@@ -1,0 +1,112 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.signal_horizon import (OVERNIGHT_EXITS, build_exit_prices, overnight_day,
+                                      overnight_prices, summarize_overnight)
+
+
+def fixture():
+    codes = [f"{i:06}" for i in range(1, 6)]
+    panel = pd.DataFrame(dict(date="2025-10-10", code=codes, score=[5., 4., 3., 2., 1.],
+        rank_base=True, entry_valid=True, no_long=False, no_short=False))
+    current = pd.DataFrame(dict(date="2025-10-10", code=codes, entry_price=10., price_close=11., fallback_close=False))
+    rows = []
+    for i, code in enumerate(codes):
+        for clock in ("09:31", "09:35", "09:36", "10:01", "11:30", "15:00"):
+            price = 12. + i
+            rows.append(dict(rq_code=code+".XSHE", timestamp=pd.Timestamp("2025-10-13 "+clock),
+                open=price, high=price, low=price, close=price, volume=100., total_turnover=price*100))
+    bars = pd.DataFrame(rows)
+    reference = pd.DataFrame(dict(date="2025-10-13", code=codes, open=[12., 13., 14., 15., 16.],
+        is_suspended=[False, False, False, False, True], limit_down=[12., 9., 10., 11., np.nan]))
+    following = build_exit_prices(bars, codes=codes, exits=("09:35", "10:00", "11:29", "close"))
+    return panel, current, following, reference, bars
+
+
+def test_next_trading_day_weekend_suspension_limit_and_chain():
+    panel, current, following, reference, bars = fixture()
+    prices = overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    assert prices.nontrading_gap.all()
+    suspended = prices.set_index("code").loc["000005"]
+    assert suspended.suspended
+    assert all(suspended[f"price_{h}"] == 11 for h in OVERNIGHT_EXITS[1:])
+    assert all(not suspended[f"stuck_{h}"] for h in OVERNIGHT_EXITS)
+    assert prices.loc[0, "stuck_next_open"] and prices.loc[0, "stuck_next_09:35"]
+    daily, selected, audit = overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, .01), quantiles=(.2, .4))
+    assert selected[.2] == {"000001"}
+    assert audit["max_chain_error"] <= 1e-12
+    row = daily.loc[daily.exit.eq("next_open") & daily.q.eq(.2)].iloc[0]
+    assert row.L == pytest.approx(.2)
+    assert row.L_excess == pytest.approx(.2 - np.mean([.2, .3, .4, .5, .1]))
+    assert row.L_index_excess == pytest.approx(.19)
+    assert row.stuck_fraction == 1
+    assert row.segment_day == pytest.approx(.1)
+    assert row.segment_overnight == pytest.approx(12/11-1)
+    assert row.segment_next == 0
+    summary = summarize_overnight(daily)
+    assert summary.loc[summary.metric.eq("L_index_excess") & summary.exit.eq("next_open") & summary.q.eq(.2), "mean"].iloc[0] == pytest.approx(1900)
+
+
+def test_fallback_before_exit_and_missing_limit_is_unknown():
+    panel, current, following, reference, bars = fixture()
+    bars.loc[bars.timestamp.eq(pd.Timestamp("2025-10-13 09:36")), "volume"] = 0
+    following = build_exit_prices(bars, exits=("09:35", "10:00", "11:29", "close"))
+    prices = overnight_prices(current, following, reference.drop(columns="limit_down"), bars, next_date="2025-10-13")
+    assert prices.loc[0, "fallback_next_09:35"]
+    assert prices.loc[0, "price_next_09:35"] == 12
+    assert prices.limit_down.isna().all()
+    assert not prices.filter(like="stuck_").to_numpy().any()
+    assert not prices.loc[4, "fallback_next_09:35"]
+
+
+def test_continuing_longs_turnover_and_ties_preserve_side_exclusion():
+    panel, current, following, reference, bars = fixture()
+    panel["score"] = 1.
+    panel.loc[0, "no_long"] = True
+    prices = overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    daily, selected, _ = overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.),
+        previous_longs={.4:{"000001"}}, quantiles=(.4,))
+    assert selected[.4] == {"000002"}
+    assert daily.turnover.eq(1).all()
+    daily, _, _ = overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.),
+        previous_longs={.4:{"000002"}}, quantiles=(.4,))
+    assert daily.turnover.eq(0).all()
+
+
+def test_unknown_suspension_or_exit_fails_without_changing_universe():
+    panel, current, following, reference, bars = fixture()
+    reference["is_suspended"] = reference["is_suspended"].astype(object)
+    reference.loc[0, "is_suspended"] = None
+    with pytest.raises(ValueError, match="suspension"):
+        overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    reference.loc[0, "is_suspended"] = False
+    prices = overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    prices.loc[0, "price_next_open"] = np.nan
+    with pytest.raises(ValueError, match="valuation"):
+        overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.))
+
+
+def test_limit_fetch_requests_only_unadjusted_daily_limit_and_sanitizes_failure(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from algobench import signal_horizon_study as study
+    panel, *_ = fixture()
+    monkeypatch.setattr(study, "read_signal", lambda _: panel)
+    calls = []
+    def get_price(codes, **kwargs):
+        calls.append((codes, kwargs))
+        return pd.DataFrame(dict(limit_down=[9.]), index=pd.MultiIndex.from_tuples(
+            [("000001.XSHE", pd.Timestamp("2025-10-10"))], names=["order_book_id", "date"]))
+    client = SimpleNamespace(user=SimpleNamespace(get_quota=lambda:dict(bytes_limit=10**9, bytes_used=0)), get_price=get_price)
+    monkeypatch.setattr(study, "load_paced_client", lambda _:client)
+    result = study.fetch_overnight_limits(signal=tmp_path/"signal", output=tmp_path/"limits", revision="a"*40,
+                                          is_trading_day=lambda _:False)
+    assert result["status"] == "complete"
+    assert len(calls) == 1 and calls[0][1]["fields"] == ["limit_down"]
+    assert calls[0][1]["adjust_type"] == "none"
+    def fail(_):
+        raise RuntimeError("private-connection-detail")
+    monkeypatch.setattr(study, "load_paced_client", fail)
+    result = study.fetch_overnight_limits(signal=tmp_path/"signal", output=tmp_path/"blocked", revision="a"*40,
+                                          is_trading_day=lambda _:False)
+    assert result["status"] == "blocked" and "private" not in str(result)

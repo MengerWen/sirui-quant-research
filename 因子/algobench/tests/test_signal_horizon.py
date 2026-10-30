@@ -178,7 +178,8 @@ def test_trading_minutes_exclude_lunch(clock, minutes):
 
 
 @pytest.mark.parametrize("stamp,closed", [("2026-10-29 08:49:59", False), ("2026-10-29 08:50", True),
-                                         ("2026-10-29 14:59:59", True), ("2026-10-29 15:00", False)])
+                                         ("2026-10-29 09:34:59", True), ("2026-10-29 09:35", False),
+                                         ("2026-10-29 14:59:59", False), ("2026-10-29 15:00", False)])
 def test_download_window_boundaries(stamp, closed):
     moment = pd.Timestamp(stamp, tz="Asia/Shanghai").to_pydatetime()
     if closed:

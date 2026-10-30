@@ -106,6 +106,17 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert coverage.priced_stock_days.eq(60).all()
     assert coverage.fallback_count.eq(0).all()
     assert coverage.fallback_fraction.eq(0).all()
+    overnight = tmp_path / "overnight"
+    measured = study.analyze_overnight(signal=tmp_path / "signal", root=root, source=output,
+        output=overnight, revision="b" * 40)
+    assert measured["days"] == 2
+    assert measured["K1"] and measured["K2"] and measured["K3"]
+    assert measured["D4"] == "blocked_or_partial"
+    assert len(list((overnight / "exit_prices").glob("*.parquet"))) == 2
+    full = pd.read_parquet(overnight / "daily_metrics.parquet")
+    assert set(full.date) == set(dates[:-1])
+    assert len(full) == 2 * 6 * 7
+    assert full.loc[full.date.eq(dates[1]), "nontrading_gap"].all()
     (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="content mismatch"):
         study.verify_dataset(root)
