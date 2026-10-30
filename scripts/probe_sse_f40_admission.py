@@ -72,6 +72,7 @@ def main():
     parser.add_argument('--parameter-date', required=True)
     parser.add_argument('--label', required=True)
     parser.add_argument('--limit', type=int, choices=range(1,17), default=16)
+    parser.add_argument('--offset', type=int, choices=range(257), default=0)
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
     args = parser.parse_args()
     if os.getuid()!=1005 or not re.fullmatch('[a-z0-9-]{1,64}', args.label):
@@ -104,8 +105,12 @@ def main():
         parameters=parameters,execution=identity['f40_date_schedule'])
     if sum(row['bytes'] for row in prepared['sources'])>1024**3:
         raise MemoryError('probe prepared input exceeds one GiB')
-    selected = sorted(prepared['sources'], key=lambda row:(
-        row['orders']*max(row.get('episodes',0),row.get('passive_trades',0),1),row['code']),reverse=True)[:args.limit]
+    ordered = sorted(prepared['sources'], key=lambda row:(
+        row['orders']*max(row.get('episodes',0),row.get('passive_trades',0),1),row['code']),reverse=True)
+    selected = ordered[args.offset:args.offset+args.limit]
+    if not selected:
+        raise ValueError('probe offset exceeds the source inventory')
+    next_row = ordered[args.offset+len(selected):args.offset+len(selected)+1]
     hot = HOT/args.label
     hot.mkdir(exist_ok=False)
     os.environ['SIRUI_F40_TEMP_ROOT'] = str(hot)
@@ -119,7 +124,9 @@ def main():
         source_root=str(args.source_root),source_run_identity_sha256=identity['content_sha256'],
         parameter_receipt_sha256=receipt_sha,source_manifest_identity=prepared['identity_sha256'],
         selected=[{key:row.get(key) for key in ('code','orders','episodes','passive_trades')} for row in selected],
-        workers=args.workers,seconds=time.monotonic()-started,
+        workers=args.workers,selection_offset=args.offset,
+        next_maximum_possible_edges=next_row[0]['orders']*next_row[0]['episodes'] if next_row else 0,
+        seconds=time.monotonic()-started,
         cpu_seconds=scope_sample()['cpu_seconds']-before['cpu_seconds'],stocks=stocks,
         raw_sql_queries=0,purpose='candidate_count_and_admission_request_without_graph_allocation'))
     persist(args.label+'.json',result)
