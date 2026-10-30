@@ -69,6 +69,7 @@
 | [2026-10-30 09:08:28](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0908.json) | structural 273/601 | 2025-02-21 | 0.00 | 78.48 | 0 / 0 | 本阶段全期约 94.75 GB，包络 320 GB；系统盘余量约 3.66 GB；交易窗口已冻结 |
 | [2026-10-30 09:38:28](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0938.json) | structural 277/601 | 2025-02-27 | 1.56 | 78.48 | 0 / 0 | 本阶段全期约 95.11 GB，包络 320 GB；系统盘余量约 3.66 GB |
 | [2026-10-30 10:08:34](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1008.json) | structural 335/601 | 2025-05-26 | 14.03 | 78.48 | 0 / 0 | 本阶段全期约 95.74 GB，包络 320 GB；系统盘余量约 3.66 GB |
+| [2026-10-30 10:38:34](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1038.json) | structural 350/601，已停 | 2025-06-17 | 4.40（含停止） | 78.48 | 2 / 0 | 容量控制错误重复记录两次；旧峰值投影 645.66 GB，硬限 644.25 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
@@ -92,4 +93,10 @@
 
 06:56:46，结构日期已签收至 2024-10-18、共 190 日时，原始 `MemoryError` 被日级日志完整捕获。scope 峰值约 76.96 GiB，系统 OOM 为零；共享账本没有在途任务时，空闲子进程仍保留内存。07:23 的检查发现停止，[该轮终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-03-final.json) 和 [现场快照](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0723.json) 保留完整证据。
 
-当前版本 `03d0213eaa01786bbd6540caf351c4e0000072aa` 增加空闲池释放、同配置重建及替换池的退出管理；科学源码、参数及协调器身份仍与基线相同，76 GiB 派发线与 100 GiB 上限不变。Linux 87 项检查通过，07:38:12 从原目录恢复，逐份核验并复用 601 个核日期及 190 个结构日期。[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-04-startup.json) 保存原始 argv、精确 SHA 和验收 guard。活动 scope 为 `guard-sse-formal17-r04-260c57d2.scope`，当前日志为 `resume-04-run.log`。
+该轮版本 `03d0213eaa01786bbd6540caf351c4e0000072aa` 增加空闲池释放、同配置重建及替换池的退出管理；科学源码、参数及协调器身份仍与基线相同，76 GiB 派发线与 100 GiB 上限不变。Linux 87 项检查通过，07:38:12 从原目录恢复，逐份核验并复用 601 个核日期及 190 个结构日期。[07:38 启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-04-startup.json) 保存原始 argv、精确 SHA 和验收 guard。活动 scope 为 `guard-sse-formal17-r04-260c57d2.scope`，该轮日志为 `resume-04-run.log`。
+
+10:18:35，结构阶段 350 日已签收时，旧账户峰值公式触发空间准入退出；10:38 检查发现停止。[终态凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-04-final.json) 确认退出码 1、OOM 为零、内存峰值约 78.48 GiB。该轮 CPU 81,048.153177 秒，有效墙钟 6,922.966567 秒，包含断点核验；交易冻结另为 2,699.998330 秒，实际冻结和解冻分别发生于 08:50:00、09:35:00。
+
+当前运行版本为 `5118eddfed9be94a12c447aa4f123e4043dbabaf`，在原版科学代码上使用既有共享空间投影，按实际保留量和剩余待写包络计量。122 项 Linux 检查通过；GitHub 发布、服务器精确检出及无运行引用均已核对。[同步凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-synchronization.json)和[Linux 验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-linux-validation.json)保存原始证据。
+
+10:42:23 在原结果根恢复，启动准入峰值为 576,330,507,887 字节，低于原硬限 644,245,094,400 字节。账户基数 179,330,507,887 字节与原准入绑定，已保留约 54.15 GB、剩余包络约 270.85 GB；325 GB 全期包络及 72 GB 辅助与故障余量均保留。科学源码、协调器与运行身份相同，601 个核日期和 350 个结构日期逐份核验复用。[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-startup.json)包含签名基数和实际 argv，活动 scope 为 `guard-sse-formal17-r05-7dd64150.scope`，日志为 `resume-05-run.log`。
