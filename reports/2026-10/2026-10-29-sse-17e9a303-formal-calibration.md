@@ -128,6 +128,10 @@
 
 16:51:14，F40 最后的 `match_1` 阶段触及 100 GiB 上限，guard 结束整个 scope，退出码 137、OOM 计数为零。[该轮终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-final.json) 保存 `memory_max_guard_cleanup`。601 日核与结构采集均完成，F40 的 `episode`、`anchor`、`cost` 全期阶段已经签收；匹配已签收 192 日，至 2024-10-22。[内存分类证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-memory-classification.json) 确认其支持文件合计 166,400 字节，进程 RSS 包含继承共享页，不能相加作为物理内存。
 
-当前运行版本为 `5f371e43df90f7b8fc41b89bde52d45e5a400907`，在核冻结后释放内存中已无消费者的逐股摘要，仅保留最终容量核对所需的日期和产物引用。F40 使用既有阶段准入接口，在建池前回收空闲内存，并在首个阶段冻结共享常驻对象；回收后 scope 超过预留预算时拒绝派发。原始签名收据、科学源码和协调器身份均保持不变，100 GiB 上限保留。本地原版回归 124 项通过、4 项平台跳过，Linux 128 项通过。
+第七轮运行版本为 `5f371e43df90f7b8fc41b89bde52d45e5a400907`，在核冻结后释放内存中已无消费者的逐股摘要，仅保留最终容量核对所需的日期和产物引用。F40 使用既有阶段准入接口，在建池前回收空闲内存，并在首个阶段冻结共享常驻对象；回收后 scope 超过预留预算时拒绝派发。原始签名收据、科学源码和协调器身份均保持不变，100 GiB 上限保留。本地原版回归 124 项通过、4 项平台跳过，Linux 128 项通过。
 
-17:13:06 在原结果根恢复，复用 601 日核与结构收据、前三个 F40 全期阶段及 192 日匹配材料。[服务器同步与验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-validation.json)和[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-startup.json)保存实际版本、argv 与 guard。活动 scope 为 `guard-sse-formal17-r07-412c8c4b.scope`，日志为 `resume-07-run.log`；阶段回收记录保存在结果根 `f40_memory_admission/`。
+17:13:06 在原结果根恢复，复用 601 日核与结构收据、前三个 F40 全期阶段及 192 日匹配材料。[服务器同步与验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-validation.json)和[第七轮启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-startup.json)保存实际版本、argv 与 guard。该轮 scope 为 `guard-sse-formal17-r07-412c8c4b.scope`，日志为 `resume-07-run.log`；阶段回收记录保存在结果根 `f40_memory_admission/`。
+
+18:58:36，第七轮匹配推进至 2024-11-29 在途后再次触及 100 GiB，guard 退出码 137，OOM 为零；19:00:58 现场检查发现停止。[终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-final.json)记录峰值 107,374,284,800 字节及 memory.max 事件 98 次。父进程阶段回收有效，匹配建池前 scope 从 17.50 GiB 降至 2.46 GiB；后续工作池仍增长，[worker 抽样](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-worker-growth.json)显示 RSS 高水位上升，尚需任务结束后的实际驻留对照。已签收材料保留，正式全期尚未完成。
+
+旧轮解压输入目录 `sirui-f40-inputs-1qay851f` 已按来源、签收材料与运行引用核对后清理，释放实际分配约 9.13 GB；该目录仅为持久归档的可恢复解压副本。[清理前核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/prior-f40-input-cache-preflight.json)与[删除核验](2026-10-29-sse-17e9a303-formal-calibration-evidence/prior-f40-input-cache-cleanup.json)保留精确路径及边界，正式输出与第七轮解压目录保留。
