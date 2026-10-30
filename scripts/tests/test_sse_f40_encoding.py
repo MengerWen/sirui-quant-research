@@ -116,3 +116,24 @@ def test_fact_comparison_resolves_archives_from_their_durable_receipts(tmp_path,
     proof=compare_fact_sources(Publication(),receipts,sources,tmp_path)
     assert proof==dict(method='decoded_arrow_scientific_bits',stocks=1)
     assert set(seen)==set(folders)
+
+
+@pytest.mark.parametrize('numpy_integer',[False,True])
+def test_formal_admission_probe_retains_integer_type_before_allocation(monkeypatch,numpy_integer):
+    import json
+    import numpy as np
+    import calibrate_open5m_f40_stages as stages
+    from algobench.formal_f40_execution import F40Execution,f40_execution
+    from probe_sse_f40_admission import formal_requests
+    def worker(task):
+        from algobench.formal_f40_execution import weighted_file_slots
+        required=np.int64(2) if numpy_integer else 2
+        with weighted_file_slots('not-opened',required=required,capacity=48):
+            raise AssertionError('graph allocation must not start')
+    monkeypatch.setattr(stages,'_collect_f40_stage_with_resources',worker)
+    with f40_execution(F40Execution(matching_memory_bytes=48*1024**3)):
+        rows=formal_requests(('path',{},{}))
+    assert rows==[dict(required_slots=2,capacity_slots=48,
+        required_type='int64' if numpy_integer else 'int',capacity_type='int',
+        graph_memory_bytes=48*1024**3)]
+    json.dumps(rows)

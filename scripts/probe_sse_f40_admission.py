@@ -28,6 +28,34 @@ from run_sse_adapter_acceptance import scope_sample
 from run_sse_public340_calibration import check_signed, signed
 from sse_f40_exactness import validate_stage_binding
 
+PROBE_FORMAL = False
+
+
+class AdmissionCaptured(Exception):
+    pass
+
+
+def formal_requests(task):
+    from calibrate_open5m_f40_stages import _collect_f40_stage_with_resources
+    requests = []
+    class StopAdmission:
+        def __enter__(self):
+            raise AdmissionCaptured()
+        def __exit__(self,*args):
+            return False
+    def capture(path, *, required, capacity):
+        requests.append(dict(required_slots=int(required),capacity_slots=int(capacity),
+            required_type=type(required).__name__,capacity_type=type(capacity).__name__,
+            graph_memory_bytes=current_f40_execution().matching_memory_bytes))
+        return StopAdmission()
+    path,source,values = task
+    with patch('algobench.formal_f40_execution.weighted_file_slots',capture):
+        try:
+            _collect_f40_stage_with_resources((path,source,'match',values,1.))
+        except AdmissionCaptured:
+            pass
+    return requests
+
 
 def memory_request(edges):
     from algobench.formal_f40_streaming import _memory_slot
@@ -61,11 +89,14 @@ def count_stock(task):
         rows.append(dict(side=str(left.side.iloc[0]) if len(left) else 'empty',
             episodes=len(left), orders=len(right), edges=edges,
             candidates=int(empty.attrs['full_candidate_count']), **memory_request(edges)))
+    formal = formal_requests(task) if PROBE_FORMAL else None
     return dict(date=source['date'], code=source['code'], seconds=time.monotonic()-started,
+        formal_admission_requests=formal,
         graph_memory_bytes=current_f40_execution().matching_memory_bytes, sides=rows)
 
 
 def main():
+    global PROBE_FORMAL
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-root', type=Path, required=True)
     parser.add_argument('--date', required=True)
@@ -74,7 +105,9 @@ def main():
     parser.add_argument('--limit', type=int, choices=range(1,17), default=16)
     parser.add_argument('--offset', type=int, choices=range(257), default=0)
     parser.add_argument('--workers', type=int, choices=(1,4,8,16), default=16)
+    parser.add_argument('--formal-admission',action='store_true')
     args = parser.parse_args()
+    PROBE_FORMAL = args.formal_admission
     if os.getuid()!=1005 or not re.fullmatch('[a-z0-9-]{1,64}', args.label):
         parser.error('probe requires wenjie and a bounded label')
     if ('..' in args.source_root.parts or not args.source_root.is_absolute()
@@ -118,13 +151,13 @@ def main():
     started = time.monotonic()
     with local_f40_sources(path,prepared) as local:
         tasks = [(str(local/row['file']),row,parameters) for row in selected]
-        with _matching_pool(args.workers,process_context='fork') as pool:
+        with _matching_pool(args.workers,process_context='fork',borrow_sides=PROBE_FORMAL) as pool:
             stocks = list(_bounded_map(pool,tasks,count_stock))
     result = signed(dict(revision=revision,date=args.date,parameter_date=args.parameter_date,
         source_root=str(args.source_root),source_run_identity_sha256=identity['content_sha256'],
         parameter_receipt_sha256=receipt_sha,source_manifest_identity=prepared['identity_sha256'],
         selected=[{key:row.get(key) for key in ('code','orders','episodes','passive_trades')} for row in selected],
-        workers=args.workers,selection_offset=args.offset,
+        workers=args.workers,formal_admission_probe=PROBE_FORMAL,selection_offset=args.offset,
         next_maximum_possible_edges=next_row[0]['orders']*next_row[0]['episodes'] if next_row else 0,
         seconds=time.monotonic()-started,
         cpu_seconds=scope_sample()['cpu_seconds']-before['cpu_seconds'],stocks=stocks,
