@@ -541,3 +541,66 @@ def test_raw_memory_leases_release_unused_capacity_and_retain_live_inputs(failed
 def test_raw_admission_preserves_the_day_limit_while_expanding_the_window():
     assert job.raw_day_limit(3)==16*1024**3//3
     assert job.raw_day_limit(4)==job.raw_day_limit(6)==4*1024**3
+
+
+@pytest.mark.parametrize('scope_bytes',[2*1024**3,33*1024**3])
+def test_f40_stage_admission_precedes_pools_and_preserves_quantiles(tmp_path,monkeypatch,scope_bytes):
+    from contextlib import contextmanager
+    import calibrate_open5m_f40_stages as stages
+    import algobench.formal_worker_memory as memory
+    from algobench.formal_calibration_quantiles import WeightedSupportRun
+
+    dates=['2026-06-29','2026-06-30']
+    manifests={}
+    for day in dates:
+        path=tmp_path/(day+'.json');path.write_text('{}')
+        manifests[day]=path,dict(business_revision='source')
+    events=[]
+    records=[]
+    @contextmanager
+    def pool(*args,**kwargs):
+        events.append('pool')
+        yield None
+    names=dict(episode=('episode_wall_seconds','episode_event_gate'),
+        anchor=('search_wall_seconds','search_event_gate','price_upper_ticks'),
+        cost=('lambda40',),match_1=('theta40_L',))
+    def collect(*,day,stage,**kwargs):
+        support=WeightedSupportRun(np.array([1.+dates.index(day)]),np.array([1.]),1)
+        return {name:support for name in names[stage]},dict(date=day,stage=stage)
+    monkeypatch.setattr(stages,'_load_sources',lambda *args:manifests)
+    monkeypatch.setattr(stages,'_matching_pool',pool)
+    monkeypatch.setattr(stages,'_day_stage',collect)
+    arguments=dict(dates=dates,revision='run',dates_sha256='dates',workers=4,
+                   day_concurrency=2,input_cache_bytes=0)
+    baseline=stages.calibrate_f40_stages(output_root=tmp_path/'baseline',**arguments)
+    events.clear()
+    def reclaim():
+        events.append('reclaim')
+        return dict(resident_before_bytes=26*1024**3,resident_after_bytes=1024**3,
+                    reclaimed=True,reclaim_seconds=.01)
+    monkeypatch.setattr(memory,'reclaim_worker_memory',reclaim)
+    def freeze():
+        events.append('freeze')
+        return dict(frozen_core_objects=42,core_freeze_seconds=.01)
+    monkeypatch.setattr(memory,'freeze_shared_runtime',freeze)
+    monkeypatch.setattr(job.adapter,'scope_sample',lambda:dict(memory_bytes=scope_bytes))
+    campaign=object.__new__(job.Calibration)
+    def publish(path,record):
+        events.append('publish');records.append((path,record))
+    campaign.publish=publish
+    if scope_bytes>=32*1024**3:
+        with pytest.raises(MemoryError,match='F40 stage scope'):
+            stages.calibrate_f40_stages(output_root=tmp_path/'bounded',
+                stage_admission=campaign.admit_f40_stage,**arguments)
+        assert events==['reclaim','freeze','publish'] and not records[0][1]['admitted']
+    else:
+        actual=stages.calibrate_f40_stages(output_root=tmp_path/'bounded',
+            stage_admission=campaign.admit_f40_stage,**arguments)
+        assert actual['parameters']==baseline['parameters']
+        assert actual['theta40_L']==baseline['theta40_L']
+        assert [row['quantiles'] for row in actual['stages']]==[row['quantiles'] for row in baseline['stages']]
+        assert events==['reclaim','freeze','publish','pool']+['reclaim','publish','pool']*3
+        assert records[0][1]['shared_core_freeze']['frozen_core_objects']==42
+        assert all(row[1]['shared_core_freeze'] is None for row in records[1:])
+        assert [row[1]['stage'] for row in records]==list(names)
+        assert all(row[1]['admitted'] for row in records)
