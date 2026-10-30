@@ -85,3 +85,9 @@ F40 的 `episode`、`anchor`、`cost` 已完成，`match_1` 在 2026-10-30 16:51
 `5f371e43df90f7b8fc41b89bde52d45e5a400907` 已合入并推送 main，服务器已核对该版本。原版回归为本地 124 项通过、4 项平台跳过，Linux 128 项通过；[回归](2026-10-30-sse-memory-admission-evidence/f40-stage-memory-regression.log)覆盖四阶段参数与分位数一致、首池前一次常驻冻结、后续阶段回收及超额不建池。17:13:06 从原根恢复，实际回收与物理占用继续通过阶段准入记录及 scope 核对。
 
 `54f0d32b` 已发布并同步至任务检出，Windows 原版和合入检查、Linux 检查各 16 项通过；科学身份不变。实际 64 项任务对照的支持值、权重、计数、匹配身份及科学统计全部相同，任务后 RSS 中位数降低约 37.7%，最大值降低约 46.4%。本次仅需诊断入口回归和一次有界实际对照，正式计算代码与上一轮 128 项 Linux 验证相同，按检查比例规约不重复全套。19:35:48 正式续跑采用实测分配器环境，实际进程环境已回读核实；全期表现继续由正式 guard 和签收监控验收。
+
+## 单图槽位申请的定位
+
+第八轮的 48 GiB 图预算拒绝了不可行槽位请求，实际 scope 峰值仅 63.66 GiB。调用链为 `collect_f40_stage → _bind_f40_parameters/read_f40_prepared_source → _f40_side_groups → build_f40_candidates → _memory_slot → weighted_file_slots`。最小调用以 801,112,065 条边复现 49 槽请求对 48 槽容量的相同 ValueError；实际失败图的边数尚需测量，不直接放大预算。
+
+有界诊断复用已签收的 2025-08-12 匹配收据作为全期阶段参数凭证，目标 08-13 的事实仍由自己的完整日级事实收据绑定；复用 `validate_signed_day_stage`、`_load_sources`、`prepared_source`、`local_f40_sources`、`_bind_f40_parameters`、`read_f40_prepared_source`、`_f40_side_groups` 和 `build_f40_candidates`。只用既有候选 sink 计数并断言与 streamed_candidate_count 相同，不分配完整图、不发布匹配结果。用 `_memory_slot` 的实际调用捕获 required/capacity，不复制其估算公式。默认最多 16 只按输入规模选出的重股、16 个 CPU worker，单日解压上限 1 GiB、诊断输出上限 50 MiB；不查询 L2。既有 profiler 的入口要求目标日已有匹配收据，不能表示尚未签收日的独立计数，因此新增专用的计数诊断入口。

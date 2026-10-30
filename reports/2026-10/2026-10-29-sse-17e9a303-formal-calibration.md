@@ -158,12 +158,14 @@
 
 19:31 的有界分配器对照读取 2024-11-20 已签收事实，在 4 个 worker 中对 16 只代表股重复四轮，每配置 64 项任务。所有支持值与权重哈希、观测计数、匹配身份和科学统计逐项一致；任务后 RSS 中位数从 782,522,368 降至 487,235,584 字节，最大值从 1,197,113,344 降至 641,261,568 字节；池内计算 22.629 秒降至 17.316 秒，两配置实际均约 4 核。该对照只验证分配器的数值等价和有界驻留效果，不作为全期速度或内存保证。[对照证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-comparison-result.json)绑定两个 S3 原始结果及 guard 哈希。
 
-当前运行版本为 `54f0d32b32ba337664847b612db658e8fd84201f`，在第七轮正式控制代码上增加单日诊断入口；科学源码与协调器身份保持原值。诊断入口直接复用既有阶段绑定及 prepared source 校验，Windows 和 Linux 各 16 项检查通过。[服务器验证](2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-profile-validation.json)核对 GitHub 精确提交及无活动引用；服务器只拉取已发布的执行提交，保留常规 main 检出的原版本。
+第八轮运行版本为 `54f0d32b32ba337664847b612db658e8fd84201f`，在第七轮正式控制代码上增加单日诊断入口；科学源码与协调器身份保持原值。诊断入口直接复用既有阶段绑定及 prepared source 校验，Windows 和 Linux 各 16 项检查通过。[服务器验证](2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-profile-validation.json)核对 GitHub 精确提交及无活动引用；服务器只拉取已发布的执行提交，保留常规 main 检出的原版本。
 
-19:35:48 在原根恢复，复用 601 日核、601 日结构、前三个全期 F40 阶段与至 2024-11-28 的 215 日匹配签收。仅本轮进程设置 `MALLOC_ARENA_MAX=2`、`MALLOC_MMAP_THRESHOLD_=131072`、`MALLOC_TRIM_THRESHOLD_=131072`；16 核、借用两侧、48 GiB 图预算及 100 GiB scope 上限不变。[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-startup.json)与[实际执行记录](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-effective-plan.json)保存版本、实际进程环境、已签收数量和验证结果。启动父计划沿用早期创建时间及早期测试说明，当前恢复以实际执行记录为准。活动 scope 为 `guard-sse-formal17-r08-3bae1ced.scope`，日志为 `resume-08-run.log`。
+19:35:48 在原根恢复，复用 601 日核、601 日结构、前三个全期 F40 阶段与至 2024-11-28 的 215 日匹配签收。仅本轮进程设置 `MALLOC_ARENA_MAX=2`、`MALLOC_MMAP_THRESHOLD_=131072`、`MALLOC_TRIM_THRESHOLD_=131072`；16 核、借用两侧、48 GiB 图预算及 100 GiB scope 上限不变。[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-startup.json)与[实际执行记录](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-effective-plan.json)保存版本、实际进程环境、已签收数量和验证结果。启动父计划沿用早期创建时间及早期测试说明，当前恢复以实际执行记录为准。该轮 scope 为 `guard-sse-formal17-r08-3bae1ced.scope`，日志为 `resume-08-run.log`。
 
 第七轮的解压输入副本已在 guard 退出、无引用且恢复源完整后清理，释放实际分配 2,746,572,800 字节；持久事实及阶段签收均保留。[前置核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-preflight.json)和[删除确认](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-cleanup.json)记录精确路径、inode 和 63,289 个文件。
 
 第八轮核阶段计时于 19:56:07 发布，冻结于 19:57:10 完成。逐日进度文件在首个结构日返回前仍显示 `kernel 601/601`；20:00 起的阶段识别按本轮冻结凭证记为结构收据交接。[20:07 现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2007.json)同时保存冻结计时的内容、哈希与发布时间，监控据此区分进度文件和实际阶段。
 
 第八轮于 20:29:35 发布 2024-11-29 的完整匹配收据，完成 2266 只股票；该日期是上一轮停止时的在途日，启动前 215 份收据仅覆盖至 11-28。本次支持文件已完整回读，SHA 与新收据一致。20:31 的 [现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-allocator-live.json)绑定原生对象发布时间、完整收据及支持 SHA，并记录 scope 约 40.50 GiB、16 个 worker 的 PSS 合计约 37.00 GiB；共享 RSS 不相加作为物理内存。原失败日期已签收，后续全期内存趋势仍待观察。
+
+20:51:09，第八轮因 `weighted file slots require 1..64 slots and a feasible request` 退出，20:52:58 现场确认已停。[终态证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-final.json)记录退出码 1、scope 峰值 68,350,214,144 字节（63.66 GiB）、CPU 19,156.778789 秒和墙钟 4,520.627747 秒；OOM 与 memory.max 事件均为零。分配器控制已使匹配持续通过原停止日期，单图槽位准入是本轮新的终止原因。逐日原生对象检查确认收据已保存至 2025-08-12；全期匹配尚未完成。
