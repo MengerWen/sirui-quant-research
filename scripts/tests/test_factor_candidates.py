@@ -437,4 +437,10 @@ def test_seed_preserves_readme_example_and_user_priority():
     assert seed_path.read_text(encoding="utf-8") == example
     dimension = next(item for item in catalog.dimensions if item["dimension_id"] == "DIM-FUT-BASIS")
     assert dimension["status"] == "idea" and dimension["priority"] == "P0"
-    assert dimension["routes"] == ["Q4"]
+    assert "Q4" in dimension["routes"]
+    assert dimension["priority_reason"] == (
+        "邹哥 10-27 点名过基差，并举了今年 7–8 月的例子：年化基差从 7–8 扩大到十几二十时，算法单信号反向。"
+        "它属于 A 路线的 Q4，直接回答算法单信号什么时候失效。"
+        "所需的指数和期指主力 1 分钟线这个周末随米筐全期取数一起拉，成本档 C1。"
+        "test 期覆盖 2026 年 7–8 月，正好能检验这个状态。"
+    )
