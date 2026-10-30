@@ -37,3 +37,6 @@ outputs/
 **/.codex-pytest*/
 **/.codex-test-temp*/
 /scripts/.codex_*.py
+
+# 本地任务产物通过生命周期清单管理；正式源码和结论保存在规范目录。
+**/.artifacts/
