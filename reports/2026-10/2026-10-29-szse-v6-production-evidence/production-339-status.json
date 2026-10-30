@@ -1,0 +1,92 @@
+{
+  "utc": "2026-10-30T21:52:49.612363+00:00",
+  "epoch": 1793397169.6123552,
+  "revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+  "expected_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+  "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+  "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+  "progress": {
+    "status": "running",
+    "phase": "day_complete",
+    "total_dates": 601,
+    "columns": 344,
+    "current_date": "2025-05-30",
+    "current_source": null,
+    "completed_dates": 339,
+    "retained_bytes": 22121126458,
+    "storage": {
+      "account_bytes": 293294652753,
+      "conservative_bytes": 432894552079,
+      "quota_bytes": 500000000000,
+      "retained_task_bytes": 22121126458,
+      "retained_budget_bytes": 60000000000,
+      "temporary_budget_bytes": 8000000000,
+      "reserve_bytes": 20000000000,
+      "planned_peak_bytes": 460894552079,
+      "completed_dates": 339,
+      "projected_retained_bytes": 43490172757.16667
+    },
+    "local_storage": {
+      "system_available_bytes": 4102586368,
+      "control_bytes": 252815076,
+      "hot_bytes": 322445899
+    },
+    "error_type": null,
+    "error": null,
+    "measured_new_dates": 5,
+    "measured_day_boundary_seconds": 3129.915280068293,
+    "projected_run_seconds": null,
+    "full_reconciliation": {
+      "dates": 300,
+      "bytes": 19550111857
+    }
+  },
+  "accepted_dates": 339,
+  "last_accepted_date": "2025-05-30",
+  "accepted_stock_days": 965400,
+  "controller_exit": null,
+  "recent_events": [
+    "{\"stage\": \"accepted_detail_compacted\", \"utc\": \"2026-10-30T21:51:44.945517+00:00\", \"date\": \"2025-05-29\", \"category\": \"telemetry\", \"original_bytes\": 111062446, \"summary_bytes\": 1315066}",
+    "{\"event\": \"day_accepted\", \"date\": \"2025-05-29\", \"active_wall_seconds\": 628.2259426899254, \"cpu_seconds\": 8139.5446790000005, \"average_effective_cores\": 12.956396936026326, \"read_bytes\": null, \"written_bytes\": null, \"io_status\": \"unavailable\", \"resources\": {\"scope\": \"/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r11-8e0e0660.scope\", \"memory_max_bytes\": 107374182400, \"memory_peak_bytes\": 35351441408, \"swap_current_bytes\": 0, \"cpu_cores\": 16.0, \"events\": {\"low\": 0, \"high\": 0, \"max\": 0, \"oom\": 0, \"oom_kill\": 0, \"oom_group_kill\": 0, \"sock_throttled\": 0}}, \"accepted_day_wall_seconds\": 626.5658746883273, \"performance_passed\": false, \"fresh_sources\": true, \"complete_business_timing\": true, \"cpu_attribution\": \"shared_scope_interval\", \"source_collection_seconds\": 271.5427320767194, \"canonical_commit_wait_and_finalization_seconds\": 356.68321061320603}",
+    "{\"stage\": \"accepted_detail_compacted\", \"utc\": \"2026-10-30T21:52:28.801723+00:00\", \"date\": \"2025-05-30\", \"category\": \"manifest\", \"original_bytes\": 28770307, \"summary_bytes\": 27781}",
+    "{\"stage\": \"accepted_detail_compacted\", \"utc\": \"2026-10-30T21:52:36.615542+00:00\", \"date\": \"2025-05-30\", \"category\": \"telemetry\", \"original_bytes\": 112098882, \"summary_bytes\": 1320769}",
+    "{\"event\": \"day_accepted\", \"date\": \"2025-05-30\", \"active_wall_seconds\": 406.99339856393635, \"cpu_seconds\": 4666.938675, \"average_effective_cores\": 11.46686578078944, \"read_bytes\": null, \"written_bytes\": null, \"io_status\": \"unavailable\", \"resources\": {\"scope\": \"/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r11-8e0e0660.scope\", \"memory_max_bytes\": 107374182400, \"memory_peak_bytes\": 35351441408, \"swap_current_bytes\": 0, \"cpu_cores\": 16.0, \"events\": {\"low\": 0, \"high\": 0, \"max\": 0, \"oom\": 0, \"oom_kill\": 0, \"oom_group_kill\": 0, \"sock_throttled\": 0}}, \"accepted_day_wall_seconds\": 406.5083418209106, \"performance_passed\": false, \"fresh_sources\": true, \"complete_business_timing\": true, \"cpu_attribution\": \"shared_scope_interval\", \"source_collection_seconds\": 385.99515668675303, \"canonical_commit_wait_and_finalization_seconds\": 20.998241877183318}"
+  ],
+  "recent_stock_work": [
+    "[formal][stock-day-factor] date=2025-06-03 code=300900 status=complete seconds=2.949 shared=1.201 scorer=0.966 aggregation=0.503",
+    "[formal][stock-day-factor] date=2025-06-03 code=300476 status=complete seconds=2.338 shared=1.044 scorer=0.759 aggregation=0.325"
+  ],
+  "scope_unit": "guard-szse-v6-production-run-r11-8e0e0660.scope",
+  "scope": {
+    "cpu_seconds": 9839.103135,
+    "raw_scope_wall_seconds": 3153.581112479791,
+    "average_effective_cores_raw_scope": 3.1199778233270514,
+    "memory_bytes": 31942623232,
+    "peak_memory_bytes": 35351441408,
+    "swap_bytes": 0,
+    "frozen": 0,
+    "memory_events": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0,
+      "sock_throttled": 0
+    },
+    "frozen_confirmed": 0,
+    "instant_effective_cores": 12.13031656966893
+  },
+  "interval": {
+    "wall_seconds": 278.67467761039734,
+    "effective_cores": 9.641234776115002,
+    "accepted_dates": 3,
+    "accepted_stock_days_per_second": 30.867533691116613
+  },
+  "system_quota_available_bytes": 4102569984,
+  "account_summary_without_watermark": {
+    "bytes": 293294652753,
+    "objects": 309633,
+    "quota_bytes": 500000000000
+  }
+}
