@@ -1,0 +1,598 @@
+{
+  "basis_commit": "9674901c4b6559d95a202554e5a8eeea2548e6f6",
+  "p0_dimension_ids": [
+    "DIM-ALGO-CROWDING",
+    "DIM-AUCTION-DEMAND",
+    "DIM-AUCTION-PRICE",
+    "DIM-ETF-ORDERFLOW",
+    "DIM-EVENT-CLOCK",
+    "DIM-EXEC-CROSSDAY",
+    "DIM-EXEC-PROGRESS",
+    "DIM-FUT-BASIS",
+    "DIM-INDUSTRY-FLOW",
+    "DIM-MARKET-OPEN",
+    "DIM-OVERNIGHT-GAP",
+    "DIM-PREV-ACTIVITY",
+    "DIM-PREV-RETURNS",
+    "DIM-PRICE-RESPONSE",
+    "DIM-VOLATILITY-STATE"
+  ],
+  "excerpts": [
+    {
+      "dimension_id": "DIM-EXEC-PROGRESS",
+      "report": "a",
+      "section": "DIM-EXEC-PROGRESS",
+      "source": "2026-10-30-round1-a.md",
+      "line": 121,
+      "sha256": "ea53579f55f9b29d13712f3c72fd60bb996b807f2b2cd95bf6190cb8e0fc550d"
+    },
+    {
+      "dimension_id": "DIM-EXEC-PROGRESS",
+      "report": "b",
+      "section": "DIM-META-PROGRESS",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 55,
+      "sha256": "731d5c07ff245d79610c7688f38432810c781244a732a2747ca3c040da002804"
+    },
+    {
+      "dimension_id": "DIM-EXEC-CROSSDAY",
+      "report": "a",
+      "section": "DIM-EXEC-CROSSDAY",
+      "source": "2026-10-30-round1-a.md",
+      "line": 155,
+      "sha256": "cf90388a0cdb877af53036abb72d19de78964dde001a1d84709d73bff5e97be0"
+    },
+    {
+      "dimension_id": "DIM-EXEC-CROSSDAY",
+      "report": "b",
+      "section": "DIM-META-PERSIST",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 64,
+      "sha256": "4f485f42824743c40586bb5ac0db59f00b8efc15c38a1598b553cfbf935d5c91"
+    },
+    {
+      "dimension_id": "DIM-EXEC-CROSSDAY",
+      "report": "c",
+      "section": "DIM-HIST-MOMVOL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 145,
+      "sha256": "cc9b16530a12f1590121ac6ed2961702bfb9f5c4b964f5187f26a36f500b051a"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-PRICE",
+      "report": "a",
+      "section": "DIM-AUCTION-PRICE",
+      "source": "2026-10-30-round1-a.md",
+      "line": 223,
+      "sha256": "8601f3cf449ad988a7a966aa2e01b02ff2500cdaf53af50dd9c6f92a82e0d9b0"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-PRICE",
+      "report": "b",
+      "section": "DIM-AUCTION-PRICE",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 73,
+      "sha256": "30a0a921a63f75aa2bbf8ca8d2939b44d0116ce59ac596054c57adf52bffe5ea"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-PRICE",
+      "report": "c",
+      "section": "DIM-AUC-EQUIL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 77,
+      "sha256": "582530934f7c2454d28b0a96f5a79f894215f40f736d992888de7b5a2dee77fb"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-DEMAND",
+      "report": "a",
+      "section": "DIM-AUCTION-DEMAND",
+      "source": "2026-10-30-round1-a.md",
+      "line": 257,
+      "sha256": "c1134e6a6f5ae851dbda0271d19209740b61638d292e86ec986cfe89790797f1"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-DEMAND",
+      "report": "b",
+      "section": "DIM-AUCTION-IMB",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 82,
+      "sha256": "1ffb32e3c0661b145543fef8ad532852fca81fda83716a3d0712cc78a6b68b3b"
+    },
+    {
+      "dimension_id": "DIM-AUCTION-DEMAND",
+      "report": "c",
+      "section": "DIM-AUC-EQUIL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 77,
+      "sha256": "582530934f7c2454d28b0a96f5a79f894215f40f736d992888de7b5a2dee77fb"
+    },
+    {
+      "dimension_id": "DIM-OVERNIGHT-GAP",
+      "report": "a",
+      "section": "DIM-OVERNIGHT-GAP",
+      "source": "2026-10-30-round1-a.md",
+      "line": 359,
+      "sha256": "9714f25976612ea08c9894524fcac5be7987f44c21f5ad3f6abbb723706df157"
+    },
+    {
+      "dimension_id": "DIM-OVERNIGHT-GAP",
+      "report": "b",
+      "section": "DIM-OVERNIGHT-GAP",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 100,
+      "sha256": "e61ef7da4a581ba42a667b053a904cd3cf18d8ebf5fdf2fd67d11fce6b27d031"
+    },
+    {
+      "dimension_id": "DIM-OVERNIGHT-GAP",
+      "report": "c",
+      "section": "DIM-OVN-GAP",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 111,
+      "sha256": "0234245398339c01974f4c77ecb878d7d6bf5e6af693e93536c5d19ea9a02b91"
+    },
+    {
+      "dimension_id": "DIM-PREV-RETURNS",
+      "report": "a",
+      "section": "DIM-PREV-RETURNS",
+      "source": "2026-10-30-round1-a.md",
+      "line": 393,
+      "sha256": "55fcf63ab25e7517f9a8b2a478d1ae91c0c22b5eee5f3672bb54239925ca715e"
+    },
+    {
+      "dimension_id": "DIM-PREV-RETURNS",
+      "report": "b",
+      "section": "DIM-RECENT-STATE",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 109,
+      "sha256": "e0a3482b004825d0e53be00e3e012ca6a0cabc2c9f5c43c68021e7c9fc0851c1"
+    },
+    {
+      "dimension_id": "DIM-PREV-RETURNS",
+      "report": "c",
+      "section": "DIM-HIST-MOMVOL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 145,
+      "sha256": "cc9b16530a12f1590121ac6ed2961702bfb9f5c4b964f5187f26a36f500b051a"
+    },
+    {
+      "dimension_id": "DIM-PREV-ACTIVITY",
+      "report": "a",
+      "section": "DIM-PREV-ACTIVITY",
+      "source": "2026-10-30-round1-a.md",
+      "line": 427,
+      "sha256": "c7681afd28ea42a71568af1b88ff00e194f220046f3783ad6f044515481963a9"
+    },
+    {
+      "dimension_id": "DIM-PREV-ACTIVITY",
+      "report": "b",
+      "section": "DIM-RECENT-STATE",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 109,
+      "sha256": "e0a3482b004825d0e53be00e3e012ca6a0cabc2c9f5c43c68021e7c9fc0851c1"
+    },
+    {
+      "dimension_id": "DIM-PREV-ACTIVITY",
+      "report": "b",
+      "section": "DIM-LIQUIDITY-CAPACITY",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 163,
+      "sha256": "6137e94fd2f333e1d5a800665acaf6598a497d510267210f717a693a55b77cba"
+    },
+    {
+      "dimension_id": "DIM-PREV-ACTIVITY",
+      "report": "c",
+      "section": "DIM-HIST-MOMVOL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 145,
+      "sha256": "cc9b16530a12f1590121ac6ed2961702bfb9f5c4b964f5187f26a36f500b051a"
+    },
+    {
+      "dimension_id": "DIM-PREV-ACTIVITY",
+      "report": "c",
+      "section": "DIM-HIST-TRDSIZE",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 213,
+      "sha256": "e305d12d0a666077fc0bd0c7a0e2629e3caf33a6e9ddac48a6c1837a8fe6c804"
+    },
+    {
+      "dimension_id": "DIM-VOLATILITY-STATE",
+      "report": "a",
+      "section": "DIM-VOLATILITY-STATE",
+      "source": "2026-10-30-round1-a.md",
+      "line": 461,
+      "sha256": "d022ceb0114fae04b381a0f945626508688e4822e19c43844578b8801d2540bf"
+    },
+    {
+      "dimension_id": "DIM-VOLATILITY-STATE",
+      "report": "b",
+      "section": "DIM-RECENT-STATE",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 109,
+      "sha256": "e0a3482b004825d0e53be00e3e012ca6a0cabc2c9f5c43c68021e7c9fc0851c1"
+    },
+    {
+      "dimension_id": "DIM-VOLATILITY-STATE",
+      "report": "b",
+      "section": "DIM-VOL-REGIME",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 172,
+      "sha256": "ebea9524234a2bd6ec89a95234ca81cada4573451354d94c4628c1d18366ab8b"
+    },
+    {
+      "dimension_id": "DIM-VOLATILITY-STATE",
+      "report": "c",
+      "section": "DIM-HIST-MOMVOL",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 145,
+      "sha256": "cc9b16530a12f1590121ac6ed2961702bfb9f5c4b964f5187f26a36f500b051a"
+    },
+    {
+      "dimension_id": "DIM-PRICE-RESPONSE",
+      "report": "a",
+      "section": "DIM-PRICE-RESPONSE",
+      "source": "2026-10-30-round1-a.md",
+      "line": 801,
+      "sha256": "43b6e40ce0375f185bcf6f87753a51517c3c548367768ba426435d52bb3c02ca"
+    },
+    {
+      "dimension_id": "DIM-EVENT-CLOCK",
+      "report": "a",
+      "section": "DIM-EVENT-CLOCK",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1039,
+      "sha256": "861d78c83b065cf2b8e059ba902d98ad64d8fbe8fde941886400775cc3a67803"
+    },
+    {
+      "dimension_id": "DIM-EVENT-CLOCK",
+      "report": "b",
+      "section": "DIM-CORP-NEWS",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 208,
+      "sha256": "303ef8b1cb837fae76545947dd614ae22eb88ea1f7865854a1a8145e8f4ea5e8"
+    },
+    {
+      "dimension_id": "DIM-EVENT-CLOCK",
+      "report": "c",
+      "section": "DIM-EVENT-CORP",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 417,
+      "sha256": "567f0a90db57126f88081d331d983efae43980f99d7a1055c8300de346bdb9c7"
+    },
+    {
+      "dimension_id": "DIM-INDUSTRY-FLOW",
+      "report": "a",
+      "section": "DIM-INDUSTRY-FLOW",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1311,
+      "sha256": "2e9c79ec585e4ec120c6d5fc9d6c92f4cfe3be32d285a7e9e832caa09d589e37"
+    },
+    {
+      "dimension_id": "DIM-INDUSTRY-FLOW",
+      "report": "b",
+      "section": "DIM-INDUSTRY-LEAD",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 291,
+      "sha256": "7eec2cae3c5aae72179c6cfec1fa3e0c7f05f94a7b0b0b58e819a7faba33e0e7"
+    },
+    {
+      "dimension_id": "DIM-INDUSTRY-FLOW",
+      "report": "c",
+      "section": "DIM-SECT-LEAD",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 519,
+      "sha256": "cd0c1cc287bfe7efc797a41f4a88ac606030dd85254dc7b6899bf00a721b74e2"
+    },
+    {
+      "dimension_id": "DIM-MARKET-OPEN",
+      "report": "a",
+      "section": "DIM-MARKET-OPEN",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1379,
+      "sha256": "f98fe7884f8dc78b56bf65d066df16e6c4b1adc7239509ac33882b56bb3d182f"
+    },
+    {
+      "dimension_id": "DIM-MARKET-OPEN",
+      "report": "b",
+      "section": "DIM-MARKET-OPEN",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 244,
+      "sha256": "320bb7d04fa81f42723dc3d0d49483b88eaea73fc3d469b110a5978814898c70"
+    },
+    {
+      "dimension_id": "DIM-MARKET-OPEN",
+      "report": "c",
+      "section": "DIM-FUT-BASIS",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 553,
+      "sha256": "36beda978b21847c83023f49595d2e8f986f485bb4de97ce850d2c76fea6a12d"
+    },
+    {
+      "dimension_id": "DIM-ALGO-CROWDING",
+      "report": "a",
+      "section": "DIM-ALGO-CROWDING",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1515,
+      "sha256": "a652f4d9d9d376d123a18a527a6c96955956aed4dd561c6d14d7840907eadad3"
+    },
+    {
+      "dimension_id": "DIM-ALGO-CROWDING",
+      "report": "b",
+      "section": "DIM-QUANT-CROWD",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 280,
+      "sha256": "8753416a516e5074724a38201c8c0474d87073947241fd2178da7cd4c3669097"
+    },
+    {
+      "dimension_id": "DIM-ALGO-CROWDING",
+      "report": "c",
+      "section": "DIM-MKT-CROWD",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 795,
+      "sha256": "481f63ba86f191d55c41d6b2f886e9a7e1b654cdeda731a987f37fe6d25b1405"
+    },
+    {
+      "dimension_id": "DIM-FUT-BASIS",
+      "report": "a",
+      "section": "DIM-FUT-BASIS",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1549,
+      "sha256": "92338a6cfc7edb271283aa19c3d61bf3e7e64d4f52f11cc0392d4fc0abef075f"
+    },
+    {
+      "dimension_id": "DIM-FUT-BASIS",
+      "report": "b",
+      "section": "DIM-FUT-BASIS",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 253,
+      "sha256": "f9775c7d20579a2c15c04a33235a405ff0f6e58c9a67c4e98022d4c7a7e8a378"
+    },
+    {
+      "dimension_id": "DIM-FUT-BASIS",
+      "report": "c",
+      "section": "DIM-FUT-BASIS",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 553,
+      "sha256": "36beda978b21847c83023f49595d2e8f986f485bb4de97ce850d2c76fea6a12d"
+    },
+    {
+      "dimension_id": "DIM-ETF-ORDERFLOW",
+      "report": "a",
+      "section": "DIM-ETF-ORDERFLOW",
+      "source": "2026-10-30-round1-a.md",
+      "line": 1685,
+      "sha256": "b7cd436aed8ff8674e2dfaf9545fe31578aa65313544a0a084563deea4618eea"
+    },
+    {
+      "dimension_id": "DIM-ETF-ORDERFLOW",
+      "report": "b",
+      "section": "DIM-ETF-PRESSURE",
+      "source": "2026-10-30-round1-b.text.md",
+      "line": 235,
+      "sha256": "8f31ffbdff109c5fd2434869601626d78054874ba5399899668c29ae1783f715"
+    },
+    {
+      "dimension_id": "DIM-ETF-ORDERFLOW",
+      "report": "c",
+      "section": "DIM-ETF-ARB",
+      "source": "2026-10-30-round1-c.text.md",
+      "line": 587,
+      "sha256": "cdf7055079b65665d69f4c1db0eba4621538a743ab6309cfa48a21d69619c06a"
+    }
+  ],
+  "reference_families": [
+    {
+      "family_id": "FAM-REF-SSE-CANCEL-BUY-001",
+      "columns": 24,
+      "base_count": 7
+    },
+    {
+      "family_id": "FAM-REF-SSE-CANCEL-SELL-001",
+      "columns": 24,
+      "base_count": 7
+    },
+    {
+      "family_id": "FAM-REF-SSE-DEPTH-001",
+      "columns": 20,
+      "base_count": 10
+    },
+    {
+      "family_id": "FAM-REF-SSE-OLD-001",
+      "columns": 272,
+      "base_count": 139
+    },
+    {
+      "family_id": "FAM-REF-SZSE-CANCEL-BUY-001",
+      "columns": 24,
+      "base_count": 7
+    },
+    {
+      "family_id": "FAM-REF-SZSE-CANCEL-SELL-001",
+      "columns": 24,
+      "base_count": 7
+    },
+    {
+      "family_id": "FAM-REF-SZSE-DEPTH-001",
+      "columns": 24,
+      "base_count": 12
+    },
+    {
+      "family_id": "FAM-REF-SZSE-OLD-001",
+      "columns": 272,
+      "base_count": 139
+    }
+  ],
+  "source_hashes": {
+    "research\\factor-candidates\\dimensions.yaml": {
+      "bytes": 695320,
+      "sha256": "44034c8e73906a6f70ecd0138230051b426cd1bae79b7d9c244c48b401263c10"
+    },
+    "research\\factor-candidates\\reviews\\2026-10-30-round2-data-checks.json": {
+      "bytes": 26913,
+      "sha256": "9e799e2e32769a88209e4a0b19ec3896c3474eb2947592c6f583eb6ace50c56e"
+    },
+    "research\\factor-candidates\\reviews\\2026-10-30-round1-crosswalk.md": {
+      "bytes": 28345,
+      "sha256": "e31371d0ee29d1dc612c0d89ea1da684d7678255681bfaf289f2291bb5c22d5f"
+    },
+    "PLAN\\factor_preregister_intraday_open5m_raw_bank_v7.yaml": {
+      "bytes": 121489,
+      "sha256": "335e9291d155131d9a6767755edbafc23550f5d716f5910a945ab909c54cad99"
+    },
+    "因子\\algobench\\configs\\open5m_corrected_344_scope_v3.json": {
+      "bytes": 409348,
+      "sha256": "3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821"
+    },
+    "因子\\algobench\\configs\\sse_public_340_scope_v3.json": {
+      "bytes": 1968208,
+      "sha256": "a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a"
+    },
+    "research\\factor-candidates\\sources\\2026-10-30-round1-a.md": {
+      "bytes": 137012,
+      "sha256": "f17bf5fe20b8f4051c9ea26f54391418dcaf5f9ed036b19204ff9838f56d2d74"
+    },
+    "research\\factor-candidates\\sources\\2026-10-30-round1-b.text.md": {
+      "bytes": 66532,
+      "sha256": "c437ba3c397df0003f4036c15281af67aa59a001b304777bee7e4277c40940a0"
+    },
+    "research\\factor-candidates\\sources\\2026-10-30-round1-c.text.md": {
+      "bytes": 126894,
+      "sha256": "f6f2326472f43dddcbc73f4fdec41440ec3d7424eac489baa4e90d7941b43907"
+    }
+  },
+  "market_counts": {
+    "szse": 344,
+    "sse": 340
+  },
+  "distinct_base_factors": 158,
+  "missing_meanings": [],
+  "files": {
+    "existing-factors-FAM-REF-SSE-OLD-001.md": {
+      "bytes": 191201,
+      "sha256": "80ee3426b93ec25885f361a8eabac6fae268bca33ca4987cc0e4f961f5d25557"
+    },
+    "existing-factors.md": {
+      "bytes": 104659,
+      "sha256": "8572e752e3f95afc1abbd9efa64970c98ed077f21198260871d90d8127cebf2a"
+    },
+    "p0-dimensions.md": {
+      "bytes": 85880,
+      "sha256": "35f744ecdb0a9f2ef3fad41086f3c0ff760fc47f0bc36bbe0856b5546cdd4bd6"
+    },
+    "p0-report-leads.md": {
+      "bytes": 109314,
+      "sha256": "31f6af03ed485e32c59b9dde2fbff2b3a82cdc835d410d0e13d2d7abb17635ad"
+    }
+  },
+  "verification": {
+    "catalog_dimensions": 72,
+    "catalog_families": 9,
+    "validator": "passed",
+    "overview": "--check passed",
+    "pytest": {
+      "started_at": "2026-10-30T11:22:53.187556+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-20261030\\pytest-final-tmp"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 81564,
+      "exit_code": 0,
+      "wall_seconds": 9.610000000000582,
+      "passed": 208,
+      "pytest_seconds": 7.6,
+      "log_sha256": "6cac73de7d1d1d510002b116ef6e0b2194ced98cbd582e5d363db485fb722627"
+    },
+    "model_runtime_records": [
+      {
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    ],
+    "additional_model_requests": 0
+  },
+  "artifacts": {
+    "runtime": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-20261030",
+    "budget_files": 5000,
+    "budget_bytes": 30000000,
+    "deleted_directories": [
+      "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-20261030\\pytest-tmp",
+      "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-20261030\\pytest-final-tmp"
+    ],
+    "deleted_files": 836,
+    "deleted_logical_bytes": 395664.0,
+    "allocated_disk_change": "not_measured",
+    "retained_runtime_files": 10,
+    "retained_runtime_bytes": 354443,
+    "consumer": "A部分验收复核、待核数据后续检查",
+    "review_date": "2026-11-06",
+    "cleanup_preflight_sha256": "dfea12f4bd809bf2b09174f97d06c22fa48349d5a5878c6794fcb0bf96b46cc4",
+    "temporary_worktrees": 0,
+    "server_persistent_output_bytes": 0
+  },
+  "generator_reuse": {
+    "load_catalog": "直接复用当前校验器，逐项载入72维度与9族",
+    "parse_reports.parse": "直接复用第1轮解析器并从当前原件重读128个章节；只扩展原文边界摘录，不改原件",
+    "reference_families_and_scopes": "直接复用8个参照族、深市344与沪市340正式清单；逐列Counter对照",
+    "formal_corrected344_manifest.CURRENT_METHOD_REGISTRY": "核对当前方法绑定raw_bank_v7；函数级登记与含义引用据此生成",
+    "sse_scope.registrations": "按source_column关联definition_json，保留同一来源列的登记版本",
+    "new_task_orchestration": "现有脚本未包含本轮P0材料和原段落附件导出；任务脚本仅排版与完整性断言，无公共计算实现"
+  },
+  "content_checks": {
+    "source_hashes_match": true,
+    "original_source_index_hashes_match": true,
+    "verbatim_excerpts": 45,
+    "p0_dimensions": 15,
+    "exact_reference_columns": 684,
+    "distinct_reference_bases": 158,
+    "all_files_under_200000_bytes": true,
+    "basis_priority_and_reason_preserved": true,
+    "readme_and_user_review_unchanged": true,
+    "registry_current_method": "formal_corrected344_manifest.CURRENT_METHOD_REGISTRY -> raw_bank_v7",
+    "sse_constructions": "scope registrations joined by source_column; registered versions preserved"
+  },
+  "source_integrity": [
+    {
+      "file": "2026-10-30-round1-a.md",
+      "bytes": 137012,
+      "sha256": "f17bf5fe20b8f4051c9ea26f54391418dcaf5f9ed036b19204ff9838f56d2d74",
+      "index_matches": true
+    },
+    {
+      "file": "2026-10-30-round1-b.docx",
+      "bytes": 48684,
+      "sha256": "2118d7a5f74c86834019ffe4508ddd151fc51bb684f15d43eed2b5b06cb30ed2",
+      "index_matches": true
+    },
+    {
+      "file": "2026-10-30-round1-c.docx",
+      "bytes": 3961970,
+      "sha256": "f6c5a3bc6a2b36aefc678679e7be259a6093d85dc6eb08647cde9553d1314f23",
+      "index_matches": true
+    },
+    {
+      "file": "2026-10-30-round1-b.text.md",
+      "bytes": 66532,
+      "sha256": "c437ba3c397df0003f4036c15281af67aa59a001b304777bee7e4277c40940a0",
+      "index_matches": true
+    },
+    {
+      "file": "2026-10-30-round1-c.text.md",
+      "bytes": 126894,
+      "sha256": "f6f2326472f43dddcbc73f4fdec41440ec3d7424eac489baa4e90d7941b43907",
+      "index_matches": true
+    }
+  ]
+}
