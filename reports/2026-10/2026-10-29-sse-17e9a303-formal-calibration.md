@@ -119,6 +119,7 @@
 | [2026-10-30 22:38:02](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2238.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
 | [2026-10-30 22:50:25](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2250.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
 | [2026-10-30 23:08:04](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2308.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
+| [2026-10-30 23:12:44](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2312.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 单日收据与支持SHA回读通过；1 worker，100 GiB guard |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
@@ -183,3 +184,7 @@
 22:00:14 启动该日的单 worker 独占恢复，使用原版的独占文件锁、候选、CSR 与赋值求解函数，原库科学源码保持 B9。执行提交为 `f0396042fd4048d1758f84ac7f5abae5d3828062`，Windows 与 Linux 各 24 项检查通过。主要数组的源码分配模型约 94.02 GiB，加 4 GiB 输入与运行时余量后约 98.02 GiB，100 GiB guard 与 swap 0 保留；实际准入回读见 [22:00 快照](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2200.json)。单 worker 用于容纳这个大图；此日签收后，全期入口继续按原 16 核配置恢复，其余 389 日直接复用。
 
 [服务器验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-day-validation.json)和[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-day-startup.json)记录实际版本、argv、guard、分配器环境与数组模型。活动 scope 为 `guard-sse17-exclusive-20250716-r01-2b380174.scope`。此阶段只发布该日 F40 收据，不代表全期定参完成。
+
+23:12，单日独占恢复完成全部 2275 只股票，日收据、支持文件和审计文件均完整回读通过；guard 退出码 0，墙钟 4319.601590 秒、CPU 4312.563294 秒，实际约 1.00 核，峰值 102,232,887,296 字节（95.21 GiB），swap、OOM 和 memory.max 事件均为零。[终态快照](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2312.json)保存完整签名结果与 guard；[600930 完整遥测](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-600930-telemetry-proof.json)记录 S 侧 CSR 构建 404.939 秒、目标构建 222.976 秒、最大组件求解 3353.413 秒，最终匹配 183,694 条。
+
+23:13:35 在原结果根恢复第九轮全期流程，执行提交仍为 `f0396042fd4048d1758f84ac7f5abae5d3828062`，原 16 worker、6 日并发、两侧借用及分配器设置保持原配置。启动前重新核对该日的事实绑定与三个产物哈希，601 个预期收据的原生 HEAD 确认已有 390 日匹配结果，较早缺口已补齐，余下日期从 2025-08-13 开始。[启动计划与回执](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-09-launch.json)和[活动 scope 核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-09-startup.json)记录 PID、精确 argv、科学身份及 `guard-sse-formal17-r09-3a63a48b.scope`。当前先核验已有签收材料，再计算剩余匹配日期；正式全期尚未完成。

@@ -1,0 +1,223 @@
+{
+  "snapshot_utc": "2026-10-30T15:12:17Z",
+  "stock": "2025-07-16/600930",
+  "events": [
+    {
+      "count_seconds": 22.092294747009873,
+      "edges": 179184016,
+      "left_nodes": 56591,
+      "peak_rss_bytes": 1305767936,
+      "phase": "counted",
+      "pid": 1367310,
+      "right_nodes": 246937,
+      "stock": "2025-07-16/600930",
+      "time": 1793368843.755365
+    },
+    {
+      "edges": 179184016,
+      "lock_wait_seconds": 6.027147173881531e-05,
+      "peak_rss_bytes": 1305767936,
+      "phase": "lock_acquired",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793368843.7558196
+    },
+    {
+      "csr_bytes": 2150434520,
+      "edges": 179184016,
+      "graph_build_seconds": 28.080753894522786,
+      "peak_rss_bytes": 3151618048,
+      "phase": "csr_ready",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793368871.8366103
+    },
+    {
+      "component_edges": [
+        179184016
+      ],
+      "components": 1,
+      "edges": 179184016,
+      "largest_component": 0,
+      "largest_component_edges": 179184016,
+      "largest_component_left_nodes": 56581,
+      "largest_component_right_nodes": 241839,
+      "peak_rss_bytes": 3151618048,
+      "phase": "components_ready",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793368871.838582
+    },
+    {
+      "dense": false,
+      "edges": 179184016,
+      "left_nodes": 56581,
+      "objective_build_seconds": 10.027416486293077,
+      "peak_rss_bytes": 6735024128,
+      "phase": "component_solver",
+      "pid": 1367310,
+      "right_nodes": 241839,
+      "solver_seconds": 10.539486167952418,
+      "stock": "2025-07-16/600930",
+      "time": 1793368892.4058328
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 9.076297283172607e-05,
+      "edges": 179184016,
+      "left_nodes": 56581,
+      "objective_and_solve_seconds": 20.72970131598413,
+      "peak_rss_bytes": 6735024128,
+      "phase": "component_complete",
+      "pid": 1367310,
+      "right_nodes": 241839,
+      "stock": "2025-07-16/600930",
+      "time": 1793368892.5686202
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 20.813110154122114,
+      "components": 1,
+      "edges": 179184016,
+      "matches": 56578,
+      "peak_rss_bytes": 6735024128,
+      "phase": "solved",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793368892.6496978
+    },
+    {
+      "count_seconds": 176.6165738031268,
+      "edges": 2523898249,
+      "left_nodes": 187015,
+      "peak_rss_bytes": 6735024128,
+      "phase": "counted",
+      "pid": 1367310,
+      "right_nodes": 488167,
+      "stock": "2025-07-16/600930",
+      "time": 1793369069.3765094
+    },
+    {
+      "edges": 2523898249,
+      "lock_wait_seconds": 6.991066038608551e-05,
+      "peak_rss_bytes": 6735024128,
+      "phase": "lock_acquired",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793369069.3770545
+    },
+    {
+      "csr_bytes": 40383868024,
+      "edges": 2523898249,
+      "graph_build_seconds": 404.93888544104993,
+      "peak_rss_bytes": 41352482816,
+      "phase": "csr_ready",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793369474.3160424
+    },
+    {
+      "component_edges": [
+        2523898244,
+        2,
+        2,
+        1
+      ],
+      "components": 4,
+      "edges": 2523898249,
+      "largest_component": 0,
+      "largest_component_edges": 2523898244,
+      "largest_component_left_nodes": 187000,
+      "largest_component_right_nodes": 434541,
+      "peak_rss_bytes": 41352482816,
+      "phase": "components_ready",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793369474.3255243
+    },
+    {
+      "dense": false,
+      "edges": 2523898244,
+      "left_nodes": 187000,
+      "objective_build_seconds": 222.9764928687364,
+      "peak_rss_bytes": 101939421184,
+      "phase": "component_solver",
+      "pid": 1367310,
+      "right_nodes": 434541,
+      "solver_seconds": 3353.413300545886,
+      "stock": "2025-07-16/600930",
+      "time": 1793373051.7680976
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 1.0522465277463198,
+      "edges": 2523898244,
+      "left_nodes": 187000,
+      "objective_and_solve_seconds": 3579.815034970641,
+      "peak_rss_bytes": 101939421184,
+      "phase": "component_complete",
+      "pid": 1367310,
+      "right_nodes": 434541,
+      "stock": "2025-07-16/600930",
+      "time": 1793373055.1932626
+    },
+    {
+      "component": 87125,
+      "component_build_seconds": 0.0002845972776412964,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.00015477463603019714,
+      "peak_rss_bytes": 101939421184,
+      "phase": "component_complete",
+      "pid": 1367310,
+      "right_nodes": 2,
+      "stock": "2025-07-16/600930",
+      "time": 1793373059.2497585
+    },
+    {
+      "component": 98011,
+      "component_build_seconds": 4.383176565170288e-05,
+      "edges": 2,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 4.328973591327667e-05,
+      "peak_rss_bytes": 101939421184,
+      "phase": "component_complete",
+      "pid": 1367310,
+      "right_nodes": 1,
+      "stock": "2025-07-16/600930",
+      "time": 1793373059.2501786
+    },
+    {
+      "component": 141152,
+      "component_build_seconds": 2.6872381567955017e-05,
+      "edges": 1,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 2.1709129214286804e-05,
+      "peak_rss_bytes": 101939421184,
+      "phase": "component_complete",
+      "pid": 1367310,
+      "right_nodes": 1,
+      "stock": "2025-07-16/600930",
+      "time": 1793373059.2503371
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 3584.9350842740387,
+      "components": 4,
+      "edges": 2523898249,
+      "matches": 183694,
+      "peak_rss_bytes": 101939421184,
+      "phase": "solved",
+      "pid": 1367310,
+      "stock": "2025-07-16/600930",
+      "time": 1793373059.251026
+    }
+  ],
+  "progress": {
+    "completed_stocks": 2272,
+    "date": "2025-07-16",
+    "phase": "f40_staged_calibration",
+    "stage": "match_1",
+    "total_stocks": 2275,
+    "updated_unix": 1793373131.9128249
+  }
+}
+
