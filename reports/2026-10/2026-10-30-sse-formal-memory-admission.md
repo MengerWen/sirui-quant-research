@@ -44,6 +44,8 @@ wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA �
 
 `03d0213eaa01786bbd6540caf351c4e0000072aa` 已合入 GitHub main，wenjie 检出并核对该 SHA。原版科学源码及协调器科学 SHA 保持不变。本地原版回归 83 项通过、4 项平台跳过，Linux 87 项全部通过；[失败复现](2026-10-30-sse-memory-admission-evidence/idle-pool-red.log)和[回归](2026-10-30-sse-memory-admission-evidence/idle-pool-regression.log)包含真实子进程检查。07:38:12 在原目录恢复，复用 601 个核日期和 190 个结构日期；后续日级 timing 保存 `memory_pool_recycles` 和 `memory_admission_wait_seconds`，用于核对实际回收及成本。
 
+原失败范围的六份正式结构收据已逐份回读，程序错误均为零。2024-10-23 的 `timing.compute` 实际记录一次工作池回收，内存准入等待 0.558549 秒；同组其他日期等待约 4.06–35.49 秒后完成。[现场回收证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/idle-pool-live-recovery.json)保存日期、版本、收据哈希、计数与原始 timing 字段。
+
 ## 全期包络与剩余待写量
 
 全期包络已经包含本任务保留量，不能在账户占用上同时追加“已写量＋完整包络”。`_open5m_t1_storage.capacity` 和 `run_corrected344_factor_production.capacity` 已使用固定账户基数、实际保留量及剩余待写量：`max(账户摘要, 基数＋本任务保留量)＋全期包络－本任务保留量＋临时与故障余量`。复用这一既有计算，统一 T1 与沪市的账户峰值投影；各流程仍保留自己的包络及停止条件。
