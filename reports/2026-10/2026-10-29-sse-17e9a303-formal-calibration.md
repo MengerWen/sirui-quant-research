@@ -161,3 +161,5 @@
 第七轮的解压输入副本已在 guard 退出、无引用且恢复源完整后清理，释放实际分配 2,746,572,800 字节；持久事实及阶段签收均保留。[前置核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-preflight.json)和[删除确认](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-cleanup.json)记录精确路径、inode 和 63,289 个文件。
 
 第八轮核阶段计时于 19:56:07 发布，冻结于 19:57:10 完成。逐日进度文件在首个结构日返回前仍显示 `kernel 601/601`；20:00 起的阶段识别按本轮冻结凭证记为结构收据交接。[20:07 现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2007.json)同时保存冻结计时的内容、哈希与发布时间，监控据此区分进度文件和实际阶段。
+
+第八轮于 20:29:35 发布 2024-11-29 的完整匹配收据，完成 2266 只股票；该日期是上一轮停止时的在途日，启动前 215 份收据仅覆盖至 11-28。本次支持文件已完整回读，SHA 与新收据一致。20:31 的 [现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-allocator-live.json)绑定原生对象发布时间、完整收据及支持 SHA，并记录 scope 约 40.50 GiB、16 个 worker 的 PSS 合计约 37.00 GiB；共享 RSS 不相加作为物理内存。原失败日期已签收，后续全期内存趋势仍待观察。
