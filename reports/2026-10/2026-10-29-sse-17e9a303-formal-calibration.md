@@ -99,7 +99,8 @@
 | [2026-10-30 19:53:07](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1953.json) | kernel核验 328/601 | 2025-05-15 | 0.65 | 7.15 | 0 / 0 | 本阶段全期约 3.50 GB，包络 5 GB；系统盘余量约 3.67 GB |
 | [2026-10-30 19:55:52](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1955.json) | kernel核验 596/601 | 2026-06-23 | 0.47 | 7.72 | 0 / 0 | 本阶段全期约 3.26 GB，包络 5 GB；系统盘余量约 3.67 GB |
 | [2026-10-30 19:57:16](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1957.json) | kernel核验 601/601 | 2026-06-30 | 0.96 | 14.07 | 0 / 0 | 本阶段全期约 3.25 GB，包络 5 GB；系统盘余量约 3.67 GB |
-| [2026-10-30 20:02:28](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2002.json) | kernel核验 601/601 | 2026-06-30 | 0.17 | 14.07 | 0 / 0 | 本阶段全期约 3.25 GB，包络 5 GB；系统盘余量约 3.67 GB |
+| [2026-10-30 20:02:28](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2002.json) | 结构收据交接；内核 601/601 | 首批结构日核验 | 0.17 | 14.07 | 0 / 0 | 本阶段全期约 3.25 GB，包络 5 GB；系统盘余量约 3.67 GB |
+| [2026-10-30 20:07:33](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2007.json) | 结构收据交接；内核 601/601 | 首批结构日核验 | 0.16 | 14.07 | 0 / 0 | 核冻结完成，结构签收材料逐日核验中；系统盘余量约 3.67 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
@@ -152,3 +153,5 @@
 19:35:48 在原根恢复，复用 601 日核、601 日结构、前三个全期 F40 阶段与至 2024-11-28 的 215 日匹配签收。仅本轮进程设置 `MALLOC_ARENA_MAX=2`、`MALLOC_MMAP_THRESHOLD_=131072`、`MALLOC_TRIM_THRESHOLD_=131072`；16 核、借用两侧、48 GiB 图预算及 100 GiB scope 上限不变。[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-startup.json)与[实际执行记录](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-effective-plan.json)保存版本、实际进程环境、已签收数量和验证结果。启动父计划沿用早期创建时间及早期测试说明，当前恢复以实际执行记录为准。活动 scope 为 `guard-sse-formal17-r08-3bae1ced.scope`，日志为 `resume-08-run.log`。
 
 第七轮的解压输入副本已在 guard 退出、无引用且恢复源完整后清理，释放实际分配 2,746,572,800 字节；持久事实及阶段签收均保留。[前置核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-preflight.json)和[删除确认](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-cleanup.json)记录精确路径、inode 和 63,289 个文件。
+
+第八轮核阶段计时于 19:56:07 发布，冻结于 19:57:10 完成。逐日进度文件在首个结构日返回前仍显示 `kernel 601/601`；20:00 起的阶段识别按本轮冻结凭证记为结构收据交接。[20:07 现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2007.json)同时保存冻结计时的内容、哈希与发布时间，监控据此区分进度文件和实际阶段。
