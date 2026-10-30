@@ -1,0 +1,55 @@
+{
+  "snapshot_utc": "2026-10-30T15:15:49Z",
+  "unit": "guard-sse-formal17-r09-3a63a48b.scope",
+  "settings": {
+    "memory.max": "107374182400",
+    "memory.swap.max": "0",
+    "cpu.max": "1600000 100000"
+  },
+  "processes": [
+    {
+      "pid": 2024439,
+      "argv": [
+        "python",
+        "scripts/run_sse_public340_calibration.py",
+        "--expected-revision",
+        "f0396042fd4048d1758f84ac7f5abae5d3828062",
+        "--formal-run",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/state",
+        "--hot",
+        "/tmp/wenjie-sse-public340-calibration-20261029-17e9a303-01a1885a",
+        "--workers",
+        "16",
+        "--overlap-days",
+        "6",
+        "--parser-threads",
+        "1",
+        "--sql-limit",
+        "3",
+        "--batch-input-identities",
+        "--page-workload-model",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-h2-h3-speed-20261027/r11-page-workload-model.json",
+        "--page-workload-target",
+        "1.0",
+        "--f40-borrow-sides",
+        "--f40-day-concurrency",
+        "6",
+        "--f40-anchor-concurrency",
+        "6",
+        "--f40-prepared-plain",
+        "--structural-reduction-workers",
+        "16"
+      ],
+      "allocator": {
+        "MALLOC_ARENA_MAX": "2",
+        "MALLOC_MMAP_THRESHOLD_": "131072",
+        "MALLOC_TRIM_THRESHOLD_": "131072"
+      }
+    }
+  ],
+  "source_revision": "f0396042fd4048d1758f84ac7f5abae5d3828062",
+  "scheduled_monitor": false
+}
