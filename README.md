@@ -1,164 +1,117 @@
-# Sirui Quant Research
+# 思瑞投资：L2 算法单关注度研究
 
-这是思瑞 Level-2 快照重建与因子研究的源代码仓库。本地原仓库负责修改、检查、提交和
-推送；公司计算服务器接收已发布的精确版本，再执行获授权的研究任务。
+2026 年 6 月起在思瑞投资实习期间的研究代码。研究用沪深 A 股 Level-2 逐笔数据，从订单的挂单、撤单、补单和成交行为里找出呈现算法化执行特征的订单，把这类订单在一只股票上的占比构造成“算法单关注度”因子，检验它对开盘后短期收益的预测能力。
 
-wenjie、wangly 的运行副本均位于 ext4 上的 `/home/<账户>/src/sirui-quant-research`。
-`hdd-store` 是 S3FS，只用于持久结果、恢复材料和环境等规定用途，不作为运行仓库。
-代码分发、服务器使用和存储操作以 [AGENT.md](AGENT.md) 为准；开发与验收先阅读
-[代码复用与计算效率规约](docs/agents/compute-efficiency.md)。
+本仓库是 [Quant_Research-Trading](https://github.com/MengerWen/Quant_Research-Trading) 的子模块。L2 数据属于公司，只在公司服务器上读取和计算；仓库里是代码、计划、报告和运行证据。每日汇报和展示页在 [internship-dashboard](https://github.com/MengerWen/internship-dashboard)。
 
-本地开发时，本仓库是 `D:/MG/_GitLinked/Quant_Research-Trading` 超级仓库中的子模块，
-当前工作区可通过实习目录的链接访问。远程仓库为
-`https://github.com/MengerWen/sirui-quant-research.git`。不要在业务代码中写入本地链接路径
-或服务器绝对路径。
+## 研究问题
 
-## 项目结构
+- **研究对象**：不识别真实账户，只用 L2 能观察到的行为，给订单定义一个可复现的“算法化”判定（算法单行为代理），再统计代理订单占全部订单的比例。
+- **经济含义**：呈现算法化行为的参与者里可能有较多机构。代理订单占比高，说明这类参与者更关注这只股票。
+- **决策时点**：09:35。因子只用当日 09:30–09:35 的逐笔数据，收益从 09:35 起算。
+- **检验方式**：单因子 IC、Rank IC 和分组收益，LightGBM 截面模型，以及不同持有周期的毛收益。
 
-职责、公共模块、兼容入口和验证方式见[项目结构与使用入口](docs/project-architecture.md)。
+术语的完整定义见 [CONTEXT.md](CONTEXT.md)。
 
-- `lv2_snapshot_workspace`：Level-2 事件读取、订单簿回放与快照重建。
-- `因子/lowlat`：低延迟与策略性订单流证据。
-- `因子/clusterlob`：订单流聚类。
-- `因子/factor_lab`：短周期因子评价。
-- `因子/algobench`：统一算法足迹基准。
+## 数据
 
-## 服务器环境
+| 来源 | 内容 | 用途 |
+| --- | --- | --- |
+| 公司 Doris `l2` 库 | 沪深逐笔委托、成交、撤单（2020 年起），官方 3 秒快照 | 回放订单簿、计算因子 |
+| 公司 Doris `l1` 库 | 交易日历、日线、复权、ST、行业 | 股票池与参考数据 |
+| 米筐 RQData | 股票、指数和股指期货分钟线等 | 收益核对、持有周期测量、新因子候选 |
 
-进入仓库后执行：
+主样本为 2024-01-02 至 2026-06-30 的 601 个交易日，深市约 172 万个股票日。
 
-```bash
-source scripts/server-env.sh
+两市的逐笔数据发布方式不同。深市逐笔委托记录每笔原始申报；沪市逐笔委托只记录进入订单簿的剩余数量，立即成交的部分只出现在成交记录里。因此沪市要先还原原始委托，再逐个判断哪些因子只靠公开可见的信息就能算出。
+
+## 计算流程
+
+```mermaid
+flowchart LR
+    A["Doris L2<br/>单日分页取数"] --> B["订单簿回放<br/>深市撮合 / 沪市还原委托"]
+    B --> C["订单生命周期<br/>与事件前态"]
+    C --> D["行为评分<br/>队列、撤单、补单、<br/>深度匹配、价格冲击"]
+    D --> E["定标<br/>全期估计一次并冻结"]
+    E --> F["正式因子<br/>深市 344 列 / 沪市 340 列"]
+    F --> G["评价<br/>IC、分组收益、<br/>LightGBM、持有周期"]
 ```
 
-各账户使用自己已部署的 `/home/<账户>/hdd-store/.venvs/sirui` Python 3.14 环境；
-`SIRUI_VENV` 可显式覆盖。本地开发机不要求安装完整 ML 依赖。获准首次部署或更新
-requirements/pyproject 后，在对应服务器运行副本执行：
+| 代码 | 负责 |
+| --- | --- |
+| [`lv2_snapshot_workspace/src/snapshot`](lv2_snapshot_workspace/src/snapshot) | Doris 取数网关、订单簿原生回放、快照、按日调度 |
+| [`因子/algobench`](因子/algobench) | 主研究包：行为证据、定标、正式因子、评价、模型、审计 |
+| [`因子/lowlat`](因子/lowlat) | 低延迟与策略性订单流证据，被 algobench 复用 |
+| [`因子/clusterlob`](因子/clusterlob) | 订单流聚类 |
+| [`因子/factor_lab`](因子/factor_lab) | 早期的短周期因子评价 |
 
-```bash
-bash scripts/install-server-environment.sh
-```
+模块职责和调用关系见 [docs/project-architecture.md](docs/project-architecture.md)。
 
-安装器只允许 `https://pypi.tuna.tsinghua.edu.cn/simple`，以进程锁串行修改统一环境，安装
-`requirements/server-py314.lock` 后重新 editable 安装五个仓库子项目，并输出环境和
-import/CPU smoke 证据。禁止在 smoke、stage launcher 或模型代码中临时 `pip install`。
+三条基本做法：
 
-Python 3.14 的清华 PyPI `torch` Linux wheel 是 CUDA 13 build，并声明 CUDA 用户态依赖；统一环境可以具备 CUDA 能力，但当前 Open5m ML 方法合同仍固定 CPU、单模型单线程。是否启用 GPU 必须在计算资源配置阶段单独决定，不得因 `torch.cuda.is_available()` 为真而自动切换。
+- **参数估一次就冻结。** 因子里的时间、数量、价格尺度和结构参数，用 601 日全期数据估计，冻结成参数包。正式计算和以后补算新日期都引用同一个参数包，下游不重新估计；只有回放等上游改变时才整体重新定参。
+- **定义只用可观察信息。** 每个因子在训练和实盘中都要能按同一口径算出。公开数据无法确定的属性不去拟合，例如沪市被隐藏的委托属性。
+- **回放先核验再使用。** 回放按交易所规则逐项核对撮合、成交价和快照。10 月 19 日起修正后的回放成为默认，旧参数随之重新估计。
 
-关键设置为：
+## 研究进展
 
-- `SIRUI_REPO_ROOT`：自动解析为当前仓库根目录。
-- `SIRUI_DB_LOGIN_PATH=l2`：MySQL 客户端登录配置；其中应包含 Doris 端口 `9030`。
-- `SIRUI_DB_NAME=l2`：Doris 数据库。
-- `SIRUI_OUTPUT_ROOT`：默认 `$HOME/hdd-store/outputs/sirui`，保存持久结果与运行证据。
-- `SIRUI_SCRATCH_ROOT`：默认 `$HOME/hdd-store/scratch/sirui`，保存有恢复用途的持久中间数据。
-- 资源配置见 `scripts/server-env.sh` 和计算效率规约。账户配额、程序内存预算与 guard
-  限额含义不同；并发应按该账户所有任务的实际占用设计，不能按整机资源设置。
+### 时间线（2026 年）
 
-真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。
-`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入。
+| 时间 | 工作 | 结果 |
+| --- | --- | --- |
+| 6 月下旬–7 月中 | 熟悉米筐和沪深交易规则；复现订单流失衡、低延迟交易、订单簿聚类等论文；用逐笔数据重建 100ms 和 3 秒快照 | 样本股票与米筐 3 秒行情核对一致；复现的方法并入 algobench |
+| 7 月中–8 月初 | 迁到公司服务器和 Doris；搭正式因子计算：订单配对、队列与价格冲击评分、收益标签和评价 | 统一取数入口、按日调度和断点续算；价格改为连续评分，保留 10% 数量门 |
+| 8 月 | 研究窗口改为开盘五分钟，建新因子库（490 个正式候选）；用 127 个因子比较多个模型族 | 导师复核后，模型只保留 LightGBM |
+| 8 月下旬–9 月中 | 旧因子全期定标；新增撤单相位、机械撤单、盘口深度匹配等因子；旧因子修改后重算 601 日 | 形成 328 列因子集：256 列旧因子、48 列撤单相位、24 列深度匹配 |
+| 9 月中下旬 | 328 列因子的 LightGBM 试跑与因果复算 | 见结论 1 |
+| 9 月下旬–10 月下旬 | 沪市委托还原与可见性判定；深市回放正确性复核；按修正回放重新定参 | 修正回放成为默认；深市 344 列参数包交付；沪市 340 列独立定参 |
+| 10 月下旬 | 深市 344 列正式计算；信号持有周期测量；建立因子候选表 | 见“正在进行” |
 
-如服务器尚未建立 `l2` 登录项，由本人在服务器终端交互式设置（主机名和密码不要写入
-脚本或聊天记录）：
+### 目前的结论
 
-```bash
-mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读用户>' --port=9030 --password
-```
+除特别说明外，收益都是毛收益，未扣交易成本。
 
-## Doris 查询红线
+1. **信号存在，但单独使用时扣费后所剩不多。** 328 列 LightGBM 在 2025-10-09 至 2026-06-30 的 176 个测试日上 Rank IC 为 0.0231。这是 9 月 21 日的因果复算，只跑了第 15 折，测试期之后又被看过多次。10 月 27 日导师用自己的完整回测复测：头尾 20% 每个来回毛收益约 15bp，扣掉约 7bp 的佣金和印花税后只剩很少。下一步因此先把每笔预期收益提高到 30bp 左右，成交假设暂不细化。复算设置见 [PLAN](PLAN/2026-09-21-causal-single-fit-recompute.md)，结果见看板的[模型报告](https://github.com/MengerWen/internship-dashboard/blob/main/content/daily/2026-09-18.md)。
+2. **持有到收盘，每笔收益翻倍以上，可靠性不变。** 用同一个模型分数，在同样的 176 个测试日上选头尾各 20%，每笔收益（多空两边的平均）从持有 10 分钟的 4.84bp 升到收盘的 11.09bp。选头尾各 5% 时最高为 17.54bp（13:00 出场）。各周期的 Rank IC 都约为 0.02，t 值都在 6 左右。把分数对市值、板块、前一日涨跌、开盘跳空、开盘成交额和行业做中性化后，延长周期带来的提升仍然在。只有头尾各 1% 的组合在 11:29 以后超过 30bp。见[持有周期报告](reports/2026-10/2026-10-29-signal-horizon-decay.md)和[补充测量](reports/2026-10/2026-10-29-signal-horizon-followup.md)。
+3. **2026Q2 的高 IC 主要来自风格。** 多数活动类因子对高价、高流动性股票有很强的正暴露。2026Q2 恰好是样本里唯一一段这类股票明显跑赢的时期，7 月风格反转后 IC 随即转负。单独加入高价股相对收益，就能解释约 87% 的 Q2 异常。见[根因报告](reports/2026-08/2026Q2_attention_regime_root_cause.md)。
+4. **单列因子都很弱，信息分散在很多列里。** 在 601 日、约 172 万个股票日上，328 列都有有效 IC（修正回放之前的版本）。最强的是被动挂单被吃掉后补单（f100）的卖侧，日均 Rank IC 为 −0.027（NW t −8.2）；159 列 |t| ≥ 2，未做多重比较调整。见[601 日评价](reports/2026-10/2026-10-18-szse-model328-factor-performance.md)。
+5. **只换定标参数，旧因子没有整体变强。** 256 列旧因子按新参数重算后，平均 |Rank IC| 从 0.009231 变为 0.009221，111 列上升、141 列下降。卖侧刷新、补单和近盘口被动行为值得保留为候选。见[新旧比较](reports/2026-10/2026-10-19-old-factor-performance-comparison.md)。
+6. **回放细节会改变因子值。** 深市旧回放在主动限价单入簿时点、市价单剩余量挂单等撮合细节上与交易所规则不符。修正后旧参数包不能直接使用，因此按修正回放重新定参。见[深市规则核验](reports/2026-10/2026-10-17-szse-replay-rule-verification.md)。沪市原生回放的认证样本里，剩下的 4 个不一致股票日都是盘中临时停牌，这类股票日整日排除。见[沪市认证收尾](reports/2026-10/2026-10-22-sse-native-replay-certification-closeout.md)。
 
-新增或续跑的 L2 任务使用 `QueryPlan.for_research` 和 `snapshot.io` 网关：单日条件、
-必要字段、按 `code` 区间分页，并遵守账户 SQL 锁、页预算、超预算二分和内存准入。
-过滤、排序、聚合在公司计算服务器上的 Python 中完成，原始公司数据留在服务器。
-具体参数及接入示例见[计算效率规约](docs/agents/compute-efficiency.md)。
+### 正在进行（截至 2026-10-30）
 
-参考数据（交易日历、股票基础信息、日线、复权、ST）默认经
-`因子/algobench/src/algobench/anchors/l1_io.py` 从同一 Doris 实例的 `l1` 库读取：
-仅允许 SELECT、仅在 fetch 阶段使用、仅落入 `anchors/raw/reference/` 离线缓存，
-下游评价代码只读缓存、不得直连。该网关不触碰 L2 三表；
-米筐 rqdatac 保留为回退数据源。
+本节只写阶段，逐日进度看各运行记录。
 
-reference cache 的每个 batch manifest 必须记录实际 provider；正式 Doris L1 值为
-`DorisL1`。一次 fetch 为所有新 shard 冻结同一个 `fetched_at`，preflight 若发现跨生成日
-混合即 fail-closed。provider 或 cache 目录变化不参与正式因子列命名。
+- **深市 344 列正式因子**：按修正回放和冻结参数计算 601 日，完成后补算 2026-07-01 以后的新数据。见[运行记录](reports/2026-10/2026-10-29-szse-v6-production.md)。
+- **沪市 340 列定参**：为沪深共有的 340 列独立估计沪市参数，完成后进入正式因子计算。见[运行记录](reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration.md)。
+- **新因子**：在[因子候选表](research/factor-candidates/README.md)里，按“和算法单信号的关系”整理日频、行业、指数、ETF、股指期货基差等新信息。每个候选先写逻辑和预期方向，再看数据。
+- **模型**：新因子值到位后重新训练。训练和验证沿用 2024-01 至 2025-09 的 15 折扩张窗口。测试期从 2025-10 延到最新交易日，2026-07 以后从未看过的部分单独报告。
 
-服务器 Doris 的 naive `data_time` DATETIME 已实测为交易所北京时间裸值：naive 值原样
-解释，tz-aware 值转换到 `Asia/Shanghai` 后去时区。`seq` 是 channel 内因果顺序，
-`data_time` 仅用于交易窗口和自然时间差；禁止对 naive 北京时间再次做 UTC→上海转换。
+### 还没回答的问题
 
-```sql
-SELECT seq, channel_no, code, qty, price
-FROM `order`
-WHERE date = '2024-01-02'
-  AND code >= '000001' AND code < '000081';
-```
+- 每个来回的预期收益能否到 30bp 左右，靠更长的持有、更集中的选股，还是新的正交信息。
+- 沪深分开建模还是合并建模。
+- 成交方式（主动吃档还是被动挂单）和资金容量。等信号幅度上来后再细化。
 
-这只是单页查询形状，不是完整调度入口。页宽须由网关按预算调整；非连续股票池在
-Python 中筛选，不能直接把大股票池展开成 `IN`，也不用 `ORDER BY` 或 `OFFSET` 分页。
+## 工程
 
-禁止 `SELECT *`、日期范围或日期列表查询、批量导出数据库，以及把 Doris 原始
-`order`/`trade`/`cancel` 行缓存为 Parquet。快照、生命周期、因子面板、可用性清单和报告
-属于可复用的中间产物，可以写入 `SIRUI_OUTPUT_ROOT`。
+- **Doris 取数网关**：每条查询只取一天，按股票代码区间分页，超出页预算时自动二分；账户内的 SQL 并发共用一个上限。取数、解析和计算按页衔接，不把整日数据一次读进内存。
+- **交易时段保护**：交易日 08:50 自动冻结研究任务，09:35 恢复，长任务从原处继续。见 `scripts/run_guarded.py`。
+- **逐日签收与恢复**：每个交易日的结果单独验收并记录哈希。任务中断后从已签收的日期继续，不重复取数。
+- **测试**：2026-10-20 的全量回归通过 5,596 项。见[整改验收](reports/2026-10/2026-10-20-remediation-acceptance.md)。
 
-预取、解析与计算通过有界页和内存准入衔接，不能把整日数据全部读入内存后再启动
-计算，也不能靠增加 Doris 查询并发提高吞吐。线程与进程是否同时占用 CPU 须按实际
-调度检查，worker 数量相加不等于实际核占用。
+## 仓库结构
 
-仓库仍有 `QueryPlan.create`、formal priority_codes/三表并发及 L1 历史查询入口。
-它们保留历史调用兼容性，不能原样用于新增或续跑计算；迁移范围和语义约束见
-[历史入口说明](docs/agents/compute-efficiency.md#历史入口与其他数据族)。
-
-## 交易时段与运行保护
-
-执行当天是交易日时，08:50–09:35（北京时间）不发 SQL、不跑重计算。
-`scripts/run_guarded.py` 默认等待或冻结自己 scope 内的任务，并在窗口结束后恢复。
-直接执行任意 Python 命令不会自动获得保护；scope 外的进程须提前结束或保存进度后
-停止。冻结不释放内存和显存。日历、helper 与恢复操作见
-[AGENT.md](AGENT.md#交易时段) 和[计算效率规约](docs/agents/compute-efficiency.md)。
-
-## 运行入口
-
-主要入口包括 `snapshot.cli`、`lowlat.cli`、`clusterlob.cli`、`algobench.cli` 和
-`scripts/run_pilot.py`。具体任务执行前先核对取数路径、研究配置、资源与存储预算，
-再确定精确命令及 guard 配置；历史示例的 worker 参数不能直接视为现行推荐值。
-
-### 正式双窗口因子评价索引
-
-- 窗口、标签族与评价绑定：`因子/algobench/configs/formal_evaluation_windows_v1.yaml`
-- 2026Q2 研究契约：`因子/algobench/configs/formal_logic_eval_2026q2.yaml`
-- 2026Q2 registry overlay：`PLAN/factor_preregister_2026q2_logic.yaml`
-- formal9 标签配置：`因子/algobench/configs/labels_d1_1030_2026q2.yaml`
-
-`scripts/run_formal_panel.py` 读取双窗口配置，`scripts/evaluate_formal_factors.py`
-按冻结 binding 评价，`scripts/compare_formal_window_outputs.py` 比较历史与候选输出。
-`scripts/run_2026q2_logic_study.sh` 是 2026Q2 连续入口。以上入口均须先完成适用性核对，
-再开展获授权的运行；入口存在不表示全部历史查询已迁移。
-
-服务器运行身份、正确性与资源观察统一记录在
-`PLAN/日内因子表现检验_服务器执行记录模板.md`；本地实现不填报未执行的服务器结果。
-
-smoke 与 full 分别写入 `pilot_win0930_1030_v2/smoke` 和 `.../full`；旧时区错误、
-历史中止和正式输出不得拼接。pilot 不提供股票日级 `--resume`，中断后整组选定日期重跑；
-正式 panel runner 只按完整日 shard resume。
-
-多日列表必须来自研究配置、RQData 或交易所日历，并在进入网关前展开为精确日期；不能从
-Doris 发现日期。全历史、全产品运行在存储容量核算完成前保持禁用。
-
-## 验证
-
-Windows 本地测试须使用独立无窗口入口，并明确选择本次相关测试：
-
-```powershell
-python scripts/run_windows_pytest.py --log <本次唯一日志路径> --timeout 300 -- <测试文件或节点> -v --tb=short
-```
-
-服务器测试遵守资源与交易时段限制，按改动选择范围，例如：
-
-```bash
-python -m pytest <相关测试文件或节点> -m "not slow" -q
-```
-
-分别记录实际通过的测试、未执行的加速路径及仍需公司真实环境完成的验证。
-
-连接真实 Doris 的 smoke 或 benchmark 必须另行批准精确日期、表、universe 和运行窗口。
-`scripts/benchmark_doris_streaming.py` 默认只做 dry-run，未通过显式审批门禁不会打开连接。
+| 位置 | 内容 |
+| --- | --- |
+| [`CONTEXT.md`](CONTEXT.md) | 术语表 |
+| [`PLAN/`](PLAN) | 每项任务的计划书，按日期命名，约 220 份 |
+| [`decisions/`](decisions) | 方法决定记录 |
+| [`reports/`](reports) | 按月归档的研究、验收和运行报告，附证据目录，约 350 份 |
+| [`research/`](research) | 因子候选表 |
+| [`docs/`](docs) | 项目结构、正式运行配置和专题方法文档 |
+| [`docs/agents/`](docs/agents) | 计算效率、存储、服务器环境等运行规约 |
+| [`AGENT.md`](AGENT.md)、[`AGENTS.md`](AGENTS.md) | 公司服务器、Doris 和代码分发规则，人和 AI agent 共用 |
+| [`scripts/`](scripts) | 运行入口、审计、测速和运维脚本 |
+| [`requirements/`](requirements) | 服务器 Python 环境锁文件 |
+| [`third_party/`](third_party) | LightGBM 补丁 |
