@@ -54,6 +54,16 @@ def raw_resume_arguments(args, saved, resources, raw, hot, day):
     return argv
 
 
+def raw_recovery_mode(saved, result, revision, day):
+    if saved['business_revision'] != revision or result.get('business_revision') != revision or result.get('dates') != [day]:
+        raise ValueError('raw recovery requires the frozen source execution and date')
+    if result.get('passed') is True:
+        return 'accept_completed'
+    if result.get('error_type') == 'ConnectionResetError':
+        return 'resume_interrupted'
+    raise ValueError('raw recovery requires completed output or interrupted readback')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-root',type=Path,required=True)
@@ -129,9 +139,7 @@ def main():
         if store.load(day,'old') is None:
             saved=publisher.read_json(raw/'effective_config.json')
             result=publisher.read_json(raw/'result.json')
-            if (saved['business_revision']!=args.expected_revision or result.get('dates')!=[day]
-                or result.get('error_type')!='ConnectionResetError'):
-                raise ValueError('raw recovery requires this execution and its interrupted readback')
+            mode=raw_recovery_mode(saved,result,args.expected_revision,day)
             durable_json(options.receipt.with_name(options.receipt.stem+'-original-result.json'),result)
             import run_open5m_raw_bank as runner
             observed_tasks=[]
@@ -139,18 +147,26 @@ def main():
                 if date_record.date!=day:raise ValueError('raw recovery CPU date differs')
                 observed_tasks.extend(tasks)
             def old_adapter(*_):
-                runner.main(raw_resume_arguments(args,saved,sources.resources,raw,hot,day),
-                    scheduler_factory=measured_factory,day_finalizer=capture_cpu)
+                if mode=='resume_interrupted':
+                    runner.main(raw_resume_arguments(args,saved,sources.resources,raw,hot,day),
+                        scheduler_factory=measured_factory,day_finalizer=capture_cpu)
                 resumed=publisher.read_json(raw/'result.json')
                 record['raw_reused_dates']=resumed.get('reused_dates',[])
                 record['raw_processed_dates']=resumed.get('processed_dates',[])
-                if not observed_tasks and day not in record['raw_reused_dates']:
-                    raise ValueError('raw recovery lacks measured tasks or a verified reused date')
-                cpu=worker_cpu_summary(day,observed_tasks)
-                cpu.update(measurement_scope='raw-bank resume consumer tasks only',performance_sample=False,
-                    reused_dates=record['raw_reused_dates'],original_interrupted_cpu_available=False)
-                store.write_json(Path('production_days')/day/'worker_cpu.json',cpu)
-                return sources.publish_accepted_old(day,attempt,store,raw,hot)
+                record['raw_execution_reused']=mode=='accept_completed'
+                cpu_path=Path('production_days')/day/'worker_cpu.json'
+                if mode=='resume_interrupted':
+                    if not observed_tasks and day not in record['raw_reused_dates']:
+                        raise ValueError('raw recovery lacks measured tasks or a verified reused date')
+                    cpu=worker_cpu_summary(day,observed_tasks)
+                    cpu.update(measurement_scope='raw-bank resume consumer tasks only',performance_sample=False,
+                        reused_dates=record['raw_reused_dates'],original_interrupted_cpu_available=False)
+                    store.write_json(cpu_path,cpu)
+                else:
+                    cpu=store.read_json(cpu_path)
+                    if cpu.get('date')!=day or cpu.get('schema_version')!='factor-source-worker-cpu-v1':
+                        raise ValueError('completed raw recovery lacks its measured CPU record')
+                return sources.publish_accepted_old(day,attempt,store,raw,hot/'source-recovery'/options.receipt.stem)
             complete_current_source(store,{'old':old_adapter},day,'old',attempt)
             record['steps'].append('old_accepted')
         pending={}

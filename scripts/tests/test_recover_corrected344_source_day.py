@@ -44,3 +44,17 @@ def test_production_arguments_keep_existing_business_attempt(tmp_path):
     assert args.input_preflight == Path('input-preflight')
     with pytest.raises(ValueError):
         recovery.production_arguments(argv, tmp_path / 'different-checkout')
+
+
+def test_completed_unsigned_output_is_accepted_without_recomputing():
+    saved = dict(business_revision='frozen')
+    result = dict(business_revision='frozen', dates=['2024-07-31'], passed=True)
+    assert recovery.raw_recovery_mode(saved, result, 'frozen', '2024-07-31') == 'accept_completed'
+    result.update(passed=False, error_type='ConnectionResetError')
+    assert recovery.raw_recovery_mode(saved, result, 'frozen', '2024-07-31') == 'resume_interrupted'
+    result['error_type'] = 'ValueError'
+    with pytest.raises(ValueError):
+        recovery.raw_recovery_mode(saved, result, 'frozen', '2024-07-31')
+    result['passed'] = True
+    with pytest.raises(ValueError):
+        recovery.raw_recovery_mode(saved, result, 'different', '2024-07-31')
