@@ -1,0 +1,848 @@
+{
+  "checked_at": "2026-10-30T19:07:38.079456+08:00",
+  "date": "2026-06-30",
+  "server_commit": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "server_repo": "/home/wenjie/src/sirui-quant-research",
+  "source_hashes": {
+    "lv2_snapshot_workspace/src/snapshot/io.py": "f8b5d01717ac37d722bf33a02cfe36a9f6b15d790f8ea1cffa28cfab45707e2f",
+    "lv2_snapshot_workspace/src/snapshot/query_plan.py": "60cd34dd90dcb7d2b8f79724b07d54eab05ec747171c8b8ad6b0029f3b7fc689",
+    "lv2_snapshot_workspace/src/snapshot/external_snapshot.py": "eb00f4e5249b54705a7bb5ba9b106ed5db9056547d180843f3d98364f0b898db",
+    "因子/algobench/src/algobench/anchors/l1_io.py": "e1d21a25ae118be6c2358035eeea68675c69f84a11512b627dfed829722c57e3"
+  },
+  "records": [
+    {
+      "item_id": "000001-trade",
+      "source": "QueryPlan.for_research -> iter_raw_day_by_code",
+      "date": "2026-06-30",
+      "code": "000001",
+      "table": "trade",
+      "windows": [
+        [
+          "09:15:00",
+          "09:25:01"
+        ],
+        [
+          "09:30:00",
+          "09:36:00"
+        ]
+      ],
+      "status": "verified",
+      "rows": 3701,
+      "columns": [
+        "code",
+        "seq",
+        "channel_no",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "first_time": "2026-06-30 09:25:00",
+      "last_time": "2026-06-30 09:35:59.890000",
+      "telemetry": [
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "code_count": 1,
+          "rows": 3701,
+          "bytes_read": 273066,
+          "first_row_seconds": 0.2911210246384144,
+          "elapsed_seconds": 0.30317458882927895,
+          "peak_rss_bytes": 141299712,
+          "planned_tables": [
+            "trade"
+          ],
+          "data_time_upper_bound": null,
+          "data_time_intervals": [
+            {
+              "start_inclusive": "2026-06-30 09:15:00",
+              "end_exclusive": "2026-06-30 09:25:01"
+            },
+            {
+              "start_inclusive": "2026-06-30 09:30:00",
+              "end_exclusive": "2026-06-30 09:36:00"
+            }
+          ],
+          "data_time_intervals_fingerprint": "8a8f90d8605bead6cd1659cea2a78c5f34122a392175ee60eb981a12d29518c5",
+          "query_pushdown_fallback": false,
+          "read_rows": 3701,
+          "retained_rows": 3701,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 1,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.29350348375737667,
+          "sql_lock_wait_seconds": 0.00016873329877853394,
+          "trading_window_wait_seconds": 0.00017119571566581726,
+          "sql_first_byte_seconds": 0.28987930715084076,
+          "transfer_after_first_byte_seconds": 0.0020128395408391953,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.005550293251872063,
+          "grouping_seconds": 0.0032080765813589096,
+          "max_completed_query_rows": 3701,
+          "max_completed_query_bytes": 273066,
+          "initial_page_widths": [
+            80
+          ],
+          "density_seed_date": null
+        }
+      ],
+      "auction": {
+        "rows": 235,
+        "prices": [
+          10.22
+        ],
+        "quantity": 241600,
+        "side_codes": [
+          "N"
+        ],
+        "non_null": {
+          "bid_id": 235,
+          "ask_id": 235,
+          "seq": 235,
+          "channel_no": 235
+        }
+      },
+      "seconds": 0.31300197169184685
+    },
+    {
+      "item_id": "000001-snapshot",
+      "source": "external_gateway(history=False) -> l2.snapshot",
+      "date": "2026-06-30",
+      "code": "000001",
+      "window": [
+        "09:15:00",
+        "09:25:01"
+      ],
+      "status": "verified",
+      "rows": 65,
+      "columns": [
+        "code",
+        "source_event_time",
+        "last_price",
+        "total_volume",
+        "num_trades",
+        "bid_price_1",
+        "ask_price_1",
+        "bid_qty_1",
+        "ask_qty_1",
+        "bid_price_2",
+        "ask_price_2",
+        "bid_qty_2",
+        "ask_qty_2"
+      ],
+      "telemetry": {
+        "rows": 65,
+        "read_rows": 65,
+        "retained_rows": 65,
+        "discarded_rows": 0,
+        "bytes_read": 8929,
+        "first_row_seconds": 0.7082665804773569,
+        "elapsed_seconds": 0.7132222391664982,
+        "peak_rss_bytes": 144470016,
+        "query_count": 1,
+        "drain_seconds": 0.7095629125833511,
+        "sql_lock_wait_seconds": 0.00014331378042697906,
+        "trading_window_wait_seconds": 3.0310824513435364e-05,
+        "sql_first_byte_seconds": 0.7073639295995235,
+        "transfer_after_first_byte_seconds": 0.0010018758475780487,
+        "parse_seconds": 0.001420244574546814,
+        "grouping_seconds": 0.0018705446273088455,
+        "max_completed_query_rows": 65,
+        "max_completed_query_bytes": 8929
+      },
+      "first_time": "2026-06-30 09:15:00",
+      "last_time": "2026-06-30 09:25:00",
+      "non_null": {
+        "last_price": 65,
+        "total_volume": 65,
+        "num_trades": 65,
+        "bid_price_1": 65,
+        "ask_price_1": 65,
+        "bid_qty_1": 65,
+        "ask_qty_1": 65,
+        "bid_price_2": 65,
+        "ask_price_2": 65,
+        "bid_qty_2": 65,
+        "ask_qty_2": 65
+      },
+      "positive": {
+        "last_price": 1,
+        "total_volume": 1,
+        "num_trades": 1,
+        "bid_price_1": 65,
+        "ask_price_1": 65,
+        "bid_qty_1": 65,
+        "ask_qty_1": 65,
+        "bid_price_2": 1,
+        "ask_price_2": 1,
+        "bid_qty_2": 36,
+        "ask_qty_2": 30
+      },
+      "pre_match_rows": 64,
+      "last_pre_match_projection": {
+        "source_event_time": "2026-06-30 09:24:57.000",
+        "last_price": "0.000000",
+        "total_volume": "0.000000",
+        "num_trades": "0",
+        "bid_price_1": "10.220000",
+        "ask_price_1": "10.220000",
+        "bid_qty_1": "169900.000000",
+        "ask_qty_1": "169900.000000",
+        "bid_price_2": "0.000000",
+        "ask_price_2": "0.000000",
+        "bid_qty_2": "0.000000",
+        "ask_qty_2": "1700.000000"
+      },
+      "seconds": 0.7169790919870138
+    },
+    {
+      "item_id": "600000-trade",
+      "source": "QueryPlan.for_research -> iter_raw_day_by_code",
+      "date": "2026-06-30",
+      "code": "600000",
+      "table": "trade",
+      "windows": [
+        [
+          "09:15:00",
+          "09:25:01"
+        ]
+      ],
+      "status": "unavailable",
+      "rows": 0,
+      "columns": [
+        "code",
+        "seq",
+        "channel_no",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "bid_id",
+        "ask_id"
+      ],
+      "telemetry": [
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "code_count": 0,
+          "rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0.0,
+          "elapsed_seconds": 0.12662353925406933,
+          "peak_rss_bytes": 144470016,
+          "planned_tables": [
+            "trade"
+          ],
+          "data_time_upper_bound": null,
+          "data_time_intervals": [
+            {
+              "start_inclusive": "2026-06-30 09:15:00",
+              "end_exclusive": "2026-06-30 09:25:01"
+            }
+          ],
+          "data_time_intervals_fingerprint": "48383397c0cc17343d622b5e0a6db31189907dcdfbcbc19c4e5c812c6304eea8",
+          "query_pushdown_fallback": false,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 1,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.12622114084661007,
+          "sql_lock_wait_seconds": 0.0002720952033996582,
+          "trading_window_wait_seconds": 3.748200833797455e-05,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.0,
+          "grouping_seconds": 0.0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0,
+          "initial_page_widths": [
+            80
+          ],
+          "density_seed_date": null
+        }
+      ],
+      "seconds": 0.1299841608852148
+    },
+    {
+      "item_id": "600000-snapshot",
+      "source": "external_gateway(history=False) -> l2.snapshot",
+      "date": "2026-06-30",
+      "code": "600000",
+      "window": [
+        "09:15:00",
+        "09:25:01"
+      ],
+      "status": "verified",
+      "rows": 196,
+      "columns": [
+        "code",
+        "source_event_time",
+        "last_price",
+        "total_volume",
+        "num_trades",
+        "bid_price_1",
+        "ask_price_1",
+        "bid_qty_1",
+        "ask_qty_1",
+        "bid_price_2",
+        "ask_price_2",
+        "bid_qty_2",
+        "ask_qty_2"
+      ],
+      "telemetry": {
+        "rows": 196,
+        "read_rows": 196,
+        "retained_rows": 196,
+        "discarded_rows": 0,
+        "bytes_read": 26424,
+        "first_row_seconds": 0.431557510048151,
+        "elapsed_seconds": 0.43698474764823914,
+        "peak_rss_bytes": 144470016,
+        "query_count": 1,
+        "drain_seconds": 0.43370785005390644,
+        "sql_lock_wait_seconds": 0.00012546032667160034,
+        "trading_window_wait_seconds": 2.3480504751205444e-05,
+        "sql_first_byte_seconds": 0.430653577670455,
+        "transfer_after_first_byte_seconds": 0.0018827971071004868,
+        "parse_seconds": 0.0011579077690839767,
+        "grouping_seconds": 0.0017835721373558044,
+        "max_completed_query_rows": 196,
+        "max_completed_query_bytes": 26424
+      },
+      "first_time": "2026-06-30 09:15:02",
+      "last_time": "2026-06-30 09:24:59",
+      "non_null": {
+        "last_price": 196,
+        "total_volume": 196,
+        "num_trades": 196,
+        "bid_price_1": 196,
+        "ask_price_1": 196,
+        "bid_qty_1": 196,
+        "ask_qty_1": 196,
+        "bid_price_2": 196,
+        "ask_price_2": 196,
+        "bid_qty_2": 196,
+        "ask_qty_2": 196
+      },
+      "positive": {
+        "last_price": 0,
+        "total_volume": 0,
+        "num_trades": 0,
+        "bid_price_1": 195,
+        "ask_price_1": 195,
+        "bid_qty_1": 195,
+        "ask_qty_1": 195,
+        "bid_price_2": 0,
+        "ask_price_2": 0,
+        "bid_qty_2": 6,
+        "ask_qty_2": 187
+      },
+      "pre_match_rows": 196,
+      "last_pre_match_projection": {
+        "source_event_time": "2026-06-30 09:24:59.000",
+        "last_price": "0.000000",
+        "total_volume": "0.000000",
+        "num_trades": "0",
+        "bid_price_1": "8.690000",
+        "ask_price_1": "8.690000",
+        "bid_qty_1": "182300.000000",
+        "ask_qty_1": "182300.000000",
+        "bid_price_2": "0.000000",
+        "ask_price_2": "0.000000",
+        "bid_qty_2": "0.000000",
+        "ask_qty_2": "77700.000000"
+      },
+      "seconds": 0.44036814011633396
+    },
+    {
+      "item_id": "000001-minute-label",
+      "source": "rqdatac.get_price + same-stock trade comparison",
+      "date": "2026-06-30",
+      "code": "000001",
+      "request": {
+        "order_book_ids": "000001.XSHE",
+        "start_date": "2026-06-30 09:30:00",
+        "end_date": "2026-06-30 09:36:00",
+        "frequency": "1m",
+        "fields": [
+          "open",
+          "high",
+          "low",
+          "close",
+          "volume",
+          "total_turnover"
+        ],
+        "adjust_type": "none"
+      },
+      "status": "verified",
+      "query_attempts": 1,
+      "rows": 6,
+      "rqdatac_version": "3.5.3.1",
+      "labels": [
+        "2026-06-30 09:31:00",
+        "2026-06-30 09:32:00",
+        "2026-06-30 09:33:00",
+        "2026-06-30 09:34:00",
+        "2026-06-30 09:35:00",
+        "2026-06-30 09:36:00"
+      ],
+      "comparisons": [
+        {
+          "label": "2026-06-30 09:31:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:30:00",
+            "2026-06-30 09:31:00"
+          ],
+          "trade_rows": 1444,
+          "equal": {
+            "open": false,
+            "high": true,
+            "low": true,
+            "close": true,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 2896938.0,
+          "trade_volume": 2678638,
+          "volume_delta": 218300.0,
+          "turnover_delta": 2232163.6799999997
+        },
+        {
+          "label": "2026-06-30 09:31:00",
+          "alignment": "start",
+          "interval": [
+            "2026-06-30 09:31:00",
+            "2026-06-30 09:32:00"
+          ],
+          "trade_rows": 444,
+          "equal": {
+            "open": false,
+            "high": false,
+            "low": false,
+            "close": true,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 2896938.0,
+          "trade_volume": 445400,
+          "volume_delta": 2451538.0,
+          "turnover_delta": 24938198.0
+        },
+        {
+          "label": "2026-06-30 09:32:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:31:00",
+            "2026-06-30 09:32:00"
+          ],
+          "trade_rows": 444,
+          "equal": {
+            "open": false,
+            "high": true,
+            "low": true,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 457500.0,
+          "trade_volume": 445400,
+          "volume_delta": 12100.0,
+          "turnover_delta": 123033.0
+        },
+        {
+          "label": "2026-06-30 09:32:00",
+          "alignment": "start",
+          "interval": [
+            "2026-06-30 09:32:00",
+            "2026-06-30 09:33:00"
+          ],
+          "trade_rows": 302,
+          "equal": {
+            "open": false,
+            "high": false,
+            "low": false,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 457500.0,
+          "trade_volume": 361900,
+          "volume_delta": 95600.0,
+          "turnover_delta": 971617.0
+        },
+        {
+          "label": "2026-06-30 09:33:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:32:00",
+            "2026-06-30 09:33:00"
+          ],
+          "trade_rows": 302,
+          "equal": {
+            "open": true,
+            "high": true,
+            "low": true,
+            "close": true,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 362200.0,
+          "trade_volume": 361900,
+          "volume_delta": 300.0,
+          "turnover_delta": 2823.0
+        },
+        {
+          "label": "2026-06-30 09:33:00",
+          "alignment": "start",
+          "interval": [
+            "2026-06-30 09:33:00",
+            "2026-06-30 09:34:00"
+          ],
+          "trade_rows": 454,
+          "equal": {
+            "open": false,
+            "high": true,
+            "low": false,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 362200.0,
+          "trade_volume": 729200,
+          "volume_delta": -367000.0,
+          "turnover_delta": -3742275.0
+        },
+        {
+          "label": "2026-06-30 09:34:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:33:00",
+            "2026-06-30 09:34:00"
+          ],
+          "trade_rows": 454,
+          "equal": {
+            "open": true,
+            "high": true,
+            "low": true,
+            "close": true,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 723600.0,
+          "trade_volume": 729200,
+          "volume_delta": -5600.0,
+          "turnover_delta": -56856.0
+        },
+        {
+          "label": "2026-06-30 09:34:00",
+          "alignment": "start",
+          "interval": [
+            "2026-06-30 09:34:00",
+            "2026-06-30 09:35:00"
+          ],
+          "trade_rows": 361,
+          "equal": {
+            "open": false,
+            "high": false,
+            "low": false,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 723600.0,
+          "trade_volume": 641700,
+          "volume_delta": 81900.0,
+          "turnover_delta": 840405.0
+        },
+        {
+          "label": "2026-06-30 09:35:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:34:00",
+            "2026-06-30 09:35:00"
+          ],
+          "trade_rows": 361,
+          "equal": {
+            "open": true,
+            "high": true,
+            "low": false,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 638900.0,
+          "trade_volume": 641700,
+          "volume_delta": -2800.0,
+          "turnover_delta": -28364.0
+        },
+        {
+          "label": "2026-06-30 09:35:00",
+          "alignment": "start",
+          "interval": [
+            "2026-06-30 09:35:00",
+            "2026-06-30 09:36:00"
+          ],
+          "trade_rows": 461,
+          "equal": {
+            "open": false,
+            "high": false,
+            "low": false,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 638900.0,
+          "trade_volume": 654400,
+          "volume_delta": -15500.0,
+          "turnover_delta": -141977.0
+        },
+        {
+          "label": "2026-06-30 09:36:00",
+          "alignment": "end",
+          "interval": [
+            "2026-06-30 09:35:00",
+            "2026-06-30 09:36:00"
+          ],
+          "trade_rows": 461,
+          "equal": {
+            "open": true,
+            "high": true,
+            "low": true,
+            "close": false,
+            "volume": false,
+            "total_turnover": false
+          },
+          "bar_volume": 627100.0,
+          "trade_volume": 654400,
+          "volume_delta": -27300.0,
+          "turnover_delta": -276727.0
+        }
+      ],
+      "seconds": 2.115166924893856,
+      "raw_response_rows": 240,
+      "comparison_summary": {
+        "end": {
+          "minutes": 6,
+          "ohlc_equal_fields": 18,
+          "ohlc_fields": 24,
+          "exact_volume_minutes": 0
+        },
+        "start": {
+          "minutes": 5,
+          "ohlc_equal_fields": 2,
+          "ohlc_fields": 20,
+          "exact_volume_minutes": 0
+        }
+      }
+    },
+    {
+      "item_id": "000001-daily-open",
+      "source": "read_l1_day_page",
+      "date": "2026-06-30",
+      "code": "000001",
+      "status": "verified",
+      "rows": 1,
+      "columns": [
+        "order_book_id",
+        "date",
+        "prev_close",
+        "open",
+        "close",
+        "high",
+        "low",
+        "limit_up",
+        "limit_down",
+        "total_turnover",
+        "volume",
+        "num_trades"
+      ],
+      "telemetry": [
+        {
+          "table": "daily_bar",
+          "date": "2026-06-30",
+          "lower": "000001",
+          "upper": "000001",
+          "exchange": "XSHE",
+          "sql_sha256": "8098d69d6e6879cac26e795c90a232de6580bc4a33343a081cad3c40e9cb1e46",
+          "query_count": 1,
+          "drain_seconds": 0.009910088032484055,
+          "parse_seconds": 0.005256295204162598,
+          "retained_rows": 1,
+          "status": "complete",
+          "bytes_read": 108,
+          "read_rows": 1,
+          "seconds": 0.016283679753541946
+        }
+      ],
+      "daily_open": 10.22,
+      "seconds": 0.01794043928384781,
+      "auction_price_equals_daily_open": true
+    },
+    {
+      "item_id": "600000-daily-open",
+      "source": "read_l1_day_page",
+      "date": "2026-06-30",
+      "code": "600000",
+      "status": "verified",
+      "rows": 1,
+      "columns": [
+        "order_book_id",
+        "date",
+        "prev_close",
+        "open",
+        "close",
+        "high",
+        "low",
+        "limit_up",
+        "limit_down",
+        "total_turnover",
+        "volume",
+        "num_trades"
+      ],
+      "telemetry": [
+        {
+          "table": "daily_bar",
+          "date": "2026-06-30",
+          "lower": "600000",
+          "upper": "600000",
+          "exchange": "XSHG",
+          "sql_sha256": "019f89a20f10b1901935cf31d82d36b842672ad81b3101c299d53481102e7604",
+          "query_count": 1,
+          "drain_seconds": 0.008465223014354706,
+          "parse_seconds": 0.0022031813859939575,
+          "retained_rows": 1,
+          "status": "complete",
+          "bytes_read": 108,
+          "read_rows": 1,
+          "seconds": 0.011377952992916107
+        }
+      ],
+      "daily_open": 8.69,
+      "seconds": 0.011559294536709785,
+      "auction_price_equals_daily_open": null
+    }
+  ],
+  "wall_seconds": 3.755200183019042,
+  "cpu_seconds": 0.469459267,
+  "raw_company_rows_persisted": false,
+  "server_files_written": false,
+  "ssh_wall_seconds": 4.759186499999487,
+  "controller_sha256": "514a6cf76a27e2b454708a600f5cc6c2dc0de8a8d821faf9739d73dbf6cee047",
+  "attempt_history": [
+    {
+      "item_id": "000001-daily-open",
+      "source": "read_l1_day_page",
+      "date": "2026-06-30",
+      "code": "000001",
+      "status": "to_check",
+      "error_type": "TypeError",
+      "error": "'list' object is not callable",
+      "seconds": 0.019889863207936287
+    },
+    {
+      "item_id": "600000-daily-open",
+      "source": "read_l1_day_page",
+      "date": "2026-06-30",
+      "code": "600000",
+      "status": "to_check",
+      "error_type": "TypeError",
+      "error": "'list' object is not callable",
+      "seconds": 0.01975095272064209
+    }
+  ],
+  "outcomes": {
+    "auction_price": {
+      "szse": "verified",
+      "sse": "to_check",
+      "note": "000001 在 09:25:00 有235笔、241600股、统一价格10.22，与日线open一致；600000在[09:25:00,09:25:01)无行，日线open8.69。仅证明所查窄窗；不宣称沪市无竞价成交。"
+    },
+    "auction_unmatched": {
+      "status": "to_check",
+      "note": "通用回放逐事件消费09:15起数据，09:25后全簿残量字段total_bid_sz/total_ask_sz；竞价阶段indic_imbalance为虚拟清算价口径。生产开盘5分钟输入不能直接冒充完整竞价回放。本轮不跑回放，未签收真实未匹配量。"
+    },
+    "official_snapshot": {
+      "status": "verified",
+      "note": "不改网关，external_gateway(history=False)可读l2.snapshot；两市竞价时段字段均有值。价格/匹配量/未匹配量方向的发布语义及最终撮合量需独立核对，不能只凭字段名认证。"
+    },
+    "minute_labels": {
+      "status": "to_check",
+      "supported_alignment": "end",
+      "note": "现有10-29代码默认end并把timestamp减1分钟；本次6根结束标签的OHLC一致度高于开始标签，但量额未逐分钟全等，尚未精确签收区间端点。RQData忽略日内起止返回240根，只比较09:31–09:36六根。",
+      "decision_cutoff": "若结束标签及到达条件成立，09:35标签对应09:34–09:35，理论最晚用09:35；09:36覆盖09:35之后，不能作09:35特征。实际首次可得时间未实测，不保证09:35整点已收到09:35线。"
+    }
+  },
+  "query_scope": {
+    "date": "2026-06-30",
+    "codes": [
+      "000001",
+      "600000"
+    ],
+    "trade_sql_attempts": 2,
+    "snapshot_sql_attempts": 2,
+    "daily_sql_attempts": 4,
+    "rq_minute_calls": 1,
+    "order_cancel_sql_attempts": 0,
+    "note": "两次daily首次调用的遥测回调类型错误；修正后仅重做同日同证券daily核对，其他查询未重复。"
+  },
+  "local_basis_commit": "4e5e483e8a95461cf29992217b28ca9c5e5f11dc",
+  "reuse_and_budget": {
+    "task": "factor-candidates-round2-A",
+    "runtime": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-20261030",
+    "consumers": [
+      "A部分测试与数据核对",
+      "GPT输入文件生成"
+    ],
+    "budget_files": 30,
+    "budget_bytes": 30000000,
+    "retain_source": "GitHub main 的输入文件、数据核对 JSON 与任务报告",
+    "expiry": "A部分验收后删除可再生临时脚本和测试载荷，保留有界运行证据",
+    "review_date": "2026-11-06",
+    "priority_counts": {
+      "P0": 15,
+      "P1": 41,
+      "P2": 16
+    },
+    "reuse": {
+      "validate_factor_candidates.load_catalog": "直接复用字段与状态校验",
+      "render_factor_candidates.render_overview": "直接复用确定性总览生成；已有排序、重复生成与非法输入测试",
+      "run_windows_pytest.main": "直接复用无窗口隔离测试及运行凭证",
+      "QueryPlan.for_research/iter_raw_day_by_code": "直接复用单日单证券 trade 投影、共享SQL锁、120s/64MiB/100万行预算和4线程解析；原始行仅内存",
+      "external_gateway/load_table_code_range": "直接复用 history=False 的 l2.snapshot 有界字段投影，不改研究网关",
+      "read_l1_day_page": "直接复用 l1.daily_bar 单日单证券原字段入口，不用历史范围或聚合SQL",
+      "build_snapshots/_snapshot_row": "只读审查；从全部输入逐事件恢复09:15起状态，09:25后total_bid_sz/total_ask_sz为全簿残量；不实际回放",
+      "minute_frame": "核对10-29实现默认end、minute_start=timestamp-1min；本轮另作逐笔对照"
+    },
+    "query_budget": {
+      "date": "2026-06-30",
+      "codes": [
+        "000001",
+        "600000"
+      ],
+      "l2_trade_queries": 2,
+      "l1_queries": 2,
+      "snapshot_queries": 2,
+      "rq_minute_queries": 1,
+      "server_compute_tasks": 0,
+      "server_persistent_output_bytes": 0,
+      "raw_company_rows_exported": false,
+      "note": "通用快照回放支持集合竞价全事件，故按PLAN不再查order/cancel；核对只作有界数据摘要，不运行回放、因子或研究计算。"
+    }
+  },
+  "server_state": {
+    "account": "wenjie",
+    "branch": "main",
+    "commit": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+    "worktree_tracked_clean": true,
+    "synced_for_this_task": false,
+    "compute_tasks_started": 0,
+    "other_tasks_changed": false,
+    "note": "只使用现有部署网关；本轮未同步或修改运行检出、任务输出和队列。"
+  }
+}

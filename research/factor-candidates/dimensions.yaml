@@ -26,6 +26,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-EXEC-PROGRESS
@@ -425,13 +429,19 @@ dimensions:
     note: 总状态只概括已登记输入；unavailable 项、代理与真实状态的差别及待核时点均须同时阅读。
     items:
     - source: Doris 开盘集合竞价快照
-      status: per_inventory_1027
+      status: verified
       history: 10-27 清单确认 2020-01-02 起有快照；没有逐字段证据。
+      evidence: reviews/2026-10-30-round2-data-checks.json#official_snapshot
+      note: 2026-06-30 两市各一证券竞价字段投影成功；只核路径和字段，不认证全历史、匹配/未匹配量语义或首次到达。
     - source: l2.snapshot 的竞价虚拟参考价、快照时间和最终价格
       status: to_check
       item_id: auction-price
-      evidence: reviews/2026-10-30-round1-data-checks.json#auction-price
-      note: 仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。
+      evidence: reviews/2026-10-30-round2-data-checks.json#outcomes
+      note: 现有快照投影可用；深市09:25成交价与日线一致，沪市所查窄窗无成交；虚拟价、最终价、匹配量与未匹配量方向须分别核对，见本轮数据核对报告。
+    - source: Doris l2.trade 的开盘竞价成交价和匹配量（000001 单日样本）
+      status: verified
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-trade
+      note: 2026-06-30，235笔、241600股，10.22与日线open一致；沪市600000同一窄窗为0行，跨市场适用性仍待核。
     reported_requirements:
     - report: a
       section: DIM-AUCTION-PRICE
@@ -660,13 +670,19 @@ dimensions:
     note: 总状态只概括已登记输入；unavailable 项、代理与真实状态的差别及待核时点均须同时阅读。
     items:
     - source: Doris 开盘集合竞价快照
-      status: per_inventory_1027
+      status: verified
       history: 10-27 清单确认种类可得；本轮未核全历史、全市场及 09:35 实际到达时间。
+      evidence: reviews/2026-10-30-round2-data-checks.json#official_snapshot
+      note: 2026-06-30 两市各一证券竞价字段投影成功；只核路径和字段，不认证全历史、匹配/未匹配量语义或首次到达。
     - source: l2.snapshot 的匹配量、未匹配量及方向编码
       status: to_check
       item_id: auction-unmatched
-      evidence: reviews/2026-10-30-round1-data-checks.json#auction-unmatched
-      note: 仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。
+      evidence: reviews/2026-10-30-round2-data-checks.json#outcomes
+      note: 现有快照投影可用；深市09:25成交价与日线一致，沪市所查窄窗无成交；虚拟价、最终价、匹配量与未匹配量方向须分别核对，见本轮数据核对报告。
+    - source: Doris l2.trade 的开盘竞价成交价和匹配量（000001 单日样本）
+      status: verified
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-trade
+      note: 2026-06-30，235笔、241600股，10.22与日线open一致；沪市600000同一窄窗为0行，跨市场适用性仍待核。
     reported_requirements:
     - report: a
       section: DIM-AUCTION-DEMAND
@@ -1032,8 +1048,8 @@ dimensions:
     - source: 竞价末态数量及方向
       status: to_check
       item_id: auction-unmatched
-      evidence: reviews/2026-10-30-round1-data-checks.json#auction-unmatched
-      note: 仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。
+      evidence: reviews/2026-10-30-round2-data-checks.json#outcomes
+      note: 现有快照投影可用；深市09:25成交价与日线一致，沪市所查窄窗无成交；虚拟价、最终价、匹配量与未匹配量方向须分别核对，见本轮数据核对报告。
     reported_requirements:
     - report: a
       section: DIM-AUCTION-CARRY
@@ -1232,6 +1248,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-OVERNIGHT-GAP
@@ -1422,6 +1442,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-PREV-RETURNS
@@ -1853,6 +1877,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-VOLATILITY-STATE
@@ -3378,6 +3406,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-PRICE-RESPONSE
@@ -5752,6 +5784,10 @@ dimensions:
     - source: RQData 股票、指数、股指期货 1 分钟线
       status: per_inventory_1027
       history: 10-27 样本确认：股票/股指期货在 2020 年有分钟线；指数逐品种起点未核。全期取数任务不在本轮核验范围。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-MARKET-OPEN
@@ -6460,6 +6496,10 @@ dimensions:
       item_id: futures-metadata
       evidence: reviews/2026-10-30-round1-data-checks.json#futures-metadata
       note: 仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。
+    - source: RQData 股票1分钟线时间标签与09:35截止
+      status: to_check
+      evidence: reviews/2026-10-30-round2-data-checks.json#000001-minute-label
+      note: 000001单日价格支持结束标签，量额未逐分钟全等。理论最晚09:35标签须已实际到达且完成；09:36不得进入09:35特征。指数/期货未另查。
     reported_requirements:
     - report: a
       section: DIM-FUT-BASIS
