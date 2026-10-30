@@ -1,0 +1,29 @@
+family_id: FAM-REF-SSE-DEPTH-001
+name: 沪市 depth-match
+route: reference
+source_registry: 因子/algobench/configs/sse_public_340_scope_v3.json#columns (source=depth); content_sha256=4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+columns:
+- dm01_exact_buy
+- dm01_exact_sell
+- dm02_confirmed_buy
+- dm02_confirmed_sell
+- dm05_lot_floor_buy
+- dm05_lot_floor_sell
+- dm06_soft_under_buy
+- dm06_soft_under_sell
+- dm07_fresh_match_buy
+- dm07_fresh_match_sell
+- dm08_adaptive_repeat_buy
+- dm08_adaptive_repeat_sell
+- dm09_two_level_buy
+- dm09_two_level_sell
+- dm10_excess_cancel_buy
+- dm10_excess_cancel_sell
+- dm11_recent_buy
+- dm11_recent_sell
+- dm12_persistent_buy
+- dm12_persistent_sell
+column_count: 20
+markets:
+- sse
+status: in_model

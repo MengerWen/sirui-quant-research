@@ -1,0 +1,13 @@
+dimensions:
+  - dimension_id: DIM-FUT-BASIS
+    name: 期现关系
+    data_domains: [futures, index]
+    mechanism: 量化中性产品用 IM 空头对冲。贴水加深、快速走阔，说明对冲成本上升，中性产品承压，可能被动减仓。
+    routes: [Q4]
+    data_availability:
+      source: 米筐 rqdata get_price 1m（期货、指数），接口可得性依据 10-27 数据清单。
+      history: IM 示例起点为 2022-07-22；所需指数和期指主力完整 1 分钟线随米筐全期取数拉取，完整历史本轮未核验。
+      status: per_inventory_1027
+    priority: P0
+    priority_reason: 邹哥 10-27 点名过基差，并举了今年 7–8 月的例子：年化基差从 7–8 扩大到十几二十时，算法单信号反向。它属于 A 路线的 Q4，直接回答算法单信号什么时候失效。所需的指数和期指主力 1 分钟线这个周末随米筐全期取数一起拉，成本档 C1。test 期覆盖 2026 年 7–8 月，正好能检验这个状态。
+    status: idea

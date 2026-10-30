@@ -1,0 +1,33 @@
+family_id: FAM-REF-SZSE-DEPTH-001
+name: 深市 depth-match
+route: reference
+source_registry: 因子/algobench/configs/open5m_corrected_344_scope_v3.json#features[source=depth].model_column; content_sha256=6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+columns:
+- depth__dm01_exact_buy
+- depth__dm01_exact_sell
+- depth__dm02_confirmed_buy
+- depth__dm02_confirmed_sell
+- depth__dm03_price_room_buy
+- depth__dm03_price_room_sell
+- depth__dm04_price_cap_buy
+- depth__dm04_price_cap_sell
+- depth__dm05_lot_floor_buy
+- depth__dm05_lot_floor_sell
+- depth__dm06_soft_under_buy
+- depth__dm06_soft_under_sell
+- depth__dm07_fresh_match_buy
+- depth__dm07_fresh_match_sell
+- depth__dm08_adaptive_repeat_buy
+- depth__dm08_adaptive_repeat_sell
+- depth__dm09_two_level_buy
+- depth__dm09_two_level_sell
+- depth__dm10_excess_cancel_buy
+- depth__dm10_excess_cancel_sell
+- depth__dm11_recent_buy
+- depth__dm11_recent_sell
+- depth__dm12_persistent_buy
+- depth__dm12_persistent_sell
+column_count: 24
+markets:
+- szse
+status: in_model

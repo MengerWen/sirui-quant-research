@@ -1,0 +1,69 @@
+{
+  "observed_date": "2026-10-30",
+  "operation": "read_only_metadata_and_column_inventory",
+  "server_computation_started": false,
+  "server_checkout_updated": false,
+  "authorities": {
+    "szse": {
+      "account": "wangly",
+      "operation": "read_only_metadata",
+      "runtime": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "bytes": 3079393,
+        "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+        "feature_scope_identity": {
+          "content_sha256": "6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784",
+          "dependency_inventory_sha256": "b1c3d209509e16ccb650b35e2c306283657f09be03a621b9fdae79a7cb10bc1f",
+          "feature_manifest_sha256": "d70ca31341a3aff092ffc7b98451eb493bc6db703eec2bf2ae6d60a31cb39d50"
+        }
+      },
+      "scope": {
+        "path": "/home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_corrected_344_scope_v3.json",
+        "bytes": 398640,
+        "sha256": "38c48b6622141cabc50789062b1c2a5fbe2ae8e97419e9402021a7e79fa3edaa",
+        "content_sha256": "6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784",
+        "recomputed_content_sha256": "6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784",
+        "source_counts": {
+          "old": 272,
+          "cancel_buy": 24,
+          "cancel_sell": 24,
+          "depth": 24
+        },
+        "columns_sha256": "ded2489fc3def01c49704272232623c9768b520e615d9de8e172b0bc92124738"
+      }
+    },
+    "sse": {
+      "account": "wenjie",
+      "operation": "read_only_column_inventory",
+      "path": "/tmp/wenjie-sse-formal-17e9a303-20261029-01a1885a/因子/algobench/configs/sse_public_340_scope_v3.json",
+      "bytes": 1962660,
+      "sha256": "ccad3d9868155c36dbe6f07ed8e5e9e3967e1c61a6ae675353ad1429c6f28c2d",
+      "content_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666",
+      "recomputed_content_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666",
+      "column_count": 340,
+      "columns_sha256": "3d114c70ab207468e5ae23c9e06962a3fc9a79f680da9a3ebcfbabffcc467943"
+    }
+  },
+  "imported_source_counts": {
+    "szse": {
+      "old": 272,
+      "cancel_buy": 24,
+      "cancel_sell": 24,
+      "depth": 24
+    },
+    "sse": {
+      "old": 272,
+      "cancel_buy": 24,
+      "cancel_sell": 24,
+      "depth": 20
+    }
+  },
+  "missing_columns": {
+    "szse": [],
+    "sse": []
+  },
+  "extra_columns": {
+    "szse": [],
+    "sse": []
+  }
+}

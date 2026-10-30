@@ -1,5 +1,10 @@
 from copy import deepcopy
+from collections import Counter
+import hashlib
+import json
 from pathlib import Path
+import os
+import subprocess
 import sys
 
 import pytest
@@ -8,6 +13,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 import validate_factor_candidates as validator
+import render_factor_candidates as renderer
 
 
 def dimension():
@@ -320,3 +326,115 @@ def test_cli_success_and_missing_files(tmp_path, capsys):
     assert "校验通过" in capsys.readouterr().out
     assert validator.main([str(tmp_path / "missing")]) == 1
     assert "dimensions.yaml" in capsys.readouterr().err
+
+
+def test_overview_matrix_grouping_pending_and_source_counts(tmp_path):
+    dim2 = dimension()
+    dim2.update(dimension_id="DIM-EMPTY", name="空维度", routes=["Q2"])
+    dim2["literature"] = [dict(checked="yes"), dict(checked="failed")]
+    a = family("specified")
+    a["a_question"] = ["Q1", "Q4"]
+    a["name"] = "测试|名称\n换行"
+    b = family("specified")
+    b.update(family_id="FAM-B-001", route="B", sources=[dict(checked="no")])
+    del b["a_question"]
+    b["review"] = family("reviewed")["review"]
+    catalog = validator.load_catalog(write_catalog(tmp_path, dimensions=[dimension(), dim2], families=[a, b, reference()]))
+    text = renderer.render_overview(catalog)
+    assert "| DIM-TEST | 1 | — | — | 1 | 1 |" in text
+    assert "| DIM-EMPTY | — | — | — | — | — |" in text
+    assert "暂无候选族。" in text
+    assert "测试\\|名称<br>换行" in text
+    pending = text.split("## 待审核", 1)[1].split("## 出处抽查", 1)[0]
+    assert "FAM-TEST-001" in pending
+    assert "FAM-B-001" not in pending
+    assert "| yes | 1 |" in text and "| failed | 1 |" in text and "| no | 2 |" in text
+    assert "| szse | 2 |" in text
+    assert text.index("### DIM-EMPTY") < text.index("### DIM-TEST")
+
+
+def test_overview_bytes_independent_of_input_order_and_repeat(tmp_path):
+    first = family()
+    second = family()
+    second["family_id"] = "FAM-TEST-002"
+    dim2 = dimension()
+    dim2["dimension_id"] = "DIM-ANOTHER"
+    root = write_catalog(tmp_path, dimensions=[dimension(), dim2], families=[second, first])
+    assert renderer.main([str(root)]) == 0
+    before = (root / "OVERVIEW.md").read_bytes()
+    write_catalog(root, dimensions=[dim2, dimension()], families=[first, second])
+    assert renderer.main([str(root)]) == 0
+    assert (root / "OVERVIEW.md").read_bytes() == before
+    assert b"\r" not in before
+    assert renderer.main([str(root), "--check"]) == 0
+    (root / "OVERVIEW.md").write_bytes(before + b"changed")
+    assert renderer.main([str(root), "--check"]) == 1
+
+
+def test_overview_invalid_input_preserves_existing_output(tmp_path):
+    value = family()
+    value["dimension_id"] = "DIM-UNKNOWN"
+    root = write_catalog(tmp_path, families=[value])
+    (root / "OVERVIEW.md").write_bytes(b"preserved")
+    assert renderer.main([str(root)]) == 1
+    assert (root / "OVERVIEW.md").read_bytes() == b"preserved"
+
+
+def test_overview_empty_catalog_and_missing_output(tmp_path):
+    root = write_catalog(tmp_path, dimensions=[], families=[])
+    assert renderer.main([str(root), "--check"]) == 1
+    assert renderer.main([str(root)]) == 0
+    text = (root / "OVERVIEW.md").read_text(encoding="utf-8")
+    assert "无。" in text
+    assert "| yes | 0 |" in text
+
+
+@pytest.mark.parametrize("script", ["validate_factor_candidates.py", "render_factor_candidates.py"])
+def test_cli_unicode_paths_under_windows_gbk_streams(tmp_path, script):
+    root = write_catalog(tmp_path / "❗候选")
+    env = {**os.environ, "PYTHONIOENCODING": "gbk"}
+    command = [sys.executable, str(ROOT / "scripts" / script), str(root)]
+    result = subprocess.run(command, capture_output=True, encoding="utf-8", env=env, timeout=20)
+    assert result.returncode == 0, result.stderr
+    assert "Traceback" not in result.stderr
+    result = subprocess.run([*command[:-1], str(root / "❗missing")], capture_output=True,
+                            encoding="utf-8", env=env, timeout=20)
+    assert result.returncode == 1
+    assert "Traceback" not in result.stderr
+    assert "YAML" in result.stderr
+
+
+@pytest.mark.parametrize(("market", "scope_name", "expected"), [
+    ("szse", "open5m_corrected_344_scope_v3.json", 344),
+    ("sse", "sse_public_340_scope_v3.json", 340),
+])
+def test_real_reference_inventory_exactly_matches_formal_scope(market, scope_name, expected):
+    catalog = validator.load_catalog()
+    scope = json.loads((ROOT / "因子/algobench/configs" / scope_name).read_text(encoding="utf-8"))
+    source_columns = ([row["model_column"] for row in scope["features"]]
+                      if market == "szse" else scope["columns"])
+    references = [item for item in catalog.families if item["route"] == "reference" and market in item["markets"]]
+    actual = [column for item in references for column in item["columns"]]
+    assert len(actual) == expected
+    assert Counter(actual) == Counter(source_columns)
+    assert all(count == 1 for count in Counter(actual).values())
+    assert all(scope["content_sha256"] in item["source_registry"] for item in references)
+    evidence = json.loads((catalog.root / "reviews/2026-10-30-reference-authority.json").read_text(encoding="utf-8"))
+    authority = evidence["authorities"][market]
+    if market == "szse":
+        assert authority["runtime"]["sha256"] == "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+        assert authority["runtime"]["feature_scope_identity"]["content_sha256"] == scope["content_sha256"]
+        authority = authority["scope"]
+    assert scope["content_sha256"] == authority["recomputed_content_sha256"]
+    assert hashlib.sha256(json.dumps(source_columns, separators=(",", ":")).encode()).hexdigest() == authority["columns_sha256"]
+
+
+def test_seed_preserves_readme_example_and_user_priority():
+    catalog = validator.load_catalog()
+    readme = (catalog.root / "README.md").read_text(encoding="utf-8")
+    example = readme.split("```yaml\n", 1)[1].split("```", 1)[0]
+    seed_path = catalog.root / "families/FAM-BASIS-IM-001.yaml"
+    assert seed_path.read_text(encoding="utf-8") == example
+    dimension = next(item for item in catalog.dimensions if item["dimension_id"] == "DIM-FUT-BASIS")
+    assert dimension["status"] == "idea" and dimension["priority"] == "P0"
+    assert dimension["routes"] == ["Q4"]

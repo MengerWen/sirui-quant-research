@@ -366,5 +366,13 @@ def main(argv=None) -> int:
     return 0
 
 
+def configure_cli_streams() -> None:
+    """工具输出固定 UTF-8，支持 Windows 上含 Unicode 的仓库路径。"""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
+
 if __name__ == "__main__":
+    configure_cli_streams()
     raise SystemExit(main())
