@@ -6,7 +6,78 @@
 
 | ID | 名称 | 数据领域 | 涉及的问题 | 优先级 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| DIM-FUT-BASIS | 期现关系 | futures、index | Q4 | P0 | idea |
+| DIM-A50-OFFSHORE | A50离岸价格与境内外分歧 | futures、index、other、us | Q1、Q3、Q4、B | P2 | idea |
+| DIM-AH-RELATIVE | AH相对价格与公司信息确认 | hk、macro、stock_daily、stock_l2 | Q3、Q4、B | P1 | idea |
+| DIM-ALGO-CROWDING | 算法交易同步、共同撤退与拥挤代理 | flows、index、other、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-ANALYST | 分析师覆盖、分歧与近期观点修正 | events、fundamentals | Q1、Q3、B | P2 | idea |
+| DIM-AUCTION-CANCEL | 09:20前撤单与竞价承诺程度 | auction、stock_l2 | Q1、Q2、Q3、Q4 | P1 | idea |
+| DIM-AUCTION-CARRY | 竞价需求向连续交易的承接 | auction、stock_l2 | Q1、Q2、Q3 | P0 | idea |
+| DIM-AUCTION-DEMAND | 竞价匹配量、未匹配量与方向 | auction、stock_l2 | Q1、Q2、Q3、Q4 | P0 | idea |
+| DIM-AUCTION-PRICE | 集合竞价价格路径与最终定价 | auction、stock_daily、stock_l2 | Q1、Q2、Q3、Q4 | P0 | idea |
+| DIM-BUYBACK | 回购、增持与价格敏感买入任务 | events、flows | Q1、Q2、Q3 | P2 | idea |
+| DIM-CANCEL-SUPPLY | 对手方撤退、重挂与挂单承诺 | stock_l2 | Q2、Q3、Q4 | P0 | idea |
+| DIM-CB-CONVERSION | 转股溢价、股性与转债条款状态 | cb、events、stock_l2 | Q2、Q3、Q4、B | P1 | idea |
+| DIM-CB-LEAD | 转债相对正股的价格与订单流 | cb、stock_l2 | Q2、Q3、Q4、B | P1 | idea |
+| DIM-COMMODITY-LINK | 商品夜盘与行业利润冲击 | futures、macro、other、us | Q3、Q4、B | P2 | idea |
+| DIM-CONNECT-FLOW | 互联互通参与、北向持有与跨境资金约束 | events、flows、hk、stock_daily | Q1、Q3、Q4、B | P2 | idea |
+| DIM-CORP-ACTIONS | 分红送转、配股、除权及到账状态 | events、fundamentals、stock_daily | Q1、Q2、Q3、Q4、B | P1 | idea |
+| DIM-CROSS-CLOCK | 跨市场交易时钟、假日与报价新鲜度 | futures、hk、index、other、us | Q4 | P1 | idea |
+| DIM-EARNINGS-NEWS | 财报、预告、快报及公告前预期 | events、fundamentals | Q1、Q3、B | P1 | idea |
+| DIM-ECONOMIC-NETWORK | 供应链、客户及主题关联的信息传播 | events、fundamentals、other | B | P2 | idea |
+| DIM-ETF-BASKET | PCF现金替代与篮子可交易性 | etf、events、stock_l2 | Q1、Q2、Q3 | P1 | idea |
+| DIM-ETF-CREATION | ETF申赎、份额变化与待执行篮子线索 | etf、events、flows、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-ETF-ORDERFLOW | ETF自身逐笔压力与同向股票篮子交易 | etf、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-ETF-OWNERSHIP | ETF持有暴露与共同篮子网络 | etf、flows、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P1 | idea |
+| DIM-ETF-PREMIUM | ETF实时折溢价与篮子相对定价 | etf、index、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-EVENT-CLOCK | 公告时点、信息年龄与第一可交易窗口 | events、fundamentals | Q1、Q3、Q4、B | P1 | idea |
+| DIM-EXEC-CROSSDAY | 前几日同向执行与持续交易 | flows、stock_daily、stock_l2 | Q1、Q2、Q3 | P0 | idea |
+| DIM-EXEC-PROGRESS | 执行进度与正常成交容量 | stock_daily、stock_l2 | Q1、Q2 | P0 | idea |
+| DIM-EXEC-SCHEDULE | 执行目标、历史时段习惯与截止日历 | events、other、stock_daily、stock_l2 | Q1、Q4 | P1 | idea |
+| DIM-FLOAT-CAPACITY | 流通规模、可交易供给与价格离散度 | fundamentals、stock_daily、stock_l2 | Q2 | P0 | idea |
+| DIM-FLOAT-SUPPLY | 解禁、减持、发行与新增可交易供给 | events、fundamentals、stock_daily | Q1、Q2、Q3、Q4 | P1 | idea |
+| DIM-FLOWS-HISTORY | 历史主动资金流与开盘方向一致性 | flows、stock_l2 | Q1、Q3、Q4 | P1 | idea |
+| DIM-FUND-REDEMPTION | 非ETF基金申赎与被迫调仓压力 | events、flows、fundamentals | Q1、Q3、Q4 | P2 | idea |
+| DIM-FUT-BASIS | 期现关系 | futures、index | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-FUT-LEAD | 期现同步方向与领先滞后状态 | futures、index、stock_l2 | Q1、Q3、Q4、B | P0 | idea |
+| DIM-FUT-TERM | 期货期限结构、到期与移仓状态 | events、futures、index | Q1、Q3、Q4 | P0 | idea |
+| DIM-FX | 人民币汇率、中间价与外币敞口 | futures、hk、macro | Q1、Q3、Q4、B | P2 | idea |
+| DIM-HIST-TRDSIZE | 历史收盘集合竞价异动 | stock_daily、stock_l2 | Q1、Q2、Q3 | P0 | idea |
+| DIM-HK-SESSION | 港股在A股闭市后的增量时段与当日开盘 | events、hk、index、stock_daily | Q3、Q4、B | P1 | idea |
+| DIM-INDEX-REBAL | 指数调样、权重调整及生效窗口 | etf、events、flows、fundamentals、index、stock_daily | Q1、Q2、Q3、Q4 | P1 | idea |
+| DIM-INDUSTRY-FLOW | 同行业、同板块价格与订单共振 | etf、index、other、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-LEADER-OPEN | 事前定义龙头的开盘与信息传播 | events、index、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-LHB | 龙虎榜、机构席位与异常交易背景 | events、flows | Q1、Q3、Q4、B | P1 | idea |
+| DIM-LIQUIDITY-COMMON | 市场和行业流动性的共同变化 | etf、index、stock_l2 | Q2、Q4 | P0 | idea |
+| DIM-LOB-DEPTH | 价差与双侧可成交深度 | fundamentals、stock_daily、stock_l2 | Q2、Q4 | P0 | idea |
+| DIM-LOB-FLOW | 全市场参与者的主动流与盘口供需失衡 | flows、stock_l2 | Q1、Q2、Q3、Q4 | P1 | idea |
+| DIM-LOB-RESILIENCE | 盘口韧性、补单速度与潜在承接 | stock_l2 | Q2、Q3、Q4 | P0 | idea |
+| DIM-LOB-SHAPE | 多档盘口形状、价格空档与挂单集中 | stock_l2 | Q2、Q4 | P1 | idea |
+| DIM-MACRO-RELEASE | 宏观/政策发布、预期差与事件日历 | events、macro | Q3、Q4、B | P2 | idea |
+| DIM-MARGIN-SHORT | 融资杠杆、融券可得性与卖空约束 | events、flows、stock_daily | Q1、Q2、Q3、Q4、B | P1 | idea |
+| DIM-MARKET-BREADTH | 市场宽度、涨跌停扩散与板块分化 | index、other、stock_daily、stock_l2 | Q2、Q3、Q4、B | P0 | idea |
+| DIM-MARKET-OPEN | 大盘开盘、共同方向与开盘吸收 | futures、index、stock_daily、stock_l2 | Q1、Q3、Q4、B | P0 | idea |
+| DIM-MKT-CROWD | 市场拥挤下的信号近期有效性反馈 | index、other、stock_daily、stock_l2 | Q2、Q4、B | P0 | idea |
+| DIM-NEWS-ATTENTION | 非财报新闻、注意力与情绪传播 | events、fundamentals、other | Q1、Q3、Q4、B | P0 | idea |
+| DIM-OPTION-HEDGING | 期权到期与潜在对冲再平衡 | etf、events、futures、options | Q1、Q3、Q4、B | P2 | idea |
+| DIM-OPTION-IV | ETF期权隐含波动率与期限状态 | etf、index、options | Q2、Q3、Q4、B | P1 | idea |
+| DIM-OPTION-SKEW | 期权偏度与不对称保险需求 | etf、index、options | Q3、Q4、B | P1 | idea |
+| DIM-ORDER-SIZE | 大单、小单与原始委托规模结构 | flows、stock_l2 | Q1、Q2、Q3、Q4 | P1 | idea |
+| DIM-OVERNIGHT-GAP | 隔夜跳空与开盘后的吸收路径 | auction、events、index、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-OWNERSHIP | 持有人集中与机构共同持有 | flows、fundamentals | Q1、Q2、Q3 | P1 | idea |
+| DIM-PLEDGE-PRESSURE | 质押、信用事件与非两融强制卖出线索 | events、flows、fundamentals | Q1、Q2、Q4 | P2 | idea |
+| DIM-PREV-ACTIVITY | 历史换手、成交额与成交笔数结构 | fundamentals、stock_daily、stock_l2 | Q1、Q2、Q3、Q4 | P0 | idea |
+| DIM-PREV-RETURNS | 前一日及前几日收益路径 | stock_daily、stock_l2 | Q1、Q2、Q3、Q4 | P0 | idea |
+| DIM-PRICE-ANCHORS | 历史成交密集区、成本位置与价格锚 | stock_daily、stock_l2 | Q2、B | P2 | idea |
+| DIM-PRICE-LIMIT | 涨跌停距离、封板历史与供需截断 | auction、events、stock_daily、stock_l2 | Q1、Q2、Q4、B | P0 | idea |
+| DIM-PRICE-RESPONSE | 已发生订单流的价格响应与吸收 | index、stock_l2 | Q2、Q3 | P0 | idea |
+| DIM-RATES-LIQUIDITY | 利率曲线、资金面与国债期货 | futures、macro | Q1、Q2、Q3、Q4、B | P2 | idea |
+| DIM-STYLE-STATE | 市值、价值、成长、动量等风格状态 | fundamentals、index、other、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-TPLUSONE-INVENTORY | T+1下的可卖库存与隔日释放压力 | auction、flows、index、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-TRADING-REGIME | 板块、ST、上市年龄、停复牌与规则版本 | events、other、stock_daily、stock_l2 | Q1、Q2、Q3、Q4、B | P0 | idea |
+| DIM-TRADING-TEMPO | 成交到达节奏、交易密集度与价格发现速度 | stock_l2 | Q1、Q3、Q4 | P1 | idea |
+| DIM-US-OVERNIGHT | 美股、ADR与海外行业消息 | events、futures、other、us | Q1、Q3、Q4、B | P2 | idea |
+| DIM-VALUATION-QUALITY | 估值、质量、财务困境与慢状态 | fundamentals、other、stock_daily | Q2、Q3、Q4、B | P2 | idea |
+| DIM-VOLATILITY-STATE | 历史与开盘波动、跳跃及不确定性 | stock_daily、stock_l2 | Q1、Q2、Q3、Q4 | P0 | idea |
 
 ## 覆盖矩阵
 
@@ -14,15 +85,370 @@
 
 | 维度 | Q1 | Q2 | Q3 | Q4 | B |
 | --- | --- | --- | --- | --- | --- |
+| DIM-A50-OFFSHORE | — | — | — | — | — |
+| DIM-AH-RELATIVE | — | — | — | — | — |
+| DIM-ALGO-CROWDING | — | — | — | — | — |
+| DIM-ANALYST | — | — | — | — | — |
+| DIM-AUCTION-CANCEL | — | — | — | — | — |
+| DIM-AUCTION-CARRY | — | — | — | — | — |
+| DIM-AUCTION-DEMAND | — | — | — | — | — |
+| DIM-AUCTION-PRICE | — | — | — | — | — |
+| DIM-BUYBACK | — | — | — | — | — |
+| DIM-CANCEL-SUPPLY | — | — | — | — | — |
+| DIM-CB-CONVERSION | — | — | — | — | — |
+| DIM-CB-LEAD | — | — | — | — | — |
+| DIM-COMMODITY-LINK | — | — | — | — | — |
+| DIM-CONNECT-FLOW | — | — | — | — | — |
+| DIM-CORP-ACTIONS | — | — | — | — | — |
+| DIM-CROSS-CLOCK | — | — | — | — | — |
+| DIM-EARNINGS-NEWS | — | — | — | — | — |
+| DIM-ECONOMIC-NETWORK | — | — | — | — | — |
+| DIM-ETF-BASKET | — | — | — | — | — |
+| DIM-ETF-CREATION | — | — | — | — | — |
+| DIM-ETF-ORDERFLOW | — | — | — | — | — |
+| DIM-ETF-OWNERSHIP | — | — | — | — | — |
+| DIM-ETF-PREMIUM | — | — | — | — | — |
+| DIM-EVENT-CLOCK | — | — | — | — | — |
+| DIM-EXEC-CROSSDAY | — | — | — | — | — |
+| DIM-EXEC-PROGRESS | — | — | — | — | — |
+| DIM-EXEC-SCHEDULE | — | — | — | — | — |
+| DIM-FLOAT-CAPACITY | — | — | — | — | — |
+| DIM-FLOAT-SUPPLY | — | — | — | — | — |
+| DIM-FLOWS-HISTORY | — | — | — | — | — |
+| DIM-FUND-REDEMPTION | — | — | — | — | — |
 | DIM-FUT-BASIS | — | — | — | 1 | — |
+| DIM-FUT-LEAD | — | — | — | — | — |
+| DIM-FUT-TERM | — | — | — | — | — |
+| DIM-FX | — | — | — | — | — |
+| DIM-HIST-TRDSIZE | — | — | — | — | — |
+| DIM-HK-SESSION | — | — | — | — | — |
+| DIM-INDEX-REBAL | — | — | — | — | — |
+| DIM-INDUSTRY-FLOW | — | — | — | — | — |
+| DIM-LEADER-OPEN | — | — | — | — | — |
+| DIM-LHB | — | — | — | — | — |
+| DIM-LIQUIDITY-COMMON | — | — | — | — | — |
+| DIM-LOB-DEPTH | — | — | — | — | — |
+| DIM-LOB-FLOW | — | — | — | — | — |
+| DIM-LOB-RESILIENCE | — | — | — | — | — |
+| DIM-LOB-SHAPE | — | — | — | — | — |
+| DIM-MACRO-RELEASE | — | — | — | — | — |
+| DIM-MARGIN-SHORT | — | — | — | — | — |
+| DIM-MARKET-BREADTH | — | — | — | — | — |
+| DIM-MARKET-OPEN | — | — | — | — | — |
+| DIM-MKT-CROWD | — | — | — | — | — |
+| DIM-NEWS-ATTENTION | — | — | — | — | — |
+| DIM-OPTION-HEDGING | — | — | — | — | — |
+| DIM-OPTION-IV | — | — | — | — | — |
+| DIM-OPTION-SKEW | — | — | — | — | — |
+| DIM-ORDER-SIZE | — | — | — | — | — |
+| DIM-OVERNIGHT-GAP | — | — | — | — | — |
+| DIM-OWNERSHIP | — | — | — | — | — |
+| DIM-PLEDGE-PRESSURE | — | — | — | — | — |
+| DIM-PREV-ACTIVITY | — | — | — | — | — |
+| DIM-PREV-RETURNS | — | — | — | — | — |
+| DIM-PRICE-ANCHORS | — | — | — | — | — |
+| DIM-PRICE-LIMIT | — | — | — | — | — |
+| DIM-PRICE-RESPONSE | — | — | — | — | — |
+| DIM-RATES-LIQUIDITY | — | — | — | — | — |
+| DIM-STYLE-STATE | — | — | — | — | — |
+| DIM-TPLUSONE-INVENTORY | — | — | — | — | — |
+| DIM-TRADING-REGIME | — | — | — | — | — |
+| DIM-TRADING-TEMPO | — | — | — | — | — |
+| DIM-US-OVERNIGHT | — | — | — | — | — |
+| DIM-VALUATION-QUALITY | — | — | — | — | — |
+| DIM-VOLATILITY-STATE | — | — | — | — | — |
 
 ## 族列表
+
+### DIM-A50-OFFSHORE · A50离岸价格与境内外分歧
+
+暂无候选族。
+
+### DIM-AH-RELATIVE · AH相对价格与公司信息确认
+
+暂无候选族。
+
+### DIM-ALGO-CROWDING · 算法交易同步、共同撤退与拥挤代理
+
+暂无候选族。
+
+### DIM-ANALYST · 分析师覆盖、分歧与近期观点修正
+
+暂无候选族。
+
+### DIM-AUCTION-CANCEL · 09:20前撤单与竞价承诺程度
+
+暂无候选族。
+
+### DIM-AUCTION-CARRY · 竞价需求向连续交易的承接
+
+暂无候选族。
+
+### DIM-AUCTION-DEMAND · 竞价匹配量、未匹配量与方向
+
+暂无候选族。
+
+### DIM-AUCTION-PRICE · 集合竞价价格路径与最终定价
+
+暂无候选族。
+
+### DIM-BUYBACK · 回购、增持与价格敏感买入任务
+
+暂无候选族。
+
+### DIM-CANCEL-SUPPLY · 对手方撤退、重挂与挂单承诺
+
+暂无候选族。
+
+### DIM-CB-CONVERSION · 转股溢价、股性与转债条款状态
+
+暂无候选族。
+
+### DIM-CB-LEAD · 转债相对正股的价格与订单流
+
+暂无候选族。
+
+### DIM-COMMODITY-LINK · 商品夜盘与行业利润冲击
+
+暂无候选族。
+
+### DIM-CONNECT-FLOW · 互联互通参与、北向持有与跨境资金约束
+
+暂无候选族。
+
+### DIM-CORP-ACTIONS · 分红送转、配股、除权及到账状态
+
+暂无候选族。
+
+### DIM-CROSS-CLOCK · 跨市场交易时钟、假日与报价新鲜度
+
+暂无候选族。
+
+### DIM-EARNINGS-NEWS · 财报、预告、快报及公告前预期
+
+暂无候选族。
+
+### DIM-ECONOMIC-NETWORK · 供应链、客户及主题关联的信息传播
+
+暂无候选族。
+
+### DIM-ETF-BASKET · PCF现金替代与篮子可交易性
+
+暂无候选族。
+
+### DIM-ETF-CREATION · ETF申赎、份额变化与待执行篮子线索
+
+暂无候选族。
+
+### DIM-ETF-ORDERFLOW · ETF自身逐笔压力与同向股票篮子交易
+
+暂无候选族。
+
+### DIM-ETF-OWNERSHIP · ETF持有暴露与共同篮子网络
+
+暂无候选族。
+
+### DIM-ETF-PREMIUM · ETF实时折溢价与篮子相对定价
+
+暂无候选族。
+
+### DIM-EVENT-CLOCK · 公告时点、信息年龄与第一可交易窗口
+
+暂无候选族。
+
+### DIM-EXEC-CROSSDAY · 前几日同向执行与持续交易
+
+暂无候选族。
+
+### DIM-EXEC-PROGRESS · 执行进度与正常成交容量
+
+暂无候选族。
+
+### DIM-EXEC-SCHEDULE · 执行目标、历史时段习惯与截止日历
+
+暂无候选族。
+
+### DIM-FLOAT-CAPACITY · 流通规模、可交易供给与价格离散度
+
+暂无候选族。
+
+### DIM-FLOAT-SUPPLY · 解禁、减持、发行与新增可交易供给
+
+暂无候选族。
+
+### DIM-FLOWS-HISTORY · 历史主动资金流与开盘方向一致性
+
+暂无候选族。
+
+### DIM-FUND-REDEMPTION · 非ETF基金申赎与被迫调仓压力
+
+暂无候选族。
 
 ### DIM-FUT-BASIS · 期现关系
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-BASIS-IM-001 | 中证 1000 期指年化基差 | A | idea | conditioner | market | C1 |
+
+### DIM-FUT-LEAD · 期现同步方向与领先滞后状态
+
+暂无候选族。
+
+### DIM-FUT-TERM · 期货期限结构、到期与移仓状态
+
+暂无候选族。
+
+### DIM-FX · 人民币汇率、中间价与外币敞口
+
+暂无候选族。
+
+### DIM-HIST-TRDSIZE · 历史收盘集合竞价异动
+
+暂无候选族。
+
+### DIM-HK-SESSION · 港股在A股闭市后的增量时段与当日开盘
+
+暂无候选族。
+
+### DIM-INDEX-REBAL · 指数调样、权重调整及生效窗口
+
+暂无候选族。
+
+### DIM-INDUSTRY-FLOW · 同行业、同板块价格与订单共振
+
+暂无候选族。
+
+### DIM-LEADER-OPEN · 事前定义龙头的开盘与信息传播
+
+暂无候选族。
+
+### DIM-LHB · 龙虎榜、机构席位与异常交易背景
+
+暂无候选族。
+
+### DIM-LIQUIDITY-COMMON · 市场和行业流动性的共同变化
+
+暂无候选族。
+
+### DIM-LOB-DEPTH · 价差与双侧可成交深度
+
+暂无候选族。
+
+### DIM-LOB-FLOW · 全市场参与者的主动流与盘口供需失衡
+
+暂无候选族。
+
+### DIM-LOB-RESILIENCE · 盘口韧性、补单速度与潜在承接
+
+暂无候选族。
+
+### DIM-LOB-SHAPE · 多档盘口形状、价格空档与挂单集中
+
+暂无候选族。
+
+### DIM-MACRO-RELEASE · 宏观/政策发布、预期差与事件日历
+
+暂无候选族。
+
+### DIM-MARGIN-SHORT · 融资杠杆、融券可得性与卖空约束
+
+暂无候选族。
+
+### DIM-MARKET-BREADTH · 市场宽度、涨跌停扩散与板块分化
+
+暂无候选族。
+
+### DIM-MARKET-OPEN · 大盘开盘、共同方向与开盘吸收
+
+暂无候选族。
+
+### DIM-MKT-CROWD · 市场拥挤下的信号近期有效性反馈
+
+暂无候选族。
+
+### DIM-NEWS-ATTENTION · 非财报新闻、注意力与情绪传播
+
+暂无候选族。
+
+### DIM-OPTION-HEDGING · 期权到期与潜在对冲再平衡
+
+暂无候选族。
+
+### DIM-OPTION-IV · ETF期权隐含波动率与期限状态
+
+暂无候选族。
+
+### DIM-OPTION-SKEW · 期权偏度与不对称保险需求
+
+暂无候选族。
+
+### DIM-ORDER-SIZE · 大单、小单与原始委托规模结构
+
+暂无候选族。
+
+### DIM-OVERNIGHT-GAP · 隔夜跳空与开盘后的吸收路径
+
+暂无候选族。
+
+### DIM-OWNERSHIP · 持有人集中与机构共同持有
+
+暂无候选族。
+
+### DIM-PLEDGE-PRESSURE · 质押、信用事件与非两融强制卖出线索
+
+暂无候选族。
+
+### DIM-PREV-ACTIVITY · 历史换手、成交额与成交笔数结构
+
+暂无候选族。
+
+### DIM-PREV-RETURNS · 前一日及前几日收益路径
+
+暂无候选族。
+
+### DIM-PRICE-ANCHORS · 历史成交密集区、成本位置与价格锚
+
+暂无候选族。
+
+### DIM-PRICE-LIMIT · 涨跌停距离、封板历史与供需截断
+
+暂无候选族。
+
+### DIM-PRICE-RESPONSE · 已发生订单流的价格响应与吸收
+
+暂无候选族。
+
+### DIM-RATES-LIQUIDITY · 利率曲线、资金面与国债期货
+
+暂无候选族。
+
+### DIM-STYLE-STATE · 市值、价值、成长、动量等风格状态
+
+暂无候选族。
+
+### DIM-TPLUSONE-INVENTORY · T+1下的可卖库存与隔日释放压力
+
+暂无候选族。
+
+### DIM-TRADING-REGIME · 板块、ST、上市年龄、停复牌与规则版本
+
+暂无候选族。
+
+### DIM-TRADING-TEMPO · 成交到达节奏、交易密集度与价格发现速度
+
+暂无候选族。
+
+### DIM-US-OVERNIGHT · 美股、ADR与海外行业消息
+
+暂无候选族。
+
+### DIM-VALUATION-QUALITY · 估值、质量、财务困境与慢状态
+
+暂无候选族。
+
+### DIM-VOLATILITY-STATE · 历史与开盘波动、跳跃及不确定性
+
+暂无候选族。
 
 ## 参照族
 
@@ -54,6 +480,6 @@
 
 | checked | 条数 |
 | --- | --- |
-| yes | 0 |
-| failed | 0 |
-| no | 1 |
+| yes | 287 |
+| failed | 5 |
+| no | 193 |

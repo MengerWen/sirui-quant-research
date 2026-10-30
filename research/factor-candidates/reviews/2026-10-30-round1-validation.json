@@ -1,0 +1,261 @@
+{
+  "date": "2026-10-30",
+  "baseline_commit": "d8118ecf2db050e8ad93a4552d58a27c5f8ac7be",
+  "source_inputs": {
+    "2026-10-30-round1-a.md": {
+      "bytes": 137012,
+      "sha256": "f17bf5fe20b8f4051c9ea26f54391418dcaf5f9ed036b19204ff9838f56d2d74"
+    },
+    "2026-10-30-round1-b.docx": {
+      "bytes": 48684,
+      "sha256": "2118d7a5f74c86834019ffe4508ddd151fc51bb684f15d43eed2b5b06cb30ed2"
+    },
+    "2026-10-30-round1-b.text.md": {
+      "bytes": 66532,
+      "sha256": "c437ba3c397df0003f4036c15281af67aa59a001b304777bee7e4277c40940a0"
+    },
+    "2026-10-30-round1-c.docx": {
+      "bytes": 3961970,
+      "sha256": "f6c5a3bc6a2b36aefc678679e7be259a6093d85dc6eb08647cde9553d1314f23"
+    },
+    "2026-10-30-round1-c.text.md": {
+      "bytes": 126894,
+      "sha256": "f6f2326472f43dddcbc73f4fdec41440ec3d7424eac489baa4e90d7941b43907"
+    }
+  },
+  "protected_files": {
+    "research/factor-candidates/README.md": "078b1d031e285844217076f88ee15705f468ac5e1622febd0f41fa83c0a54fa8",
+    "scripts/validate_factor_candidates.py": "74b76e7abc7289e9a7854efa8d21734ae2670d0c5f94b79326c98d3c51772bbc",
+    "scripts/render_factor_candidates.py": "34fd9023cac2e8b739ccd7692a8ce02f971fb76224f08a3028b6635f0e9b4bda",
+    "scripts/tests/test_factor_candidates.py": "a864d7c352637ae7d74a759ebb324b9d7760c2a1701a4b9abddaf0f4dae0d07d",
+    "research/factor-candidates/families/FAM-BASIS-IM-001.yaml": "ed64ed80109d3e7c11556a3952975f69858ffc7b19c299b57d64b123ebfb0537",
+    "research/factor-candidates/families/FAM-REF-SSE-CANCEL-BUY-001.yaml": "c6e0e7c065453b0d1113ddf9feaf122f4a0dbc719e01fe847710b98945ea5ebe",
+    "research/factor-candidates/families/FAM-REF-SSE-CANCEL-SELL-001.yaml": "6de45c29192d98447daba3248a23f1543ea4f3087b858bcd67d34b833c9142d0",
+    "research/factor-candidates/families/FAM-REF-SSE-DEPTH-001.yaml": "f3fe6ebf89cc773e6c91252bfa118cf5bacb478c9a62d89fabe93a980f903248",
+    "research/factor-candidates/families/FAM-REF-SSE-OLD-001.yaml": "d5cca320d8bb7addcde310392bd39ca81947ac0ffab2b0e99cd44c7cd622d51d",
+    "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-BUY-001.yaml": "7a8dfcab4b50b22a20ad1f8364faac1cf4a168fad5e5da51932d770866797f96",
+    "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-SELL-001.yaml": "a4febf955f61c98065fc309b93c4adec14eb9d0bec39ffe98964045d67037600",
+    "research/factor-candidates/families/FAM-REF-SZSE-DEPTH-001.yaml": "1b34c7ad605d811fa5727daf6e02ed948de5c9e51e26b6e64913aa670919dc7c",
+    "research/factor-candidates/families/FAM-REF-SZSE-OLD-001.yaml": "94e590570d94e865fe65bafcceaff7acd28bef969f31ef5246dde1c4536fb157"
+  },
+  "crosswalk_rows": 128,
+  "report_counts": {
+    "a": 70,
+    "b": 35,
+    "c": 23
+  },
+  "dimensions_before": 1,
+  "dimensions_after": 72,
+  "added_dimensions": 71,
+  "families_before_after": 9,
+  "new_families": 0,
+  "priorities": {
+    "P0": 33,
+    "P1": 24,
+    "P2": 15
+  },
+  "priority_pending": 71,
+  "priority_disagreement_dimensions": 21,
+  "route_coverage": {
+    "Q1": 51,
+    "Q2": 48,
+    "Q3": 60,
+    "Q4": 59,
+    "B": 41
+  },
+  "literature_occurrences": {
+    "yes": 287,
+    "no": 192,
+    "failed": 5
+  },
+  "overview_deterministic": true,
+  "overview_sha256": "0e4bf1686480e13671e6da3fc836a2f8dad8eef61095a655ab32bd892677292c",
+  "overview_bytes": 22047,
+  "schema_validation": "pass",
+  "round1_acceptance": "pass",
+  "seed_priority_and_reason_unchanged": true,
+  "legacy_tests": {
+    "passed": 207,
+    "failed": 1,
+    "name": "test_seed_preserves_readme_example_and_user_priority",
+    "reason": "Legacy assertion fixes routes to Q4; round1 requires report union.",
+    "source_unchanged": true,
+    "runner": {
+      "started_at": "2026-10-30T10:16:55.195012+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "-q",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/factor-candidates-round1-20261030/pytest"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 47900,
+      "exit_code": 1,
+      "wall_seconds": 10.531999999999243
+    }
+  },
+  "applicable_tests": {
+    "passed": 207,
+    "deselected": 1,
+    "runner": {
+      "started_at": "2026-10-30T10:24:40.909232+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "-q",
+        "--tb=short",
+        "-k",
+        "not test_seed_preserves_readme_example_and_user_priority",
+        "-p",
+        "no:cacheprovider",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/factor-candidates-round1-20261030/pytest-current"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 65096,
+      "exit_code": 0,
+      "wall_seconds": 7.64100000000326
+    }
+  },
+  "data_queries": {
+    "rqdata_calls": 10,
+    "sql_queries": 2,
+    "company_bytes_read": 103672,
+    "total_returned_rows": 2650,
+    "blocked_input_items": 4,
+    "raw_company_data_exported": false
+  },
+  "validation_seconds": 2.7540625000037835,
+  "validation_cpu_seconds": 1.328125,
+  "model": {
+    "config": "gpt-6.1-sol / xhigh",
+    "turn_context": "gpt-6.1-sol / xhigh",
+    "controllable_model_calls_other_than_main": 0
+  },
+  "retained_runtime": "D:/MG/_TaskRuntime/sirui/factor-candidates-round1-20261030",
+  "runtime_review_date": "2026-11-06",
+  "final_content": {
+    "dimensions.yaml": {
+      "bytes": 678015,
+      "sha256": "56a2907139fd1c0bf04a0a78d6af5766f476c966583d271b7576770a088a01ad"
+    },
+    "OVERVIEW.md": {
+      "bytes": 22047,
+      "sha256": "0e4bf1686480e13671e6da3fc836a2f8dad8eef61095a655ab32bd892677292c"
+    }
+  },
+  "local_artifacts": {
+    "date": "2026-10-30",
+    "removed_files": 841,
+    "removed_logical_bytes": 464540,
+    "archive_added_bytes": 0,
+    "failed_targets": [],
+    "all_targets_absent": true,
+    "retained_purpose": "本轮来源整合和核查的可复现作者辅助程序、联网元数据检查点、有界测试日志与验收凭证；正式来源在 Git。",
+    "review_date": "2026-11-06",
+    "retained_payload_files": [
+      {
+        "name": "check_sources.py",
+        "bytes": 2930
+      },
+      {
+        "name": "citation-catalog.json",
+        "bytes": 427892
+      },
+      {
+        "name": "citation_catalog.py",
+        "bytes": 6345
+      },
+      {
+        "name": "data-probe.json",
+        "bytes": 12237
+      },
+      {
+        "name": "data_catalog.py",
+        "bytes": 11872
+      },
+      {
+        "name": "link-checks.json",
+        "bytes": 305842
+      },
+      {
+        "name": "merge_round1.py",
+        "bytes": 13713
+      },
+      {
+        "name": "parsed.json",
+        "bytes": 589111
+      },
+      {
+        "name": "parse_reports.py",
+        "bytes": 2550
+      },
+      {
+        "name": "prepare_sources.py",
+        "bytes": 5127
+      },
+      {
+        "name": "probe_announcement.py",
+        "bytes": 2213
+      },
+      {
+        "name": "probe_concept.py",
+        "bytes": 2151
+      },
+      {
+        "name": "probe_data.py",
+        "bytes": 6010
+      },
+      {
+        "name": "references.json",
+        "bytes": 126689
+      },
+      {
+        "name": "round1-current-tests.log",
+        "bytes": 375
+      },
+      {
+        "name": "round1-current-tests.log.json",
+        "bytes": 871
+      },
+      {
+        "name": "round1-tests.log",
+        "bytes": 1062
+      },
+      {
+        "name": "round1-tests.log.json",
+        "bytes": 789
+      },
+      {
+        "name": "validate_round1.py",
+        "bytes": 7104
+      },
+      {
+        "name": "write_review.py",
+        "bytes": 27851
+      }
+    ],
+    "retained_payload_count": 20,
+    "retained_payload_logical_bytes": 1552734
+  }
+}

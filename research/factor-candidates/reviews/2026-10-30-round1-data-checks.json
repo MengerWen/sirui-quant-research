@@ -1,0 +1,522 @@
+{
+  "checked_at": "2026-10-30T18:06:13.704914+08:00",
+  "rqdatac_version": "3.5.3.1",
+  "python": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "server_commit": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "records": [
+    {
+      "item_id": "free-float",
+      "source": "rqdatac.services.stock_status.get_shares",
+      "arguments": {
+        "order_book_ids": "000001.XSHE",
+        "start_date": "2026-06-30",
+        "end_date": "2026-06-30",
+        "fields": [
+          "free_circulation"
+        ]
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "columns": [
+        "free_circulation"
+      ],
+      "index_names": [
+        "order_book_id",
+        "date"
+      ],
+      "non_null": {
+        "free_circulation": 1
+      },
+      "status": "verified",
+      "index_min": "('000001.XSHE', Timestamp('2026-06-30 00:00:00'))",
+      "index_max": "('000001.XSHE', Timestamp('2026-06-30 00:00:00'))",
+      "seconds": 2.070912,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-FLOAT-CAPACITY"
+      ]
+    },
+    {
+      "item_id": "stock-metadata",
+      "source": "rqdatac.services.basic.instruments",
+      "arguments": {
+        "order_book_ids": "000001.XSHE"
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "attributes": {
+        "order_book_id": "000001.XSHE",
+        "listed_date": "1991-04-03",
+        "de_listed_date": "0000-00-00",
+        "exchange": "XSHE",
+        "type": "CS"
+      },
+      "status": "verified",
+      "seconds": 3e-05,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-TRADING-REGIME"
+      ]
+    },
+    {
+      "item_id": "suspension",
+      "source": "rqdatac.services.stock_status.is_suspended",
+      "arguments": {
+        "order_book_ids": "000001.XSHE",
+        "start_date": "2026-06-30",
+        "end_date": "2026-06-30"
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "columns": [
+        "000001.XSHE"
+      ],
+      "index_names": [
+        "date"
+      ],
+      "non_null": {
+        "000001.XSHE": 1
+      },
+      "status": "verified",
+      "index_min": "2026-06-30 00:00:00",
+      "index_max": "2026-06-30 00:00:00",
+      "seconds": 0.011456,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-TRADING-REGIME"
+      ]
+    },
+    {
+      "item_id": "risk-exposure",
+      "source": "rqdatac.services.factor.get_factor_exposure",
+      "arguments": {
+        "order_book_ids": "000001.XSHE",
+        "start_date": "2026-06-30",
+        "end_date": "2026-06-30",
+        "factors": [
+          "size"
+        ]
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "columns": [
+        "size"
+      ],
+      "index_names": [
+        "date",
+        "order_book_id"
+      ],
+      "non_null": {
+        "size": 1
+      },
+      "status": "verified",
+      "index_min": "(Timestamp('2026-06-30 00:00:00'), '000001.XSHE')",
+      "index_max": "(Timestamp('2026-06-30 00:00:00'), '000001.XSHE')",
+      "seconds": 0.010513,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-STYLE-STATE"
+      ]
+    },
+    {
+      "item_id": "futures-open-interest",
+      "source": "rqdatac.services.get_price.get_price",
+      "arguments": {
+        "order_book_ids": "IM2607",
+        "start_date": "2026-06-30 09:30:00",
+        "end_date": "2026-06-30 09:34:00",
+        "frequency": "1m",
+        "fields": [
+          "close",
+          "open_interest"
+        ]
+      },
+      "query_attempts": 1,
+      "rows": 240,
+      "columns": [
+        "close",
+        "open_interest"
+      ],
+      "index_names": [
+        "order_book_id",
+        "datetime"
+      ],
+      "non_null": {
+        "close": 240,
+        "open_interest": 240
+      },
+      "status": "verified",
+      "index_min": "('IM2607', Timestamp('2026-06-30 09:31:00'))",
+      "index_max": "('IM2607', Timestamp('2026-06-30 15:00:00'))",
+      "seconds": 0.140118,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-FUT-TERM"
+      ]
+    },
+    {
+      "item_id": "futures-metadata",
+      "source": "rqdatac.services.basic.instruments",
+      "arguments": {
+        "order_book_ids": "IM2607"
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "attributes": {
+        "order_book_id": "IM2607",
+        "listed_date": "2026-05-18",
+        "de_listed_date": "2026-07-17",
+        "maturity_date": "2026-07-17",
+        "exchange": "CFFEX",
+        "type": "Future"
+      },
+      "status": "verified",
+      "seconds": 2.3e-05,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-FUT-BASIS",
+        "DIM-FUT-TERM"
+      ]
+    },
+    {
+      "item_id": "etf-iopv",
+      "source": "rqdatac.services.get_price.get_price",
+      "arguments": {
+        "order_book_ids": "510300.XSHG",
+        "start_date": "2026-06-30 09:30:00",
+        "end_date": "2026-06-30 09:34:00",
+        "frequency": "1m",
+        "fields": [
+          "close",
+          "iopv"
+        ]
+      },
+      "query_attempts": 1,
+      "rows": 240,
+      "columns": [
+        "close",
+        "iopv"
+      ],
+      "index_names": [
+        "order_book_id",
+        "datetime"
+      ],
+      "non_null": {
+        "close": 240,
+        "iopv": 240
+      },
+      "status": "verified",
+      "index_min": "('510300.XSHG', Timestamp('2026-06-30 09:31:00'))",
+      "index_max": "('510300.XSHG', Timestamp('2026-06-30 15:00:00'))",
+      "seconds": 0.06145,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-ETF-PREMIUM"
+      ]
+    },
+    {
+      "item_id": "etf-units",
+      "source": "rqdatac.services.etf.get_daily_units",
+      "arguments": {
+        "order_book_ids": "510300.XSHG",
+        "start_date": "2026-06-30",
+        "end_date": "2026-06-30"
+      },
+      "query_attempts": 1,
+      "rows": 1,
+      "columns": [
+        "units"
+      ],
+      "index_names": [
+        "order_book_id",
+        "datetime"
+      ],
+      "non_null": {
+        "units": 1
+      },
+      "status": "verified",
+      "index_min": "('510300.XSHG', Timestamp('2026-06-30 00:00:00'))",
+      "index_max": "('510300.XSHG', Timestamp('2026-06-30 00:00:00'))",
+      "seconds": 0.016422,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-ETF-CREATION"
+      ]
+    },
+    {
+      "item_id": "announcements",
+      "source": "rqdatac.get_announcement",
+      "arguments": {
+        "order_book_ids": "000001.XSHE",
+        "start_date": "2026-06-30",
+        "end_date": "2026-06-30",
+        "fields": [
+          "title",
+          "category"
+        ]
+      },
+      "query_attempts": 1,
+      "client_validation_attempts": 1,
+      "client_validation_note": "文档中的 create_tm 不在客户端 ANNOUNCEMENT_FIELDS；该参数检查在 execute 之前，未发出公告数据请求。正式字段用 title/category，实际返回另含 rice_create_tm。",
+      "status": "verified",
+      "rows": 2,
+      "columns": [
+        "category",
+        "create_tm",
+        "title",
+        "rice_create_tm"
+      ],
+      "index_names": [
+        "order_book_id",
+        "info_date"
+      ],
+      "seconds": 1.6630094852298498,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-NEWS-ATTENTION"
+      ]
+    },
+    {
+      "item_id": "auction-price",
+      "source": "QueryPlan.for_research",
+      "date": "2026-06-30",
+      "code": "000001",
+      "status": "to_check",
+      "query_attempts": 0,
+      "error_type": "ValueError",
+      "reason": "unsupported query plan tables: ['snapshot']",
+      "seconds": 4.9e-05,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-AUCTION-PRICE"
+      ]
+    },
+    {
+      "item_id": "auction-unmatched",
+      "source": "QueryPlan.for_research",
+      "date": "2026-06-30",
+      "code": "000001",
+      "status": "to_check",
+      "query_attempts": 0,
+      "error_type": "ValueError",
+      "reason": "unsupported query plan tables: ['snapshot']",
+      "seconds": 1.6e-05,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-AUCTION-DEMAND",
+        "DIM-AUCTION-CARRY"
+      ]
+    },
+    {
+      "item_id": "auction-carry",
+      "source": "QueryPlan.for_research -> iter_raw_day_by_code -> snapshot.io",
+      "date": "2026-06-30",
+      "code": "000001",
+      "table": "order",
+      "window": [
+        "09:24:55",
+        "09:30:05"
+      ],
+      "query_attempts": 1,
+      "rows": 1289,
+      "columns": [
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "order_id"
+      ],
+      "non_null": {
+        "code": 1289,
+        "qty": 1289,
+        "price": 1289,
+        "data_time": 1289,
+        "order_id": 1289
+      },
+      "status": "verified",
+      "telemetry": [
+        {
+          "date": "2026-06-30",
+          "table": "order",
+          "code_count": 1,
+          "rows": 1289,
+          "bytes_read": 65623,
+          "first_row_seconds": 0.383011432364583,
+          "elapsed_seconds": 0.3910469114780426,
+          "peak_rss_bytes": 330690560,
+          "planned_tables": [
+            "order"
+          ],
+          "data_time_upper_bound": null,
+          "data_time_intervals": [
+            {
+              "start_inclusive": "2026-06-30 09:24:55",
+              "end_exclusive": "2026-06-30 09:30:05"
+            }
+          ],
+          "data_time_intervals_fingerprint": "14ac1a3ea169aba3ef3933b5d9e3570bc4e18206d4d1e7fdf630998f6754b3ed",
+          "query_pushdown_fallback": false,
+          "read_rows": 1289,
+          "retained_rows": 1289,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 1,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.38457941822707653,
+          "sql_lock_wait_seconds": 0.00019043497741222382,
+          "trading_window_wait_seconds": 0.00017447397112846375,
+          "sql_first_byte_seconds": 0.3818586729466915,
+          "transfer_after_first_byte_seconds": 0.0012903697788715363,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.0038955621421337128,
+          "grouping_seconds": 0.0017171688377857208,
+          "max_completed_query_rows": 1289,
+          "max_completed_query_bytes": 65623,
+          "initial_page_widths": [
+            80
+          ],
+          "density_seed_date": null
+        }
+      ],
+      "seconds": 0.396922,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-AUCTION-CARRY"
+      ]
+    },
+    {
+      "item_id": "closing-auction",
+      "source": "QueryPlan.for_research -> iter_raw_day_by_code -> snapshot.io",
+      "date": "2026-06-30",
+      "code": "000001",
+      "table": "trade",
+      "window": [
+        "14:57:00",
+        "15:00:01"
+      ],
+      "query_attempts": 1,
+      "rows": 872,
+      "columns": [
+        "code",
+        "qty",
+        "price",
+        "data_time"
+      ],
+      "non_null": {
+        "code": 872,
+        "qty": 872,
+        "price": 872,
+        "data_time": 872
+      },
+      "status": "verified",
+      "telemetry": [
+        {
+          "date": "2026-06-30",
+          "table": "trade",
+          "code_count": 1,
+          "rows": 872,
+          "bytes_read": 38049,
+          "first_row_seconds": 0.30349472165107727,
+          "elapsed_seconds": 0.30841835401952267,
+          "peak_rss_bytes": 334884864,
+          "planned_tables": [
+            "trade"
+          ],
+          "data_time_upper_bound": null,
+          "data_time_intervals": [
+            {
+              "start_inclusive": "2026-06-30 14:57:00",
+              "end_exclusive": "2026-06-30 15:00:01"
+            }
+          ],
+          "data_time_intervals_fingerprint": "415e8faa919d56393e0ba3b8386628e1b521e06ca02ccf9b46589fe62aa1dc56",
+          "query_pushdown_fallback": false,
+          "read_rows": 872,
+          "retained_rows": 872,
+          "discarded_rows": 0,
+          "table_parallelism": 1,
+          "query_count": 1,
+          "parser_threads_per_query": 4,
+          "drain_seconds": 0.305619640275836,
+          "sql_lock_wait_seconds": 0.0002744551748037338,
+          "trading_window_wait_seconds": 4.3511390686035156e-05,
+          "sql_first_byte_seconds": 0.3021766282618046,
+          "transfer_after_first_byte_seconds": 0.0018906928598880768,
+          "sql_timing_boundary": "client submission to first returned chunk; remaining transfer may overlap Doris execution",
+          "parse_seconds": 0.0010350234806537628,
+          "grouping_seconds": 0.001288440078496933,
+          "max_completed_query_rows": 872,
+          "max_completed_query_bytes": 38049,
+          "initial_page_widths": [
+            80
+          ],
+          "density_seed_date": null
+        }
+      ],
+      "seconds": 0.311893,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-HIST-TRDSIZE"
+      ]
+    },
+    {
+      "item_id": "concept-membership",
+      "source": "rqdatac.concept_names",
+      "arguments": {
+        "order_book_id": "000001.XSHE",
+        "date": "2026-06-30"
+      },
+      "query_attempts": 1,
+      "checked_at": "2026-10-30T18:32:42.303585+08:00",
+      "status": "verified",
+      "rows": 1,
+      "return_type": "str",
+      "seconds": 0.009703641757369041,
+      "initial_status": "to_check",
+      "trigger_dimensions": [
+        "DIM-INDUSTRY-FLOW"
+      ]
+    }
+  ],
+  "ssh_wall_seconds": 4.37643,
+  "capability_notes": {
+    "concept": "concept_names(order_book_id,date) supports single-stock historical lookup",
+    "news": "get_current_news(n,start_time,end_time,channels) has no single-stock selector"
+  },
+  "scope": "仅暂定 P0 的待核输入；同源同项只调用一次，其他维度复用同一凭证。",
+  "blocked_items": {
+    "auction-price": {
+      "source": "l2.snapshot 的竞价虚拟参考价、快照时间和最终价格",
+      "dimensions": [
+        "DIM-AUCTION-PRICE"
+      ],
+      "reason": "仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。"
+    },
+    "auction-unmatched": {
+      "source": "l2.snapshot 的匹配量、未匹配量及方向编码",
+      "dimensions": [
+        "DIM-AUCTION-DEMAND",
+        "DIM-AUCTION-CARRY"
+      ],
+      "reason": "仅验证该单日单证券样本；不证明完整历史、全市场或盘前发布时点。"
+    },
+    "news-archive": {
+      "source": "非公告新闻、搜索/社媒历史快照和首发版本",
+      "dimensions": [
+        "DIM-NEWS-ATTENTION"
+      ],
+      "reason": "get_current_news 不提供单证券筛选；未指定其他认可来源，按单证券范围不调用全市场新闻。"
+    },
+    "closing-snapshot": {
+      "source": "收盘竞价官方快照字段",
+      "dimensions": [
+        "DIM-HIST-TRDSIZE"
+      ],
+      "reason": "QueryPlan 不支持 snapshot，复用本次快照入口能力核对；不绕过网关。"
+    }
+  },
+  "raw_company_data_exported": false,
+  "server_task_artifacts_written": false,
+  "server_sync_performed": false,
+  "existing_jobs_touched": false
+}
