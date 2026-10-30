@@ -1014,6 +1014,23 @@ class Calibration:
             raise ValueError('SSE account baseline identity differs')
         return document['baseline_bytes'],reference
 
+    def admit_f40_stage(self, stage, parameters, theta_length, manifests):
+        from algobench.formal_worker_memory import reclaim_worker_memory,freeze_shared_runtime
+        before=adapter.scope_sample()
+        reclaimed=reclaim_worker_memory()
+        frozen=None
+        if not getattr(self,'_f40_shared_core_frozen',False):
+            frozen=freeze_shared_runtime()
+            self._f40_shared_core_frozen=True
+        after=adapter.scope_sample()
+        limit=32*1024**3
+        record=dict(stage=stage,scope_before_bytes=before['memory_bytes'],
+            scope_after_bytes=after['memory_bytes'],scope_limit_bytes=limit,
+            admitted=after['memory_bytes']<limit,shared_core_freeze=frozen,**reclaimed)
+        self.publish(Path('f40_memory_admission')/(stage+'.json'),record)
+        if not record['admitted']:
+            raise MemoryError('F40 stage scope exceeds its parent admission after reclaim')
+
     def capacity(self, *, completed=0, receipts=()):
         started=active_monotonic()
         cpu_started=time.process_time()
@@ -1279,6 +1296,9 @@ class Calibration:
                 intended_use='whole_day_function_cost_diagnosis_excluded_from_speed_gate'))
             self.publish('DAILY_PROFILE_COMPLETE.json',result)
             return result
+        capacity_kernel_receipts=[{name:row[name] for name in ('phase','date','artifacts')}
+            for row in kernel_receipts]
+        kernel_receipts.clear()
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         stage_before=adapter.scope_sample()
         stage_start,stage_cpu = stage_before['wall'],stage_before['cpu_seconds']
@@ -1291,6 +1311,7 @@ class Calibration:
                 progress_path=self.a.control/'f40-progress.json',
                 dates_sha256=hashlib.sha256(('\n'.join(dates)+'\n').encode()).hexdigest(),
                 workers=16,day_concurrency=self.a.f40_day_concurrency,component_workers=1,borrow_sides=getattr(self.a,'f40_borrow_sides',False),
+                stage_admission=self.admit_f40_stage,
                 stage_day_concurrency=dict(anchor=self.a.f40_anchor_concurrency),
                 prepared_use_dictionary=not getattr(self.a,'f40_prepared_plain',False),
                 process_context='fork',stage_measurements=stage_measurements,resource_sample=adapter.scope_sample,
@@ -1312,7 +1333,7 @@ class Calibration:
         self.publish('runtime_timing.json',dict(seconds=active_monotonic()-runtime_start,
             cpu_seconds=adapter.scope_sample()['cpu_seconds']-runtime_cpu))
         self.publish('final_capacity.json',self.capacity(completed=len(dates),
-            receipts=kernel_receipts+structural_receipts))
+            receipts=capacity_kernel_receipts+structural_receipts))
         after = adapter.scope_sample()
         result = signed(dict(schema_version='sse-public340-calibration-complete-v1', timing_only=self.a.timing_only,
             revision=self.a.expected_revision,identity_sha256=self.identity['content_sha256'],
