@@ -78,6 +78,7 @@
 | [2026-10-30 14:21:41](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1421.json) | structural 525/601 | 2026-03-09 | 13.51 | 80.80 | 0 / 0 | 本阶段全期约 101.36 GB，包络 320 GB；系统盘余量约 3.65 GB |
 | [2026-10-30 14:51:42](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1451.json) | structural 563/601 | 2026-05-06 | 13.77 | 80.80 | 0 / 0 | 本阶段全期约 102.81 GB，包络 320 GB；系统盘余量约 3.65 GB |
 | [2026-10-30 15:21:53](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1521.json) | structural 595/601 | 2026-06-22 | 13.70 | 80.80 | 0 / 0 | 本阶段全期约 104.57 GB，包络 320 GB；系统盘余量约 3.64 GB |
+| [2026-10-30 15:51:46](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1551.json) | F40 f40_prepare_episodes；结构 601/601 | 2025-04-16 | 10.82 | 80.80 | 0 / 0 | 结构采集材料 104.95 GB，包络 320 GB；当前日 1344/2276 股；系统盘余量约 3.64 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
