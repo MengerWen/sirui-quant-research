@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-30T18:50:57.161083+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sse17-capacity-publication-01a1885a\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "-q",
+    "scripts/tests/test_finish_sse_public340_calibration.py",
+    "因子/algobench/tests/test_formal_sse_structural_reduction.py",
+    "--basetemp",
+    ".artifacts/pytest-finish-depth-r01"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sse17-capacity-publication-01a1885a",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 39676,
+  "exit_code": 0,
+  "wall_seconds": 8.0
+}

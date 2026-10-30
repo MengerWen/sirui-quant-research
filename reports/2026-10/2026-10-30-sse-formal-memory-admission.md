@@ -113,3 +113,9 @@ F40 的 `episode`、`anchor`、`cost` 已完成，`match_1` 在 2026-10-30 16:51
 资源诊断复用 `read_day_receipt`、`check_signed`、`_archive_reader`、Arrow schema 元数据和原版 `support_memory_admission`，对全部 601 个已签收日包并行回读、校验 SHA 后提取描述符。16 个并行读取的输入上界限定为最大的 16 个日包合计小于 8 GiB，仍由 16 核、100 GiB、swap 0 的 guard 管理。原归约入口只报告整体拒绝，没有输出各支持的估计，因此以独立诊断入口保存逐日计数、逐支持原估算、源身份和实际资源记录。
 
 F85 的原版 `_depth_statistics(include_stock_scales=False)` 每日读取股票支持，随后只保留归约后的组支持；相同成员的层级复用同一份日归约数组。资源模型需区分当日股票支持与全期已归约组支持，不能直接把全期股票支持计为同时驻留。具体超限项和模型取舍以完整描述符诊断结果验收。
+
+收尾入口复用评核：直接使用 Calibration.references/freeze_structural/publish/capacity、build_sse_runtime、verify_sse_resolvers，读取已签收的核、结构与 F40 结果。cache_structural_calibration_runtime 只缓存安装依赖；既有 benchmark 的 same_bits 用于数值对照。新增脚本只承担阶段恢复和资源预留。
+
+F85 601 日诊断原预留 131.91 GiB，股票支持总项数 1,093,811,788，日全市场支持合计 187,784,822。原 _depth_statistics 每天只保留 Main、STAR、全市场三份归约支持；相同成员层级共用数组。三份支持值域均为当日全市场支持的子集。因此预留回调仍调用原 support_memory_admission，只替换 128×全期股票项数为 128×日全市场项数之和；其余最大原始日、股票元数据、解码批次和固定余量全部保留，约 23.91 GiB。48 字节/项覆盖三份值和权重数组，其余预留覆盖最终精确合并与累计权重缓冲。回调消费原描述符生成器，保留完整 SHA 与固定 SSE 分组校验，退出上下文即恢复原函数。72 GiB 共享 ledger、100 GiB guard、科学库和协调器科学 AST 均不改动。
+
+收尾前在首日、最大匹配日和末日比较原预留与新预留下的全部分位数、质量哈希及 F85 层级结果，要求逐位一致。全期收尾记录实际资源与源身份，不重算核、结构日包或 F40。新增比较及控制材料合计预算 50 MiB，冻结参数和验收收据作为持久消费者；日包沿用正式计划的复核保留期。
