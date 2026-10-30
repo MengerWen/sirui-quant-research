@@ -1,0 +1,51 @@
+{
+  "01": {
+    "execution": {
+      "started_at": "2026-10-30T02:36:04.644315+00:00",
+      "command": [
+        "D:\\MG\\anaconda3\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_recover_corrected344_source_day.py",
+        "scripts/tests/test_corrected344_factor_production.py",
+        "-q",
+        "--basetemp=../.artifacts/sv6-recovery-r01"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 53188,
+      "exit_code": 0,
+      "wall_seconds": 20.57800000000043
+    },
+    "output": "{\"console_isolated\": true, \"console_pids\": [53188], \"pid\": 53188, \"console_signal_audit\": true}\n....................................................                     [100%]\n52 passed in 15.57s\n"
+  },
+  "02": {
+    "execution": {
+      "started_at": "2026-10-30T02:45:58.417208+00:00",
+      "command": [
+        "D:\\MG\\anaconda3\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_recover_corrected344_source_day.py",
+        "-q",
+        "--basetemp=../.artifacts/sv6-recovery-r02"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 34496,
+      "exit_code": 0,
+      "wall_seconds": 7.984999999999673
+    },
+    "output": "{\"console_isolated\": true, \"console_pids\": [34496], \"pid\": 34496, \"console_signal_audit\": true}\n...                                                                      [100%]\n3 passed in 5.26s\n"
+  }
+}

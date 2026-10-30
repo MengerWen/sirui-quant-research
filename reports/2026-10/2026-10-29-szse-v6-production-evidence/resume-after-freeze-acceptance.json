@@ -1,0 +1,479 @@
+{
+  "utc": "2026-10-30T03:08:56.731472+00:00",
+  "preexisting_accepted_dates": 139,
+  "preexisting_prefix_preserved": true,
+  "accepted_dates": 144,
+  "signed": {
+    "2024-07-31": {
+      "receipt_sha256": "c0b29cc10c0b7b042e94d78fab764c58a6d02c7feb6b28cddefef0a475ee3d76",
+      "commit": {
+        "receipt_sha256": "c0b29cc10c0b7b042e94d78fab764c58a6d02c7feb6b28cddefef0a475ee3d76",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12"
+      },
+      "receipt": {
+        "date": "2024-07-31",
+        "attempt": "production-r07",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "stock_keys_sha256": "468359a67a5ac6ecc1a50ecea9dfc36f14aa1e5dcb0790e0c97cb854543a140b",
+        "status": "accepted",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "source_receipts": {
+          "cancel_buy": "81bad3aa24bf07f5cbed5f5e6c4cc4ee37017463eb01dbe8cb319a0bd69805c0",
+          "cancel_sell": "804dc74fe05fa6d5bff768bf0426b07c3be1d8a0d435166cc84aa608e541a4d6",
+          "depth": "007c1cac70df055ad828d877d0f22dd0aac017bbd06b90edc4030b5baef121f5",
+          "old": "3a23ff10e4d90f3e58dbebeb9c73f95f3f794282efc26c8a9d2f9df5784de196"
+        },
+        "business_wall_seconds": 2.525349387899041,
+        "complete_business_timing": false,
+        "performance_passed": null
+      },
+      "columns": 344,
+      "completion_timing": {
+        "attempt": "production-r07",
+        "boundary": "first source work through verified durable day COMMIT and accepted-order audit release",
+        "business_wall_seconds": 47.226990200579166,
+        "complete_business_timing": false,
+        "date": "2024-07-31",
+        "finalization_pending": false,
+        "finish_active_seconds": 9137815.161703724,
+        "receipt_sha256": "c0b29cc10c0b7b042e94d78fab764c58a6d02c7feb6b28cddefef0a475ee3d76",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "start_active_seconds": 9137767.934713524
+      }
+    },
+    "2024-08-01": {
+      "receipt_sha256": "1d25717814079924233f877be993dc32b433a3cf3da249a05b383fc84ecac770",
+      "commit": {
+        "receipt_sha256": "1d25717814079924233f877be993dc32b433a3cf3da249a05b383fc84ecac770",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12"
+      },
+      "receipt": {
+        "date": "2024-08-01",
+        "attempt": "production-r07",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "stock_keys_sha256": "222bf90b670ba596e855b957283c47fcaf5f7afdaad779fc7bebd34158440965",
+        "status": "accepted",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "source_receipts": {
+          "cancel_buy": "b727f0e2af1e9ec757630afc9f9190c6555b14e88fd90ce25395f91a115b34a5",
+          "cancel_sell": "a897ee3584a87ffa08847603cc3167ea338d0ae453561414c75dae9f85aed2e7",
+          "depth": "55ffdd37c0b71b658bc52597d117489a3283c39162a1c524dbab7e2cad5e81e5",
+          "old": "efd27fef6f608747cb0ca5133e54671b9484e3343ec5a9b2a2ce6876a234458d"
+        },
+        "business_wall_seconds": 2.3259170949459076,
+        "complete_business_timing": false,
+        "performance_passed": null
+      },
+      "columns": 344,
+      "completion_timing": {
+        "attempt": "production-r07",
+        "boundary": "first source work through verified durable day COMMIT and accepted-order audit release",
+        "business_wall_seconds": 62.673127718269825,
+        "complete_business_timing": false,
+        "date": "2024-08-01",
+        "finalization_pending": false,
+        "finish_active_seconds": 9137839.144885534,
+        "receipt_sha256": "1d25717814079924233f877be993dc32b433a3cf3da249a05b383fc84ecac770",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "start_active_seconds": 9137776.471757816
+      }
+    },
+    "2024-08-02": {
+      "receipt_sha256": "23e25f89d4b907ea1cab15c4a74e0c7bedd33eed0146d1f025e86a2c890655c6",
+      "commit": {
+        "receipt_sha256": "23e25f89d4b907ea1cab15c4a74e0c7bedd33eed0146d1f025e86a2c890655c6",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12"
+      },
+      "receipt": {
+        "date": "2024-08-02",
+        "attempt": "production-r07",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "stock_keys_sha256": "222bf90b670ba596e855b957283c47fcaf5f7afdaad779fc7bebd34158440965",
+        "status": "accepted",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "source_receipts": {
+          "cancel_buy": "677896719a36cd8c26a845ef159c69f5147b21661e31f88fbfe55e32c17c5420",
+          "cancel_sell": "4f5a4f47ab35bd75dbd697454b25e05e4f9da6372d4785623d9bb587a86b85d3",
+          "depth": "c2a7b49555baef4104e2ff19913c5b2fbc60c1efcf6742a8b1d43a9c823daafc",
+          "old": "c89e066493200a5fac88073038a4fde53c139613405568bda83bfacb7ee5dfb0"
+        },
+        "business_wall_seconds": 2.0269324593245983,
+        "complete_business_timing": false,
+        "performance_passed": null
+      },
+      "columns": 344,
+      "completion_timing": {
+        "attempt": "production-r07",
+        "boundary": "first source work through verified durable day COMMIT and accepted-order audit release",
+        "business_wall_seconds": 74.97535380907357,
+        "complete_business_timing": false,
+        "date": "2024-08-02",
+        "finalization_pending": false,
+        "finish_active_seconds": 9137861.82933158,
+        "receipt_sha256": "23e25f89d4b907ea1cab15c4a74e0c7bedd33eed0146d1f025e86a2c890655c6",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "start_active_seconds": 9137786.853977771
+      }
+    },
+    "2024-08-05": {
+      "receipt_sha256": "344b7d3cee20b5e88efa1e8cb645b3864e0b1ec7c119c50930af5e794f82242f",
+      "commit": {
+        "receipt_sha256": "344b7d3cee20b5e88efa1e8cb645b3864e0b1ec7c119c50930af5e794f82242f",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12"
+      },
+      "receipt": {
+        "date": "2024-08-05",
+        "attempt": "production-r07",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "stock_keys_sha256": "222bf90b670ba596e855b957283c47fcaf5f7afdaad779fc7bebd34158440965",
+        "status": "accepted",
+        "business_correctness_passed": true,
+        "resource_passed": true,
+        "source_receipts": {
+          "cancel_buy": "ef6b3e4e769faa5c3f2451211ef7930ce3bf94a1b737f37303c8295249ff8e03",
+          "cancel_sell": "cc1fc2aca2e46dc3766449d72955e8e7b4feff1d8fc81afc531f9c2358dddd98",
+          "depth": "60e08f8f9d364d30304ec02a658e75ba151d6685015358da0d20499a33f171a0",
+          "old": "226b6e0a685f36d8d5452709e2ed9e2af60817cbf6d07c45154f4c4c8164f5f7"
+        },
+        "business_wall_seconds": 447.6471058446914,
+        "complete_business_timing": false,
+        "performance_passed": null
+      },
+      "columns": 344,
+      "completion_timing": {
+        "attempt": "production-r07",
+        "boundary": "first source work through verified durable day COMMIT and accepted-order audit release",
+        "business_wall_seconds": 460.0418597795069,
+        "complete_business_timing": true,
+        "date": "2024-08-05",
+        "finalization_pending": false,
+        "finish_active_seconds": 9138252.008182988,
+        "receipt_sha256": "344b7d3cee20b5e88efa1e8cb645b3864e0b1ec7c119c50930af5e794f82242f",
+        "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+        "start_active_seconds": 9137791.966323208
+      }
+    }
+  },
+  "progress": {
+    "status": "running",
+    "total_dates": 601,
+    "columns": 344,
+    "held_source_gap_dates": {},
+    "accepted_dates": [
+      "2024-01-02",
+      "2024-01-03",
+      "2024-01-04",
+      "2024-01-05",
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10",
+      "2024-01-11",
+      "2024-01-12",
+      "2024-01-15",
+      "2024-01-16",
+      "2024-01-17",
+      "2024-01-18",
+      "2024-01-19",
+      "2024-01-22",
+      "2024-01-23",
+      "2024-01-24",
+      "2024-01-25",
+      "2024-01-26",
+      "2024-01-29",
+      "2024-01-30",
+      "2024-01-31",
+      "2024-02-01",
+      "2024-02-02",
+      "2024-02-05",
+      "2024-02-06",
+      "2024-02-07",
+      "2024-02-08",
+      "2024-02-19",
+      "2024-02-20",
+      "2024-02-21",
+      "2024-02-22",
+      "2024-02-23",
+      "2024-02-26",
+      "2024-02-27",
+      "2024-02-28",
+      "2024-02-29",
+      "2024-03-01",
+      "2024-03-04",
+      "2024-03-05",
+      "2024-03-06",
+      "2024-03-07",
+      "2024-03-08",
+      "2024-03-11",
+      "2024-03-12",
+      "2024-03-13",
+      "2024-03-14",
+      "2024-03-15",
+      "2024-03-18",
+      "2024-03-19",
+      "2024-03-20",
+      "2024-03-21",
+      "2024-03-22",
+      "2024-03-25",
+      "2024-03-26",
+      "2024-03-27",
+      "2024-03-28",
+      "2024-03-29",
+      "2024-04-01",
+      "2024-04-02",
+      "2024-04-03",
+      "2024-04-08",
+      "2024-04-09",
+      "2024-04-10",
+      "2024-04-11",
+      "2024-04-12",
+      "2024-04-15",
+      "2024-04-16",
+      "2024-04-17",
+      "2024-04-18",
+      "2024-04-19",
+      "2024-04-22",
+      "2024-04-23",
+      "2024-04-24",
+      "2024-04-25",
+      "2024-04-26",
+      "2024-04-29",
+      "2024-04-30",
+      "2024-05-06",
+      "2024-05-07",
+      "2024-05-08",
+      "2024-05-09",
+      "2024-05-10",
+      "2024-05-13",
+      "2024-05-14",
+      "2024-05-15",
+      "2024-05-16",
+      "2024-05-17",
+      "2024-05-20",
+      "2024-05-21",
+      "2024-05-22",
+      "2024-05-23",
+      "2024-05-24",
+      "2024-05-27",
+      "2024-05-28",
+      "2024-05-29",
+      "2024-05-30",
+      "2024-05-31",
+      "2024-06-03",
+      "2024-06-04",
+      "2024-06-05",
+      "2024-06-06",
+      "2024-06-07",
+      "2024-06-11",
+      "2024-06-12",
+      "2024-06-13",
+      "2024-06-14",
+      "2024-06-17",
+      "2024-06-18",
+      "2024-06-19",
+      "2024-06-20",
+      "2024-06-21",
+      "2024-06-24",
+      "2024-06-25",
+      "2024-06-26",
+      "2024-06-27",
+      "2024-06-28",
+      "2024-07-01",
+      "2024-07-02",
+      "2024-07-03",
+      "2024-07-04",
+      "2024-07-05",
+      "2024-07-08",
+      "2024-07-09",
+      "2024-07-10",
+      "2024-07-11",
+      "2024-07-12",
+      "2024-07-15",
+      "2024-07-16",
+      "2024-07-17",
+      "2024-07-18",
+      "2024-07-19",
+      "2024-07-22",
+      "2024-07-23",
+      "2024-07-24",
+      "2024-07-25",
+      "2024-07-26",
+      "2024-07-29",
+      "2024-07-30",
+      "2024-07-31",
+      "2024-08-01",
+      "2024-08-02",
+      "2024-08-05",
+      "2024-08-06"
+    ],
+    "retained_bytes": 9364563739,
+    "revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "output_root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "attempt": "production-r07",
+    "local_storage": {
+      "system_available_bytes": 4250374144,
+      "control_bytes": 109230862,
+      "hot_bytes": 184976399
+    },
+    "current_date": "2024-08-06",
+    "phase": "day_complete",
+    "storage": {
+      "account_bytes": 279706931147,
+      "conservative_bytes": 420137989360,
+      "quota_bytes": 500000000000,
+      "retained_task_bytes": 9364563739,
+      "retained_budget_bytes": 60000000000,
+      "temporary_budget_bytes": 8000000000,
+      "reserve_bytes": 20000000000,
+      "planned_peak_bytes": 448137989360,
+      "completed_dates": 144,
+      "projected_retained_bytes": 46507781779.56423
+    },
+    "completed_dates": 144,
+    "last_inventory": {
+      "bytes": 64994445,
+      "objects": 70,
+      "method": "accepted-artifact-head-v2",
+      "record_path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_days/2024-08-06/inventory.json",
+      "record_sha256": "16fd4656ed9803dc9080c0cf5cf1f59b76446693a27d8c8f61c28095a4c1ee1a",
+      "record_identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_days/2024-08-06/inventory.json",
+        "bytes": 26657,
+        "etag": "\"933e0d776ed84e418b10315618cc153f\"",
+        "modified": "Fri, 30 Oct 2026 03:08:32 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    },
+    "global_inventory": {
+      "bytes": 1546850,
+      "objects": 17,
+      "artifacts": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempt_registry.json",
+          "bytes": 480
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/production-r03/execution_identity.json",
+          "bytes": 235743
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/production-r04/execution_identity.json",
+          "bytes": 235743
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/production-r05/execution_identity.json",
+          "bytes": 235743
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/production-r06/execution_identity.json",
+          "bytes": 235743
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/production-r07/execution_identity.json",
+          "bytes": 235743
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-01.json",
+          "bytes": 18110
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-02.json",
+          "bytes": 12544
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-03.json",
+          "bytes": 17321
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-04.json",
+          "bytes": 16530
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-05.json",
+          "bytes": 16551
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-06.json",
+          "bytes": 15738
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-07.json",
+          "bytes": 18923
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/2024-08.json",
+          "bytes": 3795
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_pipeline.json",
+          "bytes": 6086
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_progress.json",
+          "bytes": 6517
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/run_identity.json",
+          "bytes": 235540
+        }
+      ]
+    },
+    "measured_new_dates": 5,
+    "measured_day_boundary_seconds": 1120.240352474153,
+    "projected_run_seconds": null,
+    "projection_boundary": "source collection through publication, daily audit and storage checks; active clock",
+    "full_reconciliation": {
+      "dates": 100,
+      "bytes": 6524996560
+    }
+  },
+  "source_recovery": {
+    "schema_version": "corrected344-source-day-recovery-v1",
+    "date": "2024-07-31",
+    "attempt": "production-r07",
+    "controller_revision": "17a1f8b99f00e000ec35840e9274f30ceaaf2a1d",
+    "controller_sha256": "e4b0c8bb4a0c50f9a38f61d4f1163d3d53ac407e54cedf3643450d1d72e1d814",
+    "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "original_run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+    "preexisting_source_receipts": {},
+    "steps": [
+      "old_accepted",
+      "cancel_buy_accepted",
+      "cancel_sell_accepted",
+      "depth_accepted"
+    ],
+    "performance_sample": false,
+    "raw_reused_dates": [],
+    "raw_processed_dates": [
+      "2024-07-31"
+    ],
+    "raw_execution_reused": true,
+    "status": "accepted",
+    "source_receipts": {
+      "old": "3a23ff10e4d90f3e58dbebeb9c73f95f3f794282efc26c8a9d2f9df5784de196",
+      "cancel_buy": "81bad3aa24bf07f5cbed5f5e6c4cc4ee37017463eb01dbe8cb319a0bd69805c0",
+      "cancel_sell": "804dc74fe05fa6d5bff768bf0426b07c3be1d8a0d435166cc84aa608e541a4d6",
+      "depth": "007c1cac70df055ad828d877d0f22dd0aac017bbd06b90edc4030b5baef121f5"
+    },
+    "resource_history": {
+      "hot_staging_peak_bytes": 171009582,
+      "hot_staging_limit_bytes": 8589934592,
+      "samples": 21,
+      "sampling_interval_seconds": 2.0,
+      "violation": null
+    },
+    "compute": {
+      "workers": 16,
+      "memory_budget_bytes": 85899345920,
+      "active_tasks": 0,
+      "reserved_bytes": 0,
+      "peak_tasks": 16,
+      "peak_reserved_bytes": 6443440000,
+      "stopped": false,
+      "failure": null
+    }
+  }
+}
