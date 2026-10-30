@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 468" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="horizon-title horizon-desc" id="horizon-root">
+        <title id="horizon-title">持有周期与每笔收益</title>
+        <desc id="horizon-desc">176 个测试日上，头尾各 1%、5%、10%、20% 四种选股的每笔毛收益都随持有时间上升；只有头尾各 1% 在 11:29 之后的多数出场时点超过 30bp。</desc>
+        <defs>
+      <style>#horizon-root { --color-paper: #ffffff;
+      --color-ink: #1f2328;
+      --color-muted: #59636e;
+      --color-accent: #0969da;
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; }
+      #horizon-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #horizon-root .diagram-container { width: 100%; overflow-x: auto; }
+      #horizon-root .nm { font-family: var(--font-sans); font-size: 12px; font-weight: 600; }
+      #horizon-root .zh { font-family: var(--font-sans); font-size: 12px; font-weight: 500; }
+      #horizon-root .sub { font-family: var(--font-mono); font-size: 9px; }
+      #horizon-root .tick { font-family: var(--font-mono); font-size: 10px; }
+      #horizon-root .val { font-family: var(--font-sans); font-size: 11px; font-weight: 600; }
+      @media print {
+#horizon-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="horizon-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#59636e"/></marker>
+          <marker id="horizon-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0969da"/></marker>
+          <marker id="horizon-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0969da"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+        <text x="40" y="24" class="zh" fill="#59636e">每笔毛收益（bp）</text>
+        <line x1="80" y1="360" x2="800" y2="360" stroke="#d1d9e0" stroke-width="1"/>
+        <line x1="80" y1="280" x2="800" y2="280" stroke="#d1d9e0" stroke-width="0.8"/>
+        <line x1="80" y1="200" x2="800" y2="200" stroke="#d1d9e0" stroke-width="0.8"/>
+        <line x1="80" y1="40" x2="800" y2="40" stroke="#d1d9e0" stroke-width="0.8"/>
+        <text x="72" y="363.5" class="tick" fill="#59636e" text-anchor="end">0</text>
+        <text x="72" y="283.5" class="tick" fill="#59636e" text-anchor="end">10</text>
+        <text x="72" y="203.5" class="tick" fill="#59636e" text-anchor="end">20</text>
+        <text x="72" y="123.5" class="tick" fill="#59636e" text-anchor="end">30</text>
+        <text x="72" y="43.5" class="tick" fill="#59636e" text-anchor="end">40</text>
+        <line x1="110" y1="360" x2="110" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="110" y="380" class="tick" fill="#59636e" text-anchor="middle">09:45</text>
+        <line x1="170" y1="360" x2="170" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="170" y="380" class="tick" fill="#59636e" text-anchor="middle">10:05</text>
+        <line x1="260" y1="360" x2="260" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="260" y="380" class="tick" fill="#59636e" text-anchor="middle">10:35</text>
+        <line x1="422" y1="360" x2="422" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="422" y="380" class="tick" fill="#59636e" text-anchor="middle">11:29</text>
+        <line x1="605" y1="360" x2="605" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="605" y="380" class="tick" fill="#59636e" text-anchor="middle">14:00</text>
+        <line x1="785" y1="360" x2="785" y2="364" stroke="#818b98" stroke-width="1"/>
+        <text x="785" y="380" class="zh" fill="#59636e" text-anchor="middle">收盘</text>
+        <text x="440" y="404" class="zh" fill="#59636e" text-anchor="middle">出场时间（09:35 进场，午休不计入持有时间）</text>
+        <line x1="80" y1="120" x2="800" y2="120" stroke="#59636e" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <rect x="84" y="98" width="68" height="16" rx="2" fill="#ffffff"/>
+        <text x="88" y="110.5" class="zh" fill="#59636e" text-anchor="start">目标 30bp</text>
+        <polyline points="95,260.48 110,217.2 140,202.8 170,178.08 260,143.84 350,127.68 422,107.76 515,122.56 605,97.28 695,78 785,89.84" fill="none" stroke="#bc4c00" stroke-width="1.5" stroke-linejoin="round"/>
+        <polyline points="95,312.32 110,291.04 140,280.56 170,267.04 260,244.4 350,234.8 422,224.24 515,234.08 605,224.96 695,221.6 785,222.32" fill="none" stroke="#8250df" stroke-width="1.5" stroke-linejoin="round"/>
+        <polyline points="95,324.64 110,308.32 140,301.12 170,293.04 260,275.84 350,266.96 422,256.08 515,257.04 605,250.4 695,247.36 785,246.48" fill="none" stroke="#1a7f37" stroke-width="1.5" stroke-linejoin="round"/>
+        <polyline points="95,333.44 110,321.28 140,316.96 170,312.56 260,297.12 350,289.68 422,282.4 515,281.6 605,276.72 695,273.52 785,271.28" fill="none" stroke="#0969da" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="95" cy="333.44" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="110" cy="321.28" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="140" cy="316.96" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="170" cy="312.56" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="260" cy="297.12" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="350" cy="289.68" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="422" cy="282.4" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="515" cy="281.6" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="605" cy="276.72" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="695" cy="273.52" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="785" cy="271.28" r="4" fill="#0969da" stroke="#ffffff" stroke-width="2"/>
+        <text x="812" y="93.84" class="val" fill="#1f2328">1%　33.8</text>
+        <line x1="787" y1="89.84" x2="806" y2="89.84" stroke="#bc4c00" stroke-width="2"/>
+        <text x="812" y="226.32" class="val" fill="#1f2328">5%　17.2</text>
+        <line x1="787" y1="222.32" x2="806" y2="222.32" stroke="#8250df" stroke-width="2"/>
+        <text x="812" y="250.48" class="val" fill="#1f2328">10%　14.2</text>
+        <line x1="787" y1="246.48" x2="806" y2="246.48" stroke="#1a7f37" stroke-width="2"/>
+        <text x="812" y="275.28" class="val" fill="#1f2328">20%　11.1</text>
+        <line x1="787" y1="271.28" x2="806" y2="271.28" stroke="#0969da" stroke-width="2"/>
+        <text x="116" y="337.28" class="val" fill="#1f2328">4.8</text>
+        <line x1="40" y1="424" x2="920" y2="424" stroke="#d1d9e0" stroke-width="0.8"/>
+        <text x="40" y="448" class="zh" fill="#59636e">图例</text>
+        <line x1="96" y1="444" x2="120" y2="444" stroke="#bc4c00" stroke-width="1.5"/>
+        <text x="128" y="448" class="zh" fill="#1f2328">头尾各 1%</text>
+        <line x1="224" y1="444" x2="248" y2="444" stroke="#8250df" stroke-width="1.5"/>
+        <text x="256" y="448" class="zh" fill="#1f2328">头尾各 5%</text>
+        <line x1="352" y1="444" x2="376" y2="444" stroke="#1a7f37" stroke-width="1.5"/>
+        <text x="384" y="448" class="zh" fill="#1f2328">头尾各 10%</text>
+        <line x1="480" y1="444" x2="504" y2="444" stroke="#0969da" stroke-width="2"/>
+        <circle cx="492" cy="444" r="4" fill="#0969da"/>
+        <text x="512" y="448" class="zh" fill="#1f2328">头尾各 20%</text>
+        <line x1="608" y1="444" x2="632" y2="444" stroke="#59636e" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="640" y="448" class="zh" fill="#1f2328">目标 30bp</text>
+
+      </svg>

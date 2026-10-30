@@ -27,15 +27,12 @@
 
 ## 计算流程
 
-```mermaid
-flowchart LR
-    A["Doris L2<br/>单日分页取数"] --> B["订单簿回放<br/>深市撮合 / 沪市还原委托"]
-    B --> C["订单生命周期<br/>与事件前态"]
-    C --> D["行为评分<br/>队列、撤单、补单、<br/>深度匹配、价格冲击"]
-    D --> E["定标<br/>全期估计一次并冻结"]
-    E --> F["正式因子<br/>深市 344 列 / 沪市 340 列"]
-    F --> G["评价<br/>IC、分组收益、<br/>LightGBM、持有周期"]
-```
+同一套回放和行为评分要跑两遍：先在 601 日数据上定标，得到冻结参数包；正式计算再逐日运行，只读引用这个包。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/pipeline-dark.svg">
+  <img alt="计算流程：Doris 逐笔数据经订单簿回放得到行为证据；定标用 601 日行为证据估计一次参数并冻结；正式因子按冻结参数逐日计算，再结合 L1 与 RQData 的收益标签做评价。" src="docs/assets/readme/pipeline.svg">
+</picture>
 
 | 代码 | 负责 |
 | --- | --- |
@@ -57,6 +54,13 @@ flowchart LR
 
 ### 时间线（2026 年）
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/timeline-dark.svg">
+  <img alt="研究时间线：2026 年 6 月下旬到 10 月底的 12 条研究工作线及其起止；深市 344 列正式计算和沪市 340 列定参截至 10 月 30 日仍在运行。" src="docs/assets/readme/timeline.svg">
+</picture>
+
+按看板任务链记录的起止日期绘制，蓝色是截至 10 月 30 日仍在运行的正式计算。
+
 | 时间 | 工作 | 结果 |
 | --- | --- | --- |
 | 6 月下旬–7 月中 | 熟悉米筐和沪深交易规则；复现订单流失衡、低延迟交易、订单簿聚类等论文；用逐笔数据重建 100ms 和 3 秒快照 | 样本股票与米筐 3 秒行情核对一致；复现的方法并入 algobench |
@@ -72,7 +76,15 @@ flowchart LR
 除特别说明外，收益都是毛收益，未扣交易成本。
 
 1. **信号存在，但单独使用时扣费后所剩不多。** 328 列 LightGBM 在 2025-10-09 至 2026-06-30 的 176 个测试日上 Rank IC 为 0.0231。这是 9 月 21 日的因果复算，只跑了第 15 折，测试期之后又被看过多次。10 月 27 日导师用自己的完整回测复测：头尾 20% 每个来回毛收益约 15bp，扣掉约 7bp 的佣金和印花税后只剩很少。下一步因此先把每笔预期收益提高到 30bp 左右，成交假设暂不细化。复算设置见 [PLAN](PLAN/2026-09-21-causal-single-fit-recompute.md)，结果见看板的[模型报告](https://github.com/MengerWen/internship-dashboard/blob/main/content/daily/2026-09-18.md)。
-2. **持有到收盘，每笔收益翻倍以上，可靠性不变。** 用同一个模型分数，在同样的 176 个测试日上选头尾各 20%，每笔收益（多空两边的平均）从持有 10 分钟的 4.84bp 升到收盘的 11.09bp。选头尾各 5% 时最高为 17.54bp（13:00 出场）。各周期的 Rank IC 都约为 0.02，t 值都在 6 左右。把分数对市值、板块、前一日涨跌、开盘跳空、开盘成交额和行业做中性化后，延长周期带来的提升仍然在。只有头尾各 1% 的组合在 11:29 以后超过 30bp。见[持有周期报告](reports/2026-10/2026-10-29-signal-horizon-decay.md)和[补充测量](reports/2026-10/2026-10-29-signal-horizon-followup.md)。
+2. **持有到收盘，每笔收益翻倍以上，可靠性不变。** 用同一个模型分数，在同样的 176 个测试日上选头尾各 20%，每笔收益（多空两边的平均）从持有 10 分钟的 4.84bp 升到收盘的 11.09bp；选头尾各 5% 时，收盘为 17.21bp。各周期的 Rank IC 都约为 0.02，t 值都在 6 左右。把分数对市值、板块、前一日涨跌、开盘跳空、开盘成交额和行业做中性化后，延长周期带来的提升仍然在。只有头尾各 1% 的组合超过 30bp，出现在 11:29 及以后的多数出场时点（13:30 为 29.7bp）。见[持有周期报告](reports/2026-10/2026-10-29-signal-horizon-decay.md)和[补充测量](reports/2026-10/2026-10-29-signal-horizon-followup.md)。
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/horizon-dark.svg">
+  <img alt="持有周期与每笔收益：176 个测试日上，头尾各 1%、5%、10%、20% 四种选股的每笔毛收益都随持有时间上升；只有头尾各 1% 在 11:29 之后的多数出场时点超过 30bp。" src="docs/assets/readme/horizon.svg">
+</picture>
+
+结论 2 的数据。13:00 出场点的 VWAP 越界率偏高，报告已标注，图中未画。
+
 3. **2026Q2 的高 IC 主要来自风格。** 多数活动类因子对高价、高流动性股票有很强的正暴露。2026Q2 恰好是样本里唯一一段这类股票明显跑赢的时期，7 月风格反转后 IC 随即转负。单独加入高价股相对收益，就能解释约 87% 的 Q2 异常。见[根因报告](reports/2026-08/2026Q2_attention_regime_root_cause.md)。
 4. **单列因子都很弱，信息分散在很多列里。** 在 601 日、约 172 万个股票日上，328 列都有有效 IC（修正回放之前的版本）。最强的是被动挂单被吃掉后补单（f100）的卖侧，日均 Rank IC 为 −0.027（NW t −8.2）；159 列 |t| ≥ 2，未做多重比较调整。见[601 日评价](reports/2026-10/2026-10-18-szse-model328-factor-performance.md)。
 5. **只换定标参数，旧因子没有整体变强。** 256 列旧因子按新参数重算后，平均 |Rank IC| 从 0.009231 变为 0.009221，111 列上升、141 列下降。卖侧刷新、补单和近盘口被动行为值得保留为候选。见[新旧比较](reports/2026-10/2026-10-19-old-factor-performance-comparison.md)。
@@ -111,6 +123,7 @@ flowchart LR
 | [`research/`](research) | 因子候选表 |
 | [`docs/`](docs) | 项目结构、正式运行配置和专题方法文档 |
 | [`docs/agents/`](docs/agents) | 计算效率、存储、服务器环境等运行规约 |
+| [`docs/assets/readme/`](docs/assets/readme) | README 配图的生成脚本、HTML 源文件和导出的 SVG |
 | [`AGENT.md`](AGENT.md)、[`AGENTS.md`](AGENTS.md) | 公司服务器、Doris 和代码分发规则，人和 AI agent 共用 |
 | [`scripts/`](scripts) | 运行入口、审计、测速和运维脚本 |
 | [`requirements/`](requirements) | 服务器 Python 环境锁文件 |
