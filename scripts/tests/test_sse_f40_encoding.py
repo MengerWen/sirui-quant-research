@@ -35,6 +35,49 @@ def test_stage_receipt_requires_its_own_complete_source_binding():
     with pytest.raises(ValueError):validate_stage_binding({**receipt,'identity_sha256':'changed'},source)
 
 
+@pytest.mark.parametrize('change',[None,'facts','parameters','count','stage'])
+def test_single_day_profile_requires_verified_matching_stage(change):
+    import hashlib
+    from calibrate_open5m_f40_stages import _canonical
+    from algobench.formal_f40_stages import STAGE_SCHEMA
+    from profile_sse_f40_stocks import validate_signed_day_stage
+    source=dict(date='2024-11-20',universe_hash='universe',
+        sources=[dict(code='600000',sha256='fact')],no_evidence_codes=[])
+    identity=dict(schema_version=STAGE_SCHEMA,stage='match_1',
+        facts_sha256=hashlib.sha256(_canonical(source)).hexdigest(),parameters=dict(lambda40=1.))
+    receipt=dict(identity,
+        identity_sha256=hashlib.sha256(_canonical(identity)).hexdigest(),completed_stocks=1)
+    if change=='facts':source['sources']=[]
+    elif change=='parameters':receipt['parameters']=dict(lambda40=2.)
+    elif change=='count':receipt['completed_stocks']=2
+    elif change=='stage':receipt['stage']='cost'
+    if change:
+        with pytest.raises(ValueError):validate_signed_day_stage(receipt,source)
+    else:validate_signed_day_stage(receipt,source)
+
+
+def test_prepared_source_uses_explicit_single_day_parameters_without_full_period_complete(tmp_path):
+    import hashlib
+    from calibrate_open5m_f40_stages import _canonical
+    from algobench.formal_f40_stages import PREPARED_SCHEMA
+    from benchmark_sse_f40_encoding import prepared_source
+    source=dict(date='2024-11-20',business_revision='source',universe_hash='universe',
+        sources=[dict(code='600000')])
+    parameters=dict(f40_episode_wall_seconds=2.,f40_episode_event_gap=3)
+    identity=dict(schema=PREPARED_SCHEMA,facts=source['sources'],episode_wall_seconds=2.,
+        episode_event_gap=3,universe_hash='universe',use_dictionary=False)
+    key=hashlib.sha256(_canonical(identity)).hexdigest()
+    expected=tmp_path/'f40/f40_episode_cache/date=2024-11-20'/key/'manifest.json'
+    manifest=dict(identity_sha256=key,source_business_revision='source',universe_hash='universe',sources=source['sources'])
+    class Publication:
+        def read_json(self,path):
+            assert path==expected
+            return manifest
+    path,actual=prepared_source(Publication(),tmp_path,'2024-11-20',source,
+        parameters=parameters,execution=dict(prepared_use_dictionary=False))
+    assert path==expected and actual==manifest
+
+
 def test_fact_comparison_resolves_archives_from_their_durable_receipts(tmp_path,monkeypatch):
     from contextlib import contextmanager
     import pyarrow.parquet as pq

@@ -34,16 +34,18 @@ def encode(table,dictionary):
     return cost
 
 
-def prepared_source(pub,root,day,source):
+def prepared_source(pub,root,day,source,*,parameters=None,execution=None):
     from algobench.formal_f40_stages import PREPARED_SCHEMA
     from calibrate_open5m_f40_stages import _canonical
-    stages=check_signed(pub.read_json(root/'f40/f40_stages.json'))
-    parameters=next(row['input_parameters'] for row in stages['stages'] if row['stage']=='anchor')
+    if parameters is None:
+        stages=check_signed(pub.read_json(root/'f40/f40_stages.json'))
+        parameters=next(row['input_parameters'] for row in stages['stages'] if row['stage']=='anchor')
     identity=dict(schema=PREPARED_SCHEMA,facts=source['sources'],
         episode_wall_seconds=parameters['f40_episode_wall_seconds'],
         episode_event_gap=parameters['f40_episode_event_gap'],universe_hash=source['universe_hash'])
     if source.get('calibration_identity') is not None:identity['calibration_identity']=source['calibration_identity']
-    execution=check_signed(pub.read_json(root/'run_identity.json'))['f40_date_schedule']
+    if execution is None:
+        execution=check_signed(pub.read_json(root/'run_identity.json'))['f40_date_schedule']
     if not execution.get('prepared_use_dictionary',True):identity['use_dictionary']=False
     key=hashlib.sha256(_canonical(identity)).hexdigest()
     path=root/'f40/f40_episode_cache'/('date='+day)/key/'manifest.json'
