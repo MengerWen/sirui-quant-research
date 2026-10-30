@@ -844,5 +844,15 @@
     "compute_tasks_started": 0,
     "other_tasks_changed": false,
     "note": "只使用现有部署网关；本轮未同步或修改运行检出、任务输出和队列。"
+  },
+  "official_api_documentation": {
+    "url": "https://www.ricequant.com/doc/rqdata/python/generic-api",
+    "checked_date": "2026-10-30",
+    "backend": "agent-reach Exa + primary official page",
+    "observations": [
+      "get_price time_slice defaults to all intraday data; cutting occurs after all selected-day data are fetched and uses full-day traffic.",
+      "Official examples use 09:31 opening stock/futures minute labels; no explicit single-minute interval endpoint contract was located."
+    ],
+    "additional_market_data_requests": 0
   }
 }
