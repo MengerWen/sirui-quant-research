@@ -1,0 +1,52 @@
+{
+  "prepared_at": "2026-10-30T11:14:24.105924+00:00",
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030",
+  "files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r01.log",
+      "bytes": 8389,
+      "sha256": "8e7d731b8d1923e0df343b2c796837d1c8c29269e7cbf0a8918cca6627ffb5ee"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r01.log.json",
+      "bytes": 844,
+      "sha256": "4575c30e0f5158fec84ee0e138e893397fc732598fcedf0295aba3cd9645e8ef"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r02.log",
+      "bytes": 7594,
+      "sha256": "b84e2ee8e83305804a647cc6017f324b18896edab568ba636ec6a57f03647482"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r02.log.json",
+      "bytes": 845,
+      "sha256": "79abfcc286113311e25d6cb48e43a050422b1a1452e7b16340010b9505e444c2"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r03.log",
+      "bytes": 7735,
+      "sha256": "50664e8a9762d781cc572b6fc162ed322c149db402edfa5e62b6ba9fb22b3fb1"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r03.log.json",
+      "bytes": 845,
+      "sha256": "7d5b09e94089e65491cf6ef096771d79d8093abb0b2b08c683d5930b96170c3d"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r04.log",
+      "bytes": 7735,
+      "sha256": "8266b3c4e2ac2f67cd8410bb471d0abce4bfc1f9b61a5962e616735393703ab8"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030\\unit-r04.log.json",
+      "bytes": 844,
+      "sha256": "a485ddc8d7ee6518086305438497a7fc5b0c37213dc9084af9e34aeb26a2d284"
+    }
+  ],
+  "logical_bytes": 34831,
+  "original_test_pids_exited": true,
+  "retained": "unit-r02/r03/r04 receipts and final unit-r04.txt in Git report evidence; published source SHAs",
+  "expired": "superseded bounded local pytest stdout and duplicate receipts; raw-byte recovery of these expired copies is not retained",
+  "additional_unreviewed_path": "C:/Users/19927/AppData/Local/Temp/pytest-of-19927",
+  "additional_unreviewed_reason": "PowerShell read-only directory listing returned access denied; preserved without changing permissions"
+}

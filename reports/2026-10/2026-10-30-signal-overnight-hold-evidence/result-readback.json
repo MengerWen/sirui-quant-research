@@ -1,0 +1,50 @@
+{
+  "retrieved_at": "2026-10-30T11:06:41.582861+00:00",
+  "files": {
+    "k1.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/k1.json",
+      "bytes": 407,
+      "sha256": "dd01013f56ba3a4a4254c4c4c9ab77a4223104acf0fe51b0072b4b4a59a6b537"
+    },
+    "limit_down.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limit_down.json",
+      "bytes": 1173,
+      "sha256": "063b19a73211690abe1f84478ec6fac2e52237cc40b0c8902c009987c691a005"
+    },
+    "input-audit.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/input-audit.json",
+      "bytes": 76357,
+      "sha256": "fc4f358f1ad7959aaf6f19b24cb27d2bcefef2c8cc3a9288ef1f242de862c238"
+    },
+    "k2.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/k2.json",
+      "bytes": 2419,
+      "sha256": "865c70fd1c50a9db4f27a8c75241e0877a4c7e9dd1dc5fe5d840f4cc108e12ca"
+    },
+    "k3-samples.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/k3-samples.json",
+      "bytes": 482,
+      "sha256": "4495be58b1e9a395ed4f36a38a5def0f49701cda367200dcf9d138fd6e7651c2"
+    },
+    "analysis-r01.txt": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/analysis-r01.log",
+      "bytes": 1266,
+      "sha256": "9fe48a8df5924d4f506fd39646e73a4309de8177b1db53a8802e780141359add"
+    },
+    "limits-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-limits-r01_20261030T110037Z_e5ceff59c57b46fdba4d6138698ee9bb.json",
+      "bytes": 7064,
+      "sha256": "f8254dfa36e811696611f85c49e94be7dfa464124ff6227c6c259c24df0fcbd0"
+    },
+    "analysis-r01-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-analysis-r01_20261030T110107Z_aa81e92dddcb4ad394dce96b61e60834.json",
+      "bytes": 7556,
+      "sha256": "d591389aed13914600bef2b63d477485a47744847cae6b1caddbfce31da1c3e6"
+    },
+    "audit-r01-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-audit-r01_20261030T110631Z_417918fabae54604a07ebba6f69aa8a0.json",
+      "bytes": 7309,
+      "sha256": "d20d9bacf575302e389fe27c2808b8c91c13b78d8e10ba62b59841f41667e3d3"
+    }
+  }
+}

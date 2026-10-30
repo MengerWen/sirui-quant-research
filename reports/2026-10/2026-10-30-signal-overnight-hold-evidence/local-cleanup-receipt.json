@@ -1,0 +1,14 @@
+{
+  "completed_at": "2026-10-30T11:14:34.871078+00:00",
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-20261030",
+  "target_absent": true,
+  "removed_files": 8,
+  "removed_logical_bytes": 34831,
+  "physical_allocation_change": "not measured separately",
+  "extra_removed_duplicate_evidence_files": 2,
+  "extra_removed_duplicate_evidence_logical_bytes": 15593,
+  "retained_final_test_sha256": "8266b3c4e2ac2f67cd8410bb471d0abce4bfc1f9b61a5962e616735393703ab8",
+  "unreviewed_path": "C:/Users/19927/AppData/Local/Temp/pytest-of-19927",
+  "unreviewed_reason": "PowerShell read-only directory listing returned access denied; preserved without changing permissions",
+  "extra_removed_byte_basis": "7858-byte task report helper measured before deletion; unit-r03.log was the byte-identical Copy-Item source of retained unit-r03.txt"
+}

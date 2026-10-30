@@ -1,0 +1,15 @@
+Running as unit: guard-signal-overnight-analysis-r01-2868cc42.scope; invocation ID: 52126de32c364577814f5408c02ec1d1
+{"date": "2025-10-09", "next_date": "2025-10-10", "max_chain_error": 4.440892098500626e-16}
+{"date": "2025-10-10", "next_date": "2025-10-13", "max_chain_error": 4.440892098500626e-16}
+Traceback (most recent call last):
+  File "/tmp/wenjie-overnight-hold-20261030-01a18c6b/scripts/run_signal_horizon_study.py", line 76, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/tmp/wenjie-overnight-hold-20261030-01a18c6b/scripts/run_signal_horizon_study.py", line 47, in main
+    result = analyze_overnight(signal=args.signal, root=args.root, source=args.source, output=args.output,
+                               revision=args.revision, limits=args.limits)
+  File "/tmp/wenjie-overnight-hold-20261030-01a18c6b/因子/algobench/src/algobench/signal_horizon_study.py", line 624, in analyze_overnight
+    prices = overnight_prices(cached[day], following, ref, bars, next_date=following_day)
+  File "/tmp/wenjie-overnight-hold-20261030-01a18c6b/因子/algobench/src/algobench/signal_horizon.py", line 295, in overnight_prices
+    raise ValueError("unknown next-day suspension status")
+ValueError: unknown next-day suspension status

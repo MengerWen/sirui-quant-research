@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "days": 176,
+  "daily_cells": 13552,
+  "daily_max_differences_bp": {
+    "L": 0.0,
+    "S": 0.0,
+    "A": 0.0,
+    "spread": 0.0,
+    "L_excess": 0.0,
+    "S_excess": 0.0,
+    "A_excess": 0.0,
+    "spread_excess": 0.0,
+    "market_return": 0.0,
+    "IC": 0.0,
+    "sigma": 0.0
+  },
+  "counts_equal": true,
+  "nulls_equal": true,
+  "summary_max_difference": 0.0,
+  "summary_rows": 70
+}

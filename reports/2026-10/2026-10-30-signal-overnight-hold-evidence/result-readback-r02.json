@@ -1,0 +1,55 @@
+{
+  "retrieved_at": "2026-10-30T11:10:43.627839+00:00",
+  "files": {
+    "control-175-daily.parquet": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-daily.parquet",
+      "bytes": 121406,
+      "sha256": "cb144bbf3880a72781c45e67bb121469ef676d642b5221f50f6f8296bdf89001"
+    },
+    "control-175-summary.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-summary.csv",
+      "bytes": 8590,
+      "sha256": "e1b3bb4fbf8ca4ca05b1b58749118a581149cd74eeb057be8ba3b5c0de971edb"
+    },
+    "control-175-periods.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-periods.csv",
+      "bytes": 9036,
+      "sha256": "7addb93b589f90b7a265792781fbac25f70adbf79095928989bd499d19d2f763"
+    },
+    "control-175-gaps.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-gaps.csv",
+      "bytes": 1670,
+      "sha256": "6e553d4df09d920a163a0b54f0b68e10cfa6da551b80c7d68fa8c56f75f8311a"
+    },
+    "turnover.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/turnover.csv",
+      "bytes": 53412,
+      "sha256": "19a19d67fb3fdc81d3f71326f62fbd6da535a4cd081a2a26a8653d7b93a8b505"
+    },
+    "turnover-summary.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/turnover-summary.csv",
+      "bytes": 349,
+      "sha256": "ec0181966245474965b165118703c52558dd791da7cff1be444c70fe390ef990"
+    },
+    "input-audit-r02.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/input-audit.json",
+      "bytes": 119925,
+      "sha256": "d0a02a591dfc248df80897388623b0cbb0ab58c8a8c2150d23dd32c7ca8a904a"
+    },
+    "k2-r02.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/k2.json",
+      "bytes": 2419,
+      "sha256": "865c70fd1c50a9db4f27a8c75241e0877a4c7e9dd1dc5fe5d840f4cc108e12ca"
+    },
+    "k3-samples-r02.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/k3-samples.json",
+      "bytes": 482,
+      "sha256": "4495be58b1e9a395ed4f36a38a5def0f49701cda367200dcf9d138fd6e7651c2"
+    },
+    "audit-r02-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-audit-r02_20261030T111057Z_9e0848114994405dae523f4c7bb9761b.json",
+      "bytes": 7311,
+      "sha256": "aa3033ba5dd75087ed33c09494df59c4096cb55ae2294bd5781dd3d3cc9dca31"
+    }
+  }
+}

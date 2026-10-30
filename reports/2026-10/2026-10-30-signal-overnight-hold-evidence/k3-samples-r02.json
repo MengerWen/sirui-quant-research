@@ -1,0 +1,22 @@
+{
+  "scope": "three-sample-days-only",
+  "days": [
+    {
+      "date": "2025-10-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-11",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    }
+  ],
+  "max_chain_error": 4.440892098500626e-16,
+  "full_175_day_check_complete": false
+}

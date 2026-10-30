@@ -1,0 +1,42 @@
+{
+  "status": "complete",
+  "revision": "ecda2215d468db51cf6f27b6a8de4be395b846cd",
+  "started_at": "2026-10-30T19:00:41.270200+08:00",
+  "ended_at": "2026-10-30T19:00:46.656218+08:00",
+  "calls": 1,
+  "fields": [
+    "limit_down"
+  ],
+  "adjust_type": "none",
+  "rows": 507453,
+  "before": {
+    "bytes_used": 6281197,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 372,
+    "license_type": "TRIAL"
+  },
+  "after": {
+    "bytes_used": 8913176,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 372,
+    "license_type": "TRIAL"
+  },
+  "path": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limit_down.parquet",
+  "bytes": 934639,
+  "sha256": "52bf933552c9f6b33fb0cb1bebeca5b3beea007c38e601696eb1df455df6cfad",
+  "network": {
+    "rate_limit_Bps": 625000,
+    "received_payload_bytes": 5781829,
+    "sent_payload_bytes": 6077,
+    "throttled_received_bytes": 0,
+    "throttled_sent_bytes": 0,
+    "receive_calls": 1777,
+    "send_calls": 8,
+    "pacing_wait_seconds": 0.0,
+    "elapsed_seconds": 5.393974412232637,
+    "requested_receive_buffer_bytes": 262144,
+    "actual_receive_buffer_bytes": [
+      524288
+    ]
+  }
+}

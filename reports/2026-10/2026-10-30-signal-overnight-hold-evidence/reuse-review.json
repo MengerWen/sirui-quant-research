@@ -2,25 +2,71 @@
   "scope": "2026-10-30 signal overnight hold precheck",
   "input_contract": "09-21 frozen scores; same entry and selection as 10-29; 176-day K1 and 175-day overnight study; unadjusted prices; no training or factor computation",
   "functions": [
-    {"entry":"signal_horizon.eligible_panel/tail_metrics/evaluate_day/summarize_daily","decision":"reuse unchanged","evidence":"existing synthetic alignment, tie, side-exclusion and excess tests; server 176-day analysis at fef0209a; K1 compares all close-day numeric cells and full-precision summaries","limitation":"single-date evaluation does not pair next trading days or summarize index excess and segments"},
-    {"entry":"signal_horizon.minute_frame/build_exit_prices","decision":"reuse unchanged for next-day 09:35, 10:00, 11:29 and close","evidence":"exact half-open minute windows and prior traded-close fallback tests; 10-29 176-day 247.769-second price construction","limitation":"entry price never falls back, so next 09:35 needs the exit-price path; whole-day suspension needs explicit prior-close valuation"},
-    {"entry":"signal_horizon_study._checked_identity/read_signal/analyze","decision":"extend study module with overnight orchestration; reuse source K1 dataset identity and signal SHA; hash each consumed dataset file","evidence":"old analysis is 690.537 seconds and 498.210 CPU seconds; 23.625-second minute reads; 171.274-second price writes","limitation":"old analyze also recomputes groups and market states which this plan does not require; reuse its 176 exit tables for entry and same-close K1"},
-    {"entry":"signal_horizon_study._independent_check/check_k3","decision":"retain original behavior; add independent raw-minute and daily-open loop for overnight K2","evidence":"10-29 first, middle, last days passed 1e-12 relative tolerance; current baseline tests include nonfinite entry data","limitation":"old loop hardcodes same-day 10:05 and cannot validate next-day suspension or opening prices"},
-    {"entry":"signal_horizon_followup.n2_tables/summarize_variants","decision":"reuse period conventions through summarize_daily, without invoking neutralization or industry fetch","evidence":"existing half-period and full-period tests","limitation":"N1/N2 are different scientific questions; no reuse of their regression or grouped selection"},
-    {"entry":"anchors.rqdata_fetch._atomic_write_parquet/_sha256_file; durable_control.durable_json; formal_sse_calibration_records.cleaned","decision":"reuse","evidence":"atomic bounded parquet shards, SHA-256 and durable JSON readback; full synthetic study tests","limitation":"overnight run adds a consumed-file inventory and bounded one-day working set"},
-    {"entry":"anchors.rqdata_network.SocketBudget/load_paced_client/assert_download_window; anchors.rqdata_minute_dataset.quota_remaining","decision":"reuse for one-field daily limit-down supplement","evidence":"current network contract protects 08:50–09:35 and applies 5 Mbit/s during 09:35–15:00; credentials transported only by existing SSH-stdin launcher","limitation":"cached price reference and DorisL1 daily_price schema lack limit_down; index amount/volume is component-stock turnover and is not index points"},
-    {"entry":"scripts/run_signal_horizon_study.py; scripts/run_guarded.py; scripts/server-env.sh","decision":"extend phase choices; retain existing phases; reuse runtime and guard","evidence":"50 Windows tests pass via run_windows_pytest.py; all existing evaluation and followup tests included","limitation":"task uses a separate temporary detached checkout, unique lock, one business process, native threads one, CPUQuota=100%, nice19, ionice c3 and memory.max=8 GiB"}
+    {
+      "entry": "signal_horizon.eligible_panel/tail_metrics/evaluate_day/summarize_daily",
+      "decision": "reuse unchanged",
+      "evidence": "existing synthetic alignment, tie, side-exclusion and excess tests; server 176-day analysis at fef0209a; K1 compares all close-day numeric cells and full-precision summaries",
+      "limitation": "single-date evaluation does not pair next trading days or summarize index excess and segments"
+    },
+    {
+      "entry": "signal_horizon.minute_frame/build_exit_prices",
+      "decision": "reuse unchanged for next-day 09:35, 10:00, 11:29 and close",
+      "evidence": "exact half-open minute windows and prior traded-close fallback tests; 10-29 176-day 247.769-second price construction",
+      "limitation": "entry price never falls back, so next 09:35 needs the exit-price path; whole-day suspension needs explicit prior-close valuation"
+    },
+    {
+      "entry": "signal_horizon_study._checked_identity/read_signal/analyze",
+      "decision": "extend study module with overnight orchestration; reuse source K1 dataset identity and signal SHA; hash each consumed dataset file",
+      "evidence": "old analysis is 690.537 seconds and 498.210 CPU seconds; 23.625-second minute reads; 171.274-second price writes",
+      "limitation": "old analyze also recomputes groups and market states which this plan does not require; reuse its 176 exit tables for entry and same-close K1"
+    },
+    {
+      "entry": "signal_horizon_study._independent_check/check_k3",
+      "decision": "retain original behavior; add independent raw-minute and daily-open loop for overnight K2",
+      "evidence": "10-29 first, middle, last days passed 1e-12 relative tolerance; current baseline tests include nonfinite entry data",
+      "limitation": "old loop hardcodes same-day 10:05 and cannot validate next-day suspension or opening prices"
+    },
+    {
+      "entry": "signal_horizon_followup.n2_tables/summarize_variants",
+      "decision": "reuse period conventions through summarize_daily, without invoking neutralization or industry fetch",
+      "evidence": "existing half-period and full-period tests",
+      "limitation": "N1/N2 are different scientific questions; no reuse of their regression or grouped selection"
+    },
+    {
+      "entry": "anchors.rqdata_fetch._atomic_write_parquet/_sha256_file; durable_control.durable_json; formal_sse_calibration_records.cleaned",
+      "decision": "reuse",
+      "evidence": "atomic bounded parquet shards, SHA-256 and durable JSON readback; full synthetic study tests",
+      "limitation": "overnight run adds a consumed-file inventory and bounded one-day working set"
+    },
+    {
+      "entry": "anchors.rqdata_network.SocketBudget/load_paced_client/assert_download_window; anchors.rqdata_minute_dataset.quota_remaining",
+      "decision": "reuse for one-field daily limit-down supplement",
+      "evidence": "current network contract protects 08:50–09:35 and applies 5 Mbit/s during 09:35–15:00; credentials transported only by existing SSH-stdin launcher",
+      "limitation": "cached price reference and DorisL1 daily_price schema lack limit_down; index amount/volume is component-stock turnover and is not index points"
+    },
+    {
+      "entry": "scripts/run_signal_horizon_study.py; scripts/run_guarded.py; scripts/server-env.sh",
+      "decision": "extend phase choices; retain existing phases; reuse runtime and guard",
+      "evidence": "51 Windows tests pass via run_windows_pytest.py; existing evaluation and followup tests included",
+      "limitation": "separate temporary detached checkout, unique lock, one business process, native math thread limits one, CPUQuota=100%, nice19, ionice c3, memory.max=8 GiB; observed total process threads four including runtime helpers"
+    },
+    {
+      "entry": "signal_horizon_study.audit_overnight_inputs; signal_horizon.summarize_daily(metrics=...)",
+      "decision": "reuse date-close evaluation and generic daily summary; independently publish turnover and 175-day close control when next-day valuation is undefined",
+      "evidence": "51 Windows tests pass, including synthetic blocked-price behavior, audit K2 and turnover coverage",
+      "limitation": "full overnight_day requires all next-day prices; this audit does not impute or drop unknown valuations; tail_metrics exposes counts but not constituent identities, so audit derives code sets using the same registered ordering"
+    }
   ],
   "storage": {
-    "server_output_budget_bytes":268435456,
-    "server_output_owner":"wenjie / signal-overnight-hold/overnight-20261030-r01",
-    "consumer":"this report, K1–K3 audit, subsequent signal-period comparison",
-    "retention":"signal-period research completion; review no later than 2026-12-31",
-    "local_runtime":"D:/MG/_TaskRuntime/sirui/signal-overnight-hold-20261030",
-    "local_runtime_budget_bytes":67108864,
-    "local_runtime_expiry":"tests, evidence readback and cleanup accepted; keep bounded test receipts in report evidence",
-    "local_report_evidence_budget_bytes":5242880,
-    "temporary_checkout_budget_bytes":1073741824,
-    "temporary_checkout_expiry":"published code and persistent results accepted, no live process references"
+    "server_output_budget_bytes": 268435456,
+    "server_output_owner": "wenjie / signal-overnight-hold/overnight-20261030-r01",
+    "consumer": "this report, K1–K3 audit, subsequent signal-period comparison",
+    "retention": "signal-period research completion; review no later than 2026-12-31",
+    "local_runtime": "D:/MG/_TaskRuntime/sirui/signal-overnight-hold-20261030",
+    "local_runtime_budget_bytes": 67108864,
+    "local_runtime_expiry": "tests, evidence readback and cleanup accepted; keep bounded test receipts in report evidence",
+    "local_report_evidence_budget_bytes": 5242880,
+    "temporary_checkout_budget_bytes": 1073741824,
+    "temporary_checkout_expiry": "published code and persistent results accepted, no live process references"
   }
 }
