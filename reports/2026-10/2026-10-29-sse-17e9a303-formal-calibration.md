@@ -81,6 +81,7 @@
 | [2026-10-30 15:51:46](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1551.json) | F40 f40_prepare_episodes；结构 601/601 | 2025-04-16 | 10.82 | 80.80 | 0 / 0 | 结构采集材料 104.95 GB，包络 320 GB；当前日 1344/2276 股；系统盘余量约 3.64 GB |
 | [2026-10-30 16:21:33](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1621.json) | F40 cost；结构 601/601 | 2025-09-24 | 11.50 | 80.80 | 0 / 0 | 结构采集材料 104.95 GB，包络 320 GB；当前日 2272/2280 股；系统盘余量约 3.64 GB |
 | [2026-10-30 16:51:29](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1651.json) | F40 match_1，guard 已停；结构 601/601 | 2024-10-28 在途 | 11.25 | 100.00 | 0 / 0 | 触及 memory.max，guard 退出码 137；此前三阶段已完成 |
+| [2026-10-30 17:43:05](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1743.json) | kernel核验 476/601 | 2025-12-18 | 0.50 | 7.49 | 0 / 0 | 本阶段全期约 3.36 GB，包络 5 GB；系统盘余量约 3.70 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
