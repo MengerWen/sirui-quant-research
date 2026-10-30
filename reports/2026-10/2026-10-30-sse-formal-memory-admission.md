@@ -88,6 +88,18 @@ F40 的 `episode`、`anchor`、`cost` 已完成，`match_1` 在 2026-10-30 16:51
 
 ## 单图槽位申请的定位
 
-第八轮的 48 GiB 图预算拒绝了不可行槽位请求，实际 scope 峰值仅 63.66 GiB。调用链为 `collect_f40_stage → _bind_f40_parameters/read_f40_prepared_source → _f40_side_groups → build_f40_candidates → _memory_slot → weighted_file_slots`。最小调用以 801,112,065 条边复现 49 槽请求对 48 槽容量的相同 ValueError；实际失败图的边数尚需测量，不直接放大预算。
+第八轮的 48 GiB 图预算拒绝了不可行槽位请求，实际 scope 峰值仅 63.66 GiB。调用链为 `collect_f40_stage → _bind_f40_parameters/read_f40_prepared_source → _f40_side_groups → build_f40_candidates → _memory_slot → weighted_file_slots`。最小调用以 801,112,065 条边复现 49 槽请求对 48 槽容量的相同 ValueError；实际输入已由下文的正式 worker 探针确认，预算调整须先核对实际数组占用。
 
-有界诊断复用已签收的 2025-08-12 匹配收据作为全期阶段参数凭证，目标 08-13 的事实仍由自己的完整日级事实收据绑定；复用 `validate_signed_day_stage`、`_load_sources`、`prepared_source`、`local_f40_sources`、`_bind_f40_parameters`、`read_f40_prepared_source`、`_f40_side_groups` 和 `build_f40_candidates`。只用既有候选 sink 计数并断言与 streamed_candidate_count 相同，不分配完整图、不发布匹配结果。用 `_memory_slot` 的实际调用捕获 required/capacity，不复制其估算公式。默认最多 16 只按输入规模选出的重股、16 个 CPU worker，单日解压上限 1 GiB、诊断输出上限 50 MiB；不查询 L2。既有 profiler 的入口要求目标日已有匹配收据，不能表示尚未签收日的独立计数，因此新增专用的计数诊断入口。
+有界诊断复用已签收的 2025-08-12 匹配收据作为全期阶段参数凭证，目标 07-16 的事实仍由自己的完整日级事实收据绑定；复用 `validate_signed_day_stage`、`_load_sources`、`prepared_source`、`local_f40_sources`、`_bind_f40_parameters`、`read_f40_prepared_source`、`_f40_side_groups` 和 `build_f40_candidates`。只用既有候选 sink 计数并断言与 streamed_candidate_count 相同，不分配完整图、不发布匹配结果。用 `_memory_slot` 的实际调用捕获 required/capacity，不复制其估算公式。默认最多 16 只按输入规模选出的重股、16 个 CPU worker，单日解压上限 1 GiB、诊断输出上限 50 MiB；不查询 L2。既有 profiler 的入口要求目标日已有匹配收据，不能表示尚未签收日的独立计数，因此新增专用的计数诊断入口。
+
+## 大图交易日的独占恢复
+
+601 份预期日收据以原生 HEAD 核对后，匹配实际保留 389 日；2025-07-16 是较早的缺口，后面的日期已可先签收到 08-12。实际调用探针确认 `600930` 的 S 侧有 2,523,898,249 条保留边，原函数申请 151 个 1 GiB 槽，容量 48，required/capacity 均为 Python int；参数类型和 worker 预算读取不是原因。
+
+复用原版 `F40Execution.matching_memory_bytes=0` 的独占文件锁模式，以及 `_initialize_f40_worker`、`_day_stage` 和全部原始候选、CSR、组件及赋值求解函数，在单 worker 中单独签收该日。全期主流程仍保留 16 worker 和原预算，随后只读取该日签收材料，不重复大图。原版没有外存 CSR 求解开关；候选外存只控制候选回放，不能降低最终 CSR 及目标数组的同时占用。
+
+源码分配链显示，最坏同时持有图 CSR 的 float64/int64 两数组、目标 CSR 的 float64/int64 两数组、最大化时的负成本一数组，共每边 40 字节；该图约需 94.02 GiB。恢复准入另留 4 GiB 给输入、节点数组和运行时，合计约 98.02 GiB，仍由 100 GiB、swap 0 的 guard 约束。执行前须确认日级解压输入不超过 512 MiB、父 scope 回收后不超过 1 GiB，并验证计数探针的源身份、参数收据、prepared 身份及未探测股票的边数上界均覆盖本次输入；不能满足便拒绝。采用单 worker 是由这个实测大图的内存占用决定，其余日期继续使用原 16 核配置。
+
+恢复脚本与计数诊断共用同一个已核验输入加载器，逐日签收仍直接调用原版 `_day_stage`。不修改科学库、不放宽候选门、不截断图，也不另写匹配器。正式 worker 调用探针会在加权准入前终止大图；低于加权阈值的小图可按原函数完成，但其匹配结果不发布。
+
+恢复入口 `f0396042fd4048d1758f84ac7f5abae5d3828062` 已从 GitHub 同步至任务检出，Windows 与 Linux 各 24 项检查通过，科学源码 B9 与协调器科学 AST 均不变。22:00:14 启动单日恢复，实际准入的父 scope 为 172,662,784 字节、日级 prepared 文件合计 88,409,853 字节；预估峰值 105,250,897,256 字节（约 98.02 GiB），低于 100 GiB 上限。此值为数组模型，尚非实测峰值；实际资源与签收以独占 guard 和日收据核对。

@@ -169,3 +169,9 @@
 第八轮于 20:29:35 发布 2024-11-29 的完整匹配收据，完成 2266 只股票；该日期是上一轮停止时的在途日，启动前 215 份收据仅覆盖至 11-28。本次支持文件已完整回读，SHA 与新收据一致。20:31 的 [现场证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-allocator-live.json)绑定原生对象发布时间、完整收据及支持 SHA，并记录 scope 约 40.50 GiB、16 个 worker 的 PSS 合计约 37.00 GiB；共享 RSS 不相加作为物理内存。原失败日期已签收，后续全期内存趋势仍待观察。
 
 20:51:09，第八轮因 `weighted file slots require 1..64 slots and a feasible request` 退出，20:52:58 现场确认已停。[终态证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-final.json)记录退出码 1、scope 峰值 68,350,214,144 字节（63.66 GiB）、CPU 19,156.778789 秒和墙钟 4,520.627747 秒；OOM 与 memory.max 事件均为零。分配器控制已使匹配持续通过原停止日期，单图槽位准入是本轮新的终止原因。逐日原生对象检查确认收据已保存至 2025-08-12；全期匹配尚未完成。
+
+全量 601 个预期匹配收据路径的原生 HEAD 核对确认实际保留 389 日，较早缺口为 2025-07-16，最新签收日期为 08-12；最新日期不能代表此前已连续完成。[覆盖凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-match-coverage-after-r08.json)保留所有存在对象的身份及缺失日列表。07-16 的 `600930` S 侧有 2,523,898,249 条保留边，正式调用捕获 151/48 槽申请，两个参数均为 Python int；[实际计数与调用证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/admission-real-result.json)绑定源、阶段参数与完整计数结果。
+
+22:00:14 启动该日的单 worker 独占恢复，使用原版的独占文件锁、候选、CSR 与赋值求解函数，原库科学源码保持 B9。执行提交为 `f0396042fd4048d1758f84ac7f5abae5d3828062`，Windows 与 Linux 各 24 项检查通过。主要数组的源码分配模型约 94.02 GiB，加 4 GiB 输入与运行时余量后约 98.02 GiB，100 GiB guard 与 swap 0 保留；实际准入回读见 [22:00 快照](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2200.json)。单 worker 用于容纳这个大图；此日签收后，全期入口继续按原 16 核配置恢复，其余 389 日直接复用。
+
+[服务器验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-day-validation.json)和[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-day-startup.json)记录实际版本、argv、guard、分配器环境与数组模型。活动 scope 为 `guard-sse17-exclusive-20250716-r01-2b380174.scope`。此阶段只发布该日 F40 收据，不代表全期定参完成。

@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-30T13:03:40.709381+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sse17-capacity-publication-01a1885a\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_sse_f40_encoding.py",
+    "-q",
+    "--tb=short",
+    "--basetemp",
+    ".artifacts/f40-admission-probe-tests-r02"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\.artifacts\\sse17-capacity-publication-01a1885a",
+  "timeout_seconds": 300,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 41084,
+  "exit_code": 0,
+  "wall_seconds": 5.375
+}
