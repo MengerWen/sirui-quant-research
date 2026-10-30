@@ -80,6 +80,8 @@ F40 的 `episode`、`anchor`、`cost` 已完成，`match_1` 在 2026-10-30 16:51
 
 父进程回收已实测：匹配建池前 scope 从 17.50 GiB 降至 2.46 GiB，但工作池在 2024-11-29 再次触及 100 GiB。新 worker 的抽样 RSS 高水位中位数从 2024-11-01 的约 4.7 GiB 升至 11-27 的约 7.3 GiB，单进程峰值约 14.6 GiB；此高水位不能直接证明当前驻留，需补测任务完成后的 RSS。
 
-有界对照复用 `profile_sse_f40_stocks.profile_stock`、`_matching_pool`、`_bounded_map`、`local_f40_sources` 及 `benchmark_sse_f40_encoding.prepared_source`，不重新查询 L2。现有 profiler 要求全期 COMPLETE，当前任务只有完整的单日匹配收据，因此增加显式单日证据入口：验证运行身份、日级事实与阶段身份、支持和审计哈希、prepared manifest 与归档；不把未完成全期声明为 COMPLETE。已有全期入口保持其验证。对照固定单日代表股及重股，在同一 worker 中重复，记录真实 RSS、CPU 和支持哈希；默认分配器与有界 arena/mmap/trim 设置必须逐项数值一致，才用于正式恢复。
+有界对照复用 `profile_sse_f40_stocks.profile_stock`、`_matching_pool`、`_bounded_map`、`local_f40_sources` 及 `benchmark_sse_f40_encoding.prepared_source`，不重新查询 L2。现有 profiler 要求全期 COMPLETE，当前任务只有完整的单日匹配收据，因此增加显式单日证据入口：通过既有 `sse_f40_exactness.validate_stage_binding` 验证运行身份、日级事实与阶段身份、支持和审计哈希、prepared manifest 与归档；不把未完成全期声明为 COMPLETE。已有全期入口保持其验证。对照固定单日代表股及重股，在同一 worker 中重复，记录真实 RSS、CPU 和支持哈希；默认分配器与有界 arena/mmap/trim 设置必须逐项数值一致，才用于正式恢复。
 
 `5f371e43df90f7b8fc41b89bde52d45e5a400907` 已合入并推送 main，服务器已核对该版本。原版回归为本地 124 项通过、4 项平台跳过，Linux 128 项通过；[回归](2026-10-30-sse-memory-admission-evidence/f40-stage-memory-regression.log)覆盖四阶段参数与分位数一致、首池前一次常驻冻结、后续阶段回收及超额不建池。17:13:06 从原根恢复，实际回收与物理占用继续通过阶段准入记录及 scope 核对。
+
+`54f0d32b` 已发布并同步至任务检出，Windows 原版和合入检查、Linux 检查各 16 项通过；科学身份不变。实际 64 项任务对照的支持值、权重、计数、匹配身份及科学统计全部相同，任务后 RSS 中位数降低约 37.7%，最大值降低约 46.4%。本次仅需诊断入口回归和一次有界实际对照，正式计算代码与上一轮 128 项 Linux 验证相同，按检查比例规约不重复全套。19:35:48 正式续跑采用实测分配器环境，实际进程环境已回读核实；全期表现继续由正式 guard 和签收监控验收。

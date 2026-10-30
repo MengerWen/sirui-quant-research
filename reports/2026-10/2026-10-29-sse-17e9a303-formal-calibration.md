@@ -135,3 +135,11 @@
 18:58:36，第七轮匹配推进至 2024-11-29 在途后再次触及 100 GiB，guard 退出码 137，OOM 为零；19:00:58 现场检查发现停止。[终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-final.json)记录峰值 107,374,284,800 字节及 memory.max 事件 98 次。父进程阶段回收有效，匹配建池前 scope 从 17.50 GiB 降至 2.46 GiB；后续工作池仍增长，[worker 抽样](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-worker-growth.json)显示 RSS 高水位上升，尚需任务结束后的实际驻留对照。已签收材料保留，正式全期尚未完成。
 
 旧轮解压输入目录 `sirui-f40-inputs-1qay851f` 已按来源、签收材料与运行引用核对后清理，释放实际分配约 9.13 GB；该目录仅为持久归档的可恢复解压副本。[清理前核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/prior-f40-input-cache-preflight.json)与[删除核验](2026-10-29-sse-17e9a303-formal-calibration-evidence/prior-f40-input-cache-cleanup.json)保留精确路径及边界，正式输出与第七轮解压目录保留。
+
+19:31 的有界分配器对照读取 2024-11-20 已签收事实，在 4 个 worker 中对 16 只代表股重复四轮，每配置 64 项任务。所有支持值与权重哈希、观测计数、匹配身份和科学统计逐项一致；任务后 RSS 中位数从 782,522,368 降至 487,235,584 字节，最大值从 1,197,113,344 降至 641,261,568 字节；池内计算 22.629 秒降至 17.316 秒，两配置实际均约 4 核。该对照只验证分配器的数值等价和有界驻留效果，不作为全期速度或内存保证。[对照证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-comparison-result.json)绑定两个 S3 原始结果及 guard 哈希。
+
+当前运行版本为 `54f0d32b32ba337664847b612db658e8fd84201f`，在第七轮正式控制代码上增加单日诊断入口；科学源码与协调器身份保持原值。诊断入口直接复用既有阶段绑定及 prepared source 校验，Windows 和 Linux 各 16 项检查通过。[服务器验证](2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-profile-validation.json)核对 GitHub 精确提交及无活动引用；服务器只拉取已发布的执行提交，保留常规 main 检出的原版本。
+
+19:35:48 在原根恢复，复用 601 日核、601 日结构、前三个全期 F40 阶段与至 2024-11-28 的 215 日匹配签收。仅本轮进程设置 `MALLOC_ARENA_MAX=2`、`MALLOC_MMAP_THRESHOLD_=131072`、`MALLOC_TRIM_THRESHOLD_=131072`；16 核、借用两侧、48 GiB 图预算及 100 GiB scope 上限不变。[启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-startup.json)与[实际执行记录](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-08-effective-plan.json)保存版本、实际进程环境、已签收数量和验证结果。启动父计划沿用早期创建时间及早期测试说明，当前恢复以实际执行记录为准。活动 scope 为 `guard-sse-formal17-r08-3bae1ced.scope`，日志为 `resume-08-run.log`。
+
+第七轮的解压输入副本已在 guard 退出、无引用且恢复源完整后清理，释放实际分配 2,746,572,800 字节；持久事实及阶段签收均保留。[前置核查](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-preflight.json)和[删除确认](2026-10-29-sse-17e9a303-formal-calibration-evidence/run07-input-cache-cleanup.json)记录精确路径、inode 和 63,289 个文件。
