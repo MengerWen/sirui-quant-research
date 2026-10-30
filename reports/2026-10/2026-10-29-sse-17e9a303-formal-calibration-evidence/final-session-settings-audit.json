@@ -1,0 +1,13 @@
+{
+  "source": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T23-50-25-01a1885a-f91c-7780-8b2e-10b144abb4cf.jsonl",
+  "turn_context_records": 7,
+  "observed_model_reasoning": [
+    [
+      "gpt-6.1-sol",
+      "xhigh"
+    ]
+  ],
+  "compliant": true,
+  "auxiliary_model_calls_created": false,
+  "scheduled_monitors_created": false
+}

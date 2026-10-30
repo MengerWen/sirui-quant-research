@@ -25,15 +25,15 @@
 | `Calibration.publish / ObjectPublication` | 签名收据、持久发布和完整回读 |
 | `run_guarded.py` | 16 核、100 GiB、swap 0、交易窗口冻结及无进展保护 |
 
-计算库、科学函数和配置保持基线版本。为固定用户指定的历史版本，使用独立 detached worktree；规范 main 检出及其他任务目录保留。该临时检出在计算结束和恢复材料签收前仍有运行依赖。续跑只包含共享内存准入和原始异常记录修正，详见 [运行准入报告](2026-10-30-sse-formal-memory-admission.md)。
+计算库、科学函数和配置保持基线版本。为固定用户指定的历史版本，使用独立 detached worktree；执行层负责内存准入、容量核对、错误记录和阶段恢复，详见 [运行准入报告](2026-10-30-sse-formal-memory-admission.md)。源码成果已进入并推送本地 main，验收后的两份任务临时检出均已清理；规范 main 检出及其他任务目录保留。
 
 ## 运行位置与容量
 
-- 运行源码：`/tmp/wenjie-sse-formal-17e9a303-20261029-01a1885a`。
+- 历史运行源码：`/tmp/wenjie-sse-formal-17e9a303-20261029-01a1885a`，已清理，源码由已发布的 Git commit 恢复。
 - 持久结果：`/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a`。
-- 控制与日志：`/home/wenjie/.local/state/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a`。
-- 热暂存：`/tmp/wenjie-sse-public340-calibration-20261029-17e9a303-01a1885a`。
-- 计算 scope：`guard-sse-formal17-01a1885a-c494d526.scope`。
+- 历史控制与日志：`/home/wenjie/.local/state/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a`，已归档清理。
+- 历史热暂存：`/tmp/wenjie-sse-public340-calibration-20261029-17e9a303-01a1885a`，已归档清理。
+- 首轮计算 scope：`guard-sse-formal17-01a1885a-c494d526.scope`。
 
 续跑 scope 为 `guard-sse-formal17-r02-1af6c75f.scope`，日志为控制根下的 `resume-02-run.log`。首轮 scope 及日志保留真实历史。
 
@@ -45,9 +45,9 @@
 
 2026-10-30 00:02:11 确认运行稳定：核阶段已签收前 6 日，至 2024-01-09。六份压缩收据逐份回读，执行 SHA 与启动身份一致，错误数均为零。最近约 47 秒平均使用约 15.9 核；scope 内存峰值 32,033,751,040 字节，约 29.83 GiB，OOM 为零。首批日级核材料外推约 3.85 GB，低于 5 GB 包络；系统盘余量约 3.72 GB，控制与热暂存均在限额内。详情见 [稳定性核验](2026-10-29-sse-17e9a303-formal-calibration-evidence/stability.json)。
 
-监控在本会话的活动执行中进行，按阶段变化和异常风险调整间隔；恢复核验、匹配及最终冻结优先检查，稳定运行时适当拉开。不创建 heartbeat、cron 或其他定时监控任务。服务器交易日 08:50 冻结、09:35 解冻保护保持启用。后续检查记录阶段/日期进度、CPU 与内存、错误、存储和冻结状态。
+监控在本会话的活动执行中完成，按阶段变化和异常风险调整间隔；恢复核验、匹配及最终冻结优先检查，稳定运行时适当拉开。没有创建 heartbeat、cron 或其他定时监控任务。计算期间保留交易日 08:50 冻结、09:35 解冻保护，每次检查记录阶段/日期进度、CPU 与内存、错误、存储和冻结状态。计算完成后结束监控。
 
-本地选版与 GitHub 发布已经核对；服务器独立检出精确匹配目标 SHA，业务已经启动。规范 main 保留在其既有 `f70803d2`，不将报告提交或其他会话的 main 变化视为运行版本升级。当前主会话运行记录为 `gpt-6.1-sol / xhigh`，没有子代理或辅助模型调用。
+本地选版与 GitHub 发布已经核对；计算期间服务器独立检出精确匹配每轮执行 SHA，业务现已完成。规范 main 保留在其既有 `f70803d2`，不将报告提交或其他会话的 main 变化视为运行版本升级。主会话运行记录为 `gpt-6.1-sol / xhigh`，没有子代理或辅助模型调用。
 
 ## 现场检查记录
 
@@ -225,3 +225,17 @@
 最终容量盘点覆盖 14,518 个对象，正式根已知写入 188,615,535,615 字节，低于 325 GB 包络；沿用签名账户基数的保守当前量为 367,946,043,502 字节，保守峰值仍为 576,330,507,887 字节，低于 644,245,094,400 字节硬限。该时刻后台账户摘要可能滞后，不以其较小数值替代保守准入。正式根的冻结参数、必要支持与恢复证据沿用 2026-11-01 的复核保留期，不自动删除。
 
 所有现场检查均在本回话主动执行。用户放宽间隔后按计算阶段检查，未创建定时监控、cron 或自动化任务。正式计算已经结束。
+
+## 验收后的留存与清理
+
+正式参数和验收证据已进入并推送 main，交付提交为 `d77d7e5b8b4cc4ec0ab7452f199401ada28a8b80`。运行期间使用的科学源码身份仍为 `b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854`，协调器科学 SHA 为 `845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff`。最终会话运行记录核对为 `gpt-6.1-sol / xhigh`，没有创建附加模型调用或定时监控。
+
+控制日志、测试现场和热文件共 3163 个普通文件、218,627,059 字节，已归档为正式结果根下的 `closeout-20261031/control-hot.tar.gz`。归档为 99,709,293 字节，SHA-256 `ee86c8c6edac7cebde6b79a3d3aace44faf39a33b7c5d48f2a84298d36c500ea`，配套 `manifest.json` 和 `RESTORE.md`。S3 原生完整回读、所有普通文件成员 SHA、链接元数据及无运行引用均核对通过后，单独删除 13 个明确归属本任务的控制/热目录，释放实际分配 242,475,008 字节。[归档凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/closeout-archive-proof.json)与[删除回执](2026-10-29-sse-17e9a303-formal-calibration-evidence/closeout-cleanup-proof.json)保留具体路径和恢复位置。
+
+任务的服务器与本地 detached worktree 均经清洁状态、已发布源码和运行引用核查后，使用默认 `git worktree remove` 移除；未使用 force。本地 228 个可重建测试文件先与清单逐一核对，再以 PowerShell `Remove-Item -LiteralPath` 普通删除，相关测试日志已经发布。服务器三份本任务失败 fetch 产生的不完整下载文件已核对原始工具记录、Git garbage 报告、完整源码可用性、内容 SHA 及无引用后清理，释放 5,373,952 字节；两份其他来源的下载文件保留，未扩大清理范围。
+
+[服务器最终核对](2026-10-29-sse-17e9a303-formal-calibration-evidence/closeout-server-final.json)确认正式参数和 COMPLETE 的 SHA 未变，guard 已退出、相关安全定时器已结束，其他任务检出 `01a18845` 保留。常规 wenjie main 保持 `f70803d2990bbb8acc8d33bae3eaa95df1bff23f`，常规 wangly main 为 `afb6f96dd0d422c5104b38d131f4e38143d90050`，两者均清洁、未同步本次交付提交；本任务只在 wenjie 的独立检出中同步并完成业务运行。本地其他 `pair-native-engine-20261027` worktree 及无关未提交材料保留。
+
+正式根约 188.62 GB 的容量数字来自完成时盘点；归档与最终验收收据随后另有约 0.11 GB 的已知新增。冻结参数继续供下游读取，必要支持和恢复证据按原计划于 2026-11-01 复查保留义务，本次没有删除正式科学产物，也未设立后续自动清理任务。
+
+收尾新增的 8 个已登记对象另以原生 HEAD 核对，共 107,683,145 字节；与完成时盘点相加，正式根保守保留量为 188,723,218,760 字节，仍低于 325 GB 包络，详见 [收尾容量核对](2026-10-29-sse-17e9a303-formal-calibration-evidence/closeout-retained-capacity.json)。
