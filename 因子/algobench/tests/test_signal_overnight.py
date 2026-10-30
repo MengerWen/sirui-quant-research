@@ -87,6 +87,18 @@ def test_unknown_suspension_or_exit_fails_without_changing_universe():
         overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.))
 
 
+def test_missing_open_with_explicit_false_suspension_requires_valuation_decision():
+    panel, current, following, reference, bars = fixture()
+    reference.loc[0, "open"] = np.nan
+    prices = overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    assert not prices.loc[0, "suspended"] and pd.isna(prices.loc[0, "price_next_open"])
+    with pytest.raises(ValueError, match="registered valuation decision required"):
+        overnight_day(panel, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.))
+    reference.loc[0, "is_suspended"] = True
+    prices = overnight_prices(current, following, reference, bars, next_date="2025-10-13")
+    assert prices.loc[0, "price_next_open"] == 11
+
+
 def test_limit_fetch_requests_only_unadjusted_daily_limit_and_sanitizes_failure(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from algobench import signal_horizon_study as study

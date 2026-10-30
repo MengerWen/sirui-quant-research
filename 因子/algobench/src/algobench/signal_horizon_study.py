@@ -594,7 +594,7 @@ def analyze_overnight(*, signal: Path, root: Path, source: Path, output: Path, r
         return pd.concat([read(root / p, dataset=True) for p in inventory if p.startswith("reference/" + name + "/")])
     ref = reference_dataset("price_reference")
     suspension = reference_dataset("suspension_reference")
-    ref = ref.merge(suspension[["date", "rq_code", "is_suspended"]], on=["date", "rq_code"], validate="one_to_one")
+    ref = ref.merge(suspension[["date", "rq_code", "is_suspended"]], on=["date", "rq_code"], how="outer", validate="one_to_one")
     ref["date"] = pd.to_datetime(ref["date"]).dt.strftime("%Y-%m-%d")
     ref["code"] = ref["rq_code"].str.split(".").str[0]
     if limits is not None:
@@ -620,8 +620,10 @@ def analyze_overnight(*, signal: Path, root: Path, source: Path, output: Path, r
         bars = read(root / "stocks" / f"{following_day}.parquet", dataset=True)
         phase["minute_read"] += time.perf_counter()-stamp
         stamp = time.perf_counter()
-        following = build_exit_prices(bars, codes=scores[day]["code"], exits=("09:35", "10:00", "11:29", "close"))
-        prices = overnight_prices(cached[day], following, ref, bars, next_date=following_day)
+        current = eligible_panel(scores[day])[["date", "code"]].merge(cached[day], on=["date", "code"], validate="one_to_one")
+        current = current.loc[np.isfinite(current["entry_price"]) & current["entry_price"].gt(0)]
+        following = build_exit_prices(bars, codes=current["code"], exits=("09:35", "10:00", "11:29", "close"))
+        prices = overnight_prices(current, following, ref, bars, next_date=following_day)
         denominator = index_prices[day]["entry"]
         index_returns = dict(same_close=index_prices[day]["close"]/denominator-1,
                             next_open=float(index_daily.loc[following_day, "open"])/denominator-1,
@@ -675,4 +677,76 @@ def analyze_overnight(*, signal: Path, root: Path, source: Path, output: Path, r
         D4="complete" if limits is not None and not any(x["missing_limit"] for x in coverage) else "blocked_or_partial",
         index_price_definition="minute-end close at 09:36/10:01/11:30, daily opening, 15:00 close; index turnover/volume is not index points"))
     durable_json(output / "analysis.json", result)
+    return result
+
+
+def audit_overnight_inputs(*, signal: Path, root: Path, source: Path, output: Path, revision: str) -> dict:
+    """核对下一日开盘估值覆盖，并独立完成三日K2；不替缺价股票指定估值。"""
+    from .signal_horizon import overnight_prices, overnight_day, OVERNIGHT_EXITS
+    started, cpu = time.perf_counter(), time.process_time()
+    started_at = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
+    panel, identity = _checked_identity(signal=signal, root=root, output=source)
+    manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+    inputs = []
+    def read(path, expected=None):
+        sha = _sha256_file(path)
+        if expected is not None and sha != expected:
+            raise ValueError("dataset content mismatch: " + str(path))
+        inputs.append(dict(path=str(path), bytes=path.stat().st_size, sha256=sha))
+        return pd.read_parquet(path)
+    def refs(name):
+        return pd.concat([read(root/x["path"], x["sha256"]) for x in manifest["files"]
+                          if x["path"].startswith("reference/"+name+"/")])
+    reference = refs("price_reference").merge(refs("suspension_reference")[["date", "rq_code", "is_suspended"]],
+        on=["date", "rq_code"], how="outer", validate="one_to_one")
+    reference["date"] = pd.to_datetime(reference["date"]).dt.strftime("%Y-%m-%d")
+    reference["code"] = reference["rq_code"].str.split(".").str[0]
+    days = sorted(panel["date"].unique())
+    samples = {days[0], days[(len(days)-1)//2], days[-2]}
+    gaps, checks, chain, day_audit = [], [], [], []
+    inventory = {x["path"]:x["sha256"] for x in manifest["files"]}
+    for day, next_date in zip(days[:-1], days[1:]):
+        scores = panel.loc[panel["date"].eq(day)]
+        current = eligible_panel(scores)[["date", "code"]].merge(
+            read(source/"exit_prices"/f"{day}.parquet"), on=["date", "code"], validate="one_to_one")
+        current = current.loc[np.isfinite(current["entry_price"]) & current["entry_price"].gt(0)]
+        ref = reference.loc[reference["date"].eq(next_date)]
+        joined = current.merge(ref[["code", "open", "is_suspended"]], on="code", how="left", validate="one_to_one")
+        unknown = joined["is_suspended"].isna()
+        missing_open = ~np.isfinite(joined["open"]) | joined["open"].le(0)
+        blocked = unknown | (missing_open & ~joined["is_suspended"].fillna(False).astype(bool))
+        bad = joined.loc[blocked, ["date", "code", "entry_price", "price_close", "open", "is_suspended"]]
+        if len(bad):
+            gaps.extend(bad.assign(next_date=next_date).to_dict("records"))
+        day_audit.append(dict(date=day, next_date=next_date, eligible=len(current),
+                              unvalued_next_open=int(blocked.sum())))
+        if day not in samples:
+            continue
+        if len(bad):
+            checks.append(dict(date=day, passed=False, status="blocked_missing_open"))
+            continue
+        bars = read(root/"stocks"/f"{next_date}.parquet", inventory[f"stocks/{next_date}.parquet"])
+        following = build_exit_prices(bars, codes=current["code"], exits=("09:35", "10:00", "11:29", "close"))
+        prices = overnight_prices(current, following, reference, bars, next_date=next_date)
+        measured, _, diagnostic = overnight_day(scores, prices, dict.fromkeys(OVERNIGHT_EXITS, 0.), quantiles=(.2,))
+        current_bars = read(root/"stocks"/f"{day}.parquet", inventory[f"stocks/{day}.parquet"])
+        independent = _overnight_independent(scores, current_bars, bars, ref, next_date=next_date)
+        for clock, values in independent.items():
+            vector = measured.loc[measured["exit"].eq(clock)].iloc[0]
+            errors = {m:abs(v-float(vector[m]))/max(abs(v), 1e-300) for m,v in values.items()}
+            checks.append(dict(date=day, exit=clock, independent=values,
+                vector={m:float(vector[m]) for m in values}, relative_errors=errors,
+                passed=all(e<=1e-12 for e in errors.values())))
+        chain.append(dict(date=day, **diagnostic))
+    output.mkdir(parents=True, exist_ok=True)
+    durable_json(output/"k2.json", cleaned(dict(passed=all(c["passed"] for c in checks), checks=checks)))
+    durable_json(output/"k3-samples.json", dict(scope="three-sample-days-only", days=chain,
+        max_chain_error=max((c["max_chain_error"] for c in chain), default=None), full_175_day_check_complete=False))
+    result = cleaned(dict(**identity, revision=revision, started_at=started_at,
+        ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(), eligible_stock_days=sum(d["eligible"] for d in day_audit),
+        days=len(days)-1, blocked_stock_days=len(gaps), gaps=gaps, daily=day_audit,
+        K2_passed=all(c["passed"] for c in checks), source_inputs=inputs,
+        wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu,
+        decision_required="D3 has no valuation rule for missing next-day prices with suspension=false" if gaps else None))
+    durable_json(output/"input-audit.json", result)
     return result

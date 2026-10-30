@@ -330,7 +330,8 @@ def overnight_day(panel: pd.DataFrame, prices: pd.DataFrame, index_returns: dict
     work = work.loc[~missing].copy()
     for clock in OVERNIGHT_EXITS:
         if not (np.isfinite(work[f"price_{clock}"]) & work[f"price_{clock}"].gt(0)).all():
-            raise ValueError(f"missing overnight exit valuation: {clock}")
+            codes = work.loc[~np.isfinite(work[f"price_{clock}"]) | work[f"price_{clock}"].le(0), "code"].tolist()
+            raise ValueError(f"missing overnight exit valuation: {clock}, codes={codes[:10]}; registered valuation decision required")
     ordered = work.sort_values(["score", "code"], ascending=[False, True], kind="stable")
     selections, rows, max_error = {}, [], 0.
     for q in quantiles:

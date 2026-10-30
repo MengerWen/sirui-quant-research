@@ -117,6 +117,10 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert set(full.date) == set(dates[:-1])
     assert len(full) == 2 * 6 * 7
     assert full.loc[full.date.eq(dates[1]), "nontrading_gap"].all()
+    audit = study.audit_overnight_inputs(signal=tmp_path / "signal", root=root, source=output,
+        output=tmp_path/"audit", revision="b"*40)
+    assert audit["days"] == 2 and audit["blocked_stock_days"] == 0 and audit["K2_passed"]
+    assert not json.loads((tmp_path/"audit/k3-samples.json").read_text())["full_175_day_check_complete"]
     (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="content mismatch"):
         study.verify_dataset(root)

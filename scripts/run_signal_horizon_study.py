@@ -14,14 +14,14 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
-from algobench.signal_horizon_study import (analyze, analyze_overnight, fetch_overnight_limits,
+from algobench.signal_horizon_study import (analyze, analyze_overnight, fetch_overnight_limits, audit_overnight_inputs,
     check_k1, check_k2, check_k3, download, probe_minute_source)
 from sirui_trading_window import is_trading_day
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("pilot", "download", "k1", "k2", "k3", "probe", "analyze", "overnight", "overnight-limits"))
+    parser.add_argument("phase", choices=("pilot", "download", "k1", "k2", "k3", "probe", "analyze", "overnight", "overnight-limits", "overnight-audit"))
     parser.add_argument("--signal", type=Path, required=True)
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -41,11 +41,16 @@ def main(argv=None):
         result = fetch_overnight_limits(signal=args.signal, output=args.output, revision=args.revision,
                                         is_trading_day=is_trading_day)
         print(json.dumps(result, default=str), flush=True)
-    elif args.phase == "overnight":
+    elif args.phase in {"overnight", "overnight-audit"}:
         if args.source is None:
             parser.error("overnight requires --source")
+        if args.phase == "overnight-audit":
+            result = audit_overnight_inputs(signal=args.signal, root=args.root, source=args.source,
+                                            output=args.output, revision=args.revision)
+            print(json.dumps(result, default=str), flush=True)
+            return 0 if result["K2_passed"] else 2
         result = analyze_overnight(signal=args.signal, root=args.root, source=args.source, output=args.output,
-                                   revision=args.revision, limits=args.limits)
+                                  revision=args.revision, limits=args.limits)
         print(json.dumps(result, default=str), flush=True)
         return 0 if all(result[k] for k in ("K1", "K2", "K3")) else 2
     elif args.phase in {"pilot", "download"}:
