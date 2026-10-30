@@ -2,6 +2,16 @@ import pyarrow as pa
 import pytest
 from benchmark_sse_f40_encoding import encode
 
+
+@pytest.mark.parametrize('edges,expected',[(1,{}),(801112065,dict(required_slots=49,capacity_slots=48,feasible=False))])
+def test_admission_probe_uses_the_existing_memory_estimator(edges,expected,tmp_path):
+    from algobench.formal_f40_execution import F40Execution,f40_execution
+    from probe_sse_f40_admission import memory_request
+    with f40_execution(F40Execution(matching_lock=str(tmp_path/'graph.lock'),matching_memory_bytes=48*1024**3)):
+        assert memory_request(edges)==expected
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize('dictionary',[True,False,['kind']])
 def test_f40_encoding_retains_large_ids_nulls_float_bits_and_source_metadata(dictionary):
     table=pa.table(dict(kind=['order','trade',None,'order'],order_id=[2**53+1,2**63-1,None,17],
