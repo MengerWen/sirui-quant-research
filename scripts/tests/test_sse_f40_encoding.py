@@ -137,3 +137,24 @@ def test_formal_admission_probe_retains_integer_type_before_allocation(monkeypat
         required_type='int64' if numpy_integer else 'int',capacity_type='int',
         graph_memory_bytes=48*1024**3)]
     json.dumps(rows)
+
+
+@pytest.mark.parametrize('change',[None,'identity','coverage','oversize'])
+def test_exclusive_day_recovery_binds_probe_and_enforces_account_envelope(change):
+    from recover_sse_f40_day import recovery_memory_plan
+    inputs=dict(identity=dict(content_sha256='run'),parameter_receipt_sha256='parameters',
+        prepared=dict(identity_sha256='prepared',sources=[dict(bytes=100*1024**2)]))
+    proof=dict(date='2025-07-16',source_run_identity_sha256='run',
+        parameter_receipt_sha256='parameters',source_manifest_identity='prepared',
+        selection_offset=0,next_maximum_possible_edges=200000000,
+        stocks=[dict(sides=[dict(edges=2523898249)])])
+    if change=='identity':proof['source_run_identity_sha256']='other'
+    if change=='coverage':proof['next_maximum_possible_edges']=3000000000
+    if change in ('identity','coverage'):
+        with pytest.raises(ValueError):recovery_memory_plan(proof,inputs,day='2025-07-16')
+        return
+    if change=='oversize':proof['stocks'][0]['sides'][0]['edges']=3000000000
+    plan=recovery_memory_plan(proof,inputs,day='2025-07-16')
+    assert plan['admitted']==(change is None)
+    assert plan['workers']==1 and plan['matching_memory_bytes']==0
+    if change is None:assert plan['graph_and_solver_array_bytes']==100955929960
