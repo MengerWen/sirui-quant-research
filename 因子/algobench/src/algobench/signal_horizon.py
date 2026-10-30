@@ -183,9 +183,11 @@ def evaluate_day(panel: pd.DataFrame, prices: pd.DataFrame, *, quantiles: Sequen
     return pd.DataFrame(rows), diagnostics, work.drop(columns=["return"])
 
 
-def summarize_daily(daily: pd.DataFrame, *, keys: Sequence[str] = ("exit", "minutes", "q")) -> pd.DataFrame:
+def summarize_daily(daily: pd.DataFrame, *, keys: Sequence[str] = ("exit", "minutes", "q"),
+                    metrics: Sequence[str] | None = None) -> pd.DataFrame:
     rows = []
-    metrics = ("L", "S", "A", "spread", "L_excess", "S_excess", "A_excess", "spread_excess", "IC", "sigma")
+    if metrics is None:
+        metrics = ("L", "S", "A", "spread", "L_excess", "S_excess", "A_excess", "spread_excess", "IC", "sigma")
     for group_key, group in daily.groupby(list(keys), dropna=False, sort=True):
         group_key = group_key if isinstance(group_key, tuple) else (group_key,)
         base = dict(zip(keys, group_key))

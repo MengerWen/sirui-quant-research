@@ -121,6 +121,10 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
         output=tmp_path/"audit", revision="b"*40)
     assert audit["days"] == 2 and audit["blocked_stock_days"] == 0 and audit["K2_passed"]
     assert not json.loads((tmp_path/"audit/k3-samples.json").read_text())["full_175_day_check_complete"]
+    control = pd.read_csv(tmp_path/"audit/control-175-summary.csv")
+    assert control.days.eq(2).all() and "L_index_excess" in set(control.metric)
+    turnovers = pd.read_csv(tmp_path/"audit/turnover-summary.csv")
+    assert turnovers["count"].eq(1).all() and turnovers["mean"].eq(0).all()
     (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="content mismatch"):
         study.verify_dataset(root)

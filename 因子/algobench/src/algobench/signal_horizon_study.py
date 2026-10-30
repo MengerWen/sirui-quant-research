@@ -682,7 +682,8 @@ def analyze_overnight(*, signal: Path, root: Path, source: Path, output: Path, r
 
 def audit_overnight_inputs(*, signal: Path, root: Path, source: Path, output: Path, revision: str) -> dict:
     """核对下一日开盘估值覆盖，并独立完成三日K2；不替缺价股票指定估值。"""
-    from .signal_horizon import overnight_prices, overnight_day, OVERNIGHT_EXITS
+    from .signal_horizon import overnight_prices, overnight_day, OVERNIGHT_EXITS, QUANTILES
+    from .anchors.rqdata_fetch import _atomic_write_parquet
     started, cpu = time.perf_counter(), time.process_time()
     started_at = datetime.now(ZoneInfo("Asia/Shanghai")).isoformat()
     panel, identity = _checked_identity(signal=signal, root=root, output=source)
@@ -703,13 +704,31 @@ def audit_overnight_inputs(*, signal: Path, root: Path, source: Path, output: Pa
     reference["code"] = reference["rq_code"].str.split(".").str[0]
     days = sorted(panel["date"].unique())
     samples = {days[0], days[(len(days)-1)//2], days[-2]}
-    gaps, checks, chain, day_audit = [], [], [], []
+    gaps, checks, chain, day_audit, controls, turnover_rows = [], [], [], [], [], []
+    previous = None
     inventory = {x["path"]:x["sha256"] for x in manifest["files"]}
     for day, next_date in zip(days[:-1], days[1:]):
         scores = panel.loc[panel["date"].eq(day)]
-        current = eligible_panel(scores)[["date", "code"]].merge(
-            read(source/"exit_prices"/f"{day}.parquet"), on=["date", "code"], validate="one_to_one")
+        cached = read(source/"exit_prices"/f"{day}.parquet")
+        current = eligible_panel(scores)[["date", "code"]].merge(cached, on=["date", "code"], validate="one_to_one")
         current = current.loc[np.isfinite(current["entry_price"]) & current["entry_price"].gt(0)]
+        close_daily = evaluate_day(scores, cached, exits=("close",))[0]
+        index = read(root/"indices"/f"{day}.parquet", inventory[f"indices/{day}.parquet"])
+        quotes = index.loc[index["rq_code"].eq("000852.XSHG")].set_index("timestamp")["close"]
+        index_return = float(quotes.loc[pd.Timestamp(day+" 15:00")]/quotes.loc[pd.Timestamp(day+" 09:36")]-1)
+        close_daily["L_index_excess"] = close_daily["L"]-index_return
+        close_daily["nontrading_gap"] = (pd.Timestamp(next_date)-pd.Timestamp(day)).days>1
+        controls.append(close_daily)
+        ordered = eligible_panel(scores).merge(current[["date", "code"]], on=["date", "code"], validate="one_to_one").sort_values(
+            ["score", "code"], ascending=[False, True], kind="stable")
+        selections = {}
+        for q in QUANTILES:
+            long = ordered.iloc[:math.ceil(q*len(ordered))].loc[lambda f:~f["no_long"]]
+            selections[q] = set(long["code"])
+            turnover_rows.append(dict(date=day, q=q, long_stocks=len(long),
+                new_stocks=len(selections[q]-previous[q]) if previous is not None else None,
+                turnover=len(selections[q]-previous[q])/len(long) if previous is not None and len(long) else math.nan))
+        previous = selections
         ref = reference.loc[reference["date"].eq(next_date)]
         joined = current.merge(ref[["code", "open", "is_suspended"]], on="code", how="left", validate="one_to_one")
         unknown = joined["is_suspended"].isna()
@@ -739,6 +758,20 @@ def audit_overnight_inputs(*, signal: Path, root: Path, source: Path, output: Pa
                 passed=all(e<=1e-12 for e in errors.values())))
         chain.append(dict(date=day, **diagnostic))
     output.mkdir(parents=True, exist_ok=True)
+    control = pd.concat(controls, ignore_index=True)
+    _atomic_write_parquet(control, output/"control-175-daily.parquet", compression="zstd")
+    control_metrics=("L", "S", "A", "spread", "L_excess", "S_excess", "A_excess", "spread_excess", "IC", "sigma", "L_index_excess")
+    summarize_daily(control, metrics=control_metrics).to_csv(output/"control-175-summary.csv", index=False)
+    period_tables=[]
+    for label in ("month", "half"):
+        part=control.assign(period=control["date"].str[:7] if label=="month" else np.where(
+            control["date"].lt("2026-03"), "2025-10..2026-02", "2026-03..2026-06"))
+        period_tables.append(summarize_daily(part, keys=("period", "exit", "minutes", "q"), metrics=("L",)).assign(period_type=label))
+    pd.concat(period_tables).to_csv(output/"control-175-periods.csv", index=False)
+    summarize_daily(control, keys=("nontrading_gap", "exit", "minutes", "q"), metrics=("L",)).to_csv(output/"control-175-gaps.csv", index=False)
+    turnovers=pd.DataFrame(turnover_rows)
+    turnovers.to_csv(output/"turnover.csv", index=False)
+    turnovers.groupby("q")["turnover"].agg(["mean", "std", "count"]).reset_index().to_csv(output/"turnover-summary.csv", index=False)
     durable_json(output/"k2.json", cleaned(dict(passed=all(c["passed"] for c in checks), checks=checks)))
     durable_json(output/"k3-samples.json", dict(scope="three-sample-days-only", days=chain,
         max_chain_error=max((c["max_chain_error"] for c in chain), default=None), full_175_day_check_complete=False))
