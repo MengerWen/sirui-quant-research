@@ -17,3 +17,5 @@ wangly 当前规范检出为 `74c1d3b3`。为精确执行历史版本，先检�
 guard 沿用 16 核、100 GiB、swap 0、heavy_task 和交易日 08:50 冻结/09:35 解冻。这些交易保护计时器属于既有计算规约；不设置半小时监控定时器。本会话直接检查进度、CPU、内存、错误、存储及已签收日数。
 
 用户已接受缺少扫描水位时的保守准入口径：最新账户摘要加上 10 月 24 日以来已识别现存写入，允许重复计量，保留 60/8/20 GB 包络；最终 B/C/D 材料及后续证据预算一并纳入，峰值不超过 500 GB 后启动。其他会话负责额外存储清理；本任务不将未核实的外部删除计为容量释放。完整依据与覆盖限制见 `reports/2026-10/2026-10-29-szse-v6-production.md`。
+
+2026-10-30 的连接中断恢复复用 `run_open5m_raw_bank.main(--resume)`、`ModelSources.publish_accepted_old`、`complete_current_source` 和取消/深度来源的 `compute_factor_only_day`。`ModelSources.old` 没有恢复参数，不能直接处理已存在的未签收 raw-bank；单日控制入口负责补传冻结参数及显式 replay_options，业务模块仍从原始、干净的 afb6f96d 检出加载。控制入口作为独立 Git blob 发布与核对，不改变业务检出和既有 attempt 身份。恢复只补齐 2024-07-31，之后仍由原生产入口逐日签收。工作进程 CPU 由既有 `SourceCpuConsumer` 和 `worker_cpu_summary` 实测；复用日没有原任务测量时，明确记录复用与测量边界，不作为性能样本。共享池、热暂存及 guard 沿用既有资源实现。验证覆盖冻结参数恢复、已签收来源不变与显式重放选项；现场核对单日四来源签收后再恢复主计算。
