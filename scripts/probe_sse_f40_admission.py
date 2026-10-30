@@ -95,6 +95,31 @@ def count_stock(task):
         graph_memory_bytes=current_f40_execution().matching_memory_bytes, sides=rows)
 
 
+def verified_day_inputs(publication,source_root,day,parameter_day,revision):
+    identity = check_signed(publication.read_json(source_root/'run_identity.json'))
+    if (not {day,parameter_day}<=set(identity['dates'])
+            or identity['scientific_code']['content_sha256']!=scientific_code_identity()['content_sha256']):
+        raise ValueError('probe dates or scientific source identity differ')
+    manifests = _load_sources(source_root,sorted({day,parameter_day}),revision)
+    receipt_path = source_root/'f40/f40_stages/match_1'/('date='+parameter_day)/'receipt.json'
+    receipt, receipt_sha = publication.read_json(receipt_path,with_sha256=True)
+    validate_signed_day_stage(receipt,manifests[parameter_day][1])
+    if publication.readback_sha256(receipt_path.parent/'supports.npz')!=receipt['support_sha256']:
+        raise ValueError('parameter-day matching support differs')
+    source = manifests[day][1]
+    cost = publication.read_json(source_root/'f40/f40_stages/cost'/('date='+day)/'receipt.json')
+    validate_stage_binding(cost,source)
+    if cost['stage']!='cost' or cost['completed_stocks']!=len(source['sources']):
+        raise ValueError('target facts lack their full cost-stage receipt')
+    parameters = asdict(StructuralCalibrationParameters(**receipt['parameters']))
+    path, prepared = prepared_source(publication,source_root,day,source,
+        parameters=parameters,execution=identity['f40_date_schedule'])
+    if sum(row['bytes'] for row in prepared['sources'])>1024**3:
+        raise MemoryError('probe prepared input exceeds one GiB')
+    return dict(identity=identity,source_path=manifests[day][0],source=source,parameters=parameters,
+        prepared_path=path,prepared=prepared,parameter_receipt_sha256=receipt_sha)
+
+
 def main():
     global PROBE_FORMAL
     parser = argparse.ArgumentParser(description=__doc__)
@@ -118,26 +143,9 @@ def main():
         raise ValueError('admission probe requires the sixteen-core/100-GiB guard')
     revision = subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip()
     publication = ObjectPublication('/home/wenjie/hdd-store','quota/wenjie',native_control_reads=True)
-    identity = check_signed(publication.read_json(args.source_root/'run_identity.json'))
-    if (not {args.date,args.parameter_date}<=set(identity['dates'])
-            or identity['scientific_code']['content_sha256']!=scientific_code_identity()['content_sha256']):
-        raise ValueError('probe dates or scientific source identity differ')
-    manifests = _load_sources(args.source_root,sorted({args.date,args.parameter_date}),revision)
-    receipt_path = args.source_root/'f40/f40_stages/match_1'/('date='+args.parameter_date)/'receipt.json'
-    receipt, receipt_sha = publication.read_json(receipt_path,with_sha256=True)
-    validate_signed_day_stage(receipt,manifests[args.parameter_date][1])
-    if publication.readback_sha256(receipt_path.parent/'supports.npz')!=receipt['support_sha256']:
-        raise ValueError('parameter-day matching support differs')
-    source = manifests[args.date][1]
-    cost = publication.read_json(args.source_root/'f40/f40_stages/cost'/('date='+args.date)/'receipt.json')
-    validate_stage_binding(cost,source)
-    if cost['stage']!='cost' or cost['completed_stocks']!=len(source['sources']):
-        raise ValueError('target facts lack their full cost-stage receipt')
-    parameters = asdict(StructuralCalibrationParameters(**receipt['parameters']))
-    path, prepared = prepared_source(publication,args.source_root,args.date,source,
-        parameters=parameters,execution=identity['f40_date_schedule'])
-    if sum(row['bytes'] for row in prepared['sources'])>1024**3:
-        raise MemoryError('probe prepared input exceeds one GiB')
+    inputs=verified_day_inputs(publication,args.source_root,args.date,args.parameter_date,revision)
+    identity,source,parameters,path,prepared,receipt_sha=(inputs[key] for key in
+        ('identity','source','parameters','prepared_path','prepared','parameter_receipt_sha256'))
     ordered = sorted(prepared['sources'], key=lambda row:(
         row['orders']*max(row.get('episodes',0),row.get('passive_trades',0),1),row['code']),reverse=True)
     selected = ordered[args.offset:args.offset+args.limit]
@@ -161,7 +169,7 @@ def main():
         next_maximum_possible_edges=next_row[0]['orders']*next_row[0]['episodes'] if next_row else 0,
         seconds=time.monotonic()-started,
         cpu_seconds=scope_sample()['cpu_seconds']-before['cpu_seconds'],stocks=stocks,
-        raw_sql_queries=0,purpose='candidate_count_and_admission_request_without_graph_allocation'))
+        raw_sql_queries=0,purpose='candidate_count_and_large_graph_admission_before_allocation'))
     persist(args.label+'.json',result)
     print(json.dumps(dict(stocks=len(stocks),seconds=result['seconds'],
         maximum_edges=max(row['edges'] for stock in stocks for row in stock['sides']),
