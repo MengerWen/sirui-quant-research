@@ -1,0 +1,50 @@
+{
+  "utc": "2026-10-30T14:20:50.840695+00:00",
+  "day": "2024-12-30",
+  "stock": "001391",
+  "events": [
+    "[formal][stock-day-factor] date=2024-12-30 code=001391 status=complete seconds=14887.564 shared=14574.865 scorer=285.441 aggregation=15.244",
+    "{\"event\": \"day_accepted\", \"date\": \"2024-12-30\", \"active_wall_seconds\": 14997.86280807294, \"cpu_seconds\": 29188.87144800002, \"average_effective_cores\": 1.9462020570216476, \"read_bytes\": null, \"written_bytes\": null, \"io_status\": \"unavailable\", \"resources\": {\"scope\": \"/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r10-cec3d27a.scope\", \"memory_max_bytes\": 107374182400, \"memory_peak_bytes\": 102158471168, \"swap_current_bytes\": 0, \"cpu_cores\": 16.0, \"events\": {\"low\": 0, \"high\": 0, \"max\": 0, \"oom\": 0, \"oom_kill\": 0, \"oom_group_kill\": 0, \"sock_throttled\": 0}}, \"accepted_day_wall_seconds\": 14997.10268560052, \"performance_passed\": false, \"fresh_sources\": true, \"complete_business_timing\": true, \"cpu_attribution\": \"shared_scope_interval\", \"source_collection_seconds\": 14981.199528658763, \"canonical_commit_wait_and_finalization_seconds\": 16.66327941417694}"
+  ],
+  "receipt_sha256": "2ce11e93d8af54cbb082ecb9be888fe60327646105180b3a1d800ab157fa2486",
+  "commit": {
+    "receipt_sha256": "2ce11e93d8af54cbb082ecb9be888fe60327646105180b3a1d800ab157fa2486",
+    "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12"
+  },
+  "receipt": {
+    "date": "2024-12-30",
+    "attempt": "production-r07",
+    "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+    "status": "accepted",
+    "business_correctness_passed": true,
+    "resource_passed": true,
+    "source_receipts": {
+      "cancel_buy": "6506a41ee73a10f3b331927b9af11bf436f4457914bdd6489420e3fc1e45c916",
+      "cancel_sell": "9ba3c573a769bd7a40ae4ca089cbd23021bcc51140cd6988c4e2130b169b5871",
+      "depth": "04712a5199cf115c3f98d151d0574ef4c1b11c02d38d97100fd1c439f242a3dc",
+      "old": "4111d4d7f1824e91b8c7851de5a06fd1af23863e144aa93a4319f0cf645965cf"
+    }
+  },
+  "columns": 344,
+  "raw_result": {
+    "passed": true,
+    "business_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "dates": [
+      "2024-12-30"
+    ],
+    "wall_seconds": 14954.901902161539,
+    "error_type": null
+  },
+  "completion_timing": {
+    "attempt": "production-r07",
+    "boundary": "first source work through verified durable day COMMIT and accepted-order audit release",
+    "business_wall_seconds": 14997.10268560052,
+    "complete_business_timing": true,
+    "date": "2024-12-30",
+    "finalization_pending": false,
+    "finish_active_seconds": 9176924.88178634,
+    "receipt_sha256": "2ce11e93d8af54cbb082ecb9be888fe60327646105180b3a1d800ab157fa2486",
+    "run_identity_sha256": "2abc181b1606ecf31d3f8ec7e249213b1cd245ba21c16c48c4e007b5f62cbd12",
+    "start_active_seconds": 9161927.77910074
+  }
+}
