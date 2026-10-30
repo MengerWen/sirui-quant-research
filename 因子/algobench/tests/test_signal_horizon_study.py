@@ -125,6 +125,30 @@ def test_complete_synthetic_study_includes_all_states_groups_and_independent_che
     assert control.days.eq(2).all() and "L_index_excess" in set(control.metric)
     turnovers = pd.read_csv(tmp_path/"audit/turnover-summary.csv")
     assert turnovers["count"].eq(1).all() and turnovers["mean"].eq(0).all()
+    import shutil
+    reuse=tmp_path/"accepted"
+    (reuse/"audit-r02").mkdir(parents=True)
+    shutil.copyfile(overnight/"k1.json",reuse/"k1.json")
+    names=("input-audit.json","k2.json","control-175-daily.parquet","turnover.csv")
+    for name in names:shutil.copyfile(tmp_path/"audit"/name,reuse/"audit-r02"/name)
+    receipt=tmp_path/"accepted-receipt.json"
+    files=[reuse/"k1.json",*[reuse/"audit-r02"/n for n in names]]
+    receipt.write_text(json.dumps(dict(files={str(p):dict(source=str(p),bytes=p.stat().st_size,
+        sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in files})))
+    resolution=tmp_path/"resolution.json"
+    resolution.write_text(json.dumps(dict(signal_sha256=study.SIGNAL_SHA,
+        dataset_manifest_sha256=hashlib.sha256((root/"manifest.json").read_bytes()).hexdigest(),cases=[])))
+    def forbidden(*args,**kwargs):raise AssertionError("accepted K1/K2 and unchanged close days must be reused")
+    with monkeypatch.context() as m:
+        m.setattr(study,"evaluate_day",forbidden)
+        m.setattr(study,"_overnight_independent",forbidden)
+        resumed=study.analyze_overnight(signal=tmp_path/"signal",root=root,source=output,
+            output=tmp_path/"resumed",revision="c"*40,reuse=reuse,d12_resolution=resolution,receipts=[receipt])
+    assert resumed["reuse"]["close_days_reused"]==2 and not resumed["reuse"]["close_days_updated"]
+    accepted_daily=pd.read_parquet(reuse/"audit-r02/control-175-daily.parquet").sort_values(["date","q"])
+    completed=pd.read_parquet(tmp_path/"resumed/daily_metrics.parquet")
+    completed=completed.loc[completed.exit.eq("same_close")].sort_values(["date","q"])
+    assert np.array_equal(accepted_daily.L.to_numpy(),completed.L.to_numpy())
     (root / "stocks" / (dates[0] + ".parquet")).write_bytes(b"bad")
     with pytest.raises(ValueError, match="content mismatch"):
         study.verify_dataset(root)

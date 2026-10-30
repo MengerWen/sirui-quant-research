@@ -1,0 +1,71 @@
+{"console_isolated": true, "console_pids": [60152], "pid": 60152, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 54 items
+
+因子\algobench\tests\test_signal_overnight.py::test_next_trading_day_weekend_suspension_limit_and_chain PASSED [  1%]
+因子\algobench\tests\test_signal_overnight.py::test_fallback_before_exit_and_missing_limit_is_unknown PASSED [  3%]
+因子\algobench\tests\test_signal_overnight.py::test_continuing_longs_turnover_and_ties_preserve_side_exclusion PASSED [  5%]
+因子\algobench\tests\test_signal_overnight.py::test_unknown_suspension_or_exit_fails_without_changing_universe PASSED [  7%]
+因子\algobench\tests\test_signal_overnight.py::test_missing_open_with_explicit_false_suspension_requires_valuation_decision PASSED [  9%]
+因子\algobench\tests\test_signal_overnight.py::test_limit_fetch_requests_only_unadjusted_daily_limit_and_sanitizes_failure PASSED [ 11%]
+因子\algobench\tests\test_signal_overnight.py::test_d12_delisting_removes_stock_before_tail_size_and_market_baseline PASSED [ 12%]
+因子\algobench\tests\test_signal_overnight.py::test_d12_other_missing_quote_uses_prior_close_and_separate_flag PASSED [ 14%]
+因子\algobench\tests\test_signal_overnight.py::test_each_d12_lookup_is_minimal_and_failure_selects_rule_two PASSED [ 16%]
+因子\algobench\tests\test_signal_horizon.py::test_end_and_start_alignment_use_exact_half_open_minute PASSED [ 18%]
+因子\algobench\tests\test_signal_horizon.py::test_exit_fallback_uses_previous_traded_close_without_lookahead[absent] PASSED [ 20%]
+因子\algobench\tests\test_signal_horizon.py::test_exit_fallback_uses_previous_traded_close_without_lookahead[zero_volume] PASSED [ 22%]
+因子\algobench\tests\test_signal_horizon.py::test_exit_fallback_uses_previous_traded_close_without_lookahead[zero_turnover] PASSED [ 24%]
+因子\algobench\tests\test_signal_horizon.py::test_zero_entry_has_no_fallback_and_is_counted_before_removal PASSED [ 25%]
+因子\algobench\tests\test_signal_horizon.py::test_price_reader_rejects_duplicate_minutes_and_cross_day_fallback PASSED [ 27%]
+因子\algobench\tests\test_signal_horizon.py::test_units_audit_detects_lots_and_keeps_zero_trade_minutes_separate PASSED [ 29%]
+因子\algobench\tests\test_signal_horizon.py::test_price_range_diagnostics_preserve_rates_and_distances_with_valid_units PASSED [ 31%]
+因子\algobench\tests\test_signal_horizon.py::test_opening_amount_includes_first_auction_bar_and_exactly_five_end_stamps PASSED [ 33%]
+因子\algobench\tests\test_signal_horizon.py::test_fixed_tie_order_then_side_exclusion_and_survivor_mean PASSED [ 35%]
+因子\algobench\tests\test_signal_horizon.py::test_group_excess_uses_supplied_full_pool_baseline PASSED [ 37%]
+因子\algobench\tests\test_signal_horizon.py::test_empty_direction_is_missing_not_cash_or_backfill PASSED [ 38%]
+因子\algobench\tests\test_signal_horizon.py::test_eligibility_rejects_unknown_flags_and_excludes_predefined_rows PASSED [ 40%]
+因子\algobench\tests\test_signal_horizon.py::test_terciles_tie_by_date_and_missing_is_not_a_group PASSED [ 42%]
+因子\algobench\tests\test_signal_horizon.py::test_daily_features_shift_on_exchange_calendar_not_next_observation PASSED [ 44%]
+因子\algobench\tests\test_signal_horizon.py::test_market_turnover_aggregates_daily_pool_before_rolling_with_new_listings PASSED [ 46%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[09:40-5] PASSED [ 48%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[10:05-30] PASSED [ 50%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[10:35-60] PASSED [ 51%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[11:29-114] PASSED [ 53%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[13:00-115] PASSED [ 55%]
+因子\algobench\tests\test_signal_horizon.py::test_trading_minutes_exclude_lunch[close-235] PASSED [ 57%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 08:49:59-False] PASSED [ 59%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 08:50-True] PASSED [ 61%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 09:34:59-True] PASSED [ 62%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 09:35-False] PASSED [ 64%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 14:59:59-False] PASSED [ 66%]
+因子\algobench\tests\test_signal_horizon.py::test_download_window_boundaries[2026-10-29 15:00-False] PASSED [ 68%]
+因子\algobench\tests\test_signal_horizon.py::test_quota_unknown_is_not_unlimited PASSED [ 70%]
+因子\algobench\tests\test_signal_horizon_study.py::test_complete_synthetic_study_includes_all_states_groups_and_independent_check PASSED [ 72%]
+因子\algobench\tests\test_signal_horizon_study.py::test_signal_sha_mismatch_is_not_accepted PASSED [ 74%]
+因子\algobench\tests\test_signal_horizon_study.py::test_source_probe_preserves_supplier_range_anomaly_and_compares_all_fields PASSED [ 75%]
+因子\algobench\tests\test_signal_horizon_study.py::test_minute_download_uses_paced_client_and_records_network_control PASSED [ 77%]
+因子\algobench\tests\test_signal_horizon_study.py::test_independent_check_requires_finite_entry_quantity_and_notional[volume-nan] PASSED [ 79%]
+因子\algobench\tests\test_signal_horizon_study.py::test_independent_check_requires_finite_entry_quantity_and_notional[total_turnover-nan] PASSED [ 81%]
+因子\algobench\tests\test_signal_horizon_study.py::test_independent_check_requires_finite_entry_quantity_and_notional[volume-inf] PASSED [ 83%]
+因子\algobench\tests\test_signal_horizon_study.py::test_independent_check_requires_finite_entry_quantity_and_notional[total_turnover-inf] PASSED [ 85%]
+因子\algobench\tests\test_signal_horizon_study.py::test_unavailable_market_quotes_mark_dependent_states_missing PASSED [ 87%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_percentile_rank_average_ties_and_centering PASSED [ 88%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_intercept_ols_fitted_plus_residual_and_orthogonality PASSED [ 90%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_missing_features_removed_before_ranking_and_all_variants_share_pool PASSED [ 92%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_industry_complete_cases_and_fixed_reference_dummy PASSED [ 94%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_each_day_has_separate_regression_and_exact_linear_rank_reconstruction PASSED [ 96%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_half_summary_t_values_and_full_period_m1_thresholds PASSED [ 98%]
+因子\algobench\tests\test_signal_horizon_followup.py::test_synthetic_n1_run_persists_all_exits_summaries_and_three_day_check PASSED [100%]
+
+============================== warnings summary ===============================
+tests/test_signal_horizon.py::test_eligibility_rejects_unknown_flags_and_excludes_predefined_rows
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_signal_horizon.py:139: FutureWarning: Setting an item of incompatible dtype is deprecated and will raise an error in a future version of pandas. Value 'nan' has dtype incompatible with bool, please explicitly cast to a compatible dtype first.
+    frame.loc[2, "entry_valid"] = None
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 54 passed, 1 warning in 12.33s ========================

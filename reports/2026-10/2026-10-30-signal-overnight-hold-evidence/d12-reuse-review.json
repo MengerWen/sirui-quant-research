@@ -1,0 +1,39 @@
+{
+  "scope": "D12 continuation",
+  "plan_commit": "b2e48f2ce253bafbe905382c3f85efffc4a6297a",
+  "reuse": [
+    {
+      "entry": "overnight_prices/overnight_day/summarize_overnight",
+      "decision": "extend with explicit D12 exclusions and no_t1_quote; reuse VWAP, tail sorting, chain validation and summaries",
+      "tests": "51 passed baseline; three raw-day K2 already accepted"
+    },
+    {
+      "entry": "analyze_overnight/_checked_identity",
+      "decision": "reuse accepted K1/K2 and prior audit hashes; reuse close-day metrics except dates whose universe D12 changes; reuse turnover except necessary affected transitions",
+      "limitation": "existing orchestrator repeats K1/K2 and close metrics and has no D12 support"
+    },
+    {
+      "entry": "SocketBudget/load_paced_client/quota_remaining",
+      "decision": "reuse for one instruments lookup per affected stock-day; failures classified as D12 rule2",
+      "limitation": "existing limit-down fetch does not obtain instrument metadata"
+    },
+    {
+      "entry": "input-audit-r02 and control-175-daily/turnover.csv",
+      "decision": "use frozen 175-day complete opening-coverage catalog; check consumed file hashes; no repetition of accepted full audit"
+    },
+    {
+      "entry": "read_signal/build_exit_prices/_atomic_write_parquet/durable_json",
+      "decision": "reuse unchanged inputs, pricing, atomic shards and durable readback"
+    }
+  ],
+  "storage": {
+    "output": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01",
+    "metadata": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-r01",
+    "s3_extra_budget_bytes": 268435456,
+    "temporary_checkout_budget_bytes": 1073741824,
+    "local_runtime": "D:/MG/_TaskRuntime/sirui/signal-overnight-hold-d12-20261030",
+    "local_budget_bytes": 67108864,
+    "review_by": "2026-12-31",
+    "consumers": "full overnight report, K3 and per-stock-day valuation audit; temporary checkout deleted after readback"
+  }
+}

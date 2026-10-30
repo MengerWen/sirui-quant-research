@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from algobench.signal_horizon import (OVERNIGHT_EXITS, build_exit_prices, overnight_day,
-                                      overnight_prices, summarize_overnight)
+                                      overnight_prices, overnight_universe, summarize_overnight)
 
 
 def fixture():
@@ -122,3 +122,47 @@ def test_limit_fetch_requests_only_unadjusted_daily_limit_and_sanitizes_failure(
     result = study.fetch_overnight_limits(signal=tmp_path/"signal", output=tmp_path/"blocked", revision="a"*40,
                                           is_trading_day=lambda _:False)
     assert result["status"] == "blocked" and "private" not in str(result)
+
+
+def test_d12_delisting_removes_stock_before_tail_size_and_market_baseline():
+    panel, current, following, reference, bars = fixture()
+    actions={"000001":1}
+    prices=overnight_prices(current, following, reference, bars, next_date="2025-10-13", d12_actions=actions)
+    daily, selected, _=overnight_day(overnight_universe(panel,actions), prices,
+        dict.fromkeys(OVERNIGHT_EXITS,0.),quantiles=(.4,))
+    row=daily.loc[daily.exit.eq("next_open")].iloc[0]
+    assert row.N==4 and selected[.4]=={"000002","000003"}
+    assert row.L==pytest.approx(.35)
+    assert row.L_excess==pytest.approx(.35-(.3+.4+.5+.1)/4)
+    assert not prices.code.eq("000001").any()
+
+
+def test_d12_other_missing_quote_uses_prior_close_and_separate_flag():
+    panel, current, following, reference, bars = fixture()
+    reference.loc[0,"open"]=np.nan
+    bars=bars.loc[~bars.rq_code.eq("000001.XSHE")]
+    following=build_exit_prices(bars,codes=panel.code,exits=("09:35","10:00","11:29","close"))
+    prices=overnight_prices(current,following,reference,bars,next_date="2025-10-13",d12_actions={"000001":2})
+    row=prices.loc[prices.code.eq("000001")].iloc[0]
+    assert row.no_t1_quote and not row.suspended
+    assert all(row[f"price_{h}"]==11 for h in OVERNIGHT_EXITS[1:])
+    daily,_,audit=overnight_day(panel,prices,dict.fromkeys(OVERNIGHT_EXITS,0.),quantiles=(.2,))
+    assert daily.loc[daily.exit.ne("same_close"),"no_t1_quote_fraction"].eq(1).all()
+    assert audit["max_chain_error"]<=1e-12
+
+
+def test_each_d12_lookup_is_minimal_and_failure_selects_rule_two(monkeypatch):
+    from types import SimpleNamespace
+    from algobench import signal_horizon_study as study
+    calls=[]
+    def instruments(code):
+        calls.append(code)
+        if code.startswith("000003"):raise RuntimeError("private vendor detail")
+        return SimpleNamespace(de_listed_date="2025-10-13" if code.startswith("000001") else "2099-12-31",symbol="sample")
+    client=SimpleNamespace(instruments=instruments,user=SimpleNamespace(get_quota=lambda:dict(bytes_used=0,bytes_limit=10**9)))
+    monkeypatch.setattr(study,"load_paced_client",lambda _:client)
+    cases=[dict(date="2025-10-10",next_date="2025-10-13",code=f"{i:06}") for i in range(1,4)]
+    result=study._lookup_d12_cases(cases,is_trading_day=lambda _:False)
+    assert calls==[f"{i:06}.XSHE" for i in range(1,4)]
+    assert [r["rule"] for r in result["cases"]]==[1,2,2]
+    assert result["instrument_calls"]==3 and "private" not in str(result)
