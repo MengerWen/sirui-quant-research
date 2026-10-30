@@ -118,6 +118,7 @@
 | [2026-10-30 22:29:53](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2229.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
 | [2026-10-30 22:38:02](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2238.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
 | [2026-10-30 22:50:25](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2250.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
+| [2026-10-30 23:08:04](2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-monitor-20261030-2308.json) | F40 match_1 单日独占 | 2025-07-16 / 600930 | 1.00 | 95.21 | 0 / 0 | 原版组件求解中；1 worker，100 GiB guard |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
