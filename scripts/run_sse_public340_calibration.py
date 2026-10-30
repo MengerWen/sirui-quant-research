@@ -1048,7 +1048,8 @@ class Calibration:
             for row in discover_calibration_artifacts(objects,discovery_prefix,self.a.hot):
                 registered.setdefault(str(MOUNT/row['key']),row['bytes'])
         inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
-            changed=set(self.capacity_registered))
+            changed=set(self.capacity_registered),pending=unaccepted_capacity_paths(
+                retained_root,self.capacity_objects or [],self.identity['dates']))
         self.capacity_objects=inventory
         self.capacity_registered.clear()
         self.f40_inventory_pending=False
@@ -1330,18 +1331,39 @@ def storage_forecast(payload_bytes,completed,total,fixed_bytes=0):
     return fixed_bytes+payload_bytes+payload_bytes/completed*(total-completed)*1.25
 
 
-def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=()):
+def unaccepted_capacity_paths(root,prior,dates):
+    rows=[(MOUNT/row['key'],(MOUNT/row['key']).relative_to(root).parts) for row in prior]
+    committed={(parts[0],parts[1]) for _,parts in rows if len(parts)==3
+        and parts[0] in ('kernel','structural') and parts[2] in ('receipt.json','receipt.json.gz')}
+    calendar=set(dates)
+    result=set()
+    for path,parts in rows:
+        if len(parts)!=3:
+            continue
+        if parts[0] in ('kernel','structural'):
+            phase,day=parts[:2]
+        elif parts[0]=='daily_supports' and parts[1].startswith('date='):
+            phase,day='structural',parts[1][5:]
+        else:
+            continue
+        if day in calendar and (phase,day) not in committed:
+            result.add(str(path))
+    return result
+
+
+def reconcile_capacity_inventory(objects,root,prior,registered,*,changed=(),pending=()):
     from algobench.formal_object_inventory import measure_registered_artifacts
     from _storage_reads import storage_read
     previous={str(MOUNT/row['key']):row for row in prior}
-    sizes={path:row['bytes'] for path,row in previous.items()}
+    pending=set(pending)
+    sizes={path:row['bytes'] for path,row in previous.items() if path not in pending}
     sizes.update({path:size for path,size in registered.items() if size is not None})
     paths={Path(path) for path in (*previous,*registered)}
     actual=measure_registered_artifacts(objects,root,paths,set(),sizes,
         mount=MOUNT,uid=1005,read=storage_read,workers=8,include_identity=True)
     for row in actual:
         path=str(MOUNT/row['key'])
-        if path in previous and path not in changed and row!=previous[path]:
+        if path in previous and path not in changed and path not in pending and row!=previous[path]:
             raise ValueError('registered calibration object identity changed: '+row['key'])
     return actual
 
