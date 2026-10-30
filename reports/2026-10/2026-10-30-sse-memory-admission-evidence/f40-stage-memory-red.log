@@ -1,0 +1,17 @@
+{"console_isolated": true, "console_pids": [82484], "pid": 82484, "console_signal_audit": true}
+FF                                                                       [100%]
+================================== FAILURES ===================================
+_ test_f40_stage_admission_precedes_pools_and_preserves_quantiles[2147483648] _
+scripts\tests\test_sse_public340_calibration.py:595: in test_f40_stage_admission_precedes_pools_and_preserves_quantiles
+    stage_admission=campaign.admit_f40_stage,**arguments)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Calibration' object has no attribute 'admit_f40_stage'
+_ test_f40_stage_admission_precedes_pools_and_preserves_quantiles[35433480192] _
+scripts\tests\test_sse_public340_calibration.py:591: in test_f40_stage_admission_precedes_pools_and_preserves_quantiles
+    stage_admission=campaign.admit_f40_stage,**arguments)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'Calibration' object has no attribute 'admit_f40_stage'
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_public340_calibration.py::test_f40_stage_admission_precedes_pools_and_preserves_quantiles[2147483648]
+FAILED scripts/tests/test_sse_public340_calibration.py::test_f40_stage_admission_precedes_pools_and_preserves_quantiles[35433480192]
+2 failed, 54 deselected in 6.02s

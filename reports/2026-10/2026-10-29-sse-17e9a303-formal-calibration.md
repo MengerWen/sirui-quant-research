@@ -80,6 +80,7 @@
 | [2026-10-30 15:21:53](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1521.json) | structural 595/601 | 2026-06-22 | 13.70 | 80.80 | 0 / 0 | 本阶段全期约 104.57 GB，包络 320 GB；系统盘余量约 3.64 GB |
 | [2026-10-30 15:51:46](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1551.json) | F40 f40_prepare_episodes；结构 601/601 | 2025-04-16 | 10.82 | 80.80 | 0 / 0 | 结构采集材料 104.95 GB，包络 320 GB；当前日 1344/2276 股；系统盘余量约 3.64 GB |
 | [2026-10-30 16:21:33](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1621.json) | F40 cost；结构 601/601 | 2025-09-24 | 11.50 | 80.80 | 0 / 0 | 结构采集材料 104.95 GB，包络 320 GB；当前日 2272/2280 股；系统盘余量约 3.64 GB |
+| [2026-10-30 16:51:29](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1651.json) | F40 match_1，guard 已停；结构 601/601 | 2024-10-28 在途 | 11.25 | 100.00 | 0 / 0 | 触及 memory.max，guard 退出码 137；此前三阶段已完成 |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
@@ -113,4 +114,10 @@
 
 11:46:15，结构阶段签收 400 日后，容量快照因 2025-06-18 的未签收日归档已重建而拒绝，12:10 检查发现退出。[终态凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-final.json) 确认 OOM 为零；两条 `day_failed` 是停止信号后的在途取消。80,564,694 字节的归档在服务器完整回读，其 SHA-256 与本轮签名日收据一致，[归档核验](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-archive-proof.json) 未发现载荷不一致。
 
-当前运行版本为 `a41de8182af16fac1320525e7c62139ffda23848`，在相同科学源码上按日级签收状态核对容量快照。未签收日期的实际增长完整计入容量，收据进入快照后恢复对象不可变检查；新载荷的 SHA 回读、属主、类型、目录边界和硬配额均保留。本地原版回归 122 项通过、4 项平台跳过，Linux 126 项通过；[服务器同步与检查](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-validation.json) 保存精确版本和结果。12:21:55 在原结果根恢复，复用 601 个核日期和 400 个结构日期，账户基数继续沿用签名侧车。[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-startup.json) 保存实际 argv，活动 scope 为 `guard-sse-formal17-r06-b075ca7d.scope`，日志为 `resume-06-run.log`。
+该轮运行版本为 `a41de8182af16fac1320525e7c62139ffda23848`，在相同科学源码上按日级签收状态核对容量快照。未签收日期的实际增长完整计入容量，收据进入快照后恢复对象不可变检查；新载荷的 SHA 回读、属主、类型、目录边界和硬配额均保留。本地原版回归 122 项通过、4 项平台跳过，Linux 126 项通过；[服务器同步与检查](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-validation.json) 保存精确版本和结果。12:21:55 在原结果根恢复，复用 601 个核日期和 400 个结构日期，账户基数继续沿用签名侧车。[12:21 启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-startup.json) 保存实际 argv，活动 scope 为 `guard-sse-formal17-r06-b075ca7d.scope`，日志为 `resume-06-run.log`。
+
+16:51:14，F40 最后的 `match_1` 阶段触及 100 GiB 上限，guard 结束整个 scope，退出码 137、OOM 计数为零。[该轮终态](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-06-final.json) 保存 `memory_max_guard_cleanup`。601 日核与结构采集均完成，F40 的 `episode`、`anchor`、`cost` 全期阶段已经签收；匹配已签收 192 日，至 2024-10-22。[内存分类证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-memory-classification.json) 确认其支持文件合计 166,400 字节，进程 RSS 包含继承共享页，不能相加作为物理内存。
+
+当前运行版本为 `5f371e43df90f7b8fc41b89bde52d45e5a400907`，在核冻结后释放内存中已无消费者的逐股摘要，仅保留最终容量核对所需的日期和产物引用。F40 使用既有阶段准入接口，在建池前回收空闲内存，并在首个阶段冻结共享常驻对象；回收后 scope 超过预留预算时拒绝派发。原始签名收据、科学源码和协调器身份均保持不变，100 GiB 上限保留。本地原版回归 124 项通过、4 项平台跳过，Linux 128 项通过。
+
+17:13:06 在原结果根恢复，复用 601 日核与结构收据、前三个 F40 全期阶段及 192 日匹配材料。[服务器同步与验收](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-validation.json)和[当前启动凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-07-startup.json)保存实际版本、argv 与 guard。活动 scope 为 `guard-sse-formal17-r07-412c8c4b.scope`，日志为 `resume-07-run.log`；阶段回收记录保存在结果根 `f40_memory_admission/`。

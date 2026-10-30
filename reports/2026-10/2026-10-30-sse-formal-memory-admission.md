@@ -65,3 +65,15 @@ wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA �
 本次独立验证检出为 `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\.artifacts\sse17-capacity-publication-01a1885a`，用于固定 `5118eddf` 的原版依赖，归属本定参启动与监控任务；成果进入 main 并发布后清理。
 
 正式归档已在服务器完整回读，80,564,694 字节的 SHA-256 与签名收据一致；[证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-archive-proof.json) 绑定日期、执行版本和原始引用。控制修正 `a41de8182af16fac1320525e7c62139ffda23848` 已发布并同步，本地原版回归 122 项通过、4 项平台跳过，Linux 126 项通过，科学身份保持不变。[失败复现](2026-10-30-sse-memory-admission-evidence/unaccepted-capacity-red.log)和[原版回归](2026-10-30-sse-memory-admission-evidence/unaccepted-capacity-regression.log)覆盖签收前增长与签收后不可变检查。12:21:55 在原目录恢复，复用 601 个核日期和 400 个结构日期。
+
+## F40 阶段间的父进程回收
+
+F40 的 `episode`、`anchor`、`cost` 已完成，`match_1` 在 2026-10-30 16:51:14 达到 100 GiB，被 guard 结束，退出码 137，`memory.max` 事件增加 7，OOM 事件为零。已签收 192 日匹配结果，支持文件合计 166,400 字节。抽查首日与 2024-09-30 的进程 RSS 高水位均约 24.5–24.8 GiB，包含 fork 共享页，不能相加作为物理占用。
+
+复用 `calibrate_f40_stages` 现有 `stage_admission` 接口及 `formal_worker_memory.reclaim_worker_memory`：阶段结束已释放支持数组并关闭工作池，后续池创建前在父进程回收 GC、Arrow 池和 glibc 空闲页。该入口只回收无引用内存，不更改参数、阶段支持、分位数、进程预算或 100 GiB 上限。按正式续跑直接复用已签收阶段，每个池创建前保存 RSS、scope 内存和实际回收量，避免另跑一遍全期诊断。回收后 scope 须低于 32 GiB，为既有 48 GiB 图预算、16×512 MiB 候选缓存、8 GiB 输入缓存和至少 4 GiB 辅助空间留位；否则停止派发。回归核对四阶段参数及分位数不变、回收发生在建池之前，并验证超额时不创建工作池。
+
+首个 F40 池创建前另复用同模块的 `freeze_shared_runtime`，只执行一次。父进程的 601 日核与结构收据、源清单会跨阶段保留，worker 不消费这些常驻对象；冻结 GC 常驻代避免子进程遍历这些继承对象而触发写时复制。后续各阶段仍使用正常 GC 与空闲页回收，不重复冻结新业务对象。该机制与 RSS 包含大量共享页、匹配支持仅 166 KB 的现场一致；实际效果由正式阶段准入记录及后续 scope 占用核对。
+
+核收据的逐股摘要在 `freeze_kernels` 后已无计算消费者；后续只有 `capacity` 读取其 `phase/date/artifacts`。进入 F40 前保留这三项引用并释放内存中的完整核收据，原签名文件仍在结果根完整保留。`profile_daily_only` 在此之前返回，日剖析所需收据哈希保持原样；结构冻结继续使用完整结构收据。该依赖核对使内存释放发生在最终消费者之后。
+
+`5f371e43df90f7b8fc41b89bde52d45e5a400907` 已合入并推送 main，服务器已核对该版本。原版回归为本地 124 项通过、4 项平台跳过，Linux 128 项通过；[回归](2026-10-30-sse-memory-admission-evidence/f40-stage-memory-regression.log)覆盖四阶段参数与分位数一致、首池前一次常驻冻结、后续阶段回收及超额不建池。17:13:06 从原根恢复，实际回收与物理占用继续通过阶段准入记录及 scope 核对。
