@@ -1,0 +1,14 @@
+{
+  "snapshot_utc": "2026-10-30T18:54:04Z",
+  "target": "9d0ce34670362b28454d26d5db68a18424768f5b",
+  "reference_check": "passed",
+  "github_main_at_publication": "6cf04e6bbc46c4e995344bdde80cea555cfac918",
+  "github_fetch_target_verified": true,
+  "fetch_stdout": "",
+  "fetch_stderr": "From github.com:MengerWen/sirui-quant-research\n * branch              9d0ce34670362b28454d26d5db68a18424768f5b -> FETCH_HEAD\n",
+  "merge": "Updating a99ab387..9d0ce346\nFast-forward\n scripts/finish_sse_public340_calibration.py        | 173 +++++++++++++++++++++\n .../tests/test_finish_sse_public340_calibration.py |  56 +++++++\n 2 files changed, 229 insertions(+)\n create mode 100644 scripts/finish_sse_public340_calibration.py\n create mode 100644 scripts/tests/test_finish_sse_public340_calibration.py\n",
+  "tests_returncode": 0,
+  "tests_stdout": "{\"python\": \"/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python\", \"scientific_code_sha256\": \"b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854\", \"coordinator_scientific_sha256\": \"845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff\", \"unchanged\": true}\n..........                                                               [100%]\n10 passed in 0.93s\n",
+  "tests_stderr": "",
+  "validation_script": "set -e\nexport SIRUI_REPO_ROOT=/tmp/wenjie-sse-formal-17e9a303-20261029-01a1885a\nexport SIRUI_VENV=/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv\nsource scripts/server-env.sh\nexport PYTHONPATH=\"$PWD/scripts\"\npython -c 'import sys,json,subprocess\nfrom pathlib import Path\nimport run_sse_public340_calibration as c\nfrom algobench.formal_calibration_lineage import scientific_code_identity\noriginal=subprocess.check_output(['\"'\"'git'\"'\"','\"'\"'show'\"'\"','\"'\"'17e9a303:scripts/run_sse_public340_calibration.py'\"'\"'],text=True)\nassert c.coordinator_scientific_ast(original)==c.coordinator_scientific_ast(Path('\"'\"'scripts/run_sse_public340_calibration.py'\"'\"').read_text())\nscience=scientific_code_identity()['\"'\"'content_sha256'\"'\"'];coord=c.coordinator_scientific_sha()\nassert science=='\"'\"'b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854'\"'\"'\nassert coord=='\"'\"'845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff'\"'\"'\nprint(json.dumps(dict(python=sys.executable,scientific_code_sha256=science,coordinator_scientific_sha256=coord,unchanged=True)))\n'\npython -m py_compile scripts/finish_sse_public340_calibration.py\npython -m pytest -q scripts/tests/test_finish_sse_public340_calibration.py 因子/algobench/tests/test_formal_sse_structural_reduction.py --basetemp /home/wenjie/.local/state/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/pytest-finish-r01"
+}
