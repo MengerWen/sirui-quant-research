@@ -72,6 +72,7 @@
 | [2026-10-30 10:38:34](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1038.json) | structural 350/601，已停 | 2025-06-17 | 4.40（含停止） | 78.48 | 2 / 0 | 容量准入退出后两日在途取消；旧峰值投影 645.66 GB，硬限 644.25 GB |
 | [2026-10-30 11:40:22](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1140.json) | structural 393/601 | 2025-08-15 | 7.15 | 77.72 | 0 / 0 | 本阶段全期约 95.67 GB，包络 320 GB；系统盘余量约 3.66 GB |
 | [2026-10-30 12:10:24](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1210.json) | structural 400/601，已停 | 2025-08-26 | 2.60（含停止） | 77.72 | 2 / 0 | 未签收日归档重建后，容量快照身份不一致；随后两日在途取消 |
+| [2026-10-30 12:51:55](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1251.json) | structural 401/601 | 2025-08-27 | 2.42 | 75.09 | 0 / 0 | 本阶段全期约 96.40 GB，包络 320 GB；系统盘余量约 3.65 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
