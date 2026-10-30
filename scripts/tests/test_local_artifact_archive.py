@@ -49,7 +49,7 @@ def test_changed_source_is_not_eligible_for_release(tmp_path):
         archive.verify_sources(result)
 
 
-@pytest.mark.parametrize('name', ['../outside', 'C:/outside', '/outside', 'a\\b', '.git/config', 'a:stream', 'a/./b'])
+@pytest.mark.parametrize('name', ['../outside', 'C:/outside', '/outside', 'a\\b', '.git/config', '.GIT/config', 'a:stream', 'a/./b'])
 def test_archive_paths_stay_inside_explicit_root(name):
     with pytest.raises(ValueError):
         archive.relative_name(name)
@@ -84,3 +84,19 @@ def test_powershell_release_checks_entire_batch_before_deletion(tmp_path, change
         assert result.returncode == 0, result.stderr.decode(errors='replace')
         assert json.loads(result.stdout)['removed_files'] == 2
         assert not list(source.iterdir())
+
+
+@pytest.mark.skipif(os.name != 'nt', reason='Windows native deletion entrypoint')
+def test_powershell_release_can_select_an_exact_manifest_member(tmp_path):
+    source, manifest, _ = make_archive(tmp_path)
+    command = [
+        'powershell.exe', '-NoProfile', '-File',
+        str(Path(archive.__file__).with_name('release_local_archive.ps1')),
+        '-Manifest', str(manifest), '-ExpectedManifestSha256', archive.digest(manifest),
+        '-ExpectedRoot', str(source.resolve()), '-OnlyPath', 'one.txt',
+    ]
+    result = subprocess.run(command, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    assert result.returncode == 0, result.stderr.decode(errors='replace')
+    assert json.loads(result.stdout)['removed_files'] == 1
+    assert not (source / 'one.txt').exists()
+    assert (source / 'two.txt').read_bytes() == b'original\r\n'

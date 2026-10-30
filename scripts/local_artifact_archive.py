@@ -19,7 +19,7 @@ def relative_name(value):
     if (not value or path.is_absolute() or PureWindowsPath(value).drive
             or "\\" in value or ":" in value
             or any(p in ("", ".", "..") for p in value.split("/"))
-            or ".git" in path.parts):
+            or ".git" in (p.casefold() for p in path.parts)):
         raise ValueError("Expected a relative path outside Git metadata")
     return path
 

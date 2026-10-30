@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$Manifest,
     [Parameter(Mandatory=$true)][string]$ExpectedManifestSha256,
-    [Parameter(Mandatory=$true)][string]$ExpectedRoot
+    [Parameter(Mandatory=$true)][string]$ExpectedRoot,
+    [string[]]$OnlyPath = @()
 )
 $ErrorActionPreference = 'Stop'
 if ((Get-FileHash -LiteralPath $Manifest -Algorithm SHA256).Hash -ine $ExpectedManifestSha256) { throw 'Manifest identity differs' }
@@ -26,12 +27,17 @@ function Assert-Source($row) {
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ine $row.sha256) { throw 'Source content changed' }
     return $path
 }
-# Check the complete batch before deleting, then recheck each source individually.
-foreach ($row in $record.payload.files) { $null = Assert-Source $row }
+$files = @($record.payload.files)
+if ($OnlyPath.Count -gt 0) {
+    $files = @($files | Where-Object { $OnlyPath -ccontains $_.path })
+    if ($files.Count -ne $OnlyPath.Count) { throw 'Selected paths are missing or duplicated' }
+}
+# Check the complete selected batch, then recheck each source individually.
+foreach ($row in $files) { $null = Assert-Source $row }
 $removed = 0
 $bytes = [long]0
 $retained = @()
-foreach ($row in $record.payload.files) {
+foreach ($row in $files) {
     try {
         $path = Assert-Source $row
         Remove-Item -LiteralPath $path -ErrorAction Stop
