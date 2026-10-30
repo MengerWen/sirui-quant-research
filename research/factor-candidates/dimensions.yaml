@@ -132,7 +132,7 @@ dimensions:
       checked_url: https://doi.org/10.1007/s11579-020-00278-7
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-A670F117DCB9
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认：Q1 最直接：开盘已执行的量占历史成交容量的比例。报告建议 a：P0，b：P0，c：未提及。
   open_questions:
   - a（DIM-EXEC-PROGRESS）：母单大小和完成时间不可见；集合竞价成交是否纳入已执行量；历史容量在事件日是否失真。
   - b（DIM-META-PROGRESS）：需要先建立稳定的“正常日内累计成交曲线”；不同板块、开盘跳空日、公告日的正常曲线应分层，而不能使用单一历史均值。
@@ -312,7 +312,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1103%2FPhysRevE.71.066122
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-EF138AB982DD
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：Q1、Q3：前几天是否同向执行；因子库里有前几天开盘 5 分钟的值。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-EXEC-CROSSDAY）：会员不是最终账户；当前数据无身份；需区别同一资金延续与全市场同向交易。
   - b（DIM-META-PERSIST）：要区分“同一母单跨日”与“多个机构同向拥挤”。
@@ -395,7 +395,7 @@ dimensions:
       checked_url: https://doi.org/10.1007/s11579-020-00278-7
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-A670F117DCB9
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：未提及，c：未提及。
   open_questions:
   - a（DIM-EXEC-SCHEDULE）：所有股票都在09:35评分，固定“当前时刻”本身没有横截面差异；需落实到股票历史习惯、事件日和出场期限。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
@@ -629,7 +629,7 @@ dimensions:
       checked_url: https://alpha-quanter.com/level2_paper4_single_page.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D734661DB6B2
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：三份报告都建议 P0；算法单常参与开盘集合竞价。数据路径先核。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-AUCTION-PRICE）：早期虚拟价不代表可执行成交；停牌/无竞价成交的开盘价如何解释。
   - b（DIM-AUCTION-PRICE）：2020 年前历史不可回补；沪深竞价数据字段语义应逐字段验证。
@@ -850,7 +850,7 @@ dimensions:
       checked_url: https://alpha-quanter.com/level2_paper4_single_page.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D734661DB6B2
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：同上。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-AUCTION-DEMAND）：未匹配量是虚拟清算价口径，不是全簿买卖差；不同供应商表示方式可能不同。
   - b（DIM-AUCTION-IMB）：需要识别未匹配量是单边真实需求、价格限制造成的机械积压，还是竞价博弈。
@@ -997,7 +997,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1086%2F250095
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-86B5D7ED7130
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P0。
   open_questions:
   - a（DIM-AUCTION-CANCEL）：快照数量下降可能由虚拟价变化导致；交易所确认时间、券商暂存委托与实际撤单需分清。
   - b（DIM-AUCTION-CANCEL）：不能把价格变动导致的可见未匹配量变化机械解释为撤单。
@@ -1187,8 +1187,8 @@ dimensions:
       note: 链接已尝试；作者/题名或可识别的原件仍未核齐。HTTP 状态见 link_checks。
       checked_url: https://alpha-quanter.com/level2_paper4_single_page.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D734661DB6B2
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-AUCTION-DEMAND 用同一份数据，跟在它后面做。报告建议 a：P0，b：未提及，c：P0。
   open_questions:
   - a（DIM-AUCTION-CARRY）：09:25—09:30接收/暂存规则和行情口径须按交易所、日期区分；不能假定订单号跨日或跨市场连续。
   - c（DIM-AUC-EQUIL）：09:25至09:30静默期内场外发出的订单在交易所主机缓存并在09:30:00集中涌入，需要从09:30:00首秒的逐笔委托时间戳与序列号中精确剥离静默期积压单与09:30后实时触发的算法单。
@@ -1386,7 +1386,7 @@ dimensions:
       checked_url: https://www.fxbaogao.com/detail/4224663
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-DADB28B14FF7
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：三份报告都建议 P0；日线即可计算。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-OVERNIGHT-GAP）：除权除息造成的机械跳空必须识别；开盘价是否真实成交；跳空原因仍需事件数据。
   - b（DIM-OVERNIGHT-GAP）：必须把机械除权、分红和公司行动从真实 gap 中剔除。
@@ -1562,7 +1562,7 @@ dimensions:
       checked_url: https://finance.sina.com.cn/stock/hkstock/hkstocknews/2025-05-25/doc-inexuumu3626595.shtml
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D44332B22A0B
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：10-29 已测到：前一日上涨的股票上信号更强。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-PREV-RETURNS）：相同昨日收益可能由早盘、尾盘或涨停形成；有必要保留路径来源。
   - b（DIM-RECENT-STATE）：避免把可由现有算法因子隐含出来的成交活跃度重复入库。
@@ -1809,7 +1809,7 @@ dimensions:
       checked_url: https://alpha-quanter.com/level2_paper4_single_page.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D734661DB6B2
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：10-29 已测到：成交活跃的股票上信号更强；也是 DIM-EXEC-PROGRESS 的分母。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-PREV-ACTIVITY）：成交笔数受撮合拆分影响，不等于账户数量；涨停低量不是一般低关注。
   - b（DIM-RECENT-STATE）：避免把可由现有算法因子隐含出来的成交活跃度重复入库。
@@ -2005,7 +2005,7 @@ dimensions:
       checked_url: https://finance.sina.com.cn/stock/hkstock/hkstocknews/2025-05-25/doc-inexuumu3626595.shtml
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D44332B22A0B
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：Q2；三份报告都建议 P0；成本低。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-VOLATILITY-STATE）：涨跌停截断波动；报价跳动与成交价买卖反弹需区分；不能使用当天全日波动。
   - b（DIM-RECENT-STATE）：避免把可由现有算法因子隐含出来的成交活跃度重复入库。
@@ -2096,8 +2096,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://arxiv.org/html/1011.6402
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-403DC0C85416
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：未提及），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：未提及。
   open_questions:
   - a（DIM-FLOAT-CAPACITY）：总股本、流通股本、自由流通股本要分开；股本变更须按生效/可知时点处理。
   - b（DIM-LIQUIDITY-CAPACITY）：流通市值本身只是慢变量，应尽量转成“当前可交易容量状态”。
@@ -2277,8 +2277,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016/j.chieco.2008.09.002
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-DEFF444836CF
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-PRICE-LIMIT）：不要对2020年以来全样本硬编码10%/20%；IPO无涨跌幅期、ST和制度切换单独标记。
   - b（DIM-LIMIT-STATE）：主板、创业板、科创板以及 ST 等不同限幅应分开建模。
@@ -2422,8 +2422,8 @@ dimensions:
       note: 链接已尝试；作者/题名或可识别的原件仍未核齐。HTTP 状态见 link_checks。
       checked_url: https://www.fxbaogao.com/detail/4224663
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-DADB28B14FF7
-  priority: P0
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-PREV-ACTIVITY 用同一份数据，跟在它后面做。报告建议 a：P1，b：未提及，c：P0。
   open_questions:
   - a（DIM-TPLUSONE-INVENTORY）：公开成交无法恢复09:35各账户可卖库存、底仓和出售意愿；新买入部分与原有可卖底仓须分开。
   - c（DIM-OVN-GAP）：极端高开（如接近涨停板）或极端低开（接近跌停板）时，跳空幅度受涨跌停限制截断，需结合集合竞价未匹配量还原隐含的真实隔夜跳空意愿。
@@ -2585,8 +2585,8 @@ dimensions:
       note: 登记作者、题名一致；所引原链接当前受限或不可访问，未记 yes。
       checked_url: https://api.crossref.org/works/10.1103%2FPhysRevX.1.021006
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B65DDE9F2290
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P1），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和现有 depth、cancel 参照族重叠多，先弄清现有列覆盖了什么。报告建议 a：P0，b：P0，c：P1。
   open_questions:
   - a（DIM-LOB-DEPTH）：可见挂单可能撤走；3秒快照不反映所有事件前深度；需统一沪深口径。
   - b（DIM-OPEN-LOB）：重点不是简单深度水平，而是“相对于母单方向和速度的可消耗深度”；要避免重复现有“和盘口深度匹配”字段。
@@ -2737,7 +2737,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1103%2FPhysRevX.1.021006
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B65DDE9F2290
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P0，c：P1。
   open_questions:
   - a（DIM-LOB-SHAPE）：十档之外不可见；挂单集中不等于真实可执行的持续阻力。
   - b（DIM-OPEN-LOB）：重点不是简单深度水平，而是“相对于母单方向和速度的可消耗深度”；要避免重复现有“和盘口深度匹配”字段。
@@ -2876,8 +2876,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1088/1742-5468/aa7a3e
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-DD4598263E27
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P1），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和现有 depth、cancel 参照族重叠多，先弄清现有列覆盖了什么。报告建议 a：P0，b：P0，c：P1。
   open_questions:
   - a（DIM-LOB-RESILIENCE）：观察响应必须在09:35前完成；补单不能证明同一账户或原生冰山订单。
   - b（DIM-OPEN-CANCEL）：和你们现有“撤单节奏、盘口深度匹配”字段重叠度需要逐字段盘点。
@@ -3075,7 +3075,7 @@ dimensions:
       checked_url: ''
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-C561F1BD0606
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P0，c：P1。
   open_questions:
   - a（DIM-LOB-FLOW）：未被算法识别器选中不代表人工单；不能把“非算法残差”命名为散户。
   - b（DIM-OPEN-OFI）：成交方向分类和撤单型 OFI 要统一口径。
@@ -3265,7 +3265,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.jbankfin.2006.08.007
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-CFFBCBFAD918
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P0，c：P1。
   open_questions:
   - a（DIM-ORDER-SIZE）：一笔大委托可撮合成很多小成交；固定金额阈值受股价与市值影响。
   - b（DIM-OPEN-LARGE）：不应使用固定金额阈值跨股票比较，至少要考虑股票流动性和价位。
@@ -3348,8 +3348,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1088/1742-5468/aa7a3e
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-DD4598263E27
-  priority: P0
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：未提及），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和现有 depth、cancel 参照族重叠多，先弄清现有列覆盖了什么。报告建议 a：P1，b：P0，c：未提及。
   open_questions:
   - a（DIM-CANCEL-SUPPLY）：窗口末未结束订单属于右删失，不能拿09:35后的撤单补全寿命；“重挂”只是行为关联推断，不证实同一账户。
   - b（DIM-OPEN-CANCEL）：和你们现有“撤单节奏、盘口深度匹配”字段重叠度需要逐字段盘点。
@@ -3407,7 +3407,7 @@ dimensions:
       checked_url: https://arxiv.org/pdf/1412.2152
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-01EE22D8EF8A
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认：Q2 最直接：开盘 5 分钟里，同样多的算法单把价格推动了多少。只有报告 a 提出，但用现有因子和分钟线就能算。报告建议 a：P0，b：未提及，c：未提及。
   open_questions:
   - a（DIM-PRICE-RESPONSE）：09:34:59的事件不能用之后十秒响应；消息同时驱动订单与价格时无法单独归因。
   - 现有参照族重叠：开盘五分钟订单、成交、撤单、深度或其历史/截面聚合存在输入或统计口径重叠；对照两市 FAM-REF-*-OLD-001、CANCEL-BUY/SELL-001、DEPTH-001 的 columns。这里只登记关系，未计算相关性、未认证增量，不能以改名视为新信息。
@@ -3465,7 +3465,7 @@ dimensions:
       checked_url: https://arxiv.org/abs/2610.33400
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-6C152C40FD4A
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：未提及，c：未提及。
   open_questions:
   - a（DIM-TRADING-TEMPO）：交易所批量时间戳、通道延迟会制造聚集；单个极短信号能否延续到10分钟需机制桥梁。
   - 现有参照族重叠：开盘五分钟订单、成交、撤单、深度或其历史/截面聚合存在输入或统计口径重叠；对照两市 FAM-REF-*-OLD-001、CANCEL-BUY/SELL-001、DEPTH-001 的 columns。这里只登记关系，未计算相关性、未认证增量，不能以改名视为新信息。
@@ -3609,7 +3609,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.jbankfin.2006.08.007
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-CFFBCBFAD918
   priority: P1
-  priority_reason: 暂按报告建议（a：P0，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P0，b：P1，c：P1。
   open_questions:
   - a（DIM-FLOWS-HISTORY）：资金流分类算法/大单阈值；成交买卖双方资金守恒，主动净流不等于流入公司或账户净增仓。
   - b（DIM-ACTIVE-FLOW）：严格做 point-in-time 审计。
@@ -3787,7 +3787,7 @@ dimensions:
       checked_url: https://investor.szse.cn/knowledge/stock/margin/t20190724_568897.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BE08173DF786
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-MARGIN-SHORT）：余额下降可能是主动偿还；借券不等于卖空成交；历史制度不能用当前规则回填。
   - b（DIM-MARGIN-SHORT）：当前中国融券规模和制度经历过多次变化，历史样本需做制度分段。
@@ -3928,7 +3928,7 @@ dimensions:
       checked_url: https://qks.sufe.edu.cn/J/CJYJ/Article/Details/A44c2c628-9dee-45e0-b8ab-0f112001e2d9/CN
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-9EB9E759B9A3
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-LHB）：单日榜与多日累计榜不可混用；相同席位可服务不同客户；缺榜不是无机构交易。
   - b（DIM-DRAGON-TIGER）：龙虎榜是事后披露，必须只使用 T-1 及更早披露。
@@ -4006,7 +4006,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.jfineco.2006.09.007
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BC6AF87F9140
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：未提及，c：未提及。
   open_questions:
   - a（DIM-OWNERSHIP）：季报截面与当日真实持仓不同；共持有不保证当天同向买卖；可售库存不可直接恢复。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
@@ -4081,7 +4081,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.jfineco.2006.09.007
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BC6AF87F9140
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：未提及。
   open_questions:
   - a（DIM-FUND-REDEMPTION）：最终日终份额、后来披露的赎回不能前视；现金缓冲、期货套保和卖出选择会改变股票执行。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
@@ -4291,8 +4291,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016%2F0304-405X%2884%2990024-2
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F05EA4C7DF67
-  priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P1），待用户确认
+  priority: P0
+  priority_reason: 用户 2026-10-30 确认：由 P1 升为 P0。P0 里需要一个直接回答 Q3 的维度；公告数据第 1 轮已核到，财报季样本多。指数调样也回答 Q3，但一年两次，Development 期里约 4 次，样本太少。报告建议 a：P1，b：P0，c：P1。
   open_questions:
   - a（DIM-EVENT-CLOCK）：只知公告日期不足以确认当天09:35前可得；首次公开、供应商入库和修订日期应分开。
   - b（DIM-CORP-NEWS）：需要完整 point-in-time 公告时间，不可用报告期或发布日期的日级字段代替。
@@ -4495,7 +4495,7 @@ dimensions:
       checked_url: https://doi.org/10.1016%2F0304-405X%2884%2990024-2
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F05EA4C7DF67
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P0，c：P1。
   open_questions:
   - a（DIM-EARNINGS-NEWS）：同比增长不等于超预期；无历史预测只能称财务变化；需区分预告、快报、正式报表的信息增量。
   - b（DIM-CORP-NEWS）：需要完整 point-in-time 公告时间，不可用报告期或发布日期的日级字段代替。
@@ -4661,7 +4661,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1111%2Fj.1540-6261.2009.01501.x
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-8BCEB3CF73FB
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P1。
   open_questions:
   - a（DIM-ANALYST）：一致预期回填、研报实际取得时间；长期估值目标若没有今日订单渠道应标超出周期。
   - b（DIM-ANALYST）：vendor 的“预测发布日期”是否等同市场首次可见时间。
@@ -4836,7 +4836,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1093%2Frfs%2Fhhu041
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-EB7A8C47A075
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-INDEX-REBAL）：公告日、生效日、最后跟踪收盘不同；不能用后来生效成分倒推公告前已知名单。
   - b（DIM-INDEX-REBAL）：区分公告日、生效日前倒数交易日、生效日；不同指数基金实际跟踪规模也重要。
@@ -5016,7 +5016,7 @@ dimensions:
       checked_url: https://xuebao.sjtu.edu.cn/sjtu_en/EN/abstract/article/1007-1172/42542
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BC4F53CF51A8
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-FLOAT-SUPPLY）：解禁不等于马上出售；大宗交易与竞价卖出不同；计划额度不是今天真实未执行额。
   - b（DIM-UNLOCK-CORPACT）：需要区分公告日、登记日、除权除息日和实际到账日。
@@ -5070,7 +5070,7 @@ dimensions:
       checked_url: https://www.ricequant.com/doc/rqdata/python/stock-mod
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B9AD8B8139E7
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：未提及。
   open_questions:
   - a（DIM-BUYBACK）：计划不代表当天入场；事后披露的执行金额不能回填；价格上限与实施规则会变。
   - 09:35 可用性须以实际公布/接收时刻为准；小样本不验证首次发布、全历史或因子效果。
@@ -5244,7 +5244,7 @@ dimensions:
       checked_url: https://xuebao.sjtu.edu.cn/sjtu_en/EN/abstract/article/1007-1172/42542
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BC4F53CF51A8
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-CORP-ACTIONS）：前复权是否纳入后来事件；除权参考价与实际昨日收盘不同；到账日不一定是除权日。
   - b（DIM-UNLOCK-CORPACT）：需要区分公告日、登记日、除权除息日和实际到账日。
@@ -5375,8 +5375,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1371/journal.pone.0120312
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-90FB268F7739
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：未提及，c：P0。
   open_questions:
   - a（DIM-TRADING-REGIME）：不能将状态缺失当普通股票；2020创业板改革、2026规则更新等按当日处理。
   - c（DIM-HIST-LIMIT）：主板（10%）与科创板/创业板（20%）的涨跌停阈值不同，在构建距离涨跌停板相对空间特征时，需要做板块标准化或引入板块交互项供树模型学习非线性分裂点。
@@ -5557,7 +5557,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.3390%2Fsu11041037
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F293019265D5
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：邹哥 10-27 提过同行业联动；三份报告都建议 P0。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-INDUSTRY-FLOW）：行业共同收益与独立信息扩散要区分；目标股票不宜机械决定自己的同业背景。
   - b（DIM-INDUSTRY-LEAD）：需要防止把市场 beta 当作行业 lead-lag。
@@ -5713,8 +5713,8 @@ dimensions:
       note: 登记作者、题名一致；所引原链接当前受限或不可访问，未记 yes。
       checked_url: https://api.crossref.org/works/10.3390%2Fsu11041037
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F293019265D5
-  priority: P0
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-INDUSTRY-FLOW 用同一份数据，跟在它后面做。报告建议 a：P1，b：P0，c：P0。
   open_questions:
   - a（DIM-LEADER-OPEN）：不能把当天最终领涨股定义为龙头；事前龙头、开盘最活跃股与大市值股并不相同。
   - b（DIM-INDUSTRY-LEAD）：需要防止把市场 beta 当作行业 lead-lag。
@@ -5885,7 +5885,7 @@ dimensions:
       checked_url: ''
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BAFA7CBA9AE1
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：10-29 已测到：大盘低开的日子，算法单信号的准确度更高。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-MARKET-OPEN）：不要把用户观察当预设方向；指数开盘时成分更新不齐，指数和全A表现也不等价。
   - b（DIM-MARKET-OPEN）：大盘指数点位公司库没有，但 RQData 有指数分钟；应避免供应商时间戳不同步。
@@ -6020,8 +6020,8 @@ dimensions:
       note: 链接已尝试；作者/题名或可识别的原件仍未核齐。HTTP 状态见 link_checks。
       checked_url: https://pmc.ncbi.nlm.nih.gov/articles/PMC10289463/
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-6010820E87B1
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-STYLE-STATE）：风格定义及暴露版本；风格同向不等于真实量化持仓同向。
   - b（DIM-STYLE-BREADTH）：不能用当日 09:35 后才形成的涨跌停家数。
@@ -6197,8 +6197,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016/S0304-405X(99)00057-4
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D99F09DF4643
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-MARKET-OPEN 用同一份数据，跟在它后面做。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-MARKET-BREADTH）：当天最终涨跌停家数禁用；无成交股票不能当平盘；区分数量广度与市值广度。
   - b（DIM-MARKET-OPEN）：大盘指数点位公司库没有，但 RQData 有指数分钟；应避免供应商时间戳不同步。
@@ -6254,8 +6254,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016/S0304-405X(99)00057-4
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D99F09DF4643
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：未提及，c：未提及），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-MARKET-OPEN 用同一份数据，跟在它后面做。报告建议 a：P0，b：未提及，c：未提及。
   open_questions:
   - a（DIM-LIQUIDITY-COMMON）：本身缺失/行情延迟也会表现为深度下降；不能据此认定有特定机构强平。
   - 09:35 可用性须以实际公布/接收时刻为准；小样本不验证首次发布、全历史或因子效果。
@@ -6414,7 +6414,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1080%2F14697688.2019.1660398
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-AB0DB48FB4F7
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：Q4：全市场算法单的同步程度，用现有因子库做截面汇总就能算。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-ALGO-CROWDING）：算法占比高不等于策略拥挤；高同步可能由公共新闻或同一执行服务造成；识别器漂移需与市场变化分开。
   - |-
@@ -6796,8 +6796,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016/j.ememar.2025.101307
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-EDD73F446C39
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-FUT-BASIS 用同一份数据，跟在它后面做。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-FUT-LEAD）：五个一分钟观测不足以稳健估计当日领先模型；报价频率差异可制造表观领先。
   - b（DIM-FUT-LEADLAG）：1 分钟频率可能低估几秒级关系；但就你的持有期而言仍足够作为 regime。
@@ -6916,8 +6916,8 @@ dimensions:
       note: DOI 题名一致；报告作者写法与登记作者待人工逐名确认。
       checked_url: https://api.crossref.org/works/10.1016%2Fj.ememar.2025.101307
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-EDD73F446C39
-  priority: P0
-  priority_reason: 暂按报告建议（a：P1，b：P0，c：未提及），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-FUT-BASIS 用同一份数据，跟在它后面做。报告建议 a：P1，b：P0，c：未提及。
   open_questions:
   - a（DIM-FUT-TERM）：双向移仓会增加成交但不一定新增方向风险；交割结算信息不能提前使用。
   - b（DIM-FUT-BASIS）：09:35 只能使用当时可见主力合约价格；换月、分红预期和资金成本会影响基差。
@@ -7099,8 +7099,8 @@ dimensions:
       note: 上交所基金网站页面题名与发布机构一致。
       checked_url: https://etf.sse.com.cn/fund/learning/strategy/c/5704303.shtml
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B2C704A465B4
-  priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：分钟级折溢价要 ETF 分钟线，米筐全期取数 PLAN 里没有。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-ETF-PREMIUM）：IOPV不一定可执行、可能陈旧；跨市场/停牌/现金替代会改变偏离解释。
   - b（DIM-ETF-PRESSURE）：A 股 ETF T+0、股票 T+1 以及不同 ETF 申赎规则会使美国证据不能直接套用。
@@ -7277,7 +7277,7 @@ dimensions:
       checked_url: https://finance.unibocconi.eu/sites/default/files/files/media/attachments/20150930%2520Do%2520ETFs%2520Increase%2520Volatility%2520v120151006103916.pdf
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-AC0C474BA948
   priority: P0
-  priority_reason: 暂按报告建议（a：P0，b：P0，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认：邹哥 10-27 提过 ETF 盘口压力；回答 Q3：和 ETF 篮子同向的股票流，更可能是流动性资金。报告建议 a：P0，b：P0，c：P0。
   open_questions:
   - a（DIM-ETF-ORDERFLOW）：普通二级市场交易不等于申赎；ETF对冲可以用期货或库存；不能预设总是ETF领先。
   - b（DIM-ETF-PRESSURE）：A 股 ETF T+0、股票 T+1 以及不同 ETF 申赎规则会使美国证据不能直接套用。
@@ -7443,8 +7443,8 @@ dimensions:
       note: 上交所基金网站页面题名与发布机构一致。
       checked_url: https://etf.sse.com.cn/fund/learning/strategy/c/5704303.shtml
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B2C704A465B4
-  priority: P0
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：拿不到盘中申赎，只有日终份额。报告建议 a：P1，b：未提及，c：P0。
   open_questions:
   - a（DIM-ETF-CREATION）：最终日终份额变化禁用；净额掩盖双向申赎；AP使用既有库存会打断简单传导。
   - c（DIM-ETF-ARB）：一只股票往往同时归属于多只宽基ETF（如300ETF、A500ETF）和行业ETF（如半导体ETF、医药ETF），在聚合个股层面的ETF传导指标时，需按各ETF在09:30–09:35的实时成交额（流动性活跃度）与个股在该ETF中的权重进行双重加权，以突出交易最活跃的主力ETF的套利传导作用6。
@@ -7519,7 +7519,7 @@ dimensions:
       checked_url: https://etf.sse.com.cn/fund/learning/strategy/c/5704303.shtml
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B2C704A465B4
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：未提及，c：未提及。
   open_questions:
   - a（DIM-ETF-BASKET）：预估现金差额与事后实际差额不同；单市场/跨市场规则不同；现金替代不保证当天固定方向执行。
   - 09:35 可用性须以实际公布/接收时刻为准；小样本不验证首次发布、全历史或因子效果。
@@ -7706,7 +7706,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1016%2Fj.frl.2024.105108
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F8357E2F603D
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P0），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P0。
   open_questions:
   - a（DIM-ETF-OWNERSHIP）：是ETF占该股多少供给，而不只是该股占ETF多少权重；抽样复制与披露滞后。
   - b（DIM-ETF-EXPOSURE）：ETF 持仓权重与实际资金流要分开；被很多 ETF 持有不等于当天有 ETF 流入。
@@ -7864,7 +7864,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1080%2F00036846.2024.2337815
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F88348AC0E2A
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-CB-LEAD）：分钟成交量不能冒充主动失衡；临停、赎回、正股停牌与历史规则改变。
   - b（DIM-CB-LEAD）：转债自身流动性极度不均，低流动性债不能作为领先市场。
@@ -8016,7 +8016,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1080%2F00036846.2024.2337815
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F88348AC0E2A
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P1），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P1。
   open_questions:
   - a（DIM-CB-CONVERSION）：不能用当前转股价重算过去；负溢价不等于当天可兑现，转股到账/可卖规则须匹配。
   - b（DIM-CB-LEAD）：转债自身流动性极度不均，低流动性债不能作为领先市场。
@@ -8192,7 +8192,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.gfj.2022.100725
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D0B055406605
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P2。
   open_questions:
   - a（DIM-OPTION-IV）：开盘稀疏成交、宽价差与分钟价格不同步；当天日频Greek/IV不可使用。
   - b（DIM-OPTIONS-STATE）：只使用 09:35 前可见的期权链；希腊值和 IV 的 vendor 计算时间戳需要核验。
@@ -8343,7 +8343,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.gfj.2022.100725
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D0B055406605
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P2。
   open_questions:
   - a（DIM-OPTION-SKEW）：期限和价内外程度对齐；公开日频skew/PCR不能用于当日09:35。
   - b（DIM-OPTIONS-STATE）：只使用 09:35 前可见的期权链；希腊值和 IV 的 vendor 计算时间戳需要核验。
@@ -8452,7 +8452,7 @@ dimensions:
       checked_url: https://doi.org/10.1017/S002210901000013X
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-B1D323CD8180
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：P2。
   open_questions:
   - a（DIM-OPTION-HEDGING）：总持仓量是多空配对，不给交易商方向；不能凭OI宣布某价位必有“Gamma墙”。
   - c（DIM-OPT-SKEW）：RQData提供的1分钟级期权希腊字母与隐含波动率是基于特定无风险利率与分红率假设预计算的，需在09:30–09:35实盘流中检验虚值期权因早盘流动性稀疏导致的报价跳点与IV失真问题。
@@ -8599,7 +8599,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1111%2Firfi.70008
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F6159978B0FC
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P2。
   open_questions:
   - a（DIM-AH-RELATIVE）：两地停牌/假日差异；长期溢价与当日信息不同；不能把同日港股收盘倒灌A股早盘。
   - b（DIM-HK-AH）：香港和内地节假日、开盘时点、停牌不同，必须严格对齐。
@@ -8762,7 +8762,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1111%2Firfi.70008
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F6159978B0FC
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：P1，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：P1，c：P2。
   open_questions:
   - a（DIM-HK-SESSION）：09:35港股已经开市，不宜统称隔夜；前日港股全天变化有一部分已被A股吸收。
   - b（DIM-HK-AH）：香港和内地节假日、开盘时点、停牌不同，必须严格对齐。
@@ -8853,7 +8853,7 @@ dimensions:
       checked_url: https://www3.hkexnews.hk/sdw/mutualmarket/SH.htm
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-91BC84EA77BB
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：P2。
   open_questions:
   - a（DIM-CONNECT-FLOW）：历史日频与现行季度口径断点；北向不等于全部境外资金；持股变化不等于单纯买卖流。
   - c（DIM-CROSS-HK）：需在实盘环境中确认RQData的港股1分钟线是否存在15分钟延时（港交所对基础行情通常有15分钟延时，实时行情需单独授权），若09:35无法获取当日09:30–09:35的实时港股分钟线，则该维度只能使用前一日15:00–16:00的港股尾盘1小时数据。
@@ -8981,7 +8981,7 @@ dimensions:
       checked_url: https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.1990.tb02438.x
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BDC7C850DAA3
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P2。
   open_questions:
   - a（DIM-A50-OFFSHORE）：跨篮子差异不是套利基差；夜盘交易日归属、时段历史变更与假日不同。
   - b（DIM-GLOBAL-OVERNIGHT）：先获取夜盘 A50，比全面引入美国个股数据更直接。
@@ -9051,7 +9051,7 @@ dimensions:
       checked_url: https://www.federalreserve.gov/pubs/ifdp/2006/871/ifdp871.htm
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-72639AC7DAA4
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：未提及。
   open_questions:
   - a（DIM-MACRO-RELEASE）：归属月份不是可用日期；没有历史预期不能称超预期；09:35以后实际公布值不可用。
   - b（DIM-MACRO-RATES-FX）：应优先建设“事件 surprise + 发布时间”而非堆积月度宏观水平。
@@ -9146,7 +9146,7 @@ dimensions:
       checked_url: https://www.federalreserve.gov/pubs/ifdp/2006/871/ifdp871.htm
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-72639AC7DAA4
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P2。
   open_questions:
   - a（DIM-RATES-LIQUIDITY）：利率上升可能是增长消息或融资收紧；当天收盘曲线/结算价禁用；不同合约不可混接。
   - b（DIM-MACRO-RATES-FX）：应优先建设“事件 surprise + 发布时间”而非堆积月度宏观水平。
@@ -9243,7 +9243,7 @@ dimensions:
       checked_url: https://www.federalreserve.gov/pubs/ifdp/2006/871/ifdp871.htm
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-72639AC7DAA4
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P2。
   open_questions:
   - a（DIM-FX）：中间价、在岸即期、离岸即期不同；当日日终汇率不能用于09:35。
   - b（DIM-MACRO-RATES-FX）：应优先建设“事件 surprise + 发布时间”而非堆积月度宏观水平。
@@ -9321,7 +9321,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.ememar.2025.101307
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-EDD73F446C39
   priority: P1
-  priority_reason: 暂按报告建议（a：P1，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P1，b：未提及，c：未提及。
   open_questions:
   - a（DIM-CROSS-CLOCK）：交易所时间与实际到达时间不同；分钟条标起点还是终点；香港午间新信息不得倒灌09:35。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
@@ -9398,7 +9398,7 @@ dimensions:
       checked_url: https://doi.org/10.1016/j.jfineco.2006.09.007
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BC6AF87F9140
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：未提及。
   open_questions:
   - |-
     a（DIM-PLEDGE-PRESSURE）：质押不等于即将强平；协议转让/司法拍卖不一定进入连续竞价；事后公告不能回填事件当天。
@@ -9440,7 +9440,7 @@ dimensions:
     section: DIM-PRICE-ANCHORS
     checked: 'yes'
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：未提及。
   open_questions:
   - a（DIM-PRICE-ANCHORS）：历史成交分布不是当前筹码成本；同一区域可吸引承接也可吸引卖出，方向不能预设。
   - 09:35 可用性须以实际公布/接收时刻为准；小样本不验证首次发布、全历史或因子效果。
@@ -9643,8 +9643,8 @@ dimensions:
       note: 所引链接可访问；Crossref 的出版商登记作者、题名一致。
       checked_url: https://doi.org/10.1016%2F0304-405X%2884%2990024-2
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-F05EA4C7DF67
-  priority: P0
-  priority_reason: 暂按报告建议（a：P2，b：P0，c：P1），待用户确认
+  priority: P2
+  priority_reason: 用户 2026-10-30 确认：单只股票的新闻历史还没有来源。报告建议 a：P2，b：P0，c：P1。
   open_questions:
   - a（DIM-NEWS-ATTENTION）：旧闻新发、删除与事后修改；当天总热度、最终新闻数量不可使用。
   - b（DIM-CORP-NEWS）：需要完整 point-in-time 公告时间，不可用报告期或发布日期的日级字段代替。
@@ -9702,7 +9702,7 @@ dimensions:
       checked_url: https://api.crossref.org/works/10.1111%2Fj.1540-6261.2008.01379.x
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-73CB847CA968
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：未提及，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：未提及，c：未提及。
   open_questions:
   - a（DIM-ECONOMIC-NETWORK）：关系披露滞后、客户集中变化；不可用今天热门概念回填过去。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
@@ -9798,7 +9798,7 @@ dimensions:
       checked_url: https://pubsonline.informs.org/doi/abs/10.1287/mnsc.48.4.470.210
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-9E6F7BE32A86
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P2。
   open_questions:
   - a（DIM-VALUATION-QUALITY）：财报修订、负盈利估值含义、与行业/市值的重叠；没有当天触发渠道时保持超出周期标记。
   - b（DIM-VALUATION-RISK）：需要确认 09:35 使用的风险暴露版本没有当日收盘数据。
@@ -9929,7 +9929,7 @@ dimensions:
       checked_url: https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.1990.tb02438.x
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-BDC7C850DAA3
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：P2），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：P2。
   open_questions:
   - a（DIM-US-OVERNIGHT）：美股日期与北京时间错位；旧冲击可能已经在A股竞价中定价；产业映射需历史版本。
   - b（DIM-GLOBAL-OVERNIGHT）：先获取夜盘 A50，比全面引入美国个股数据更直接。
@@ -10018,7 +10018,7 @@ dimensions:
       checked_url: https://papers.ssrn.com/sol3/papers.cfm?abstract_id=2025274
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-9338DE10E7A6
   priority: P2
-  priority_reason: 暂按报告建议（a：P2，b：P2，c：未提及），待用户确认
+  priority_reason: 用户 2026-10-30 确认暂定档。报告建议 a：P2，b：P2，c：未提及。
   open_questions:
   - a（DIM-COMMODITY-LINK）：上游和下游符号可能相反；期货不等于现货；汇率、交割月份和夜盘日期需匹配。
   - b（DIM-GLOBAL-OVERNIGHT）：先获取夜盘 A50，比全面引入美国个股数据更直接。
@@ -10127,8 +10127,8 @@ dimensions:
       note: 链接已尝试；作者/题名或可识别的原件仍未核齐。HTTP 状态见 link_checks。
       checked_url: https://alpha-quanter.com/level2_paper4_single_page.html
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-D734661DB6B2
-  priority: P0
-  priority_reason: 暂按报告建议（a：未提及，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：和 DIM-PREV-ACTIVITY 用同一份数据，跟在它后面做。报告建议 a：未提及，b：未提及，c：P0。
   open_questions:
   - c（DIM-HIST-TRDSIZE）：由于全面推进量化交易与拆单算法普及，全市场整体的单笔成交额中位数近年来呈趋势性下降，因此笔均成交额指标必须在截面（同行业或同市值分位）及个股自身时间序列滚动窗口内进行双重标准化。
   - 现有参照族重叠：开盘五分钟订单、成交、撤单、深度或其历史/截面聚合存在输入或统计口径重叠；对照两市 FAM-REF-*-OLD-001、CANCEL-BUY/SELL-001、DEPTH-001 的 columns。这里只登记关系，未计算相关性、未认证增量，不能以改名视为新信息。
@@ -10204,8 +10204,8 @@ dimensions:
       note: 登记作者、题名一致；所引原链接当前受限或不可访问，未记 yes。
       checked_url: https://api.crossref.org/works/10.1111%2Fj.1540-6261.2009.01472.x
     audit: reviews/2026-10-30-round1-citation-audit.json#LIT-38416B303591
-  priority: P0
-  priority_reason: 暂按报告建议（a：未提及，b：未提及，c：P0），待用户确认
+  priority: P1
+  priority_reason: 用户 2026-10-30 确认：它用信号自己最近几天的收益，模型每次重训都会变。用哪个固定的参照信号、怎样避免用到未来信息，属于模型层面的问题，移到模型 PLAN 讨论。报告建议 a：未提及，b：未提及，c：P0。
   open_questions:
   - c（DIM-MKT-CROWD）：全局状态特征（如市场宽度、全市场算法单拥挤度均值）在同一个交易日的横截面上对所有5000只股票取值完全相同，单棵决策树在单日截面排序中只有通过“全局状态特征×个股微观特征”的上下层联合分裂才能改变个股相对排序，因此需合理设置树模型的最大深度（Max
     Depth）与列采样率（Colsample），确保全局状态变量能与核心算法单特征充分交互。
@@ -10213,4 +10213,5 @@ dimensions:
   - 现有参照族重叠：开盘五分钟订单、成交、撤单、深度或其历史/截面聚合存在输入或统计口径重叠；对照两市 FAM-REF-*-OLD-001、CANCEL-BUY/SELL-001、DEPTH-001 的 columns。这里只登记关系，未计算相关性、未认证增量，不能以改名视为新信息。
   - 外部出处中有 failed/no；报告原件只证明建议来自哪里，不认证实证结论。未查实或对不上的出处不能作为该维度的唯一依据，见出处核查表。
   - 09:35 可用性须以实际公布/接收时刻为准；小样本不验证首次发布、全历史或因子效果。
-  status: idea
+  status: parked
+  status_reason: 依赖信号自身近期收益，移到模型 PLAN 讨论（用户 2026-10-30）
