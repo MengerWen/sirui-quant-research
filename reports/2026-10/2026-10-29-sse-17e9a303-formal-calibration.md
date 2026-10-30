@@ -97,6 +97,7 @@
 | [2026-10-30 19:48:55](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1948.json) | kernel核验 5/601 | 2024-01-08 | 0.15 | 5.48 | 0 / 0 | 本阶段全期约 3.86 GB，包络 5 GB；系统盘余量约 3.67 GB |
 | [2026-10-30 19:51:35](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1951.json) | kernel核验 130/601 | 2024-07-17 | 0.23 | 5.92 | 0 / 0 | 本阶段全期约 3.71 GB，包络 5 GB；系统盘余量约 3.67 GB |
 | [2026-10-30 19:53:07](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1953.json) | kernel核验 328/601 | 2025-05-15 | 0.65 | 7.15 | 0 / 0 | 本阶段全期约 3.50 GB，包络 5 GB；系统盘余量约 3.67 GB |
+| [2026-10-30 19:55:52](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1955.json) | kernel核验 596/601 | 2026-06-23 | 0.47 | 7.72 | 0 / 0 | 本阶段全期约 3.26 GB，包络 5 GB；系统盘余量约 3.67 GB |
 
 该次 [现场凭证](2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-0033.json) 包含进度、日级容量、最新压缩收据的文件 SHA 与执行版本、cgroup 资源和错误检查。
 
