@@ -1,0 +1,109 @@
+{
+  "revision": "9674901c4b6559d95a202554e5a8eeea2548e6f6",
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "coverage_catalog_sha256": "d0a02a591dfc248df80897388623b0cbb0ab58c8a8c2150d23dd32c7ca8a904a",
+  "catalog_days": 175,
+  "cases": [
+    {
+      "date": "2025-10-13",
+      "code": "300280",
+      "entry_price": 0.3637720033528919,
+      "price_close": 0.33,
+      "open": null,
+      "is_suspended": false,
+      "next_date": "2025-10-14",
+      "next_minute_rows": 0,
+      "minute_sha256": "1086c11c0a0cd628f529ae08d70b20a8e58fedf213c7be347af0f6ae50b60252",
+      "provider": "RQData",
+      "method": "instruments",
+      "rule": 1,
+      "de_listed_date": "2025-10-14",
+      "queried_at": "2026-10-30T19:35:39.594927+08:00",
+      "lookup_status": "complete",
+      "symbol": "紫天退"
+    },
+    {
+      "date": "2026-01-21",
+      "code": "300379",
+      "entry_price": 1.876059441455291,
+      "price_close": 1.72,
+      "open": null,
+      "is_suspended": false,
+      "next_date": "2026-01-22",
+      "next_minute_rows": 0,
+      "minute_sha256": "bb54e8249752815b8d3308590e9b6c3411e73af1259f096b424df26165535803",
+      "provider": "RQData",
+      "method": "instruments",
+      "rule": 1,
+      "de_listed_date": "2026-01-22",
+      "queried_at": "2026-10-30T19:35:41.485656+08:00",
+      "lookup_status": "complete",
+      "symbol": "东通退"
+    },
+    {
+      "date": "2026-04-10",
+      "code": "300391",
+      "entry_price": 0.1898119858989424,
+      "price_close": 0.19,
+      "open": null,
+      "is_suspended": false,
+      "next_date": "2026-04-13",
+      "next_minute_rows": 0,
+      "minute_sha256": "cd3449b206cb7492d9f18caf05dfb925aebde16ec0c0c1ea9ca6de4193c06588",
+      "provider": "RQData",
+      "method": "instruments",
+      "rule": 1,
+      "de_listed_date": "2026-04-13",
+      "queried_at": "2026-10-30T19:35:41.485918+08:00",
+      "lookup_status": "complete",
+      "symbol": "长药退"
+    },
+    {
+      "date": "2026-04-21",
+      "code": "300344",
+      "entry_price": 0.2500611097531166,
+      "price_close": 0.25,
+      "open": null,
+      "is_suspended": false,
+      "next_date": "2026-04-22",
+      "next_minute_rows": 0,
+      "minute_sha256": "291d7d0e75d62810201e0b864cc64e4b834a2c5a38efdd1c882ff921e7e89a03",
+      "provider": "RQData",
+      "method": "instruments",
+      "rule": 1,
+      "de_listed_date": "2026-04-22",
+      "queried_at": "2026-10-30T19:35:41.486072+08:00",
+      "lookup_status": "complete",
+      "symbol": "立方退"
+    }
+  ],
+  "instrument_calls": 4,
+  "before": {
+    "bytes_used": 15191719,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 372,
+    "license_type": "TRIAL"
+  },
+  "after": {
+    "bytes_used": 17823698,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 372,
+    "license_type": "TRIAL"
+  },
+  "network": {
+    "rate_limit_Bps": 625000,
+    "received_payload_bytes": 3125195,
+    "sent_payload_bytes": 558,
+    "throttled_received_bytes": 0,
+    "throttled_sent_bytes": 0,
+    "receive_calls": 585,
+    "send_calls": 6,
+    "pacing_wait_seconds": 0.0,
+    "elapsed_seconds": 2.127616483718157,
+    "requested_receive_buffer_bytes": 262144,
+    "actual_receive_buffer_bytes": [
+      524288
+    ]
+  }
+}

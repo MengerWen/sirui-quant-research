@@ -1,0 +1,2771 @@
+{
+  "signal_sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab",
+  "dataset_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+  "files": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-daily.parquet",
+      "sha256": "cb144bbf3880a72781c45e67bb121469ef676d642b5221f50f6f8296bdf89001",
+      "bytes": 121406
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/000.parquet",
+      "sha256": "edb77c4b08f69e82a2967919239b7252ec3e1ed027051fb53079d9bb4d763268",
+      "bytes": 744179
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/001.parquet",
+      "sha256": "24b5751f36ad61117d91ccae3b6f56009f020216c96b288202f116653e3ac93d",
+      "bytes": 748061
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/002.parquet",
+      "sha256": "df23c97fcdd13e66f30a64f52efd2512c08c2d12b3a0688e74506f464d8c3a50",
+      "bytes": 757179
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/003.parquet",
+      "sha256": "ce845dd3d5d268070fd2b193d616d2897c8a102c8a4bc252bdee47a5bbf85417",
+      "bytes": 765880
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/004.parquet",
+      "sha256": "f2bee4cd6bd2d51c25c0dcf1934be6cc72568aeab14decac942f7696e769dfa1",
+      "bytes": 740585
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/005.parquet",
+      "sha256": "ac749fd74aa24b1b9e81c8c8179f4547de703c9401f6ca7acbdf7c653d550b99",
+      "bytes": 780109
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/006.parquet",
+      "sha256": "9e40f203f0063d1c444eb50216cbd6b66eb4633469d50c178ac6e7377747555e",
+      "bytes": 751922
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/007.parquet",
+      "sha256": "f25cfb3a329d0893a24c60fa29f134426c632d2c4ba79024f0184cb9e0316ff4",
+      "bytes": 779236
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/008.parquet",
+      "sha256": "dc7e7e367bd80ef3aa6046dfabb7a9d456eb60545b59973b25807b389ce21185",
+      "bytes": 799718
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/009.parquet",
+      "sha256": "2ffe902a119544f611a93d742848a45da8e9738c1d4309cd608f201a6e355414",
+      "bytes": 797583
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/010.parquet",
+      "sha256": "f5ccb44ea07e1f70c5534a5329e3777dd5b0d0ecd41fc859f40aedef225741ba",
+      "bytes": 819844
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/price_reference/011.parquet",
+      "sha256": "f210bea423ad4dc68533f95e2c6c2b4db9769a39035f592a8f42ea9ca60c4cf2",
+      "bytes": 300189
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/000.parquet",
+      "sha256": "8c101c764d334018f19018e3985b710f07fc3071a1252b930c022a07cdd86e06",
+      "bytes": 8115
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/001.parquet",
+      "sha256": "92fb4a97bb29e50a67ce3ec59e2de565830738568f31cf87e091cfef3ae8fe7c",
+      "bytes": 8080
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/002.parquet",
+      "sha256": "b71737c380e4402e1f933f6f682ee4771581ceb5012d0439940f743447ddc550",
+      "bytes": 7942
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/003.parquet",
+      "sha256": "197cd7505df31a9f219300306274fad46ba30dc3535cbb9f7f4f6e18e7fe8194",
+      "bytes": 7928
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/004.parquet",
+      "sha256": "9830e5f8a625b51298ac69c7a560fbe680ccbb148311c74f7e3e568ab58ef836",
+      "bytes": 8015
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/005.parquet",
+      "sha256": "6899f24391d5cc64844f4ef836ded26caaa9da67f368dceb598eb2245fcebb20",
+      "bytes": 7941
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/006.parquet",
+      "sha256": "1dcffc2226cd677d061e861cf31f4fdb6b2b21bd3f17084abb1930cc41ab3690",
+      "bytes": 8008
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/007.parquet",
+      "sha256": "dd654604c2a0226d21f6fd8c89f297f9912d9f857291973e365d3b6ae6d82776",
+      "bytes": 7931
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/008.parquet",
+      "sha256": "90c2bd137590940fe860926a0143a57e4daeb4eaab990db3bba2447ec41c9c00",
+      "bytes": 7881
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/009.parquet",
+      "sha256": "26e6affe8e8022e9662ac11c97bfaa0b46724dee3b64af766ca01ab65b2605d4",
+      "bytes": 7878
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/010.parquet",
+      "sha256": "4ba7306164e7ef96b603ab0d64cb09524c126444c97771f70d5c40a4bda67e53",
+      "bytes": 7867
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/suspension_reference/011.parquet",
+      "sha256": "807bbedaaae7e676ee79ba0a891d9d4f0bc8a1b4ea3ff8ed068d96b1d0d6d1fa",
+      "bytes": 5641
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limit_down.parquet",
+      "sha256": "52bf933552c9f6b33fb0cb1bebeca5b3beea007c38e601696eb1df455df6cfad",
+      "bytes": 934639
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/reference/index_daily.parquet",
+      "sha256": "219dbd3acd72cf85add3e6048d04970b3f0eab7226e063b3870b22f228629946",
+      "bytes": 13651
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-09.parquet",
+      "sha256": "c27ce3044d726ea128f96eed568e0c708dd06435f7a6da9cbfae670a7ef882fe",
+      "bytes": 30516
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-10.parquet",
+      "sha256": "38c57b6d108bf182528814f9f37626589b204831ec57560d76de8f4a6893d091",
+      "bytes": 30899
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-13.parquet",
+      "sha256": "cd15ae30f64444298ec6721e65916653f2fb91734a63e3be38d1cf0f8d6ee5ee",
+      "bytes": 31121
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-14.parquet",
+      "sha256": "623b7ac5c2727ec916d0458cda2d437290a3e7e2663e6dab9cf9c2af000bdf59",
+      "bytes": 30984
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-15.parquet",
+      "sha256": "11bd69012caf7fa96a0c65a577bc6616b15aa53058610b39fe886db95c7286d1",
+      "bytes": 31059
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-16.parquet",
+      "sha256": "a843afe208e0c6922ae9d8746725055ecbaa2606d157b7d487739cb90b070a02",
+      "bytes": 30909
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-17.parquet",
+      "sha256": "c67d770fdd336d503516cbc5fdc04411e7c8a84d6933793b2dd7aee6e722d336",
+      "bytes": 31057
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-20.parquet",
+      "sha256": "43be29903683c705804b517aee13e77fdd878d527850a94ef34947c93b419f6e",
+      "bytes": 31032
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-21.parquet",
+      "sha256": "3929a8d7d48cfda421a073edc03f146b2e31f586b8e9049fb97501e1197f73d4",
+      "bytes": 30921
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-22.parquet",
+      "sha256": "ffb76ba1be30a34da9053af0ffe48323fd5078fb706b4a4e3cf8d0b7a4235a47",
+      "bytes": 30905
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-23.parquet",
+      "sha256": "542283b60ba899b1e6837a66ddb0d7834d7ad28d023765d7b3fb43744a0b1c59",
+      "bytes": 30929
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-24.parquet",
+      "sha256": "7dde8f6bed1b755e65c6cb429261ef3f93a01b213797c9a7469f2601f4c5cdba",
+      "bytes": 30457
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-27.parquet",
+      "sha256": "7489817eb4206e99bf468b1c7b51fc72e284d00a043c521564172aca0b0f9522",
+      "bytes": 31138
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-28.parquet",
+      "sha256": "24bc52af45eb77c16bf6eb8d43ea6a59c8fcc422d52f4412a8c4f3b9704f8074",
+      "bytes": 31041
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-29.parquet",
+      "sha256": "9c4cc1389b73679faff9ac06fbb9863cc4fc1eade7d14421702794fe6e4417cd",
+      "bytes": 30935
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-30.parquet",
+      "sha256": "daf5f0f8922b5abbaab03b62b261fef2ff218d6ee999a91112d291de3f2e50d1",
+      "bytes": 31014
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-10-31.parquet",
+      "sha256": "68b9b6fef799ce12d37e9ca0e438eadec8d0c4b6cbd21274f3f89a59df435763",
+      "bytes": 31073
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-03.parquet",
+      "sha256": "4539f3c02257eefe6d35687f69a149da023aded06480364bb765dfcbab26d29d",
+      "bytes": 31097
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-04.parquet",
+      "sha256": "90f8e24b7f236a2734509b319231d534099fde24dc3993b7763957a7766fc44d",
+      "bytes": 31013
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-05.parquet",
+      "sha256": "d21043469acd4025dc2c461c726eb5d239093231b037ad514dc778da69b632f8",
+      "bytes": 31111
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-06.parquet",
+      "sha256": "8e4404878788986ff4e3a59402efc07c210eff4b5ce65576ecf904fcadceb9bf",
+      "bytes": 31035
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-07.parquet",
+      "sha256": "d3db8617863222c15e2e5e0a68be313f595def782b3ae93be6190ccaa4cd7cd6",
+      "bytes": 30919
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-10.parquet",
+      "sha256": "def162f7da7a349279307bebd84d2f7959c7a8aca66580105f7aca37dc116b20",
+      "bytes": 31000
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-11.parquet",
+      "sha256": "8c325722cad4a3a7c3a5c6681f45d31f7ef6e70dfeacdc16e27defcf52cbba74",
+      "bytes": 30928
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-12.parquet",
+      "sha256": "0ef601960bccd97d98a4639f0c3dbae04a9ec54bb6d6fd123b9eb13eb5459931",
+      "bytes": 30967
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-13.parquet",
+      "sha256": "46f36b6100849d1cea72b8c17de334ec74428c81e2f236b8a462f079f1cdc77e",
+      "bytes": 30922
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-14.parquet",
+      "sha256": "06fcd8a1790310458ee7e0936d126854cd3f21d44c4cbdabb96c920a32690869",
+      "bytes": 30903
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-17.parquet",
+      "sha256": "083899cab1e597bc0405d5c981b257e06a1490d4e34370c07196becc505a2ea7",
+      "bytes": 30891
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-18.parquet",
+      "sha256": "dc904f49725a0bca6c6f9d9eef96f5ca0be6651466183f30a1ace59ba2b93255",
+      "bytes": 31216
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-19.parquet",
+      "sha256": "ed7b88b04507e70f8af0b0ad956fa99920777c604c18f7ca68d69893e5f171dc",
+      "bytes": 31071
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-20.parquet",
+      "sha256": "359e36f030110feb4c3955a5f7a024af1b2ee076ab8b4def867dc16e50257b79",
+      "bytes": 30982
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-21.parquet",
+      "sha256": "45974a46d2b7b5321cae8620f75fe04c7df184b49bdf1a739ed0ca92bdc341ee",
+      "bytes": 31217
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-24.parquet",
+      "sha256": "cede97b94b70174bca2f05f9d3af545852422166720de4201b807fde4b4182ea",
+      "bytes": 31070
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-25.parquet",
+      "sha256": "0677d342d969a72c7f2e60809cec5da9a8506e542c486309eeca019878528362",
+      "bytes": 30932
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-26.parquet",
+      "sha256": "985ee0352824cf468a64a3837a2855b5038cc772062325d122c33795a254b4bc",
+      "bytes": 30974
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-27.parquet",
+      "sha256": "fd5da503a6409d0f0dd737782a1515ad834354a5bb8c6d8d7f13365a048b1af3",
+      "bytes": 31008
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-11-28.parquet",
+      "sha256": "da67a9c1e92ac24655a680ce18cf2a5ecb36cfff08af80586f1ad8464cf04804",
+      "bytes": 30978
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-01.parquet",
+      "sha256": "9b09a9a6342a7a2909f2a308a81ea3d6ebbb312aee3d8dd9455124ea4960479d",
+      "bytes": 30909
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-02.parquet",
+      "sha256": "506db5a7330e3aa002660f0cf39f52cd256d0cde87b28bc13de37faa3b1cd08d",
+      "bytes": 30941
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-03.parquet",
+      "sha256": "27eae2782021d1826e09af397413e1669fea86b8deb1f04dea8659a9ae033507",
+      "bytes": 31013
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-04.parquet",
+      "sha256": "57d65e77dbd1fb7ad778414e8c894f1add05e876f2cc97358e2275e23f809cec",
+      "bytes": 30912
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-05.parquet",
+      "sha256": "26464ebc3d2427c536c8f4e50acbf028c02b6ec15d1e5e6cc15eac63561e1366",
+      "bytes": 30995
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-08.parquet",
+      "sha256": "57ffe780fe5e8eab70ae0c4e69a4d12dbf944f145e4ad0d0c75dc7f08bf9878c",
+      "bytes": 31056
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-09.parquet",
+      "sha256": "dd888519e2d7ca6a5c18b497f4fdc218239477bcd17de942e8cbb4b69da1b63c",
+      "bytes": 31111
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-10.parquet",
+      "sha256": "a2906dbaecc0be094130a3e490aab22f7461f79b62023f010168f1b477a5322d",
+      "bytes": 30933
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-11.parquet",
+      "sha256": "c9f62c5f07e843575fc2537f289fa70a2b995100b391ebf9b275055ecc4ab1fe",
+      "bytes": 31002
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-12.parquet",
+      "sha256": "642ee81645dd21eecb9e0fa89725fae000a67cb7d4648c6d91ee6a097ad56a55",
+      "bytes": 30907
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-15.parquet",
+      "sha256": "c02455a9baafea71539c250839445b3270507e52fab1bb4dc0d0249dc9814b9f",
+      "bytes": 30919
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-16.parquet",
+      "sha256": "bc629241c5019726f450e58dd9e2b52f9bf91de2be16c53b3f13e5c3e6c1b48e",
+      "bytes": 30885
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-17.parquet",
+      "sha256": "02cecbada65a18dd62130930d3080c15fce332e3f76c279692566be1d7c22181",
+      "bytes": 31060
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-18.parquet",
+      "sha256": "35f2d7379c02b501cee42d9602a893cf595c1e587c73f5a1b8571a9843372f21",
+      "bytes": 31084
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-19.parquet",
+      "sha256": "5e90f0947b5a1a1f1be0414327813be66666aa988ee77f86a5ac98a06e5074b2",
+      "bytes": 30771
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-22.parquet",
+      "sha256": "fd76a0df8c97f83b429546b719246b351c545ac090b2383c27d7ecf0c62278e8",
+      "bytes": 30640
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-23.parquet",
+      "sha256": "cec1a7e94934931b51a8bf51d9eee3fbf8d0d3de1ac7bdb5b0a1f087bc3b1f31",
+      "bytes": 30617
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-24.parquet",
+      "sha256": "283a24d509c018dcced91a000d1519d6af85094e68e503cf378f8c94b2416a9e",
+      "bytes": 30989
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-25.parquet",
+      "sha256": "84cbd2b1bb59911b280bb044f10ce8d94b9e8dadb01cff0841300c70e664eed6",
+      "bytes": 31071
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-26.parquet",
+      "sha256": "578efde6515265f6445c216a4917933f260a38930c1048086e20ed6120f4212f",
+      "bytes": 30652
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-29.parquet",
+      "sha256": "a873ee234d8c9d2b9ceccf1b5e337873a02e2f77a80453e0548cf465a38d2c7e",
+      "bytes": 30572
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-30.parquet",
+      "sha256": "0caaa1d50348fe4059ed65682931b24048738fb70dc0bcbe7b77dcf4fc10e0c8",
+      "bytes": 30640
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2025-12-31.parquet",
+      "sha256": "30a4f6b285b864a41584ab44bb6ebbe98ec27a41353bc0176465a77a97f02458",
+      "bytes": 30465
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-05.parquet",
+      "sha256": "f550db07d28d37f0a3009cae9da3d144e2653ea3e20916c7d528038bbc3f4e6c",
+      "bytes": 30851
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-06.parquet",
+      "sha256": "2b9083631d728b2f3306a251e8a77073918fd58a6ebc3d11b0a93944f0134e77",
+      "bytes": 30535
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-07.parquet",
+      "sha256": "30e4b5d8af035a1de8b8ce24b71c0c3a89fbeb23d0792c3788b39d974974f30c",
+      "bytes": 30499
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-08.parquet",
+      "sha256": "3eec619661676920615dc36b2a76c4ce47e9f1876e477a7bfbe7b0e9d43c9ae1",
+      "bytes": 31181
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-09.parquet",
+      "sha256": "946dcc3c45483cca7988ea87e3a0fba615598046208f12dae485ee54c1cdfddb",
+      "bytes": 30665
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-12.parquet",
+      "sha256": "f1831a717acd9fb862a8eba60189f64c23695cde8ebcb7b53c194237a2b9af4c",
+      "bytes": 31057
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-13.parquet",
+      "sha256": "5b7bdd39ea6d05c7bf5d8395967a48c6e7cf17f159fd12eae5930344be158259",
+      "bytes": 31051
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-14.parquet",
+      "sha256": "5357ac8fcbdcf967d32c5b02eb70dfcfba43e9d0dc36f766ded0c7d70e96fb37",
+      "bytes": 30703
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-15.parquet",
+      "sha256": "d6fd4667660442855bb2507aa70c0023fbc5d2612c14769c3f89b34611b7e8f0",
+      "bytes": 30985
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-16.parquet",
+      "sha256": "f6f83e6ecb0eaac4b0c13e5c3024a115efe1bebbc0414cafdb74bfd7d62b68f3",
+      "bytes": 30564
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-19.parquet",
+      "sha256": "abc54c8f19ec4b28cbc2fd0f18f00a4b9ea9a4c360c8df552ef6d0d6a83b04b9",
+      "bytes": 30480
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-20.parquet",
+      "sha256": "e60e20767fa31ea3dcbf711f69373c21a3d19b866026994b98f45adf41a339d1",
+      "bytes": 31054
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-21.parquet",
+      "sha256": "9cf34dc99b807d75a629a1bf2590ef3f2a58648625966cee23602622854452c7",
+      "bytes": 30641
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-22.parquet",
+      "sha256": "eeb2453d6125393fb23f6d7c8f3eef8e4af552486c551a355bcd1e1fe2e8be16",
+      "bytes": 30477
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-23.parquet",
+      "sha256": "e1efe5830699261078d1128329cfabef5b4edc0985cfdb71eb0c1a11c442b6f4",
+      "bytes": 30603
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-26.parquet",
+      "sha256": "5195df202ecaa64cd07127ceaaf9f375ca446bf99902114e7dee721457713df9",
+      "bytes": 30544
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-27.parquet",
+      "sha256": "bce7098e3d5cbce80370c1962d3506b4c68c0e0ea5b9690476cbab97c048c633",
+      "bytes": 30602
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-28.parquet",
+      "sha256": "f9fb92f4e9737a3807efdb9f23c23350fe176fa8c0169e5941e30776c4988e2a",
+      "bytes": 30494
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-29.parquet",
+      "sha256": "f7a989788e87c901ca92da63c37f8ea85aa2a5147a5f7da1ff646f1cdabbe034",
+      "bytes": 30682
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-01-30.parquet",
+      "sha256": "b477bf06adf5e4299b802c4b2dd4d57ce4e344d9a213391a7052ef7b59aafbaa",
+      "bytes": 31016
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-02.parquet",
+      "sha256": "85bb4e5da8f6b197b3ce558facc813677f5fad0ea619251dade1d2595290f923",
+      "bytes": 31043
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-03.parquet",
+      "sha256": "a20e3c96ed73152b40ff46da97389db50b0974364c32d52721bd07b005007658",
+      "bytes": 31040
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-04.parquet",
+      "sha256": "55a73d8933dcd21d070a6ff0f63c1ed7fe4797f3cb8b24f961ed2d1cc60918a5",
+      "bytes": 30996
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-05.parquet",
+      "sha256": "3a1b90b63cd12c7874fd331c6f16928325d41c33edbf29d30752824f9d7bd4a6",
+      "bytes": 30750
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-06.parquet",
+      "sha256": "acafe3aaad9f0dc80fff427a1bf103a6b17fb54c8fdcf0ebb43512a8de05890d",
+      "bytes": 31065
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-09.parquet",
+      "sha256": "8e16552f13af099e1a56f510535ab8be7b5d574594a0f45f261197a16e2494af",
+      "bytes": 30671
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-10.parquet",
+      "sha256": "bd088886e4e97def540217e1b4c073f469cb54c7a2a5e517c20265bb6cf42805",
+      "bytes": 30445
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-11.parquet",
+      "sha256": "945d297f6fce678278ee5e3215cda3fdbc1f53a74b4a41a0e00ab2488e199627",
+      "bytes": 30474
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-12.parquet",
+      "sha256": "db2516a6220140a8ec7f9b5b53d004685ab3eef1531ca7b21de115c362639aee",
+      "bytes": 30446
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-13.parquet",
+      "sha256": "7139b6d38a4c090bfd1155388f07012b6dc4ef1d1c4c7da38d3b270753fcf26a",
+      "bytes": 30503
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-24.parquet",
+      "sha256": "49db92bc85544e0634500391d2f56ccfcdc66707b1ea9cded6f411103b1bdc49",
+      "bytes": 30495
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-25.parquet",
+      "sha256": "d52c7a6ab127f6e4b4c72f7e6bddc4f7ed7adc3b0b4eca754d9985761c431f5e",
+      "bytes": 30609
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-26.parquet",
+      "sha256": "fdb497c80c54177cf2770b93a5844ad486b6f03f594ef49d1451741e821bdb0d",
+      "bytes": 30713
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-02-27.parquet",
+      "sha256": "4d0eaaf7082a0a32417dc7744810ea5e7ea7f7734c32cc1dea066e5c8dd8fcaa",
+      "bytes": 30500
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-02.parquet",
+      "sha256": "e6ecc3bac603ee71d5c929f39fa6adbee2b17dcde6a2ec7564567a0c902e0dbc",
+      "bytes": 30618
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-03.parquet",
+      "sha256": "2e43285e9aac2748237b7e91ea0c0b5dd89e1d1c11bab536b3f3711135007510",
+      "bytes": 30816
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-04.parquet",
+      "sha256": "56623dde99c178fb13082790783eb733caedaa40efd174b2ba54af6b34986297",
+      "bytes": 30926
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-05.parquet",
+      "sha256": "b3dcc6bf4598d09f8475ddd5f1c05d91298312aafe1d7c662292917c207266db",
+      "bytes": 31063
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-06.parquet",
+      "sha256": "e90b32cf6617ad90eefcce052ed07d7b9da1466079a80dde8c0f219d4c7af5a3",
+      "bytes": 30606
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-09.parquet",
+      "sha256": "e438c542fabf3e9e44e45639117e18b76a7778b807946de108e54ed7eefe2bbd",
+      "bytes": 31011
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-10.parquet",
+      "sha256": "ef12dd4a1347f78d57211a39021865e64f945b25e9d0e0a3c270e3f965071f7e",
+      "bytes": 30539
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-11.parquet",
+      "sha256": "7acc885a79bdbb580600041ab6a378f9d3808e59cc16d4337acf3fc0ddd91894",
+      "bytes": 30435
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-12.parquet",
+      "sha256": "0aa3bd38d763553ae120f901eba9ede04a1a43dd07a87cd01bab8267e86c1b44",
+      "bytes": 30558
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-13.parquet",
+      "sha256": "b96abf2344f797f5f4d182a769e96502507f74b964e3aa9a8ed51154bf65c8d3",
+      "bytes": 30550
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-16.parquet",
+      "sha256": "7caa83a93da0228ee95a9c3b4d53a067702283f2ffe9d24a60f43e9b2718e53e",
+      "bytes": 30866
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-17.parquet",
+      "sha256": "0d9c5a349abedc377adc7327d0960cde5703727169af5dc1131296643d27629e",
+      "bytes": 30618
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-18.parquet",
+      "sha256": "a97a04024f52ce35d9d5827586b875c524a14a989a5d2f9d447df8d1b6cf4945",
+      "bytes": 30470
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-19.parquet",
+      "sha256": "6c9d23f04c1c50d2168d0095bb12fcdb651c5d9ac9fdf026fc240165535e85fe",
+      "bytes": 30994
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-20.parquet",
+      "sha256": "202f621dda6a4df2876cd1e940cba184c04d84d8e795e838a2eecf681964fb80",
+      "bytes": 30996
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-23.parquet",
+      "sha256": "2c6ece42d088f81876385e784b443f6dfe041851ff7819fc15c1cf03e4ea1c2d",
+      "bytes": 30971
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-24.parquet",
+      "sha256": "6afd53490b180a6df0250b1783e064a64507af156b943f987fa3284e2f309607",
+      "bytes": 30981
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-25.parquet",
+      "sha256": "f62862a212784203af1e08d03d3194ec80e1e9fda8a6b969096d966168cd742b",
+      "bytes": 30547
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-26.parquet",
+      "sha256": "6b1facaa3b53b4d2d39e0474062dd383e2cd5718c7396aacfffb45666a22877a",
+      "bytes": 31104
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-27.parquet",
+      "sha256": "ad1715bbe9b2f783cf40c8a30fc34d3375c32b199f95fc5ad04a822e5e87f548",
+      "bytes": 30984
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-30.parquet",
+      "sha256": "d05ec34ed8ca141c537606b2e29c5771c2483fe82b0fdd20f1402f041ec61d7a",
+      "bytes": 31019
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-03-31.parquet",
+      "sha256": "0c6433511f4f778b7ce9eb17ad3a6ab39f7a460f9a97e6facda771b49b6f88c9",
+      "bytes": 31038
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-01.parquet",
+      "sha256": "59171fd9a5ea9eb7448a27e5e93ede45021595941f33b757b4dfca2ca07867b9",
+      "bytes": 30576
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-02.parquet",
+      "sha256": "842598fe0a9bfd1ecfe9d1966e33b8f25bda297ba2f173875d668c4470c6e93c",
+      "bytes": 30936
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-03.parquet",
+      "sha256": "b14e8a95361b46caf12c647b1f015cf569d25c2358017940824c308c3dbcfeef",
+      "bytes": 30580
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-07.parquet",
+      "sha256": "37017ba4ee9cd084f66ba2d5ec8d801a34cb60e2ea074830b124c34dfccd3a61",
+      "bytes": 30592
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-08.parquet",
+      "sha256": "53b5c0f8219d40c623a20648afc24f89f619139ddf48dab5e42e502134f45daf",
+      "bytes": 30850
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-09.parquet",
+      "sha256": "d0cbbd5c383b001b7a942f425e3cafe1b96689e00d5cb90ee707c8e78b54d385",
+      "bytes": 30853
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-10.parquet",
+      "sha256": "4646b2b8a543f4af085c3c094193d313f4e2f73a6fb38dba68fa11aa3c052c47",
+      "bytes": 30599
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-13.parquet",
+      "sha256": "2be0bcae22ce003dcb998f5c000a4fd17258f6b5e3c8d22e2a9f939a82b868e1",
+      "bytes": 30606
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-14.parquet",
+      "sha256": "aa566e16cdebf5cb7ea4f264537e1c7fd0356de1cc42ec23b86933e5299ee217",
+      "bytes": 30591
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-15.parquet",
+      "sha256": "ba73c6a157f7d2d227991f04c423ed6ce1a003cc2ff506132e9934295e52c14a",
+      "bytes": 30576
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-16.parquet",
+      "sha256": "d6771bb39fc363e6d2455d8313a1e7f22774147826bc99bb069da6bc67f08b12",
+      "bytes": 31037
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-17.parquet",
+      "sha256": "ad9f0141ff35c59dcc0b21226520c5e92ebdbb7aa07ef5da942c9d6473a9bd51",
+      "bytes": 30879
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-20.parquet",
+      "sha256": "d38b4f7c3791b78633f06a29e7787e0b1ffb57435734f1444fe85873f7c999bd",
+      "bytes": 30617
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-21.parquet",
+      "sha256": "7e8644cbb8bf206cf22fec648014212dc2a443f61aed3cf211b36dccf5a7a7f8",
+      "bytes": 30516
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-22.parquet",
+      "sha256": "63949242d7acb0b86b9b7709b80432901156ea7b71d4673b7f899660df014d84",
+      "bytes": 30459
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-23.parquet",
+      "sha256": "1d8c71d4569cfabff0cf3da6205dfad3471f91ca3094a3b5a4369f05720cdf61",
+      "bytes": 30589
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-24.parquet",
+      "sha256": "955d8d0ea336b2793627fab0510686b8e227d10f221d87f839138139b3064d77",
+      "bytes": 30586
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-27.parquet",
+      "sha256": "0035264db30e6d0b76344a9047d42a5fd705e510a53161f97c43204fd0d92353",
+      "bytes": 30412
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-28.parquet",
+      "sha256": "6638a06ceaff9a71071fe1e7c7874bd84cfaefbc305df6c08b7e28726a42de5e",
+      "bytes": 30644
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-29.parquet",
+      "sha256": "d80146dccd2320181f374149a16f59a468116620ca4f05aa765297b83822c0b3",
+      "bytes": 30677
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-04-30.parquet",
+      "sha256": "a7c7e30165315369a68ed81ec75c27a3158c42da452ac8913ed4de2b14c4d28d",
+      "bytes": 30440
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-06.parquet",
+      "sha256": "12390870e5a878a5f20cb320ad0f6558f500c18541495de6bd2210419a006402",
+      "bytes": 30446
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-07.parquet",
+      "sha256": "cfca5310c1ca12109ab025bf0a1b6a1431c4d6722f751bf8717ccb0a6a94eba4",
+      "bytes": 30732
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-08.parquet",
+      "sha256": "f02266c74ed782c0f2c08f2bdcefc9b587173f44825735069ad5f295f6f74a2b",
+      "bytes": 31047
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-11.parquet",
+      "sha256": "8a16733ea8dc90b03e2a528318250e20e9e3d63df5e113d2b931f7242be6d92a",
+      "bytes": 30495
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-12.parquet",
+      "sha256": "a29c1ddbd71ad7f8ba013ba9b0059a3bd873463c4bdcfc8e55149c10486376d2",
+      "bytes": 30413
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-13.parquet",
+      "sha256": "e919d7f8825bc8bea7040443ee116c78d61a3758d99594ba04ede748e28ec452",
+      "bytes": 30496
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-14.parquet",
+      "sha256": "610fd76b23346e244a1a9db7e85047f5af167ded8489d42569afd03057fb2212",
+      "bytes": 30634
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-15.parquet",
+      "sha256": "2d42c80e6c48f5b7bd6bc1a014e2bcfa4032f79e07f7e61acb8f9a34f7a942a6",
+      "bytes": 31016
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-18.parquet",
+      "sha256": "747d22f0ea33d3c90c6a3a460c94fbbcdfd2e01dbaf436d9dfb276bc289abb81",
+      "bytes": 30998
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-19.parquet",
+      "sha256": "f63ce488b972350e39a5e246d7d2c8e71c6a06f061f706819737b9b722f7f60c",
+      "bytes": 31013
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-20.parquet",
+      "sha256": "96e9abbeda2e20094ae7707d8ca3bacf8ec6083b45dc25128bec6fa4e97e70a6",
+      "bytes": 30986
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-21.parquet",
+      "sha256": "b2283e6d67b060e9c977a78981e2f53af2e37577db93e7bc83507fb7ee0f017e",
+      "bytes": 31116
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-22.parquet",
+      "sha256": "bf73dfc22f966d6c72b1b6ebc55d1b7f2d9566b4ccb8e4aa14f24c9c8225e7e5",
+      "bytes": 30709
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-25.parquet",
+      "sha256": "1731a556003b21fd84761c7624487cd217f19149e8eb70121d172e88e3256be5",
+      "bytes": 31035
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-26.parquet",
+      "sha256": "c5979010812c12b669f9a091f25dde1acb1c23e4fa4e775c83114c5ee57fb553",
+      "bytes": 30706
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-27.parquet",
+      "sha256": "a495d1ffa02c97aafa5d971504e2ed6130c577cf18cc5ec88e0bf1bcf4dae3b4",
+      "bytes": 30706
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-28.parquet",
+      "sha256": "a3898e81960e94168ee51a5b45d0419c2997f02297784cf3eac3a1baf7b7bb1a",
+      "bytes": 30465
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-05-29.parquet",
+      "sha256": "64ff185ca6f0d07d34b64eb8932a084876adc549c2d9c99760076e4a636764e3",
+      "bytes": 30558
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-01.parquet",
+      "sha256": "58a85b11b62c2becadd62530b03635ac009f25d47f4532e4d7340d8a6d58864b",
+      "bytes": 30566
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-02.parquet",
+      "sha256": "39f8062d23a88d7821cb9884c46a942c18ac195417663e418615320e8c75cfc7",
+      "bytes": 30749
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-03.parquet",
+      "sha256": "8abc35dc4605fd0d655681000322509184580eee62e3f65f86c6e72f152e1ca2",
+      "bytes": 30599
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-04.parquet",
+      "sha256": "472bb75bfc299cfb39681fd5ea371f1330241ac7194d304530ae587f34dea4cb",
+      "bytes": 30528
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-05.parquet",
+      "sha256": "19befcc405971fb7276f5af5b490052b10ec82a0913eba82e8350e7927b12594",
+      "bytes": 30611
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-08.parquet",
+      "sha256": "2dc62d27d1cfe2509a289aa9eec2c10e3fa0c4ee4288844049a19ebcbcd7147d",
+      "bytes": 31123
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-09.parquet",
+      "sha256": "f6bdd306d55c5f8533d3ac0bb4bac54d129822b1bc57423e27e01cfa0c5a23dd",
+      "bytes": 31008
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-10.parquet",
+      "sha256": "c5d4b8e0238ee4877583670e9fea0d0a864c2b4edc3a5184b290137b1717f854",
+      "bytes": 30878
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-11.parquet",
+      "sha256": "84b6b50ae9e1ca556edec638443e7fce27672853269db5ba19ce383c9a3c0303",
+      "bytes": 30778
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-12.parquet",
+      "sha256": "e21afc0a5f92ea251e49f5e5ba85252e6c1fcf62eb0100862f8437cee31b1143",
+      "bytes": 31025
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-15.parquet",
+      "sha256": "891619216cd644a638a2428da4a9c930823ab09b57dbd471d38960b641c45e00",
+      "bytes": 30627
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-16.parquet",
+      "sha256": "84bb9b0cf470704a1d0559d1ce3576d732f7d2ffc4d28b5d61f71357bd3c9bab",
+      "bytes": 30483
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-17.parquet",
+      "sha256": "e565531c11876779955e8815a354f50cf16f2ac7977c17724c3afecc075dd338",
+      "bytes": 30610
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-18.parquet",
+      "sha256": "aaa561e4647dd90c4a4b3a064d196f2907a2bb163897495591f424e0c5970f8f",
+      "bytes": 31023
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-22.parquet",
+      "sha256": "ec3e86277fd91a0a63e0a4ed127ece5d6bcc77c14e729c6ba320fc5de23e7b67",
+      "bytes": 31095
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-23.parquet",
+      "sha256": "26cb810d3eb2e85b5ac9dcdd6888271bb896c5f167d9dd6cd1223321fdffc871",
+      "bytes": 30961
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-24.parquet",
+      "sha256": "0899943d5083d220c3e0c5966db015f3e1e164378fbeca907cbfb2edbfe38a3f",
+      "bytes": 31060
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-25.parquet",
+      "sha256": "dc93af48515767503f650d26d007cad83d412e1ea8ad8cbd8b1e3ce0914d7c69",
+      "bytes": 30696
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-26.parquet",
+      "sha256": "6bf13f542589d7378d80df486c5126d1c2af1166ba8a6cf4d2ad67e746c6ca95",
+      "bytes": 31068
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-29.parquet",
+      "sha256": "aa4a4d927ff235c4859ac449e115a93fb22394b3da81e1fda8314d0091115317",
+      "bytes": 31165
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/indices/2026-06-30.parquet",
+      "sha256": "19b463856132175753eb574a92a7c6762dd019b41ba7fb74a2050f242060d30c",
+      "bytes": 30852
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-10.parquet",
+      "sha256": "630315929b7621d7873044c1932eb8c872f8f3b71eb1534e72511ef10baab912",
+      "bytes": 8419832
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-09.parquet",
+      "sha256": "f538d0c3ccc7826b0d90f8feef0c27f225d8d95bf64304ecf02c26d59ee75686",
+      "bytes": 447398
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-13.parquet",
+      "sha256": "dcca2268558a853288419eb73fff361801dd48acd6395341b312292e621d02c9",
+      "bytes": 8510522
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-10.parquet",
+      "sha256": "bcdd3182cd6c3ecbccb1b7102caf5112f0926b82f7e500568b1660e323af8cda",
+      "bytes": 449026
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-14.parquet",
+      "sha256": "1086c11c0a0cd628f529ae08d70b20a8e58fedf213c7be347af0f6ae50b60252",
+      "bytes": 8615341
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-13.parquet",
+      "sha256": "ebbd789bfacc0a52f7c8a4e8f78575629c0e9563d3115291a2f494f1f0d57207",
+      "bytes": 450460
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-15.parquet",
+      "sha256": "69765684527c6cb920907b8caa3c5fe79ce8f894520621ad149e308e4aaccf57",
+      "bytes": 8365174
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-14.parquet",
+      "sha256": "5b91c660f3822c61ec373c63d762871d5355e5a4449eda428d62be752ce30830",
+      "bytes": 449938
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-16.parquet",
+      "sha256": "8982f7ba87b3604c2c97698522a3c7927d65746298b0541006e1b63caac0beec",
+      "bytes": 8342508
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-15.parquet",
+      "sha256": "2b87c6da3706e6ef6177cab49ced0719aa7dba33ae298530cbf2bc3330a24045",
+      "bytes": 446675
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-17.parquet",
+      "sha256": "f3cdef48bcd17f16512eea6bb4aea18755cee4313407f0178b6246cc88fe6a35",
+      "bytes": 8482729
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-16.parquet",
+      "sha256": "4e22bcd49c04f2b23afbc454822be88c56725f0d3cd4d5330148e2d48a5d531f",
+      "bytes": 447085
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-20.parquet",
+      "sha256": "fc70be295e42a9ce3f91a969a1fced0e605b02bb4b3cac967cc2f875b23bc459",
+      "bytes": 8306514
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-17.parquet",
+      "sha256": "d22043db2f8fa4c891445bd0665849f52ffb4b0a490c3637619f17324127c141",
+      "bytes": 449314
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-21.parquet",
+      "sha256": "baae614c1eeff8657de8b97993c6477bdd5d81434381ca23818330793518b7f0",
+      "bytes": 8206864
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-20.parquet",
+      "sha256": "891ac48d4e017794730222d3b7f595a3197c3a7a02a62cfc82a7412f9a82f4cf",
+      "bytes": 444709
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-22.parquet",
+      "sha256": "cd098d348d8c939ca16ddceba975ec5e432efe8cda4c536d7ab1ee191908ab2b",
+      "bytes": 8259065
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-21.parquet",
+      "sha256": "42941c6dccb4b9d12df23022a5c6c03b71bc37451babab87cfc4e2ccaf7fa4c7",
+      "bytes": 447613
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-23.parquet",
+      "sha256": "86bbfd3a83fe6a1694bec27a6e82f43e6dbd9b45a7d2d299d331517765912c60",
+      "bytes": 8397192
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-22.parquet",
+      "sha256": "44b6c21be2d9dc1ff20e1c92ad57f052f56e0d2550dafd77a1fbf3ab223c5e32",
+      "bytes": 447294
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-24.parquet",
+      "sha256": "c0ed609e8529746581faa8c4ebdaf408d42084c9f5687c92515a9e7c07359e32",
+      "bytes": 8240363
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-23.parquet",
+      "sha256": "75dea2258fed8558bd34a96bfac8b17e09a87b5c9f48e5670241f251d564afbd",
+      "bytes": 445597
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-27.parquet",
+      "sha256": "df68b48bd56790a38f77563b6b94a43f0d8158a6b881394e5d5d006897a72673",
+      "bytes": 8352424
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-24.parquet",
+      "sha256": "4df500b6c3fbca53140fe39bb650b322b955c3485126055762b3891af696ed15",
+      "bytes": 448170
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-28.parquet",
+      "sha256": "d75cce7e474182935919611163b9b01f91a0e38457609e5f79101591b9eec08a",
+      "bytes": 8330753
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-27.parquet",
+      "sha256": "33d4e4b8eecb7a5ba1a4b3cce3c755838521880d60bf3d627ed424ac2b8b4b9e",
+      "bytes": 449465
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-29.parquet",
+      "sha256": "f1969739438ac980afa04d9c7983da6f6fafdef65b8864d0fd5517f81a8e5833",
+      "bytes": 8360491
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-28.parquet",
+      "sha256": "c446468a3d5de8d94c6e25ed1a07bfaa4a15ced15c30db4c9062118de7520c20",
+      "bytes": 447945
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-30.parquet",
+      "sha256": "4651adcdaf14dfec57e866ee9984d99fb471f0f59db6c3d169adc37afaad8bad",
+      "bytes": 8426005
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-29.parquet",
+      "sha256": "c571e2c43b2b676db8943b9e98186992b7d9803e5c44bd3c217d4084cdb0b753",
+      "bytes": 449208
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-10-31.parquet",
+      "sha256": "678411c3f6e3e0d62a3f5a01e4b40d0f1beabf1eefa0c6383ae440aa68d19f7a",
+      "bytes": 8311461
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-30.parquet",
+      "sha256": "8c74fa9f3d0fbb8c84c29086ec296ca21e7c2be8c3b39a2fabf11adfefe22c4f",
+      "bytes": 448442
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-03.parquet",
+      "sha256": "a09080c7b3d14a64ff46bd4868583948b090f24ad32e52159f2da4936ba87ee2",
+      "bytes": 8327610
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-10-31.parquet",
+      "sha256": "b9f584acd53156a301e7335f7402a0a970b7d21e7a06c7c3daf57235dc4b47a1",
+      "bytes": 448586
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-04.parquet",
+      "sha256": "6da2bfd498b6dee06b954b098e950f50ab101e8e5d1d57a54f14a18ebc42b428",
+      "bytes": 8340857
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-03.parquet",
+      "sha256": "0a82cc23c9aa3da337e36634be8432fab0e59187bb9a7e32e40ffaafb0fdd585",
+      "bytes": 449223
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-05.parquet",
+      "sha256": "95eb24b083f8b5fdf1357c08e4b5b26b6d4c6212c12c303b59dafaef9a958772",
+      "bytes": 8290697
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-04.parquet",
+      "sha256": "f6acfe296e6ca6151ea5a8e2248e5be051e18c770537fe361ff73b09330fa6ac",
+      "bytes": 448451
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-06.parquet",
+      "sha256": "68c6de3d2a4203b867a2502693a00566f09a435c90d65420883c916da642ac0c",
+      "bytes": 8217712
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-05.parquet",
+      "sha256": "57e923edcedecac0958c8e41cfe3177d9c6d37d156b8fdf03927cbe1fca37a75",
+      "bytes": 447819
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-07.parquet",
+      "sha256": "0e76074ed2872ba396eb7f12d99ede804c4636238ac425ccfc83cc7ebb7dde5e",
+      "bytes": 8272450
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-06.parquet",
+      "sha256": "6c42fbec5005247ca40e278e1f8213b3b79300a2b31b2d2edff5f483e6d4273f",
+      "bytes": 448884
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-10.parquet",
+      "sha256": "81bae7120bd30952c67768d1f383679419d7614b11b461a6ea900afe4b8db759",
+      "bytes": 8301505
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-07.parquet",
+      "sha256": "8002f55a98c77e3fd05620b71ca6b96fe053967e98ea8009dce243385e31748f",
+      "bytes": 447311
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-11.parquet",
+      "sha256": "431cf671c07ec86dab6bf3f17f24ce30b182c8de5bd5e9b601923f565286d6cd",
+      "bytes": 8325691
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-10.parquet",
+      "sha256": "1a0904381631414ebc5904ac671a3bd4c226a07b1b0d13ed126a348d1886b811",
+      "bytes": 450150
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-12.parquet",
+      "sha256": "a2c42a1f3f75534adc922e43255f50ba43b85d437ef26bfe28035e5e046607c7",
+      "bytes": 8427621
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-11.parquet",
+      "sha256": "4c1e88c5fe5ea31656a99e5c027990c9eb589dea38b29cfdd8a9a432d4c788cb",
+      "bytes": 449059
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-13.parquet",
+      "sha256": "d0d1afe08e369599d1f6e79de7d2e4c9c18879717fd78d8d97677ffc3a0b7b87",
+      "bytes": 8310747
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-12.parquet",
+      "sha256": "861a269b757b39d0ee5147265d29a4c3dea1f29da5d43663be40f15721f739cb",
+      "bytes": 449968
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-14.parquet",
+      "sha256": "33aff687c67a693152b2dd201964f8225871b88a06020a179f4f7318a065e429",
+      "bytes": 8339549
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-13.parquet",
+      "sha256": "464a7f109e1531ceedc728e39832802fc78807ac94ec5e66d06fd1bb535ae7bc",
+      "bytes": 449876
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-17.parquet",
+      "sha256": "1911d7d9736f88558a0075fca2dca87015ca413e5331f81acc80241cf45d4905",
+      "bytes": 8358163
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-14.parquet",
+      "sha256": "e5efacf99d173c6468f4df1d33be9e21e70d4f18da0a90c0abb9e7a39733820d",
+      "bytes": 448581
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-18.parquet",
+      "sha256": "998253bbc5a01e41773b0bbff6c5beaf7fcb2e1af7f36c7b76c1aa1638da5454",
+      "bytes": 8436790
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-17.parquet",
+      "sha256": "37f91453ef4cb8476a2ba809241113cfb6b9e97171c7022a981ea260ec0ec574",
+      "bytes": 449551
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-19.parquet",
+      "sha256": "a4e8bebcdea99e6ae3da1f64afd80bfb3598e4cc57f4badd92edebc9494820b6",
+      "bytes": 8490059
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-18.parquet",
+      "sha256": "4d933c671ec6e3785b26cbe273453cb8d5e6fe83615663ecf03a1dd67d0cc8b1",
+      "bytes": 450337
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-20.parquet",
+      "sha256": "5e873bf8c437528b0778d1c44a31ef65b209c8b70d5b15b54ce46cabccb72023",
+      "bytes": 8455746
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-19.parquet",
+      "sha256": "c048e376d6f679e653b6d8753505df3747eaed5dc4838ae0afa20c6a7e6fba12",
+      "bytes": 449363
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-21.parquet",
+      "sha256": "8a61d6fcf3be47fdc8d51cb6dcc5bebe3e446835a843a8fdc0c3c81acf6b65da",
+      "bytes": 8715353
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-20.parquet",
+      "sha256": "8798ff91fdf47b04042335979540c0bf20fd989894acb960cb45be5997b73f92",
+      "bytes": 448896
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-24.parquet",
+      "sha256": "49629f6f2e0a2b17cb341ed8039fd3728df36249c48152dffe0c8714dc8b1d4c",
+      "bytes": 8468693
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-21.parquet",
+      "sha256": "80cac66b586dec8f6c796002441c8063724b3f124ef9968f37bd2393ec34437f",
+      "bytes": 451797
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-25.parquet",
+      "sha256": "779d2bb7703fef5790e5c452f73ddb308e10a3dd4b803eccebcd640f8cb64536",
+      "bytes": 8307840
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-24.parquet",
+      "sha256": "4ef5f30a997241bab7d30b5e4de0607261351394cd5db769584fa919e493a1c7",
+      "bytes": 449808
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-26.parquet",
+      "sha256": "a9e676d6638196c2c2a6b9c7d6e2f23b624b14274fb016b862d32ff9f69b2279",
+      "bytes": 8400691
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-25.parquet",
+      "sha256": "0075999bdd2da647c4a05e49b10bfce436bb5dd8d92ecef46ae90c0725902701",
+      "bytes": 449985
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-27.parquet",
+      "sha256": "5e2ef1d32bd7d2696b5c4adb51a6e0926fb440be0626a987ba9023c1d56555e4",
+      "bytes": 8319132
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-26.parquet",
+      "sha256": "15564e8297cd635d8477630b7b3bdc3292ac2344cb1077b94f2efaac8d5d1956",
+      "bytes": 447880
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-11-28.parquet",
+      "sha256": "4676a19665bc911d61dd134ce49ca28c912fc75b87ab2529bb9d074835830554",
+      "bytes": 8277983
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-27.parquet",
+      "sha256": "8eff13522d36a9f9bff188912b66081f50694f410beb62e79fc76e7d212321f8",
+      "bytes": 448515
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-01.parquet",
+      "sha256": "62d7e377755ecb29e6f6930a0d698a63789871e0afa3633f311462ade3173d28",
+      "bytes": 8253981
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-11-28.parquet",
+      "sha256": "c3e0d1c8e5008756eb88575dff82d55052b6857980f2890bdf364f38bc7233fb",
+      "bytes": 446274
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-02.parquet",
+      "sha256": "fb6d65299be1207049f19b50f70d525439e8e22bf774e6052aa2e2313fbee3d3",
+      "bytes": 8219245
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-01.parquet",
+      "sha256": "d501afb9022884ee3076bc35ad11d760640ba124ceb404d6955aa8d6acaf4164",
+      "bytes": 449449
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-03.parquet",
+      "sha256": "994b487045e229dbcdfc5901da3ef74ae0a5c50bf569939a6b8d2695effcc5c0",
+      "bytes": 8415469
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-02.parquet",
+      "sha256": "ce2fd500b49fbcc774682e5eebe762c9115cfe6d833dabfa7b291c1744df0f8a",
+      "bytes": 446960
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-04.parquet",
+      "sha256": "8c22245780554cb53bdb7c04b5add71703b5c85244557850aafeedf25e96e7d1",
+      "bytes": 8354388
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-03.parquet",
+      "sha256": "96ef462cb78a5a5c1b064bd9cda8bcefc4bfd4a764051e16ef09bf2675a271dd",
+      "bytes": 449157
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-05.parquet",
+      "sha256": "87d4b687300968938fcee06c4368bec899c22bb7a2152ac52dba2b2b1dbf7b1c",
+      "bytes": 8321091
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-04.parquet",
+      "sha256": "23e0528cf519cd1b412d89cd067cf2e04aa63e2ee8a7e45d64fe1854e00b86f5",
+      "bytes": 447388
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-08.parquet",
+      "sha256": "8bd868410f35c87c6664d283bb2b073cc99b1cd11e6f4d64d6447ec33fdec4d2",
+      "bytes": 8232513
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-05.parquet",
+      "sha256": "9e11e8fe8a32e83e99c04ae285fa15f24beb904910c8db38c64f8665a6fe99fa",
+      "bytes": 446102
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-09.parquet",
+      "sha256": "499c2f6baf41dda291cffa9c6c08913b6338209039d4913239091661ed93cf5a",
+      "bytes": 8274454
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-08.parquet",
+      "sha256": "4284c5e0c2ec07ac7f70001a3cb6c54ba80a8452714d979d00aa2db0df553c54",
+      "bytes": 449414
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-10.parquet",
+      "sha256": "8921e60958865911706be7db5a01464d08d0d43fed6fcfd7f889a41b8753b417",
+      "bytes": 8358936
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-09.parquet",
+      "sha256": "0f07b166aeea842a5591b3ff440244478122c728a454030e6ee82fe7973aca57",
+      "bytes": 447517
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-11.parquet",
+      "sha256": "8c1ac58ec17b4a969dd9ac4b74b80d4d0ccec3b8acd5ec2bfa731deb9ee34db1",
+      "bytes": 8401764
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-10.parquet",
+      "sha256": "6ebfaf6079701d8bff927ab5cfcb370e18c623baace04993ae18b602bae96982",
+      "bytes": 447655
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-12.parquet",
+      "sha256": "6cf5ba586acda2c8195a1b0ae4ab1f88c89eac77d4ace342a313b3a5ae5f02dd",
+      "bytes": 8347549
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-11.parquet",
+      "sha256": "5c578c91cf6cad5fb0a3f051f44f5d1873f0743514d4c96c3b48a081015ec93f",
+      "bytes": 449106
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-15.parquet",
+      "sha256": "505aefd4815884b2c88d4daf9e562e87314f6c79b82368ba07ff28714e92fa8d",
+      "bytes": 8300983
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-12.parquet",
+      "sha256": "e3e29b246f011594854dd012b3e4c3088ef67cfaa8bc8930852da14448f9503a",
+      "bytes": 449007
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-16.parquet",
+      "sha256": "c7d09184c28d2cfaacc1544347c2cf8e532e6749e0ef598781911e4d50c6d4fb",
+      "bytes": 8432761
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-15.parquet",
+      "sha256": "2b0419e0bb8199effadbc115ae50363902865b7289ba2fe2230ddcb4d286e69e",
+      "bytes": 447275
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-17.parquet",
+      "sha256": "46ea841e1d1e08daa28a95889aaa8dd26afe8a41b2a6e348f4b33855e5fbdc14",
+      "bytes": 8482731
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-16.parquet",
+      "sha256": "cdd6c26f54f21bb9a37589b8c215b623dcc1cdf7b74df63743719c7691f214e9",
+      "bytes": 448584
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-18.parquet",
+      "sha256": "5e62047c27944a77603ca19115c49b067cd105f13f143bc9eac74e92cc212190",
+      "bytes": 8260600
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-17.parquet",
+      "sha256": "188643c96254bb66b7c299872cd587305779991f57aa94e280c0f9d26f6892b0",
+      "bytes": 447570
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-19.parquet",
+      "sha256": "32a308862eb66aeb65926a66dc1620087426a860d5d29e68f602b0930ab79ca9",
+      "bytes": 8240586
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-18.parquet",
+      "sha256": "4b371fc0a1e48a4126e60568f0fab660b3b00da6af8c2250777ca4b5e2e32648",
+      "bytes": 447813
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-22.parquet",
+      "sha256": "4a674620d46248587f1a374fddfc6248c7d2dcb0a06fe366fb6fa0466b8cb569",
+      "bytes": 8098389
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-19.parquet",
+      "sha256": "cac16a83afc0b2be007f5c2bc08cdf37a90f0ee79f66c100965ce3198fbcec12",
+      "bytes": 448147
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-23.parquet",
+      "sha256": "0dd6ecb7860b31a38d5709d7eb442e1560a9573394c5d241ac9b6dc4d48a6c9e",
+      "bytes": 8276199
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-22.parquet",
+      "sha256": "a2416d650a577821e5f9a433daa4a52327acf8e9e936a078f611fb3c26de6567",
+      "bytes": 446812
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-24.parquet",
+      "sha256": "32fb04f413e290193736ef067b1b86908cfa02a8e1630a0f27050534d295730e",
+      "bytes": 8164520
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-23.parquet",
+      "sha256": "3eeff7ed3693cdf6c1ba5debd32a49565ffcb9e7dd334c07a2f68b76d90d4134",
+      "bytes": 445547
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-25.parquet",
+      "sha256": "e0bc2d3415d8717b7e56b5b28bd89ab0d76239de68bd5399812fe1c17d73ca1e",
+      "bytes": 8187768
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-24.parquet",
+      "sha256": "12c8325929f20046184d14bf7de1d7b35e9272559c0c7eaa3d22c7f1cc30f920",
+      "bytes": 444556
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-26.parquet",
+      "sha256": "91dc119a0e6c95a7ca561bcd9add3fe8c2cf4585fbd99f2f141e92389c7cb7f6",
+      "bytes": 8358915
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-25.parquet",
+      "sha256": "062089e8d62a6c22d87f57e2491e85f0cba1b7b19d4bc7680de6ee8096bebfa6",
+      "bytes": 446904
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-29.parquet",
+      "sha256": "3ea94dea000727ac1080647a707390709bebf44448ac15ec4c46a0ee2b7b3598",
+      "bytes": 8301477
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-26.parquet",
+      "sha256": "b7c343ab10d6413ed64db2119a82d733c7d6919f8205fe7d831801e7e6645393",
+      "bytes": 447619
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-30.parquet",
+      "sha256": "11ed89a03218f12e298f83b10c603808fc25a54ca301a5c295de721482886cfc",
+      "bytes": 8444173
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-29.parquet",
+      "sha256": "473adf6ccc46e1313252d89df56c1aab0ee01e9a24df1815c093e6dbd62bf9b0",
+      "bytes": 448997
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2025-12-31.parquet",
+      "sha256": "b7be1fe0ca1a0a9b1eec829eca3173665051658d90b88f031f171b86ec9aa868",
+      "bytes": 8389398
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-30.parquet",
+      "sha256": "8765a96b1716738868f4350a42de3645841507ec3e24150164c1b21683da9c03",
+      "bytes": 449668
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-05.parquet",
+      "sha256": "b42eb36dda437d100ca83ca7ef4901e24b2090b7a904a80b8af4b03cf5737a4d",
+      "bytes": 8307678
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2025-12-31.parquet",
+      "sha256": "2173d86b412aae0c184714b3048cf4a52fbd7c2eb2faa85f51734cff88b31807",
+      "bytes": 450419
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-06.parquet",
+      "sha256": "fd1a1e5bd1a0dee13855e9679ef1b74593d3ad03bab23513339ecc398a04cf17",
+      "bytes": 8388500
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-05.parquet",
+      "sha256": "dd24a3d6480035d1a2dac2b4953aa5587fb10972ee4b669bc35e09e2e8241bfc",
+      "bytes": 452408
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-07.parquet",
+      "sha256": "7a9129da3df076ff36680b57ed1d19dcd44ae2320f60ea5cbea4a898c8c15743",
+      "bytes": 8511410
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-06.parquet",
+      "sha256": "fe4e3f6b08d3d7268191f55a6dba2274738cd8876abebc585b953c9f1268aab9",
+      "bytes": 451696
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-08.parquet",
+      "sha256": "1e78f11eb8b6613db3f2eb6f97ea74cf378a1feb374abb88081d1effebcb52ce",
+      "bytes": 8483380
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-07.parquet",
+      "sha256": "3d489ec0c10c8f44c36f69f5e96153bd9e4dfb839734e17318a5c83aa068fece",
+      "bytes": 451531
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-09.parquet",
+      "sha256": "8b6ef1071d97d2104df07fd71c2619eece6cdd142d3536160b062cff7f46393d",
+      "bytes": 8614422
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-08.parquet",
+      "sha256": "d83024a1ae6409b50bda15ad8574474d10f6f424d287c45baaf932082caa8b2a",
+      "bytes": 452818
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-12.parquet",
+      "sha256": "c0c14a9b921d1a62f3f27f606ac868b9856005ad5bb3b6530570db6591756dde",
+      "bytes": 8624069
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-09.parquet",
+      "sha256": "9cc6d84a43ed7875d2a49ac104199688869658637f9cd7ec7980941fc7cd540b",
+      "bytes": 453833
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-13.parquet",
+      "sha256": "eaaa34811a77ceb114c9b2105bdc296af0cdf835241b9000d884a7f8a3c67d0c",
+      "bytes": 8804010
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-12.parquet",
+      "sha256": "31ef651f26971eb07fbd96374bf31c451e87d66a7cd022695372695833016279",
+      "bytes": 454959
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-14.parquet",
+      "sha256": "34a6e608aa6042e88da91ed17d2ce2429ffcd2c000c8b71b873bec90c6532f9a",
+      "bytes": 8908988
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-13.parquet",
+      "sha256": "4ec92bbe1fc3369d3400a02ae510986d31ee448ab81f74180f9dffc1199896cf",
+      "bytes": 453760
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-15.parquet",
+      "sha256": "cefc110cb39d0c15a0eaa5d2e506261812945acfd9a38e858482377cb074365d",
+      "bytes": 8640168
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-14.parquet",
+      "sha256": "23329563b5fabf9b8c112d85f0853595652602a92dc4e2c56c073a3799b84993",
+      "bytes": 455016
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-16.parquet",
+      "sha256": "6aa94f5e1fb89619f6e760700bb5b1ad89404467c5ebbdd3da849554a0c6be96",
+      "bytes": 8654184
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-15.parquet",
+      "sha256": "7082f2d372e1d49cac8a6c299762a16093a0e5924712c3f656c0ec45b4c5cb67",
+      "bytes": 451831
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-19.parquet",
+      "sha256": "cda5cca420edfe6b7a78bb6359386ec5ef7cc5ceb3464aad2cc00de0dc667adb",
+      "bytes": 8489031
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-16.parquet",
+      "sha256": "e42cc8f5d1f5854ce3b175a12fdd6cb76667e413146512db431679667f355553",
+      "bytes": 452916
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-20.parquet",
+      "sha256": "270a7e23359095deac9de480502ce0f1efd81a175eddbd8ad4d9b1acdf463caf",
+      "bytes": 8674493
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-19.parquet",
+      "sha256": "c2e77143841e8e545a0eaa80c6f4bc91ddb938f256fd1d3e45437839526694e4",
+      "bytes": 453017
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-21.parquet",
+      "sha256": "f9a3cd7d00ea0ab1a6735ae121e1914fe8ee91958b0ea7bbae5d00fc513245f8",
+      "bytes": 8536100
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-20.parquet",
+      "sha256": "23b428ca0326cd153fcd7192d8399eb0557edac9ac8c0426abc049c36e6ebcb1",
+      "bytes": 453743
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-22.parquet",
+      "sha256": "bb54e8249752815b8d3308590e9b6c3411e73af1259f096b424df26165535803",
+      "bytes": 8469267
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-21.parquet",
+      "sha256": "87af6479b7c0f225de321bc0803f36e96726f367e025ed4a87fb3885d41733ca",
+      "bytes": 451780
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-23.parquet",
+      "sha256": "50b09245dcb3fb9a189965fe10172b54d7cad08290f67aaea68b2aaf9460bd77",
+      "bytes": 8536094
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-22.parquet",
+      "sha256": "515ac1428ddc73baf1b6f306ee55a9a9f6d7f6f64c920b77303180b4fca8d344",
+      "bytes": 452262
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-26.parquet",
+      "sha256": "1d9922556cd01938e1b96f7b0b658ebcf659b0f2df1d3ee9e203c8c2934a55a0",
+      "bytes": 8798220
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-23.parquet",
+      "sha256": "b2a2d3b3cdc7bcc9e37fe0e42edcd5baf02288059123735b78b5ed3e7f4c80be",
+      "bytes": 453324
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-27.parquet",
+      "sha256": "ebab76823ced80e58631ff1a3f9c0013f845cf83daa6748bc10094c2550700f4",
+      "bytes": 8792443
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-26.parquet",
+      "sha256": "15a55e863c9f9ace386f37bcc8e269070ee51ba97b6455c5c4e8a37c0402f5fb",
+      "bytes": 455193
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-28.parquet",
+      "sha256": "ce24eb2122da3642bd93bde55c226c84282418e117d02d9a38bedd1218a29daf",
+      "bytes": 8632268
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-27.parquet",
+      "sha256": "2ea074852d40349bf0063dcb8e7a7082b959b9186878af478f329daa21a312d3",
+      "bytes": 453444
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-29.parquet",
+      "sha256": "c8ec7f7141056cbd45d33365f53a031915e8b78347ec1ec693f40f63ac274dec",
+      "bytes": 8851328
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-28.parquet",
+      "sha256": "19172406705a71a50594c926b5c21c3a12b860316bb49b6a9639f4a1333b2256",
+      "bytes": 453116
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-01-30.parquet",
+      "sha256": "62674b13bf162659fb34d6f821849d5ba3d6c6c1c51a0b97a3d94d959bfc62aa",
+      "bytes": 8754452
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-29.parquet",
+      "sha256": "e439b36e3e432331e01191e6b83ea2e5c38088956b2708d2ec9b2bc24970f04f",
+      "bytes": 454066
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-02.parquet",
+      "sha256": "a1a38a91a74e2ee0b6e9310d3f18856fcff0fd432ec53e6484303aa971ae397f",
+      "bytes": 8665065
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-01-30.parquet",
+      "sha256": "1707f8d4761b64f66041083a50a0f355e7b88ccfb1015a95f6e321fb1df5f679",
+      "bytes": 452735
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-03.parquet",
+      "sha256": "a25e5d85f3b18431f48f995bbe9e551e8d42fd9c4265849f241ac38c39b0cb50",
+      "bytes": 8521102
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-02.parquet",
+      "sha256": "f8c3ddc9f6a0d8228d78130c577befb2cf0811a5f087a755b5da3dd7e0093bba",
+      "bytes": 450766
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-04.parquet",
+      "sha256": "2cf8201b2bcc66e73ff58ce6c3435d7fb0752dd96913ad1f3854a9180dbc30af",
+      "bytes": 8588913
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-03.parquet",
+      "sha256": "3f5f442fb4291d07880f787c83b04530fd252ef1e551cd4c35770722a8f0f32c",
+      "bytes": 453917
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-05.parquet",
+      "sha256": "d8f190ca7793cfb6c8ef870222b523305153863f4dd55e534c95526ee5f01d07",
+      "bytes": 8549210
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-04.parquet",
+      "sha256": "af0c1eb9dbe9f86be7f23f6c6d35c601033bebbac6da612f594b5019ddfcf686",
+      "bytes": 450433
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-06.parquet",
+      "sha256": "e8b45fc3bf18cbcb229c791b60ce39bff0745f6756999db17545d56b4c22b2f6",
+      "bytes": 8537935
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-05.parquet",
+      "sha256": "4129371783a4a5f26985e35df30168059003252e9e4d0eff666914b8d440586a",
+      "bytes": 449778
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-09.parquet",
+      "sha256": "363a7bc4b10f9e0fcb7fd1a7b3bd2b7f483a044c9e429b3e9f6c52a7922ef115",
+      "bytes": 8317806
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-06.parquet",
+      "sha256": "e7b61255c4971e5a9bd0246a1c62eb9c56929766c933da54cd11463c3287fee4",
+      "bytes": 450577
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-10.parquet",
+      "sha256": "0a56a3e6b80f5d1e9f3e402ffe1726fce4c908ffe674fa4dfe4382b178b06f99",
+      "bytes": 8343597
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-09.parquet",
+      "sha256": "64580a765357ad2a6ffdead843ed67146124187734fa4d3229bfbb930ffb7997",
+      "bytes": 450114
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-11.parquet",
+      "sha256": "40ede60a0f04fee87bb1768134476992a5c47091e271a97f8395fbf7fbc1733b",
+      "bytes": 8284379
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-10.parquet",
+      "sha256": "6e9ec3a0dfd9aa7080bd7f9e6d0fa9074fcacc74d329bafa069f9c5055f9b146",
+      "bytes": 450182
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-12.parquet",
+      "sha256": "2f6202a9d0546dacd7bc876eeaba9e36a496daf5b14dc5367c722283946ebfd0",
+      "bytes": 8399546
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-11.parquet",
+      "sha256": "0ab07d2df5724cfef4e7e6e08623a57548d9d2a8b17108c29736c61b9ff53d60",
+      "bytes": 449107
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-13.parquet",
+      "sha256": "e729cfc4bbcbbb0e8345be70b914a01524d9b48279940179a962ecfae9c6184d",
+      "bytes": 8414346
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-12.parquet",
+      "sha256": "0758b48fe1c7ab2adb0c637e2c2d436a8b2e043927aad0e888f4a46f7d2d9ca2",
+      "bytes": 451585
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-24.parquet",
+      "sha256": "c1950265f02464568c8b01d32235345bb532a07cb2bea808c30650e29b6d338f",
+      "bytes": 8322113
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-13.parquet",
+      "sha256": "f46f424d784d2efb3d37b1162bf27aeaaad264d48b983abcdb84dcc333d5a4ec",
+      "bytes": 449255
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-25.parquet",
+      "sha256": "ced128db1fe2df793d054888a82ecd408ca2e966f35f2f925c2018e7153eeff4",
+      "bytes": 8422239
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-24.parquet",
+      "sha256": "612445674e312616e8fdfa4210ba2af0171b2d416bce13f6471acba7471dc350",
+      "bytes": 451230
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-26.parquet",
+      "sha256": "bd77965acae438672be85f5aee475b7275a8ad580312da12f3f9d8fb58ace91e",
+      "bytes": 8416760
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-25.parquet",
+      "sha256": "407358a0feb2a724f7b15de82aacc49913c40388b75acb8a0725e0a983c14c25",
+      "bytes": 450241
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-02-27.parquet",
+      "sha256": "029e1533c3f3da0e6b416c22809730495f6628caab7ecad1872bb9404659fd8b",
+      "bytes": 8412142
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-26.parquet",
+      "sha256": "551e7acc4274e1b3bba7886b77d06b52978ff2aeedcbc5a411f2f2f2eaf8d5ca",
+      "bytes": 450928
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-02.parquet",
+      "sha256": "9f5791160c9aeceb31769650acb67d300c05f5e2724d51e568142e6296e9c98f",
+      "bytes": 8729410
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-02-27.parquet",
+      "sha256": "2cffcec70e41792c0364b0f012af302f607c8baea2422ad3c2845dc1a9c7328b",
+      "bytes": 452547
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-03.parquet",
+      "sha256": "5f5814abd8c680e5ca29ad16f0f6eab758b6e7700faa8cd2d4467f67ed5d4440",
+      "bytes": 8918961
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-02.parquet",
+      "sha256": "ad88c6f7ac8d82e2568b5807c7b94a88f31985589df100546d036417bb56fe9a",
+      "bytes": 453812
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-04.parquet",
+      "sha256": "74dde70197169b75d6f44662ceef12740066fe8aa7f3dbed73a5696b05e7b98a",
+      "bytes": 8747821
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-03.parquet",
+      "sha256": "92d234c6092487bfb96a94a0c3ffc98f59aaab3a3b2896cb3f515bbc9a23a8f5",
+      "bytes": 455211
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-05.parquet",
+      "sha256": "f3b33030d25d78b2c8fb2ddc081e11cda7766000095077d3c15a16ad17ffa3ed",
+      "bytes": 8596684
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-04.parquet",
+      "sha256": "10860ee39dee1e021c9a3af76601193f1c80c5fe13e7fbc5d659523285a51eec",
+      "bytes": 452451
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-06.parquet",
+      "sha256": "3294a22090fe73141ca843739dcb0cfe5ee7ac905cb42961772418d294504d78",
+      "bytes": 8469180
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-05.parquet",
+      "sha256": "3e0764e5c108df7322c99d2879db304dc8de27c0826ebb4ef6577d6d06f6f4e1",
+      "bytes": 449479
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-09.parquet",
+      "sha256": "44ac606b5a093391de0c7453abb1dccce56317eb1263e63ae6146ebf2aa557d0",
+      "bytes": 8726646
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-06.parquet",
+      "sha256": "3c830d0614ac2685e9484aa3862a96fc46354ca2ddf617e120aeacdb4f5b67fe",
+      "bytes": 450324
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-10.parquet",
+      "sha256": "4fffca56f0ac351689210f6f99816b6330ced587bb5c4cd16d61a0a38d231f22",
+      "bytes": 8387485
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-09.parquet",
+      "sha256": "d4302663cdaeb719b7e30e51e18c35f5b41161494013a1c74de31e23ac837039",
+      "bytes": 452703
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-11.parquet",
+      "sha256": "3d9d41c24c42fbae893a6c0bed5543457061eb37d5fea0b5f58355df6d003dd6",
+      "bytes": 8539091
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-10.parquet",
+      "sha256": "108fcfa982d6a40273ccc7ef5cd3a7e76fdb3aab8166d3518aa6b12b85d52a6c",
+      "bytes": 450362
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-12.parquet",
+      "sha256": "66d83efb873f3c85160fcd8460164b229ee47598748377975a77fe85be8eb80e",
+      "bytes": 8593629
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-11.parquet",
+      "sha256": "c410abe833e23054a189570c83485e9bd4aea48fca3d228238fab2b74985c517",
+      "bytes": 451626
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-13.parquet",
+      "sha256": "c41077cdb447588f212a7d81e1b484d122fe284b31408d7a2d950b03bc55f5bc",
+      "bytes": 8628859
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-12.parquet",
+      "sha256": "9c47e559de385c4e181e0bcbd6ee9ff3529df7e961348fc612c1f8dda0251bdb",
+      "bytes": 451207
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-16.parquet",
+      "sha256": "8d14a65d769ac2a4104cde1b624387362f7b16a1c7c0a983ee4be198f1f822f9",
+      "bytes": 8583999
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-13.parquet",
+      "sha256": "6072534f4f8434e3780adfca2ff1f2b39bb0fd9c0f9cf0e2710c8a399a116960",
+      "bytes": 450107
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-17.parquet",
+      "sha256": "eb1d5b51d13d49096a02aa91ac7ba44057d6ecbc1e469ab4136f885fe465c12c",
+      "bytes": 8660382
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-16.parquet",
+      "sha256": "810560f02338b544c36e768f69b738ac0f4365247355127f59474385b103c068",
+      "bytes": 451319
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-18.parquet",
+      "sha256": "903bb4bab325ca0835aaf16cc0743129d466b4216217100f22b1f779965037b3",
+      "bytes": 8588864
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-17.parquet",
+      "sha256": "0f3d517e9485554e7ecac7801b606b1e1fccde827b8354b9bc56047dab8b5d56",
+      "bytes": 450892
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-19.parquet",
+      "sha256": "08904e8286c9753cbbdfef261fd7f1acd6a8c66e7d5ded6e99ca7901775630df",
+      "bytes": 8702019
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-18.parquet",
+      "sha256": "f5647a44c06bacb8ed7d12ceed61659a1e4c8987fa58cfc68e43e577e6fe1da6",
+      "bytes": 450637
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-20.parquet",
+      "sha256": "08ce01eda080307d0b109afff3b0be3eb32d1a8aa97e74eeeb57f857f00182c4",
+      "bytes": 8787563
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-19.parquet",
+      "sha256": "18a6270d8e61534c2109c4144207fbdc5b9b1ab1802f92acd64c11a18110628f",
+      "bytes": 451261
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-23.parquet",
+      "sha256": "a5fa1cc6999beca457b77b32f2f74c60e544a0587b891cc1feb631b8cb09e90a",
+      "bytes": 8971110
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-20.parquet",
+      "sha256": "ed7d182fc8c1d0f485cc0de907d4dbfb5d3ea108f2d02ecc0167fdc282a49258",
+      "bytes": 453719
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-24.parquet",
+      "sha256": "c54fc6326f3cc0e7c5c267e6ede96920ef39fa2c53af7b46173c6a501b18327a",
+      "bytes": 8738299
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-23.parquet",
+      "sha256": "e179e83a4a66506d45a4441d673301b242e9295e62a8b0748a60e838256f4591",
+      "bytes": 455812
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-25.parquet",
+      "sha256": "4d8db370580244a137be764b3d73eae66b64a49aa495ea50e49a94d52aff4e3a",
+      "bytes": 8499904
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-24.parquet",
+      "sha256": "35f2b87d793adc15f964e877fcde63c8cf9898f2863ad513252f1d2b21445e39",
+      "bytes": 452234
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-26.parquet",
+      "sha256": "d48ca5a77d261d64f4e4aeb3f2050c0b16d2ce5d7a9d14a6bdb66a631f8d81d1",
+      "bytes": 8634791
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-25.parquet",
+      "sha256": "e85d2730d108d873d516689d700595c192b276bc385d3a073d806005dd7a26ee",
+      "bytes": 451940
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-27.parquet",
+      "sha256": "2b87868d5432e2c8b7284ead8674bcd1e1c2f9e82b3bb233b085e01257b51e88",
+      "bytes": 8528434
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-26.parquet",
+      "sha256": "a2f550517fd59063aeb8d4c2535ba063266b9139261af16a003ece98b2a03e3d",
+      "bytes": 450028
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-30.parquet",
+      "sha256": "b8d3450211e630c235d819c7aff94abdc2cc3a6c350590ae93663af32b6fb9e3",
+      "bytes": 8578970
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-27.parquet",
+      "sha256": "880f4d664ff75e93440b62b85bd483aebac1de8b978dd1b721129a848506322f",
+      "bytes": 449884
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-03-31.parquet",
+      "sha256": "8e2ec63742d5f65668a700c5a764a3c86549db0fce09764dde4ec2d52fe6bbb6",
+      "bytes": 8604503
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-30.parquet",
+      "sha256": "806a968d24e99c2b543cfaad600ffdf67e7609dc375727c25789df3012623397",
+      "bytes": 449554
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-01.parquet",
+      "sha256": "06e59a43ee0371e828f9c3bd00f2f5c9831f461dd1104fcf50b9df13a1783c93",
+      "bytes": 8472848
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-03-31.parquet",
+      "sha256": "f34329c000643976c22cfb4a39bb5f2037f28506d9fd2d3f320eca1bed23b4f1",
+      "bytes": 451713
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-02.parquet",
+      "sha256": "cb613db7cc93bfb8c6552d83a9a79c7351f094ac50cf360b7c4548815e9ee983",
+      "bytes": 8602594
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-01.parquet",
+      "sha256": "f65cf333cd09633558a355be8fe4ca11c42fe4b4281262ff1747456f68b2d560",
+      "bytes": 451161
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-03.parquet",
+      "sha256": "be818184ce677d60b01686cd55b5eb5b0fbe557600c3014fc351a12a4a2272b9",
+      "bytes": 8579535
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-02.parquet",
+      "sha256": "408edfbf2f490c27ea3461a24763b31ed251c50b7725ad8fc15603e8c2d7b13f",
+      "bytes": 449838
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-07.parquet",
+      "sha256": "ca0cd151755ef1edd4c5393e4ac04cb825c7ea88404153d9930ae27e219b2838",
+      "bytes": 8411133
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-03.parquet",
+      "sha256": "810dd9bd7603f3f458d78d90ff86c05d13f8fa382650deff9c1db5a91de94eae",
+      "bytes": 450223
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-08.parquet",
+      "sha256": "87ee768799edb144cb129f8ab4f7070e8c8ef56c724f9e0c3dea5169414592a5",
+      "bytes": 8361961
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-07.parquet",
+      "sha256": "c1a20ce14a38dc2fc2974e72f9d109a52e689731656828946dfa617c5c3c3a7a",
+      "bytes": 448477
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-09.parquet",
+      "sha256": "2fbcd14f549cc18c0ae8dedef6e51f20d341a36cc313a15afc876b5faed0e777",
+      "bytes": 8424615
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-08.parquet",
+      "sha256": "da7897f4e2e0fc4aedf028fe57fd2c54a37e9eaf96e6ad814b469614053a13f8",
+      "bytes": 451769
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-10.parquet",
+      "sha256": "d8708a2b47ad952d5ad0f76cf0f17b5e816b4828a60d0f81a2beb4b20b69570a",
+      "bytes": 8426530
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-09.parquet",
+      "sha256": "3876bf78c8df0160c3c3bd262d3eb41f9556a32ad7a7731c4a4285ff80bb6840",
+      "bytes": 449799
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-13.parquet",
+      "sha256": "cd3449b206cb7492d9f18caf05dfb925aebde16ec0c0c1ea9ca6de4193c06588",
+      "bytes": 8406699
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-10.parquet",
+      "sha256": "76068301c08d9449f3054fc4baf89b978f7f7e05be2a67d817c352b18eaeb13d",
+      "bytes": 450227
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-14.parquet",
+      "sha256": "6a61dfbe266a84a48de7a50d752d387a11c2459af685b72888c576ef7435450f",
+      "bytes": 8507804
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-13.parquet",
+      "sha256": "d8f3cbcb46ae42892235e5b43fea0936463b1a061a31821e0088d585353d88a6",
+      "bytes": 448848
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-15.parquet",
+      "sha256": "3eadd93edbe51230811ceeaa071afb682d59b7c9990d7db9fdee5011169c6175",
+      "bytes": 8510452
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-14.parquet",
+      "sha256": "0240ea8843df6e8745909c74f5c60dcc402b444ef3ca490466db170fbd22bd91",
+      "bytes": 449228
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-16.parquet",
+      "sha256": "0aedcddd0f8ef3df7c781aaf9790925d825a5d73b2cc8dbff010955e714e161d",
+      "bytes": 8448041
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-15.parquet",
+      "sha256": "0c1d398be1518ee944400c0be0ac39bb3e0f3c543230f8dd6530a64f9161417b",
+      "bytes": 448808
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-17.parquet",
+      "sha256": "fba33402e45aef1c2af226fc3a9aab4b7c093f81a1c345ed97bff7b40af8458a",
+      "bytes": 8509149
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-16.parquet",
+      "sha256": "f67e00b59d709c775c3232edcbf0f6e8df716317658d130b7c4f670843b2f606",
+      "bytes": 450082
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-20.parquet",
+      "sha256": "223dfc6633ab52e1cd14ec386390fe4d3a50c5d1f0a255a0d39f132537b9804d",
+      "bytes": 8425489
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-17.parquet",
+      "sha256": "8b2748e234f3646fbdb6a4906fe428d430b36511f561fe99a7dc6adabcfcdd63",
+      "bytes": 450891
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-21.parquet",
+      "sha256": "7f79420897a4a70a6b1f94ed9b1583ce056c1d4ae8dc774debb766662d292fc6",
+      "bytes": 8479269
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-20.parquet",
+      "sha256": "357c27aa2c474c61c2ea20b54f8450cbbd6ee472d56bc124c80b894332345d5a",
+      "bytes": 449645
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-22.parquet",
+      "sha256": "291d7d0e75d62810201e0b864cc64e4b834a2c5a38efdd1c882ff921e7e89a03",
+      "bytes": 8454288
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-21.parquet",
+      "sha256": "16c11bcd432624a7eb4cf13dae2d906789a86815d6654177121887b047f35ede",
+      "bytes": 450655
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-23.parquet",
+      "sha256": "c5c151afe00066cdb18a6e8bc5d5788a61a11be72a493fab65f17c5537aec0c8",
+      "bytes": 8673766
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-22.parquet",
+      "sha256": "bbe5866d41aef5bdd0a5286ff46cef65cbbc475aa7c5ea3f0480ba1f3bfbe8e4",
+      "bytes": 450659
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-24.parquet",
+      "sha256": "eb5b6d0a983d698f3b27681669110c80b9c2c9a949f951228caf19b95bf03a98",
+      "bytes": 8667897
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-23.parquet",
+      "sha256": "f649b04cad0970c39a74c54309952f6fe156d345191b658a77cfce1dde6c8c84",
+      "bytes": 451779
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-27.parquet",
+      "sha256": "83fe70798ad09f7b6c0ba77ccc86462e56c7c97dc6be82ca60c3e3be1f978ca5",
+      "bytes": 8604891
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-24.parquet",
+      "sha256": "daf01a5816d62dfded3cd6161bb7b955fa0ac3efa209a57fcb948a16d2057a69",
+      "bytes": 450281
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-28.parquet",
+      "sha256": "bec9d642ecdec8fd388df857ed421bc50697f095c4551d3c3954fa0c23c483c5",
+      "bytes": 8606632
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-27.parquet",
+      "sha256": "d4930cfcadd9171ea2f1f6b51e1d64a6f67eb5fa31b383f54e3a019e40c75321",
+      "bytes": 451612
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-29.parquet",
+      "sha256": "350a040a9b5ca9903c2185c2823128a829576071ce828185f3606274c6ff603d",
+      "bytes": 8420142
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-28.parquet",
+      "sha256": "27615e1aef7baa9816071db54fd6aaef2d3d207f524487a8efd236a9f19c23a0",
+      "bytes": 453217
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-04-30.parquet",
+      "sha256": "23774b827072799bd55e86e306e5cd304ed8ae794e5fd2d2db8c490aa9503178",
+      "bytes": 8474016
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-29.parquet",
+      "sha256": "3bb041b4c744823277d9d2c02c4e8b063e75450f486ea78ef45aba416dc6026e",
+      "bytes": 450585
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-06.parquet",
+      "sha256": "05dc090578a64740902d633ffbc148588ef2e8b24aa4830a023cf30c52ace6e1",
+      "bytes": 8533345
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-04-30.parquet",
+      "sha256": "92089f3d0b56263c8a1a06a8b278ac6be34c1b7925955974218c983f70d8b02d",
+      "bytes": 450388
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-07.parquet",
+      "sha256": "c1cf4974d68e9ebce380af860d2c8d60110a29bf412b014fe36c02a4e83e7d5c",
+      "bytes": 8548270
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-06.parquet",
+      "sha256": "2be86da578fe7f14b9dea4d6d3301b56b1f735a5879de7e8cc7eac71c3ca5812",
+      "bytes": 452257
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-08.parquet",
+      "sha256": "4c9c5684da2626e675ae624183d45bc271ce5e0d036eaa210649a4ad268be795",
+      "bytes": 8584546
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-07.parquet",
+      "sha256": "86f5d166df9496fc5d1a1e819fd0c88125e455c4cf46504a232c970764f9cabc",
+      "bytes": 452898
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-11.parquet",
+      "sha256": "ec20810fceaf8793fc43446a8c431d698b24b15a279304e9ff7533fb5fedb28a",
+      "bytes": 8681052
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-08.parquet",
+      "sha256": "ca0acaa9b94888816d04b5aab89c8b588450a638f090211775d92865889f2857",
+      "bytes": 452253
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-12.parquet",
+      "sha256": "cc4c47be5d54d0a268822b8a3df89e8058e14cae330a49a27637903fbd7d48d6",
+      "bytes": 8713973
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-11.parquet",
+      "sha256": "b48f7f9d8d33c76b5d7a24e93237b4a00358a686a8371ba2c10cba8396344ea0",
+      "bytes": 454657
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-13.parquet",
+      "sha256": "b03436e29636540dff99ced4bd7dc83d665a2231ffe868441488a5a06134bfab",
+      "bytes": 8623778
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-12.parquet",
+      "sha256": "d1c3ddd51fe7aec83d1076884ead49f312593a66c99e1e431676ee0968b15999",
+      "bytes": 452864
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-14.parquet",
+      "sha256": "8822bdc7d26409d619adc7d2fd0d46ccf596e62269e4274fccaaca8e1083ffc3",
+      "bytes": 8844297
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-13.parquet",
+      "sha256": "e2133f2c0e5b57a2c31d930c1c651e57acec7d329356d4ef32361b9b5ebb54d2",
+      "bytes": 452743
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-15.parquet",
+      "sha256": "696172bab28765fa0c9458c207428cf03e2bf399a506ba5e6f47ef9b4b01b393",
+      "bytes": 8919167
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-14.parquet",
+      "sha256": "daf643d303a5a988ec879efb554262e8da4e8a72e13b866b358e07c3e334367a",
+      "bytes": 452189
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-18.parquet",
+      "sha256": "ccf3c46a9fe8d49155ddfa14a29f83007e5a4ab6bd905ba365e3d0586f005688",
+      "bytes": 8760597
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-15.parquet",
+      "sha256": "79937ef05eee2f4aadaf72b7721d67b4222d1bb9bea0bfd463ecef64ee220cc1",
+      "bytes": 455311
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-19.parquet",
+      "sha256": "819b0e4e845709e6fb8c75812ec1bfc4728c004d074092e58fc355835ccdedcf",
+      "bytes": 8727050
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-18.parquet",
+      "sha256": "863a2ddf8ab106f93bbb43b8a6e15bab45bc85dfc95381cd591a704d61e70e4a",
+      "bytes": 452739
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-20.parquet",
+      "sha256": "89fb3baeaeb6644d39cc4364f61115a6d4f33137207ca65f301d2f4c248bf864",
+      "bytes": 8721833
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-19.parquet",
+      "sha256": "0ebe74f9d33dafb1be71464f88b7e20a5893261316a5ef407912b14d3c85d764",
+      "bytes": 451092
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-21.parquet",
+      "sha256": "1b0f612f387496e5c3ad30bd29791356b8bf4cfd4754000d9bb65f8e4fa0ffb5",
+      "bytes": 8986155
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-20.parquet",
+      "sha256": "cccc7714fcd5de79f543c9d21b19282dff6a68f9398d9ad48ed9558a906a54d8",
+      "bytes": 452292
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-22.parquet",
+      "sha256": "58ede1a8b048528c7d9fdfc61cf05abb2130c23914a5458b6fbfd3577a700d80",
+      "bytes": 8771739
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-21.parquet",
+      "sha256": "c06d7b4724b66d6a7bc0a2c65916e994f13c18e7d8a4549f12affa33efa8b782",
+      "bytes": 455191
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-25.parquet",
+      "sha256": "7e0648de4612bc6b9d8f9a7617e20a8f6c7ba9da44219884b7dd5c9afbdbe668",
+      "bytes": 8764573
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-22.parquet",
+      "sha256": "fd3d002f74c6935035687aa5632d256a9db5887fb9b9468a11274c43efd2a541",
+      "bytes": 453425
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-26.parquet",
+      "sha256": "e0240f7ac803c1e21a28d832cbdd73d0a66c0f439305b832172bf86f7c16cbd1",
+      "bytes": 8872893
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-25.parquet",
+      "sha256": "21b8956de44b246146bb3764c2d286826d9871c82e625b35e78700f7d406268c",
+      "bytes": 452177
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-27.parquet",
+      "sha256": "b6430aa19138829d7282b23432e6c2496856d5441f9d686589b577eb58b86b74",
+      "bytes": 8929251
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-26.parquet",
+      "sha256": "09811758fb9d6ce6989d8d1f13f59e6a1ea4e92c42d6c1027438e11ce3a73ecd",
+      "bytes": 454022
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-28.parquet",
+      "sha256": "96648ddd5c6853565e724b0f0e8d7caf702bc83b59304ee6a3d22f5cc8c8f741",
+      "bytes": 8838959
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-27.parquet",
+      "sha256": "ad3a9da30901418590b909f019b27078e656640dae4a5966cf10444debc94eee",
+      "bytes": 454486
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-05-29.parquet",
+      "sha256": "3f1e4df6ca4111fbf9d7108bdb263f356a22aa59dbeb8aaff15b161bd56440a4",
+      "bytes": 8947143
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-28.parquet",
+      "sha256": "4fe1d23c7a9b6602f2bdd0ecd474bfa3cdd37ef19b33b89a0d05dde51399f9fe",
+      "bytes": 452864
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-01.parquet",
+      "sha256": "8804958a92b12415415c0c6b2af8320de2b3ca1a8020629110b1c786a625a0e8",
+      "bytes": 8743654
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-05-29.parquet",
+      "sha256": "e3e7cb3dd18d68acd5e697fb5e87542c66feee5ccdb25ff4910ef76b0ee1ce88",
+      "bytes": 453754
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-02.parquet",
+      "sha256": "158db295316f21597afa431b034a33cd73e2f88468de9cf7c328646537ff21e8",
+      "bytes": 8722364
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-01.parquet",
+      "sha256": "c14be697ec4a7937ff68650eb7fdb2a1909a1e75cb7eefeda2f0f371bf964e83",
+      "bytes": 451789
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-03.parquet",
+      "sha256": "2f87f0bac8382b79cc29356dd287bc1573ad87456c02f8d28dfa93c17b8d62b4",
+      "bytes": 8792868
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-02.parquet",
+      "sha256": "6551d6b9a0ec3ec04aba586c99a819231461ab6934842825af00a0a506f94e14",
+      "bytes": 451520
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-04.parquet",
+      "sha256": "ca53e70e6c8d6c9402c331d47593a1d462068ff2ceab3327d7cb4788a3043ab3",
+      "bytes": 8745273
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-03.parquet",
+      "sha256": "34c8d7b015f2b9158ea563cec31602c14789f88a6395e9897ae7db0d0882e557",
+      "bytes": 452691
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-05.parquet",
+      "sha256": "6a62f3aadcf57895429d8d9af0a6780152cde0c2b1a3fe9f0a467d8696885dc0",
+      "bytes": 8881844
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-04.parquet",
+      "sha256": "7c36f131a10276f110ead4994b3fa4188c3312a49bb23e90e3bee5167c33e48a",
+      "bytes": 451273
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-08.parquet",
+      "sha256": "05b09b57328293587f6622e577d1d9ea120f724dde3125b16816f60a894b909e",
+      "bytes": 8947106
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-05.parquet",
+      "sha256": "e54f3ff82c7274973932ab10d36643d85f0aff2c0a48ec8e3584934ea2c27a06",
+      "bytes": 452231
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-09.parquet",
+      "sha256": "d87f9825a24141812112f52a2e2726ebbc3773111f29df6877ea6844cd751fb1",
+      "bytes": 8704996
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-08.parquet",
+      "sha256": "2ccc0c22f529102f88524087ee1d753c149321d52974b28c5b3659ad856496e5",
+      "bytes": 453649
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-10.parquet",
+      "sha256": "bbd3788d91920d50e63fa73b4a2fd183b257ed699a26064cf95bb9fd645c50a8",
+      "bytes": 8793032
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-09.parquet",
+      "sha256": "559fcadc694a529b289645e3af7f41ae7efa404c1c91237ef330857665c0a4fc",
+      "bytes": 450192
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-11.parquet",
+      "sha256": "5f56f12bc8abad4a1228433a3819413a8ab95e9635b07fd234f613a80e751614",
+      "bytes": 8721155
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-10.parquet",
+      "sha256": "248f9dd116b8b2f9bbe0c0effbd856f5f5d9fdbd4f99dd02f2eafe71bbc16a94",
+      "bytes": 451649
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-12.parquet",
+      "sha256": "9361160f8eb9487df3a13f63f0c8b3888793aef264894d88395af5ea71fe9269",
+      "bytes": 8739840
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-11.parquet",
+      "sha256": "7b9a689558e99960b46de4e9449f98bc2b83f272359519f3b9cd7b497dbb0a1c",
+      "bytes": 450544
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-15.parquet",
+      "sha256": "e4e29c1010820f3c605a2953867f66ddf8ce8a3f22ceaceaacdba8706ceae382",
+      "bytes": 8611204
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-12.parquet",
+      "sha256": "fa72f1f9c49d3eaa10ec9584d49c1caed1074b2fe82c9f063e70b7c47b954c3c",
+      "bytes": 452295
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-16.parquet",
+      "sha256": "0dba8583a0eb637cc934de64946897ab638f12f79dec18c79817e3134a495887",
+      "bytes": 8695190
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-15.parquet",
+      "sha256": "f1f2fa1ca37eb7fdbadeb01b977edcb32f3e4b779f333326a54d873f095c2165",
+      "bytes": 451105
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-17.parquet",
+      "sha256": "5f260422521c85d24625679ab421d9cc839f3733238f606c21e5d0e72d4d8b99",
+      "bytes": 8706049
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-16.parquet",
+      "sha256": "3dc70e1a44c2c1312b036bd8e0a3e58e43909c80766233c3bdfd3b193adba531",
+      "bytes": 450893
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-18.parquet",
+      "sha256": "7d76beffa19bde6c53c43706b85aa3b3d73bf8283ca3f9057abef7eb65828628",
+      "bytes": 8747670
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-17.parquet",
+      "sha256": "10f667d56f2ae60529178908ef795c185976118fd596836b06266f7c0f56527f",
+      "bytes": 451684
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-22.parquet",
+      "sha256": "062eed0d1a795d982557c50ffdb0f346d064632d65067958d672e1602686fc63",
+      "bytes": 8972697
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-18.parquet",
+      "sha256": "68e07a9b39fe4a23f4c31b4152e6b47b60dae3292f705598f240314d4755cb30",
+      "bytes": 450640
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-23.parquet",
+      "sha256": "c1ade662925c9f384eff2731835504dbf81169784631941d82b53c5295df1991",
+      "bytes": 8848304
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-22.parquet",
+      "sha256": "24b588f6f2340083c33b1b9152e3cf3cccbbeedb3c1bb51869ee1317f816bd0f",
+      "bytes": 452801
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-24.parquet",
+      "sha256": "1aabbae02bf08acdac808f00b4b817d791f7a2e327911b29aea5a7402a0b0ce4",
+      "bytes": 8829622
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-23.parquet",
+      "sha256": "72cb6e5249ca8fc428193cc0a8295de244a7a96bfbc92d68cd0995a83855d789",
+      "bytes": 450748
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-25.parquet",
+      "sha256": "2f3f0f2c998d7a3f2e221747a8db9fff82a6f6e4ed1089c3ed2fe7abf107ed82",
+      "bytes": 8845667
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-24.parquet",
+      "sha256": "34ee940f5d51485e813093e2e495114db8a1251a141714bc98d88c1a46e8a685",
+      "bytes": 453335
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-26.parquet",
+      "sha256": "9a2ec4b4b8fad512b2bd051104b787da08f4823f93d3e69aa4b83f0bf8527ebb",
+      "bytes": 8925061
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-25.parquet",
+      "sha256": "46f644d75a9eec993f604ffe3962eef83c6e4d3d0b6b5cedbdeafb05dda69352",
+      "bytes": 452375
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-29.parquet",
+      "sha256": "085a681500245f625f6c1ddfb72ea88d8019d6664bc83acf2249e43370353ffe",
+      "bytes": 8869606
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-26.parquet",
+      "sha256": "a167d39ac968095c92bf4eb09f6ebef44d43176d843c8c32d6403cdedf71fa33",
+      "bytes": 452012
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/stocks/2026-06-30.parquet",
+      "sha256": "5bb10ad096497ce0a052b95fcddfd69d2b675d30056fe50afa42ed1c3d96fc3f",
+      "bytes": 8724235
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/signal-horizon-decay/rq1m-szse-signal-20261029-r01/exit_prices/2026-06-29.parquet",
+      "sha256": "710118bb4318b9c43623474d306c79e799e51e9bd4a213192e09075027473239",
+      "bytes": 453861
+    }
+  ]
+}

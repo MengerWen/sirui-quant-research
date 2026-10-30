@@ -1,0 +1,65 @@
+{
+  "retrieved_at": "2026-10-30T11:50:59.967064+00:00",
+  "files": {
+    "d12-analysis.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/analysis.json",
+      "bytes": 1425,
+      "sha256": "5de6593e8a7ab251c6b3d25592c67181af77779b969de2cc291da5c450844471"
+    },
+    "d12-summary.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/summary.csv",
+      "bytes": 103512,
+      "sha256": "2b0328f7e6ad858874642cac6c7ffb73a858f8dfc69bee797da8f48423235d89"
+    },
+    "d12-periods.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/periods.csv",
+      "bytes": 1232611,
+      "sha256": "13845ccf27957e4229ebb89bfbea7a5db5e6f292bbbcac89d0f03b1ce12d546c"
+    },
+    "d12-gaps.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/gaps.csv",
+      "bytes": 215740,
+      "sha256": "cf87b4be89d72cbf73d1c9a71b340c9607074cd9a638c8f6ea1328b825207957"
+    },
+    "d12-coverage.csv": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/coverage.csv",
+      "bytes": 39140,
+      "sha256": "6e4904d7b55b585ae9fa4d7130d78373e9daa2eb39b75432bd6551d82d1eb979"
+    },
+    "d12-daily_metrics.parquet": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/daily_metrics.parquet",
+      "bytes": 843435,
+      "sha256": "ffebd8b8e89cb693c9c14a3d328f95cd35927762425fac3f85a70abf122e415d"
+    },
+    "d12-k1.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k1.json",
+      "bytes": 407,
+      "sha256": "dd01013f56ba3a4a4254c4c4c9ab77a4223104acf0fe51b0072b4b4a59a6b537"
+    },
+    "d12-k2.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k2.json",
+      "bytes": 2539,
+      "sha256": "d7ff40406787c9e108a72d6e9a34c770c9b2871c620202c12f4f5baf0a78094c"
+    },
+    "d12-k3.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k3.json",
+      "bytes": 25806,
+      "sha256": "37e974d05d3d1bf3c8ccfc202dfa9d09370893259157b0406f8b263fcaa251d9"
+    },
+    "d12-inputs.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/inputs.json",
+      "bytes": 139446,
+      "sha256": "faaf1ad608b9b62d7a04cf67d3b14c089ca515e0a6b6e4e4e89df0b333ed0996"
+    },
+    "d12-d12-resolution.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/d12-resolution.json",
+      "bytes": 2475,
+      "sha256": "fc737a06b7eca9d6306df8828036f83c098d71c6844fe98b7203c058bbabefeb"
+    },
+    "d12-analysis-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-analysis-r01_20261030T113601Z_dbfd7b9becfe4f77bc3a315aac7f344d.json",
+      "bytes": 8111,
+      "sha256": "348d191ae982836916acd96f79323ebeb395179b03a42df1158ae065aabfc00b"
+    }
+  }
+}

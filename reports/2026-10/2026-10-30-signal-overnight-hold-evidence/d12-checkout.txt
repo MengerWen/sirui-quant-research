@@ -1,0 +1,7 @@
+INTERPRETER=/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python
+311313949	/tmp/wenjie-overnight-hold-d12-20261030-01a18c6b
+From /home/wenjie/src/sirui-quant-research
+ * branch            main       -> FETCH_HEAD
+From github.com:MengerWen/sirui-quant-research
+ * branch            9674901c4b6559d95a202554e5a8eeea2548e6f6 -> FETCH_HEAD
+HEAD is now at 9674901 按D12续跑隔日测量并复用已验收结果

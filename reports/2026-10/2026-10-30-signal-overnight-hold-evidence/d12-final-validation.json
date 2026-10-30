@@ -1,0 +1,15 @@
+{
+  "close_reused_days": 171,
+  "close_reused_rows": 1197,
+  "close_reused_values": 19152,
+  "close_values_exact": true,
+  "turnover_reused_rows": 1169,
+  "turnover_values_exact": true,
+  "days": 175,
+  "daily_rows": 7350,
+  "effective_stock_days": 503026,
+  "excluded_stock_days": 4,
+  "d12_rule1": 4,
+  "d12_rule2": 0,
+  "new_additional_d12_cases": 0
+}

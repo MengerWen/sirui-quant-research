@@ -1,0 +1,11 @@
+{
+  "prepared_at": "2026-10-30T11:40:04.717105+00:00",
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-d12-20261030",
+  "files": 112,
+  "logical_bytes": 1762006,
+  "inventory_sha256": "3b618605ee0b3feb323deae003aa5911b0dd7ddc84cd3710437f2ff108f0d330",
+  "pid_exited": true,
+  "retained_log_sha256": "c6737c8f39e9d283e18cefdfcb473f48a1b7e83c894a1a0abd63c8a8d974cb9b",
+  "source_commit": "9674901c4b6559d95a202554e5a8eeea2548e6f6",
+  "expiry": "54-test acceptance complete; synthetic payload is reproducible from published tests; log and runner receipt retained"
+}

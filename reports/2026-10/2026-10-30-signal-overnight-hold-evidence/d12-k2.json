@@ -1,0 +1,108 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "date": "2025-10-09",
+      "exit": "next_open",
+      "independent": {
+        "L": -0.002199965380207178,
+        "L_excess": -0.003507480714706394
+      },
+      "vector": {
+        "L": -0.002199965380207178,
+        "L_excess": -0.003507480714706394
+      },
+      "relative_errors": {
+        "L": 0.0,
+        "L_excess": 0.0
+      },
+      "passed": true
+    },
+    {
+      "date": "2025-10-09",
+      "exit": "next_09:35",
+      "independent": {
+        "L": 0.00019096936306132437,
+        "L_excess": -0.005202711235063
+      },
+      "vector": {
+        "L": 0.00019096936306132437,
+        "L_excess": -0.005202711235063
+      },
+      "relative_errors": {
+        "L": 0.0,
+        "L_excess": 0.0
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-02-11",
+      "exit": "next_open",
+      "independent": {
+        "L": -0.005845115442638942,
+        "L_excess": -0.0042534854496277
+      },
+      "vector": {
+        "L": -0.005845115442638941,
+        "L_excess": -0.004253485449627699
+      },
+      "relative_errors": {
+        "L": 1.4839086524470914e-16,
+        "L_excess": 2.039178805852791e-16
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-02-11",
+      "exit": "next_09:35",
+      "independent": {
+        "L": -0.007053575758136869,
+        "L_excess": -0.004385637665677336
+      },
+      "vector": {
+        "L": -0.007053575758136869,
+        "L_excess": -0.004385637665677336
+      },
+      "relative_errors": {
+        "L": 0.0,
+        "L_excess": 0.0
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-06-29",
+      "exit": "next_open",
+      "independent": {
+        "L": -0.009729840886102242,
+        "L_excess": -0.008395101537797312
+      },
+      "vector": {
+        "L": -0.00972984088610224,
+        "L_excess": -0.00839510153779731
+      },
+      "relative_errors": {
+        "L": 1.7828898707425157e-16,
+        "L_excess": 2.0663519889146689e-16
+      },
+      "passed": true
+    },
+    {
+      "date": "2026-06-29",
+      "exit": "next_09:35",
+      "independent": {
+        "L": -0.013659644996206765,
+        "L_excess": -0.00682984361560992
+      },
+      "vector": {
+        "L": -0.013659644996206765,
+        "L_excess": -0.0068298436156099184
+      },
+      "relative_errors": {
+        "L": 0.0,
+        "L_excess": 2.539916832080924e-16
+      },
+      "passed": true
+    }
+  ],
+  "reused_from": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/k2.json"
+}

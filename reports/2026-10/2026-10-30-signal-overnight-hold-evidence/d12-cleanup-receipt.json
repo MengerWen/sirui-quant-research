@@ -1,0 +1,42 @@
+{
+  "completed_at": "2026-10-30T19:56:07.770006+08:00",
+  "target": "/tmp/wenjie-overnight-hold-d12-20261030-01a18c6b",
+  "target_absent": true,
+  "lock_absent": true,
+  "removed_files": 2742,
+  "removed_logical_bytes": 340823127,
+  "removed_allocated_bytes": 346771456,
+  "filesystem": "tmpfs",
+  "retained_result_files": 212,
+  "retained_result_bytes": 34356178,
+  "retained_result_sha256_reverified": true,
+  "guards": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-metadata-r01_20261030T113529Z_f69a7abb1194409684f1300aaab7c328.json",
+      "bytes": 7320,
+      "sha256": "4b0679b22074982dad79cfe354d6a828b8e166f7a314bd5296f936780f268662",
+      "scope_state": "inactive"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-analysis-r01_20261030T113601Z_dbfd7b9becfe4f77bc3a315aac7f344d.json",
+      "bytes": 8111,
+      "sha256": "348d191ae982836916acd96f79323ebeb395179b03a42df1158ae065aabfc00b",
+      "scope_state": "inactive"
+    }
+  ],
+  "canonical_checkout_head": "f70803d2990bbb8acc8d33bae3eaa95df1bff23f",
+  "canonical_checkout_updated_by_task": false,
+  "input_identity": {
+    "signal": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/ml-single-fit-causal/ml-causal-328-20260921-r03-test/output/test_predictions.parquet",
+      "bytes": 13588509,
+      "sha256": "5011c1cad00b4eeb3f5cfac5157d043ff444bc80c19d3fec66cf875f170961ab"
+    },
+    "dataset_manifest": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01/manifest.json",
+      "bytes": 105807,
+      "sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f"
+    }
+  },
+  "system_quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6420708  10000000 10000000          126272       0       0        \n"
+}

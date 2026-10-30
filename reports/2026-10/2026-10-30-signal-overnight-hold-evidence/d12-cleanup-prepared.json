@@ -1,0 +1,1091 @@
+{
+  "prepared_at": "2026-10-30T19:54:39.176585+08:00",
+  "target": "/tmp/wenjie-overnight-hold-d12-20261030-01a18c6b",
+  "head": "9674901c4b6559d95a202554e5a8eeea2548e6f6",
+  "git_status": "?? analysis-guard.path\n?? d12-guard.path\n",
+  "files": 2742,
+  "logical_bytes": 340823127,
+  "allocated_bytes": 346771456,
+  "filesystem": "tmpfs",
+  "lock_path": "/home/wenjie/hdd-store/scratch/sirui/locks/signal-overnight-d12-01a18c6b.lock",
+  "no_process_references": true,
+  "no_task_timers": true,
+  "retained_files": [
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/analysis-r01.log",
+      "bytes": 1266,
+      "sha256": "9fe48a8df5924d4f506fd39646e73a4309de8177b1db53a8802e780141359add"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01.log",
+      "bytes": 64529,
+      "sha256": "1623f791a80f9c455771b84910731a0717ecb9d43c9f0031031817dfe7287c2c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/input-audit.json",
+      "bytes": 76357,
+      "sha256": "fc4f358f1ad7959aaf6f19b24cb27d2bcefef2c8cc3a9288ef1f242de862c238"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/k2.json",
+      "bytes": 2419,
+      "sha256": "865c70fd1c50a9db4f27a8c75241e0877a4c7e9dd1dc5fe5d840f4cc108e12ca"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r01/k3-samples.json",
+      "bytes": 482,
+      "sha256": "4495be58b1e9a395ed4f36a38a5def0f49701cda367200dcf9d138fd6e7651c2"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02.log",
+      "bytes": 103197,
+      "sha256": "3679f2e046e83671a7c6cb8517e7b9d361135f8852d920efbfe27975efe9352e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-daily.parquet",
+      "bytes": 121406,
+      "sha256": "cb144bbf3880a72781c45e67bb121469ef676d642b5221f50f6f8296bdf89001"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-gaps.csv",
+      "bytes": 1670,
+      "sha256": "6e553d4df09d920a163a0b54f0b68e10cfa6da551b80c7d68fa8c56f75f8311a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-periods.csv",
+      "bytes": 9036,
+      "sha256": "7addb93b589f90b7a265792781fbac25f70adbf79095928989bd499d19d2f763"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/control-175-summary.csv",
+      "bytes": 8590,
+      "sha256": "e1b3bb4fbf8ca4ca05b1b58749118a581149cd74eeb057be8ba3b5c0de971edb"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/input-audit.json",
+      "bytes": 119925,
+      "sha256": "d0a02a591dfc248df80897388623b0cbb0ab58c8a8c2150d23dd32c7ca8a904a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/k2.json",
+      "bytes": 2419,
+      "sha256": "865c70fd1c50a9db4f27a8c75241e0877a4c7e9dd1dc5fe5d840f4cc108e12ca"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/k3-samples.json",
+      "bytes": 482,
+      "sha256": "4495be58b1e9a395ed4f36a38a5def0f49701cda367200dcf9d138fd6e7651c2"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/turnover-summary.csv",
+      "bytes": 349,
+      "sha256": "ec0181966245474965b165118703c52558dd791da7cff1be444c70fe390ef990"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/audit-r02/turnover.csv",
+      "bytes": 53412,
+      "sha256": "19a19d67fb3fdc81d3f71326f62fbd6da535a4cd081a2a26a8653d7b93a8b505"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/cleanup-prepared.json",
+      "bytes": 6835,
+      "sha256": "9fd0443284a48e239b14319ff65a4723bf12e597cfa0380766c5166f694e38cd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/cleanup-receipt.json",
+      "bytes": 2190,
+      "sha256": "a029ee41da42f0b1afdb2367fb2950d61c030afc0961f55c42a470a287357e13"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/analysis.json",
+      "bytes": 1425,
+      "sha256": "5de6593e8a7ab251c6b3d25592c67181af77779b969de2cc291da5c450844471"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/analysis.log",
+      "bytes": 17476,
+      "sha256": "5366b83a39f40a254827045a6ecb9d13eba573ef51b09fcc0e5730f36790220f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/coverage.csv",
+      "bytes": 39140,
+      "sha256": "6e4904d7b55b585ae9fa4d7130d78373e9daa2eb39b75432bd6551d82d1eb979"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/d12-resolution.json",
+      "bytes": 2475,
+      "sha256": "fc737a06b7eca9d6306df8828036f83c098d71c6844fe98b7203c058bbabefeb"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/daily_metrics.parquet",
+      "bytes": 843435,
+      "sha256": "ffebd8b8e89cb693c9c14a3d328f95cd35927762425fac3f85a70abf122e415d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-09.parquet",
+      "bytes": 169261,
+      "sha256": "57fca7fe965e81486d36deffcee4b98f88f49f292cc59daa3878461c0d88aeed"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-10.parquet",
+      "bytes": 169639,
+      "sha256": "2d17a7ab33e5de0f3da2e80b3ae9f8bef2b2b0f88d581322599f3185e4865d49"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-13.parquet",
+      "bytes": 169251,
+      "sha256": "99dadc8415f007d1abd09c95d3825710e4e213f1e80614939c9ddbde48c250e7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-14.parquet",
+      "bytes": 169160,
+      "sha256": "8cfe9089d3d4acaa43db1ba1cb4927f3e0e23aaeec7a9092e226a83c7eb6bfac"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-15.parquet",
+      "bytes": 169200,
+      "sha256": "0fcb563250e80eb8a147dc9d0af274f71db0153144a9288e4e88dc0c0ebb5ba9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-16.parquet",
+      "bytes": 170278,
+      "sha256": "9aa3f10d69ea66377007b421755a7a61dc6a5d192bcbfcb6355a743a29f387d6"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-17.parquet",
+      "bytes": 168368,
+      "sha256": "781ecf95ff299622c469ef1cd1bd539aefb4d31da555938621ea5434dd0a6fbc"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-20.parquet",
+      "bytes": 169946,
+      "sha256": "3064c4b4ae79671820db046555d9507e0737cb1a83b8bc39e4de2b86a0e5decd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-21.parquet",
+      "bytes": 170168,
+      "sha256": "8f5e482b839cc634b8fb6b86e5dbd35b7c659d1fadd53ba58e216f7e16abaa6f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-22.parquet",
+      "bytes": 168929,
+      "sha256": "6beb87677d02619d5d2fb8fd86d61ea2170140c101356ff747793c1d79eb5ab8"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-23.parquet",
+      "bytes": 169750,
+      "sha256": "060feee6b887871ed1996156d3eae3f0d1982a050e5aebc104ce39e26f0219bb"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-24.parquet",
+      "bytes": 169439,
+      "sha256": "8f8736c4d72ecb826bf2861d2797da3c06efaac7a5d6e0a090367a66d259911f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-27.parquet",
+      "bytes": 169298,
+      "sha256": "9c29fecfda5bba611c8844289286577cd55513b6d1696ddb6698b66e1593036b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-28.parquet",
+      "bytes": 169285,
+      "sha256": "dd67c03804cbc881d38328342ba699a370910ad2bcaf245c14c1861dc6c5abb6"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-29.parquet",
+      "bytes": 169527,
+      "sha256": "a76775295be135d56bfed761b715b2df8017e716b30efceaa9b3ef1b5d31c0db"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-30.parquet",
+      "bytes": 169537,
+      "sha256": "e51afe31a8d2a06159e59c824ba928c9fc761e2fa9a114f2bf68dd5ddbf03260"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-10-31.parquet",
+      "bytes": 169487,
+      "sha256": "7a5dca1be432413b8ff23f699b02b45e1b0f27e9abef9fdb105bd110c852d222"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-03.parquet",
+      "bytes": 168964,
+      "sha256": "5813c180398154dfcdde460428583cf95b40cb1e962cb24d09e3c6f4e3066599"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-04.parquet",
+      "bytes": 169101,
+      "sha256": "8ab2939964f2c43fa01fc8f1f0700c80958e3e87e8bb1d76eb3a436c0015b17f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-05.parquet",
+      "bytes": 169693,
+      "sha256": "ea12ed07d99301a1b1836a7ec31f733072930ba1c5725afe3be09c03462afa16"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-06.parquet",
+      "bytes": 169548,
+      "sha256": "455ec19953c965afd914a8de1e6a438103949274796d77e0e1112e392876f36f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-07.parquet",
+      "bytes": 170248,
+      "sha256": "b926ed3457a6ddc9c4680b6224613564b50e539519a1456949cc573eb1a6a690"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-10.parquet",
+      "bytes": 169622,
+      "sha256": "5ec0eac2054ef21f179df4b5e9665bbf2509b159c048824504cc5fd8d576b9ca"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-11.parquet",
+      "bytes": 170561,
+      "sha256": "b9c788d37ec45b9a81e12f56949effb612538418785f5577887e79d77f3ef607"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-12.parquet",
+      "bytes": 170342,
+      "sha256": "05a24e6d9c24263bf215a0d24d6c835675ce991ab91720ff57c333c3e11ad847"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-13.parquet",
+      "bytes": 169485,
+      "sha256": "39221596c4c65636dafef48bf055886845c836cdc2988937a66b55942046312a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-14.parquet",
+      "bytes": 169838,
+      "sha256": "7934c35541bda4f6b72e64cc0f2cea1673d97d6c2e4711c33b7c903c4a947b36"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-17.parquet",
+      "bytes": 170090,
+      "sha256": "b489df8ed4e1bd0236376e974dc5a9dec463d0ff1f3910f12a92808ab3a1b7d2"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-18.parquet",
+      "bytes": 169961,
+      "sha256": "0b624d1d287ebe9574c7c6103b99958c93d2325d1ff4c0140991201f16d277e4"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-19.parquet",
+      "bytes": 169514,
+      "sha256": "c23ac6b3779c27c9bdefa24e4ae8dcec4acca060d57c5637e9ba0373765c214a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-20.parquet",
+      "bytes": 169230,
+      "sha256": "df54a59cffb1c9551fcfad57b2598c874df4a7d694c37dacd2bee07503d6a449"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-21.parquet",
+      "bytes": 168541,
+      "sha256": "5d6e585b787d2750ab519a2045b54ab8a489aeb5e2a2f47bd02b5298861afe85"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-24.parquet",
+      "bytes": 169700,
+      "sha256": "6268b495ef13007230c1f2d047871d84b58c8ec57e0f6b3032e1e2009fbe9ab1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-25.parquet",
+      "bytes": 169391,
+      "sha256": "2e67dad548fa9dcd026ad9190dc641bf453daee041ca18eb240f5f7f0f49e141"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-26.parquet",
+      "bytes": 169193,
+      "sha256": "47db59668a999c625539f7bafe733b3ffc99c599038a94da345448c2122417f3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-27.parquet",
+      "bytes": 169392,
+      "sha256": "90e56a1f6475331e148800161627f882d3b8feba930d6ed254473813aa303492"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-11-28.parquet",
+      "bytes": 169786,
+      "sha256": "99a4cdfb4d55fcc3b0079d9ab5453d0a773fdcaff0d63df3466d14900c689a05"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-01.parquet",
+      "bytes": 169258,
+      "sha256": "6f4e74ceed7bcedd311f078ed2a4fbc77dc4b9b23bbebd540ca565fb6690ca78"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-02.parquet",
+      "bytes": 169066,
+      "sha256": "ea23e3c5af6e981e7cb6927e9a4fe1eeb809c6cdefb5df451eee8c50942c943d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-03.parquet",
+      "bytes": 169265,
+      "sha256": "7bbeb0a5227a68d4a3e154132568ebb942c23a1e83351117d1601d3ec54691b4"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-04.parquet",
+      "bytes": 169425,
+      "sha256": "47c9fbc8830fca8997c5db0b65ca2ece7e2face79c85445904c5178e3d155dec"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-05.parquet",
+      "bytes": 169558,
+      "sha256": "36ddc395d23c9e375d9bc7dc5eeb5887615fad5050dce66f3e10628d7f42b422"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-08.parquet",
+      "bytes": 169620,
+      "sha256": "5c372ae1cd99eabf964675fa9a5480bd3121a9510424ba61454a3a1e006d8073"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-09.parquet",
+      "bytes": 169057,
+      "sha256": "33fa44919616718da6ecd1e6e40d38ed9f880159231bbb2e71149dc6769647dc"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-10.parquet",
+      "bytes": 169488,
+      "sha256": "8c6055cfec85f502c35d9fb7a581940867e3dfbb4be9eb946b4f512705157a29"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-11.parquet",
+      "bytes": 169587,
+      "sha256": "350376a14f58f479341abcacf5be7b14745aef5816c545c55e5cc323e6d2db11"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-12.parquet",
+      "bytes": 169540,
+      "sha256": "5469d98574d36160123a77a6e533af18085b33a72677c1578a42c61401cfb827"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-15.parquet",
+      "bytes": 169532,
+      "sha256": "621389e37a7a1448f625fc3958141aa9149004dc2abf6575dccffd71955c5031"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-16.parquet",
+      "bytes": 168583,
+      "sha256": "d5b7252d6b7e7d823d049abf2d8b421ea0b3fd77bbbcb6098e14c69837975737"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-17.parquet",
+      "bytes": 169309,
+      "sha256": "ef7b690a48f9edcfc014ecc08027afee640d3f21c5b7f36759e560054bded80e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-18.parquet",
+      "bytes": 169418,
+      "sha256": "7871c97fd6b697f66f7d88493a34aca06aa466a1208f31aad4698f0b46ed2c6a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-19.parquet",
+      "bytes": 169123,
+      "sha256": "54187f6274f9e9d4a93e74397c82c94353627a7f350ce1167d9c25d73d22ea0e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-22.parquet",
+      "bytes": 168755,
+      "sha256": "4e257c85c77237dba056c821cac8d22e6bf2cb9ad60f9659f3d943aa4865fbfd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-23.parquet",
+      "bytes": 169578,
+      "sha256": "b00ffd56f965d7d9bfc494f40c9d7b06469adde947bd7b2f1d2fe2b53751f8b3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-24.parquet",
+      "bytes": 169959,
+      "sha256": "560bd7b5b628323096f1a8ffe79a8db3d4b88d3e6c745da2c71d3c42042352e7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-25.parquet",
+      "bytes": 171004,
+      "sha256": "7003968ddfd361c9c86ced171ece75c5be38cc37c33aeea48879e645feca57e3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-26.parquet",
+      "bytes": 170449,
+      "sha256": "b02962ec20ee5572c47ae6c40e00fe718d332ec1bd5c0581bca5a7645adbfa0c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-29.parquet",
+      "bytes": 169971,
+      "sha256": "745884b44f0d74d8f468ba43d958f49fb9d5cd7604afc642ac279bde7fb2093a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-30.parquet",
+      "bytes": 170328,
+      "sha256": "2c6d60492d45c8a2dd8a98e1414909fec9fa2ba462b0e4e83147ab0a0d11783a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2025-12-31.parquet",
+      "bytes": 170946,
+      "sha256": "02dde1ae214caaa00d86381edf7517d888cadcdd4bf1596cac5f94e5bdbb5f05"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-05.parquet",
+      "bytes": 171158,
+      "sha256": "7d289614b5a541a56de4b40292e313eb3449886c8d50372f2af4e8e990ac21f7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-06.parquet",
+      "bytes": 171169,
+      "sha256": "0372fbd5a3aedf48a4f549bcc335ebbb7c275fbea1cdfb36bcaed5ea8f76c1ae"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-07.parquet",
+      "bytes": 171165,
+      "sha256": "aca995b5ab2bae7692fcdf2eea23f3edc96035c1a68c2d1e81330b646f30e7e7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-08.parquet",
+      "bytes": 171593,
+      "sha256": "a0e2d47c1cabe51c097a1684ef3f46d22abcc506c29c4a3267e92d1e17031364"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-09.parquet",
+      "bytes": 172002,
+      "sha256": "f4b1552b37900c5d9a841b4944c00ed4507834ecc3d939298580295dbc9d88ee"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-12.parquet",
+      "bytes": 172366,
+      "sha256": "58ddf28e21357125052d7044163f7f97e4cc7e52e56e8e8b7c18aa57208ad067"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-13.parquet",
+      "bytes": 171621,
+      "sha256": "e8430fd00113fd0f6b7dcf7b1e47dab7f0b74487071dcec11bccd1cd49e90bf8"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-14.parquet",
+      "bytes": 171244,
+      "sha256": "2ac2834b85a3e01bbdaad9767d26c0cc2c35772cce118b51bd46613067d28980"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-15.parquet",
+      "bytes": 172271,
+      "sha256": "00f7f761274a6927cdd48b1f77576c5f016a4c6b64cec4e5d5defef882586852"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-16.parquet",
+      "bytes": 171881,
+      "sha256": "2f92ff0494322b18658382b5807c7c3330e690ef786664cfb1fc50ebaf19fb0c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-19.parquet",
+      "bytes": 171601,
+      "sha256": "21e9d552027413f29ebea45f4a101274f91d48b1939bf94c157f7ce32d96e502"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-20.parquet",
+      "bytes": 171288,
+      "sha256": "eaf6b421f8e5a80813f83c9d06ba4a5c781d2a2c033baca4e47547d8e5f9fd00"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-21.parquet",
+      "bytes": 171709,
+      "sha256": "c3cae2251ac8ea95446fd55423c990fe3c374a32006921a33d6e41caa69d6b3d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-22.parquet",
+      "bytes": 172240,
+      "sha256": "71283973d59a4f7b201ee2c1465dcfbcca2b3dc4eba0355e0bdef12a3e8e08ef"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-23.parquet",
+      "bytes": 172682,
+      "sha256": "9b097c35a56db49293beb75bd208a86e43ce1274acb55ec77debea01e4fb037d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-26.parquet",
+      "bytes": 171513,
+      "sha256": "513231de7e728bf83509020ea19fa0d6ceaa729492efec9acb66974637924be8"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-27.parquet",
+      "bytes": 171398,
+      "sha256": "ee2a0e439aca694d36771e549c24067559e8fdd0755c0b27b941cdf156731ca5"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-28.parquet",
+      "bytes": 171658,
+      "sha256": "07acd29e3ea2405cdc2756a9614bcb1f1e58ce02373246ef1fcc4287523d00e1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-29.parquet",
+      "bytes": 171405,
+      "sha256": "2455604fa8b463e75775b2e25c67eaa19347ed0ad419f3ef1241529d2f17db66"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-01-30.parquet",
+      "bytes": 171436,
+      "sha256": "874b9bafd4de97490920c24a1769e95a0ac9242dd72c764079fcafae94139a2f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-02.parquet",
+      "bytes": 172421,
+      "sha256": "aa020394e8b8672958f8f4d3849bebec9fdf11db6f58bd6e8639cd8136073398"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-03.parquet",
+      "bytes": 171296,
+      "sha256": "41a72440dee80db69778ae441858df4c25005fa61ae008b3513914edab935d7e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-04.parquet",
+      "bytes": 171033,
+      "sha256": "2dbfd37e388ec2951d35b572f4cedf4dfd7c343626f105d1e27d56e470d69e1f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-05.parquet",
+      "bytes": 171018,
+      "sha256": "a6f25658879af104938d89d0bc4748d7d9d8e78b72caecfd6ee21d0e57b3af91"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-06.parquet",
+      "bytes": 171268,
+      "sha256": "bea3fa11430f4c86f5978ef2d28fb5ded7e50a1dbc2dbe1d6ec515852fff7945"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-09.parquet",
+      "bytes": 171260,
+      "sha256": "8bb29c4fa7b5fa5e5aec57caed899777eee6ac4f3a21cbec49f9f4abd22b6373"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-10.parquet",
+      "bytes": 171320,
+      "sha256": "de04a6e27c262dd71207da6c2db3d90401f0acb443c5ac3803bac7ef66608e19"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-11.parquet",
+      "bytes": 171246,
+      "sha256": "572e453f59d8ef7a3a5a50f36e738ba143a6d06206f34e3ec24a625dd78946e4"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-12.parquet",
+      "bytes": 171006,
+      "sha256": "7d1223046711af48a8ee0522701f5e851af03b03b89fba422ecb1d9b9e0f9b19"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-13.parquet",
+      "bytes": 171571,
+      "sha256": "ca1c7fb2e5203889f1f7285a51462e95ac082a27d94053bd56676d68d79662f1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-24.parquet",
+      "bytes": 171428,
+      "sha256": "8dfeda33b2eb542ae07cfdd560d0db51a7c565b2289b75d58137ab0324d9b3b0"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-25.parquet",
+      "bytes": 171717,
+      "sha256": "9edf317cebaac20110f60c9b79285cccb59a1bad686b241a83869bfbb628907f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-26.parquet",
+      "bytes": 171583,
+      "sha256": "3115484ed1be6dce49d34bd4329522e9a7a66d0ecb09aa0da30e9ed92202ed90"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-02-27.parquet",
+      "bytes": 171379,
+      "sha256": "47b11326feb185c5c851df33493c71d4e93a5d5825fc2113fa7d93477e2c1172"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-02.parquet",
+      "bytes": 171474,
+      "sha256": "4f54884dad87ba92185caa77176c16a7bda5eba630deda7b0a7dd78f2f78f045"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-03.parquet",
+      "bytes": 171669,
+      "sha256": "7622f7773c68542f42877e4d2a930c3643d3e3d4e7bf02f3085a2663f1a62819"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-04.parquet",
+      "bytes": 171194,
+      "sha256": "56170502bf56d3fac3246e7fda014c91227f7a27e7547464bf893fdfa093b337"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-05.parquet",
+      "bytes": 171010,
+      "sha256": "2c5b7f3eb8019a02afd74fd52a43892ca3829b39d5971e0c7298682222e4fdb9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-06.parquet",
+      "bytes": 170968,
+      "sha256": "2e4b77deb3e483b0adac2ec9be8f1661525c533ba87fd9dd63db35504167d120"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-09.parquet",
+      "bytes": 171434,
+      "sha256": "688bafaf01533344a1adb164f75301e4cd1b205b7d072927daab601dbfc6e357"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-10.parquet",
+      "bytes": 171365,
+      "sha256": "f6d22fd76d6b42f6074fd63bf2e7c5eebc24d2d6bf0a1d77f7d84c6f39cb94c9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-11.parquet",
+      "bytes": 172142,
+      "sha256": "bd35e99c6a16b9a26ebe6d5ccb204621aa8d947d9f3df36283746a488035d4db"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-12.parquet",
+      "bytes": 171632,
+      "sha256": "843c88073ed6dbe501fb93cba00023f157cc937b74cf1f8fd40c01788ce7df8c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-13.parquet",
+      "bytes": 171173,
+      "sha256": "f739f9aac4f5a7db2bcf38f22e2601cc40814d9e4f4f4a4d020ab97e1a1ce8d4"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-16.parquet",
+      "bytes": 171308,
+      "sha256": "f2cf3dc13d021dd94c59191c498f595bd522a4be6ced6f928440dd294d7971e9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-17.parquet",
+      "bytes": 170689,
+      "sha256": "ab50a2f7c90d052a75b5fc71e1e5ba60990115fedfe9f341e2e39f44a7e034e2"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-18.parquet",
+      "bytes": 170745,
+      "sha256": "4ab86bfdf7e2d6eb45785c24d78659a511e272d19860572ed12fc2db972c7f4a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-19.parquet",
+      "bytes": 170644,
+      "sha256": "ef133db4415bf322f7cf087b4d05ffcadb6480556e77e3968f21e016140071c9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-20.parquet",
+      "bytes": 170901,
+      "sha256": "defcb7816783eba723aeef976cd64c1b89358cb839e9b84877c6bcfbda472638"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-23.parquet",
+      "bytes": 169566,
+      "sha256": "55d368f3867d6f31024e1b86cc320c0d8cb1c497c9064779eb7344a738c00afa"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-24.parquet",
+      "bytes": 170613,
+      "sha256": "9f9dd621bd96200622170b61d424bc232ef1ec9501e38bc37a085c1888e0e928"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-25.parquet",
+      "bytes": 170600,
+      "sha256": "06cd3ed9e10546eac60db1948b0f2fcaaea9ad9eb7bdaa16fa4bb69fda1671d1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-26.parquet",
+      "bytes": 169508,
+      "sha256": "c045c680cfec61682a00a1a1606ca33cc5662b4a925b5dc1c646548dc4464472"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-27.parquet",
+      "bytes": 169977,
+      "sha256": "3a525ee0ff00b5c3a65410c5988b6bc1c13ace1527629fac8d8e5d2398076441"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-30.parquet",
+      "bytes": 170521,
+      "sha256": "8d41dd6eee1d30a3a0099addb95786989592f2a4741c283dbdd5e5d5b7f03526"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-03-31.parquet",
+      "bytes": 170486,
+      "sha256": "5108f2dabfabe4114256a4932744afc247255ca22a1ebf4dc5ebe6263c8177fd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-01.parquet",
+      "bytes": 170341,
+      "sha256": "a6374ddc2cc658d7c38674160777cddea6f179ebfde13b1ceddf0ea0f7344d14"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-02.parquet",
+      "bytes": 170599,
+      "sha256": "0d07341f20ffebd1fa5e8f9cb3a0e80ff9503938323cebea3c944d31e377ed9c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-03.parquet",
+      "bytes": 171144,
+      "sha256": "5bcd7a51985f20a95d2e92a0a43a425e69787f5df6e5bd5d9af5e7fc0e18938e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-07.parquet",
+      "bytes": 170104,
+      "sha256": "ae8b247c3b0ee71fe67e1f70c8c2709fb21a178ff263966158a1f592b4e10de5"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-08.parquet",
+      "bytes": 170546,
+      "sha256": "985d28020d400593de98db14f897fad8bd110ead35fa4f68b99d433778c54ff5"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-09.parquet",
+      "bytes": 170255,
+      "sha256": "9c4557bdf7166a1fc6fea2a73dc922356c684de427e7f1be4a3daf7cbc2126dd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-10.parquet",
+      "bytes": 170520,
+      "sha256": "9e8b45ddeb5a0562ff765de012dc3cb039fdba861fb244293e15bc8f7f49ae76"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-13.parquet",
+      "bytes": 171000,
+      "sha256": "57efb538a6abdbdd9c327f68e71faa4cfd9bc578698c3566c70698b6030ac2e7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-14.parquet",
+      "bytes": 171327,
+      "sha256": "e75a4c2bfec1fbe9c4f7ad44b4f792a52c9ce2b0200714c8e4246da1192f241f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-15.parquet",
+      "bytes": 171481,
+      "sha256": "2bb843cb4aba35d1ad89bce697da1f5da2f2a0019744d24a33d897b386ca20bc"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-16.parquet",
+      "bytes": 171419,
+      "sha256": "96661a03ab7fae2182a9b32df15a5b029e98ba2bf7f54335ce8265d8ee7d82ec"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-17.parquet",
+      "bytes": 171845,
+      "sha256": "2960a923deb28205ebe014716407dcf12d34759babf80faa6c8e960bbf03176b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-20.parquet",
+      "bytes": 171262,
+      "sha256": "06d9ff420b90c55523483fadc9d766507c9a8b58d918db79c1567f89abae7cdd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-21.parquet",
+      "bytes": 171362,
+      "sha256": "783ad07f99ee18978807809b967096b96918e6e6d8ee96eba95bfdbee4b4925b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-22.parquet",
+      "bytes": 171818,
+      "sha256": "ca08140040064499313f55b5bfce9c39600cee259a2297cbccf734c1aad8f2d3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-23.parquet",
+      "bytes": 171501,
+      "sha256": "1fd16dfd8c0562e5e46b4cc6cccf5fc10b3087f55d96a1888e8e8a587a7416a3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-24.parquet",
+      "bytes": 171387,
+      "sha256": "50c0d26534068e842e59f9181bda45935c43f678442b35396bfd90fb1611929e"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-27.parquet",
+      "bytes": 171921,
+      "sha256": "1d2c99b77b8eb5bc0ca4dbce255e9b4727d08bd814a6740598e219a9ae1f95c7"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-28.parquet",
+      "bytes": 171255,
+      "sha256": "69dd845bd7a281426cf1f6be295ffbdca1e23f5a6269213fa84ef311ef3151c3"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-29.parquet",
+      "bytes": 171374,
+      "sha256": "70ac468071ad166bbf126c80437833ad0679ab7ff674b69642cc780331f0ca9b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-04-30.parquet",
+      "bytes": 171212,
+      "sha256": "1474246689b33b18e4f8cf8906568b87e003cda0047b66d385704ca4b0806a99"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-06.parquet",
+      "bytes": 171939,
+      "sha256": "89d38c612eccbd7813d7e7680ddfabd73fc7398585e3365feb1e80e890211725"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-07.parquet",
+      "bytes": 171772,
+      "sha256": "2cd59a89ee1dd91b50b98a91bd387affdb4f772c8c4104c5d0cf12d2209ffd87"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-08.parquet",
+      "bytes": 172338,
+      "sha256": "35c4c11a4de5064fdddfaea8e0671d3ee11c1ef1bd976b3c16cd396c4ff5ef1a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-11.parquet",
+      "bytes": 172835,
+      "sha256": "d92e3720a6a199ef61297e0d9ee7d11023d0bc02c9d3668d08d29af1c18097cc"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-12.parquet",
+      "bytes": 171930,
+      "sha256": "be9e91d97c98102a5928076eccff991b6115d3901fb14ab03f6d47fd7e8405f6"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-13.parquet",
+      "bytes": 172582,
+      "sha256": "9108a4d75436b8309773671f32ae60b94a14ffd38ef1e22de9a89444e10c992d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-14.parquet",
+      "bytes": 172471,
+      "sha256": "601ebe17b51d03ae8a9a6a5ffee776114a32ff5f6f4862a72e260ecaab44f130"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-15.parquet",
+      "bytes": 171903,
+      "sha256": "fc8eb5192dc7a44f50f0170acd19f1123011a2d2664503bf4bea29bb1cbc140d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-18.parquet",
+      "bytes": 172148,
+      "sha256": "a90a84a6be035baefd8ffe5d3bdc6ff3fd221a2af2fd8755a6021e23f4af0229"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-19.parquet",
+      "bytes": 172521,
+      "sha256": "0853ac57d6855fedf7526e1875b4c99dccc8daa5073c808cabfff7ea76a191c1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-20.parquet",
+      "bytes": 172597,
+      "sha256": "054305bb57d1af28fd3b0cac557cd7b985cc7bd0e9e0c4fa0fc30dbb7eb5f113"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-21.parquet",
+      "bytes": 172445,
+      "sha256": "879d7a18fbc90d94c3e0cb822907257893728ffb2b4a743231597b3d9d06dc7d"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-22.parquet",
+      "bytes": 171953,
+      "sha256": "41606846b54dec31ba7aa7f9f3a5653b95e07987ae94de15669d2594cf20fe64"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-25.parquet",
+      "bytes": 172379,
+      "sha256": "2df11efa7ee60eda143c645fbcdf5f1f7d7338462879ac306c2e3dc10af5c096"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-26.parquet",
+      "bytes": 172300,
+      "sha256": "2fd5e926455be714929f1231c23dc854657fc9d1b1cbb976214c4cb8ec72a6dd"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-27.parquet",
+      "bytes": 171636,
+      "sha256": "6671d8564ac71b4330f96b178ecdebffd17892f380fae548256520b477876c3b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-28.parquet",
+      "bytes": 171650,
+      "sha256": "4af2c62cb09847477eb711ffc4d47fec2b05265681ae8b9ef24bea63ea491f0c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-05-29.parquet",
+      "bytes": 171091,
+      "sha256": "11d6bc4b9110ca9e760ca38f679da35868813078ecf38a4cae94003fd59e7836"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-01.parquet",
+      "bytes": 171160,
+      "sha256": "c9b9656b0605c0f318082f1581f3acd018a37e029b68865b691c9c10f528bb68"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-02.parquet",
+      "bytes": 171037,
+      "sha256": "3cfda378c3fd748fe0909a1278c5e099f48ea7431c7a472e1be6e133ca5433e9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-03.parquet",
+      "bytes": 170493,
+      "sha256": "18b15d73a66b8a2485edcbfdbd5fefdb22e61ef0985575a2b840cfb0140c30b0"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-04.parquet",
+      "bytes": 171517,
+      "sha256": "136fd6b94ff9bf7470288b109fe9b6f6599a39b16da43c0e220859b107315ece"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-05.parquet",
+      "bytes": 170993,
+      "sha256": "69811e10b778df480bd3350c0f68f5c3083fb7375dc9bffa15b09ebb1a96f687"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-08.parquet",
+      "bytes": 170975,
+      "sha256": "ef2638bafc0fe58ffee418b0df098733a1e38cd5668b88e148cd802e276009ea"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-09.parquet",
+      "bytes": 170391,
+      "sha256": "21e859ba96c05cb12fd4e262d209b212e3eee0392f44cf1588f158e93be4eb62"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-10.parquet",
+      "bytes": 170457,
+      "sha256": "bbbcf80d8aa0451f06148c26a1053f3a32383ee42d0f39a1a3a7c6592b03b7a0"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-11.parquet",
+      "bytes": 170264,
+      "sha256": "54f4d48e3202a125911b6164eb644f944122060a6244ae9b75741bb51ea5eff5"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-12.parquet",
+      "bytes": 170739,
+      "sha256": "68918a2751d1049527df28404efe1cc3effdeaaa13a5d4fd58c76472859769c5"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-15.parquet",
+      "bytes": 171416,
+      "sha256": "4536ab208e960658e65ebc5e15108ea3118d5f1a6315f9a247c71f0b1a5d531f"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-16.parquet",
+      "bytes": 170988,
+      "sha256": "113c5128359e4aebb485822edb09963530a1e3c006b535b4d8480a48d6682123"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-17.parquet",
+      "bytes": 170885,
+      "sha256": "f800b92adce9eef876a6562ea8c82957364ca457d5ac513c9cdb5add806a27e2"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-18.parquet",
+      "bytes": 170727,
+      "sha256": "59c655b53299f5084b2607709ba257d0e60f9ebd0f804615629cb01bfb904e4a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-22.parquet",
+      "bytes": 170495,
+      "sha256": "ff77c6482e6480ce54eb8c1568d2ae0ed5badae1f3bcd4bdc75e081e610e3f62"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-23.parquet",
+      "bytes": 170996,
+      "sha256": "12c871d0aa7ca6c1a5fafd54487e7050aa2f66ba925a198bfe73d87d59a52a5a"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-24.parquet",
+      "bytes": 171459,
+      "sha256": "c0b8e4612217d1b0a9b1a621e93b2de19e881a19712ba345201026426cee03ff"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-25.parquet",
+      "bytes": 170721,
+      "sha256": "1dc1eae8d495d069d0dd3a689bef26c7deaf83ae86820e29a7f70914fcf4f092"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-26.parquet",
+      "bytes": 170377,
+      "sha256": "a74f3df63ec85c00900551843e71cb99796e3ef90897f16f147c77c249d45a6b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/exit_prices/2026-06-29.parquet",
+      "bytes": 170188,
+      "sha256": "2a55e931ec2f4e477e80973ca5ef66652545a6a8576215d1ac58fc166ce8848b"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/gaps.csv",
+      "bytes": 215740,
+      "sha256": "cf87b4be89d72cbf73d1c9a71b340c9607074cd9a638c8f6ea1328b825207957"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/inputs.json",
+      "bytes": 139446,
+      "sha256": "faaf1ad608b9b62d7a04cf67d3b14c089ca515e0a6b6e4e4e89df0b333ed0996"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k1.json",
+      "bytes": 407,
+      "sha256": "dd01013f56ba3a4a4254c4c4c9ab77a4223104acf0fe51b0072b4b4a59a6b537"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k2.json",
+      "bytes": 2539,
+      "sha256": "d7ff40406787c9e108a72d6e9a34c770c9b2871c620202c12f4f5baf0a78094c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/k3.json",
+      "bytes": 25806,
+      "sha256": "37e974d05d3d1bf3c8ccfc202dfa9d09370893259157b0406f8b263fcaa251d9"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/periods.csv",
+      "bytes": 1232611,
+      "sha256": "13845ccf27957e4229ebb89bfbea7a5db5e6f292bbbcac89d0f03b1ce12d546c"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/complete-d12-r01/summary.csv",
+      "bytes": 103512,
+      "sha256": "2b0328f7e6ad858874642cac6c7ffb73a858f8dfc69bee797da8f48423235d89"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-r01/d12-resolution.json",
+      "bytes": 3358,
+      "sha256": "3a60ee747777eeb35fb4ccdbba2772a5bb60e0a1e479b5fd10c5ea16b5d745f1"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-r01/metadata.log",
+      "bytes": 3278,
+      "sha256": "f7aafbaed9f9cbaf7fc6a5bd54076accb524854ac43d8cb7aa59485ff9e8c6ae"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/exit_prices/2025-10-09.parquet",
+      "bytes": 169295,
+      "sha256": "019034872df947916461f8d16d124d00c3b662936ba7c7abd52d4edae69b3098"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/exit_prices/2025-10-10.parquet",
+      "bytes": 169441,
+      "sha256": "e359071ed55146fb010d1a18d61db8e4f4a8a2859209dc80aa60b6c3e5fa3871"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/k1.json",
+      "bytes": 407,
+      "sha256": "dd01013f56ba3a4a4254c4c4c9ab77a4223104acf0fe51b0072b4b4a59a6b537"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limit_down.json",
+      "bytes": 1173,
+      "sha256": "063b19a73211690abe1f84478ec6fac2e52237cc40b0c8902c009987c691a005"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limit_down.parquet",
+      "bytes": 934639,
+      "sha256": "52bf933552c9f6b33fb0cb1bebeca5b3beea007c38e601696eb1df455df6cfad"
+    },
+    {
+      "key": "outputs/sirui/signal-overnight-hold/overnight-20261030-r01/limits.log",
+      "bytes": 1463,
+      "sha256": "e75fd884b94541d95658c659d161f497345f790f1f3392d0638ee66052bcf969"
+    }
+  ],
+  "retained_bytes": 34356178,
+  "guards": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-metadata-r01_20261030T113529Z_f69a7abb1194409684f1300aaab7c328.json",
+      "bytes": 7320,
+      "sha256": "4b0679b22074982dad79cfe354d6a828b8e166f7a314bd5296f936780f268662",
+      "scope_state": "inactive"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-analysis-r01_20261030T113601Z_dbfd7b9becfe4f77bc3a315aac7f344d.json",
+      "bytes": 8111,
+      "sha256": "348d191ae982836916acd96f79323ebeb395179b03a42df1158ae065aabfc00b",
+      "scope_state": "inactive"
+    }
+  ],
+  "restoration": "published GitHub SHA plus frozen minute dataset and retained result files; no unpublished source work"
+}

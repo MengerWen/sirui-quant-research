@@ -1,0 +1,9 @@
+{
+  "completed_at": "2026-10-30T11:40:14.548813+00:00",
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\signal-overnight-hold-d12-20261030",
+  "absent": true,
+  "removed_files": 112,
+  "removed_logical_bytes": 1762006,
+  "allocation_change": "not separately measured",
+  "retained_log_sha256": "c6737c8f39e9d283e18cefdfcb473f48a1b7e83c894a1a0abd63c8a8d974cb9b"
+}

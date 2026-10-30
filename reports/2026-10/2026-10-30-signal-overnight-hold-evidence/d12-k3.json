@@ -1,0 +1,1056 @@
+{
+  "passed": true,
+  "max_chain_error": 4.440892098500626e-16,
+  "days": [
+    {
+      "date": "2025-10-09",
+      "next_date": "2025-10-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-10",
+      "next_date": "2025-10-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-13",
+      "next_date": "2025-10-14",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-14",
+      "next_date": "2025-10-15",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-15",
+      "next_date": "2025-10-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-16",
+      "next_date": "2025-10-17",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-17",
+      "next_date": "2025-10-20",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-20",
+      "next_date": "2025-10-21",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-21",
+      "next_date": "2025-10-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-22",
+      "next_date": "2025-10-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-23",
+      "next_date": "2025-10-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-24",
+      "next_date": "2025-10-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-27",
+      "next_date": "2025-10-28",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-28",
+      "next_date": "2025-10-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-29",
+      "next_date": "2025-10-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-30",
+      "next_date": "2025-10-31",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-10-31",
+      "next_date": "2025-11-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-03",
+      "next_date": "2025-11-04",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-04",
+      "next_date": "2025-11-05",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-05",
+      "next_date": "2025-11-06",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-06",
+      "next_date": "2025-11-07",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-07",
+      "next_date": "2025-11-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-10",
+      "next_date": "2025-11-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-11",
+      "next_date": "2025-11-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-12",
+      "next_date": "2025-11-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-13",
+      "next_date": "2025-11-14",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-14",
+      "next_date": "2025-11-17",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-17",
+      "next_date": "2025-11-18",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-18",
+      "next_date": "2025-11-19",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-19",
+      "next_date": "2025-11-20",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-20",
+      "next_date": "2025-11-21",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-21",
+      "next_date": "2025-11-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-24",
+      "next_date": "2025-11-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-25",
+      "next_date": "2025-11-26",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-26",
+      "next_date": "2025-11-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-27",
+      "next_date": "2025-11-28",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-11-28",
+      "next_date": "2025-12-01",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-01",
+      "next_date": "2025-12-02",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-02",
+      "next_date": "2025-12-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-03",
+      "next_date": "2025-12-04",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-04",
+      "next_date": "2025-12-05",
+      "missing_entry": 2,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-05",
+      "next_date": "2025-12-08",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-08",
+      "next_date": "2025-12-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-09",
+      "next_date": "2025-12-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-10",
+      "next_date": "2025-12-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-11",
+      "next_date": "2025-12-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-12",
+      "next_date": "2025-12-15",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-15",
+      "next_date": "2025-12-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-16",
+      "next_date": "2025-12-17",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-17",
+      "next_date": "2025-12-18",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-18",
+      "next_date": "2025-12-19",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-19",
+      "next_date": "2025-12-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-22",
+      "next_date": "2025-12-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-23",
+      "next_date": "2025-12-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-24",
+      "next_date": "2025-12-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-25",
+      "next_date": "2025-12-26",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-26",
+      "next_date": "2025-12-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-29",
+      "next_date": "2025-12-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-30",
+      "next_date": "2025-12-31",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2025-12-31",
+      "next_date": "2026-01-05",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-05",
+      "next_date": "2026-01-06",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-06",
+      "next_date": "2026-01-07",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-07",
+      "next_date": "2026-01-08",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-08",
+      "next_date": "2026-01-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-09",
+      "next_date": "2026-01-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-12",
+      "next_date": "2026-01-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-13",
+      "next_date": "2026-01-14",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-14",
+      "next_date": "2026-01-15",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-15",
+      "next_date": "2026-01-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-16",
+      "next_date": "2026-01-19",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-19",
+      "next_date": "2026-01-20",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-20",
+      "next_date": "2026-01-21",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-21",
+      "next_date": "2026-01-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-22",
+      "next_date": "2026-01-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-23",
+      "next_date": "2026-01-26",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-26",
+      "next_date": "2026-01-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-27",
+      "next_date": "2026-01-28",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-28",
+      "next_date": "2026-01-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-29",
+      "next_date": "2026-01-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-01-30",
+      "next_date": "2026-02-02",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-02",
+      "next_date": "2026-02-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-03",
+      "next_date": "2026-02-04",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-04",
+      "next_date": "2026-02-05",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-05",
+      "next_date": "2026-02-06",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-06",
+      "next_date": "2026-02-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-09",
+      "next_date": "2026-02-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-10",
+      "next_date": "2026-02-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-11",
+      "next_date": "2026-02-12",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-12",
+      "next_date": "2026-02-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-13",
+      "next_date": "2026-02-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-24",
+      "next_date": "2026-02-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-25",
+      "next_date": "2026-02-26",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-26",
+      "next_date": "2026-02-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-02-27",
+      "next_date": "2026-03-02",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-02",
+      "next_date": "2026-03-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-03",
+      "next_date": "2026-03-04",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-04",
+      "next_date": "2026-03-05",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-05",
+      "next_date": "2026-03-06",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-06",
+      "next_date": "2026-03-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-09",
+      "next_date": "2026-03-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-10",
+      "next_date": "2026-03-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-11",
+      "next_date": "2026-03-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-12",
+      "next_date": "2026-03-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-13",
+      "next_date": "2026-03-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-16",
+      "next_date": "2026-03-17",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-17",
+      "next_date": "2026-03-18",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-18",
+      "next_date": "2026-03-19",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-19",
+      "next_date": "2026-03-20",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-20",
+      "next_date": "2026-03-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-23",
+      "next_date": "2026-03-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-24",
+      "next_date": "2026-03-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-25",
+      "next_date": "2026-03-26",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-26",
+      "next_date": "2026-03-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-27",
+      "next_date": "2026-03-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-30",
+      "next_date": "2026-03-31",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-03-31",
+      "next_date": "2026-04-01",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-01",
+      "next_date": "2026-04-02",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-02",
+      "next_date": "2026-04-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-03",
+      "next_date": "2026-04-07",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-07",
+      "next_date": "2026-04-08",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-08",
+      "next_date": "2026-04-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-09",
+      "next_date": "2026-04-10",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-10",
+      "next_date": "2026-04-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-13",
+      "next_date": "2026-04-14",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-14",
+      "next_date": "2026-04-15",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-15",
+      "next_date": "2026-04-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-16",
+      "next_date": "2026-04-17",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-17",
+      "next_date": "2026-04-20",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-20",
+      "next_date": "2026-04-21",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-21",
+      "next_date": "2026-04-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-22",
+      "next_date": "2026-04-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-23",
+      "next_date": "2026-04-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-24",
+      "next_date": "2026-04-27",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-27",
+      "next_date": "2026-04-28",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-28",
+      "next_date": "2026-04-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-29",
+      "next_date": "2026-04-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-04-30",
+      "next_date": "2026-05-06",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-06",
+      "next_date": "2026-05-07",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-07",
+      "next_date": "2026-05-08",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-08",
+      "next_date": "2026-05-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-11",
+      "next_date": "2026-05-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-12",
+      "next_date": "2026-05-13",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-13",
+      "next_date": "2026-05-14",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-14",
+      "next_date": "2026-05-15",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-15",
+      "next_date": "2026-05-18",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-18",
+      "next_date": "2026-05-19",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-19",
+      "next_date": "2026-05-20",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-20",
+      "next_date": "2026-05-21",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-21",
+      "next_date": "2026-05-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-22",
+      "next_date": "2026-05-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-25",
+      "next_date": "2026-05-26",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-26",
+      "next_date": "2026-05-27",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-27",
+      "next_date": "2026-05-28",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-28",
+      "next_date": "2026-05-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-05-29",
+      "next_date": "2026-06-01",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-01",
+      "next_date": "2026-06-02",
+      "missing_entry": 2,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-02",
+      "next_date": "2026-06-03",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-03",
+      "next_date": "2026-06-04",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-04",
+      "next_date": "2026-06-05",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-05",
+      "next_date": "2026-06-08",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-08",
+      "next_date": "2026-06-09",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-09",
+      "next_date": "2026-06-10",
+      "missing_entry": 1,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-10",
+      "next_date": "2026-06-11",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-11",
+      "next_date": "2026-06-12",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-12",
+      "next_date": "2026-06-15",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-15",
+      "next_date": "2026-06-16",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-16",
+      "next_date": "2026-06-17",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-17",
+      "next_date": "2026-06-18",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-18",
+      "next_date": "2026-06-22",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-22",
+      "next_date": "2026-06-23",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-23",
+      "next_date": "2026-06-24",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-24",
+      "next_date": "2026-06-25",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-25",
+      "next_date": "2026-06-26",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-26",
+      "next_date": "2026-06-29",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    },
+    {
+      "date": "2026-06-29",
+      "next_date": "2026-06-30",
+      "missing_entry": 0,
+      "max_chain_error": 4.440892098500626e-16
+    }
+  ]
+}

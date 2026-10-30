@@ -1,0 +1,15 @@
+{
+  "retrieved_at": "2026-10-30T11:40:59.695121+00:00",
+  "files": {
+    "d12-metadata.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-r01/d12-resolution.json",
+      "bytes": 3358,
+      "sha256": "3a60ee747777eeb35fb4ccdbba2772a5bb60e0a1e479b5fd10c5ea16b5d745f1"
+    },
+    "d12-metadata-guard.json": {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/signal-overnight-d12-metadata-r01_20261030T113529Z_f69a7abb1194409684f1300aaab7c328.json",
+      "bytes": 7320,
+      "sha256": "4b0679b22074982dad79cfe354d6a828b8e166f7a314bd5296f936780f268662"
+    }
+  }
+}

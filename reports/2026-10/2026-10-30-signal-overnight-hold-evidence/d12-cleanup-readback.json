@@ -1,0 +1,12 @@
+{
+  "d12-cleanup-prepared.json": {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-cleanup-prepared.json",
+    "bytes": 51743,
+    "sha256": "75b862171d64dff8fc2cee6545d3c9b9afcd5545564cecc2a2b4e945d04051f7"
+  },
+  "d12-cleanup-receipt.json": {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/signal-overnight-hold/overnight-20261030-r01/d12-cleanup-receipt.json",
+    "bytes": 1965,
+    "sha256": "882cf36508f8cdf17705e2e588d9802a16e16d2eda2216b31d7d8d4a2d0c2484"
+  }
+}
