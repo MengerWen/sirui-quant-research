@@ -1,0 +1,34 @@
+{"console_isolated": true, "console_pids": [74120], "pid": 74120, "console_signal_audit": true}
+................F..                                                      [100%]
+================================== FAILURES ===================================
+_ test_capacity_counts_rebuilt_unaccepted_files_then_protects_the_signed_date _
+scripts\tests\test_sse_resume_capacity.py:207: in test_capacity_counts_rebuilt_unaccepted_files_then_protects_the_signed_date
+    result=campaign.capacity(completed=6,receipts=receipts)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\run_sse_public340_calibration.py:1114: in capacity
+    inventory=reconcile_capacity_inventory(objects,retained_root,self.capacity_objects or [],registered,
+scripts\run_sse_public340_calibration.py:1405: in reconcile_capacity_inventory
+    actual=measure_registered_artifacts(objects,root,paths,set(),sizes,
+因子\algobench\src\algobench\formal_object_inventory.py:41: in measure_registered_artifacts
+    rows=[row for row in pool.map(measure,selected) if row is not None]
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:619: in result_iterator
+    yield _result_or_cancel(fs.pop())
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:317: in _result_or_cancel
+    return fut.result(timeout)
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:449: in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\concurrent\futures\_base.py:401: in __get_result
+    raise self._exception
+D:\miniconda\Lib\concurrent\futures\thread.py:58: in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+因子\algobench\src\algobench\formal_object_inventory.py:31: in measure
+    raise ValueError('registered artifact ownership, type or size differs')
+E   ValueError: registered artifact ownership, type or size differs
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_sse_resume_capacity.py::test_capacity_counts_rebuilt_unaccepted_files_then_protects_the_signed_date
+1 failed, 18 passed in 12.04s

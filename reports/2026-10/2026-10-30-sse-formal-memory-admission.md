@@ -55,3 +55,13 @@ wenjie 的 Python 3.14 已确认科学源码身份不变，协调器科学 SHA �
 `5118eddf` 已合入并推送 GitHub main，本地原版回归 118 项通过、4 项按平台跳过，科学源码和协调器科学 AST 与 `17e9a303` 相同。检查覆盖约 100 GB 已保留材料、不同实时账户摘要、外部增长仍拒绝，以及侧车的续跑、身份、配额、内容和缺失检查。[容量误报复现](2026-10-30-sse-memory-admission-evidence/account-envelope-red.log)及[原版回归](2026-10-30-sse-memory-admission-evidence/account-envelope-regression.log)保存结果。截至发布时，服务器活动版本仍为 `03d0213e`，该项修正尚未在服务器运行。
 
 10:18:35 的正式终态复现同一重复计量：账户摘要 194,910,794,364 字节、保留量 53,750,056,448 字节，旧投影 645,660,850,812 字节触发硬限。版本 `5118eddfed9be94a12c447aa4f123e4043dbabaf` 已从 GitHub 同步至任务检出，122 项 Linux 检查通过，科学身份不变。10:42:23 在原根续跑，签名基数沿用 179,330,507,887 字节，准入峰值 576,330,507,887 字节；限额与故障余量保持原值。
+
+## 日级签收与容量快照
+
+容量盘点复用 `Calibration.capacity → reconcile_capacity_inventory → measure_registered_artifacts`。逐日发布继续使用 `publish_file` 的 SHA 回读和 `iter_days` 的日级签收；子进程的发布登记不共享给父进程。续跑时，原快照中的未签收日文件可以被重新生成，在首份新收据进入快照前属于在途材料；已签收日文件的身份保持不可变。容量检查需计入这两类材料的实际字节，同时保留账户、路径、属主、文件类型及已签收对象身份校验。
+
+实现范围限定在容量快照的状态分类与既有核对入口：以快照中的日收据识别已签收日期，只允许当前日历内未签收日的原有文件更新；新快照出现收据后恢复不可变检查。回归覆盖未签收日的归档重建、其他在途日继续增长、实际总量计入，以及签收后再次改变身份必须失败。科学计算、日级载荷 SHA、已签收结果、包络和硬配额均不改动。
+
+本次独立验证检出为 `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\.artifacts\sse17-capacity-publication-01a1885a`，用于固定 `5118eddf` 的原版依赖，归属本定参启动与监控任务；成果进入 main 并发布后清理。
+
+正式归档已在服务器完整回读，80,564,694 字节的 SHA-256 与签名收据一致；[证据](2026-10-29-sse-17e9a303-formal-calibration-evidence/resume-05-archive-proof.json) 绑定日期、执行版本和原始引用。控制修正 `a41de8182af16fac1320525e7c62139ffda23848` 已发布并同步，本地原版回归 122 项通过、4 项平台跳过，Linux 126 项通过，科学身份保持不变。[失败复现](2026-10-30-sse-memory-admission-evidence/unaccepted-capacity-red.log)和[原版回归](2026-10-30-sse-memory-admission-evidence/unaccepted-capacity-regression.log)覆盖签收前增长与签收后不可变检查。12:21:55 在原目录恢复，复用 601 个核日期和 400 个结构日期。
