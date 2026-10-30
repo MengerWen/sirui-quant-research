@@ -46,6 +46,7 @@
 `algobench.paths` 的通用配置与数据根目录支持环境变量；具体研究入口保留其冻结输入约束。
 默认跨包源码依赖按实际导入的实现所在检出定位。
 `SIRUI_REPO_ROOT` 的配置用途不授权混用另一份检出的 `snapshot` 或 `lowlat` 源码。
+不要在业务代码中写入本地链接路径或服务器绝对路径。
 
 ## 文件协议与完整产物
 
@@ -94,6 +95,11 @@
 既有运行环境。局部测试、完整测试比较、加速路径及真实数据验收分别记录结果。
 Windows 的恢复夹具含有长路径，运行时应显式指定较短的 `--basetemp`；日志与 JUnit
 写入独立的证据目录。缩短测试目录不改变生产路径或系统的长路径设置。
+
+服务器测试遵守资源与交易时段限制，按改动选择范围，例如
+`python -m pytest <相关测试文件或节点> -m "not slow" -q`。
+连接真实 Doris 的 smoke 或 benchmark 必须另行批准精确日期、表、universe 和运行窗口。
+`scripts/benchmark_doris_streaming.py` 默认只做 dry-run，未通过显式审批门禁不会打开连接。
 
 `scripts/tests/test_replay_package_compatibility.py` 另在禁止导入 algobench 的独立解释器中验证快照，
 核对历史 pickle 对象及真实回放源文件的身份覆盖。

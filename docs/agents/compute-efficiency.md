@@ -142,4 +142,12 @@ for stock in iter_raw_day_by_code(plan, arrow_threads=4):
 
 L1 日线、官方快照、证券信息、复权因子等按各自 schema 实施简单取数与客户端处理，并复用账户查询锁、页预算和静默窗口原则。当前 `_doris_daily_bar.py` 的 `MARKET_SQL` 仍含数据库聚合，`anchors/l1_io.py` 仍有历史区间和排序查询；不能原样用于新增计算。迁移须核对退市证券、稀疏 as-of 历史、NULL、整数精度和来源字段。近似分位数改为本地精确中位数会改变指标契约，应单独版本化并验收。
 
+参考数据（交易日历、股票基础信息、日线、复权、ST）默认经 `因子/algobench/src/algobench/anchors/l1_io.py` 从同一 Doris 实例的 `l1` 库读取：仅允许 SELECT、仅在 fetch 阶段使用、仅落入 `anchors/raw/reference/` 离线缓存，下游评价代码只读缓存、不得直连。该网关不触碰 L2 三表；米筐 rqdatac 保留为回退数据源。reference cache 的每个 batch manifest 必须记录实际 provider；正式 Doris L1 值为 `DorisL1`。一次 fetch 为所有新 shard 冻结同一个 `fetched_at`，preflight 若发现跨生成日混合即 fail-closed。provider 或 cache 目录变化不参与正式因子列命名。
+
+服务器 Doris 的 naive `data_time` DATETIME 已实测为交易所北京时间裸值：naive 值原样解释，tz-aware 值转换到 `Asia/Shanghai` 后去时区。`seq` 是 channel 内因果顺序，`data_time` 仅用于交易窗口和自然时间差；禁止对 naive 北京时间再次做 UTC→上海转换。
+
+多日列表必须来自研究配置、RQData 或交易所日历，并在进入网关前展开为精确日期；不能从 Doris 发现日期。
+
+禁止 `SELECT *`、日期范围或日期列表查询、批量导出数据库，以及把 Doris 原始 `order`/`trade`/`cancel` 行缓存为 Parquet。快照、生命周期、因子面板、可用性清单和报告属于可复用的中间产物，可以写入 `SIRUI_OUTPUT_ROOT`。预取、解析与计算通过有界页和内存准入衔接，不能把整日数据全部读入内存后再启动计算。
+
 禁止用 parser block、fetchmany 或读取 socket 的小块替代 SQL 分页；这些动作不会缩小数据库返回结果。也不能用放大股票池 IN、ORDER BY 或 OFFSET 来补偿计算速度。SQL 并发只能在账户共享上限内使用；提高默认上限须逐档实测并证明输入逐位一致，不能绕开公共网关或按任务叠加额度。2026-10-26 的 H1 三认证日依次测试 1、2、3 条，三路相对双路缩短不足 10%，因此默认采用双路，详见[实测报告](../../reports/2026-10/2026-10-26-factor-computation-speed.md)。

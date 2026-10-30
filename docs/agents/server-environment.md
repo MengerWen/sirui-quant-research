@@ -20,6 +20,28 @@
 
 `/tmp` 环境可重建，系统重启后若热目录丢失，默认入口按同一合同重新建立。它是有持久来源的运行组件，有正在运行的解释器、映射或后续任务依赖时继续保留。它不是原 20 包、2 GiB 的 model328 依赖缓存，两种凭证按各自读取接口使用。
 
+## 安装、关键变量与凭据
+
+获准首次部署或更新 requirements/pyproject 后，在对应服务器运行副本执行 `bash scripts/install-server-environment.sh`。安装器只允许 `https://pypi.tuna.tsinghua.edu.cn/simple`，以进程锁串行修改统一环境，安装 `requirements/server-py314.lock` 后重新 editable 安装五个仓库子项目，并输出环境和 import/CPU smoke 证据。禁止在 smoke、stage launcher 或模型代码中临时 `pip install`。
+
+Python 3.14 的清华 PyPI `torch` Linux wheel 是 CUDA 13 build，并声明 CUDA 用户态依赖；统一环境可以具备 CUDA 能力。2026-10-19 时 Open5m ML 方法合同仍固定 CPU、单模型单线程。是否启用 GPU 必须在计算资源配置阶段单独决定，不得因 `torch.cuda.is_available()` 为真而自动切换。
+
+`scripts/server-env.sh` 设置的关键变量：
+
+- `SIRUI_REPO_ROOT`：自动解析为当前仓库根目录。
+- `SIRUI_DB_LOGIN_PATH=l2`：MySQL 客户端登录配置；其中应包含 Doris 端口 `9030`。
+- `SIRUI_DB_NAME=l2`：Doris 数据库。
+- `SIRUI_OUTPUT_ROOT`：默认 `$HOME/hdd-store/outputs/sirui`，保存持久结果与运行证据。
+- `SIRUI_SCRATCH_ROOT`：默认 `$HOME/hdd-store/scratch/sirui`，保存有恢复用途的持久中间数据。
+
+账户配额、程序内存预算与 guard 限额含义不同；并发应按该账户所有任务的实际占用设计，不能按整机资源设置。
+
+真实凭据由 `mysql_config_editor` 维护在服务器用户目录的登录配置中，不写入 Git。`RQDATAC_CONF` 同样只从仓库外、权限为 `600` 的文件载入。服务器尚未建立 `l2` 登录项时，由本人在服务器终端交互式设置（主机名和密码不要写入脚本或聊天记录）：
+
+```bash
+mysql_config_editor set --login-path=l2 --host='<Doris 主机>' --user='<只读用户>' --port=9030 --password
+```
+
 ## 空间与运行边界
 
 每账户环境热空间上限 8 GiB；构建在 16 核、32 GiB、swap 0 的 guard 内，保留交易窗口冻结机制。包复制最多 16 路，原结构定参缓存的默认并发仍为 4。每次构建有独立日志、guard 清单和损坏回执，失败后复用已核验字节。

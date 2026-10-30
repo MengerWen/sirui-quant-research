@@ -45,3 +45,22 @@ spec = FormalRunSpec(
 科学身份和 continuation/performance gate 验收，不固定旧哈希、不绕过拒收，也不自动
 重算历史。Windows 的导入、pickle 和单元测试不能替代 Linux forkserver、Numba、真实
 数据及 S3FS 验证。
+
+## 正式双窗口因子评价索引
+
+- 窗口、标签族与评价绑定：`因子/algobench/configs/formal_evaluation_windows_v1.yaml`
+- 2026Q2 研究契约：`因子/algobench/configs/formal_logic_eval_2026q2.yaml`
+- 2026Q2 registry overlay：`PLAN/factor_preregister_2026q2_logic.yaml`
+- formal9 标签配置：`因子/algobench/configs/labels_d1_1030_2026q2.yaml`
+
+`scripts/run_formal_panel.py` 读取双窗口配置，`scripts/evaluate_formal_factors.py`
+按冻结 binding 评价，`scripts/compare_formal_window_outputs.py` 比较历史与候选输出。
+`scripts/run_2026q2_logic_study.sh` 是 2026Q2 连续入口。以上入口均须先完成适用性核对，
+再开展获授权的运行；入口存在不表示全部历史查询已迁移。
+
+服务器运行身份、正确性与资源观察统一记录在
+`PLAN/日内因子表现检验_服务器执行记录模板.md`；本地实现不填报未执行的服务器结果。
+
+smoke 与 full 分别写入 `pilot_win0930_1030_v2/smoke` 和 `.../full`；旧时区错误、
+历史中止和正式输出不得拼接。pilot 不提供股票日级 `--resume`，中断后整组选定日期重跑；
+正式 panel runner 只按完整日 shard resume。全历史、全产品运行在存储容量核算完成前保持禁用。
