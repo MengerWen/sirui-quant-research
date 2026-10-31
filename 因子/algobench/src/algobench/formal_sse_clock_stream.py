@@ -1,0 +1,82 @@
+"""逐股归约 Q_equity 支持，原始行情在每个有界页结束后释放。"""
+from collections import defaultdict
+import hashlib
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .formal_model328_manifest import content_hash
+from .formal_exactness import frame_exactness_identity
+from .sse_channel_sequence import build_channel_index, ChannelSequenceIndex, EQUITY_CLOCK, FIELDS
+
+
+def clock_columns():
+    return {name:tuple(dict.fromkeys((*columns, 'data_time'))) for name,columns in FIELDS.items()}
+
+
+def clock_source_identity(item):
+    result = {}
+    for name,columns in clock_columns().items():
+        frame = getattr(item,name).loc[:,list(columns)].copy()
+        frame['code'] = frame.code.astype('string').str.slice(0,6)
+        frame['data_time'] = pd.to_datetime(frame.data_time, format='mixed')
+        for column in ('seq','channel_no','order_id','bid_id','ask_id'):
+            if column in frame:
+                frame[column] = frame[column].astype('int64')
+        if 'side' in frame:
+            frame['side'] = frame.side.fillna('').astype('string').str.strip().str.upper()
+        frame = frame.drop_duplicates().sort_values('seq',kind='stable').reset_index(drop=True)
+        result[name] = frame_exactness_identity(frame)
+    return content_hash(result)
+
+
+class StreamingEquityClock:
+    """订单身份按股票隔离，出生和残单支持先逐股计算，再按频道精确合并。"""
+    def __init__(self, day):
+        self.day = day
+        self.parts = defaultdict(list)
+        self.sources = {}
+
+    def consume(self, item):
+        if item.date != self.day:
+            raise ValueError('streaming clock date differs')
+        if item.code in self.sources:
+            raise ValueError('duplicate streaming clock stock')
+        frames = {name:getattr(item,name) for name in FIELDS}
+        channels = {int(value) for frame in frames.values() for value in frame.channel_no.unique()}
+        if not channels:
+            return
+        if len(channels) != 1:
+            raise ValueError('streaming clock stock spans channels')
+        channel = channels.pop()
+        self.sources[item.code] = clock_source_identity(item)
+        value = build_channel_index(frames['trade'],frames['order'],frames['cancel'],
+            day=self.day,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=self.sources[item.code])
+        self.parts[channel].append(value)
+
+    def finish(self):
+        proof = dict(schema_version='sse-streaming-equity-clock-v1', date=self.day,
+            stocks=len(self.sources),stock_sources=dict(sorted(self.sources.items())),
+            raw_rows_persisted=False,cutoff_exclusive=self.day+' 09:35:00')
+        source = content_hash(proof)
+        code_version = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        result = {}
+        additive = ('native_window_messages','births_window','residuals_window','reconstructed_window_messages','securities')
+        for channel,parts in sorted(self.parts.items()):
+            arrays = {name:np.sort(np.concatenate([getattr(part,name) for part in parts]))
+                for name in ('births','residuals','observed')}
+            observed = arrays['observed']
+            if not len(observed) or np.any(np.diff(observed)<=0):
+                raise ValueError('conflicting or nonunique channel message positions')
+            span = int(observed[-1]-observed[0]+1)
+            counts = {name:sum(part.completeness[name] for part in parts) for name in additive}
+            counts.update(observed_messages=len(observed),native_min=int(observed[0]),native_max=int(observed[-1]),
+                native_span=span,missing_positions=span-len(observed),births=len(arrays['births']),
+                residuals=len(arrays['residuals']),cancel_window_known=all(p.completeness['cancel_window_known'] for p in parts),
+                cutoff_exclusive=self.day+' 09:35:00',completeness_applicable=False,
+                securities_basis='all observed equity prefixes',stock_messages=len(observed),
+                birth_ratio=len(arrays['births'])/len(observed))
+            result[channel] = ChannelSequenceIndex(self.day,channel,**arrays,completeness=counts,
+                input_sha256=source,code_version=code_version,clock=EQUITY_CLOCK)
+        return result, {**proof,'content_sha256':source}
