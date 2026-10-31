@@ -150,10 +150,16 @@ def prepare(args):
         validate_sse_runtime(runtime)
         acceptance = verify_sse_resolvers(runtime,members)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    if getattr(args,'bbo_checkpoint_root',None) is not None and not getattr(args,'bbo_side_checkpoints',False):
+        raise ValueError('指定 BBO 断点来源时须启用 --bbo-side-checkpoints')
     if getattr(args,'f40_cache_root',None):
         resources['f40_cache_roots']=[str(path.resolve()) for path in args.f40_cache_root]
     if getattr(args,'bbo_side_checkpoints',False):
-        resources['production_pair_sharding'].update(bbo_checkpoint_root=str(args.output/'bbo-side-checkpoints'),
+        checkpoint_root=getattr(args,'bbo_checkpoint_root',None) or args.output/'bbo-side-checkpoints'
+        if (not checkpoint_root.is_absolute() or '..' in checkpoint_root.parts
+                or not checkpoint_root.is_relative_to(MOUNT/'outputs/sirui')):
+            raise ValueError('BBO 完整侧断点要求本账户已声明的持久结果目录')
+        resources['production_pair_sharding'].update(bbo_checkpoint_root=str(checkpoint_root),
             bbo_checkpoint_scratch=str(args.hot/'bbo-side-checkpoints'),
             bbo_checkpoint_contract=content_hash(dict(runtime=RUNTIME_SHA,scope=production_manifest()['scope_sha256'])))
     if getattr(args,'bbo_native_build',None) is not None:
@@ -194,6 +200,9 @@ def load_preflight(args):
         raise ValueError('F40 缓存来源与已冻结 preflight 不一致')
     if getattr(args,'bbo_side_checkpoints',False) and not value['resources']['production_pair_sharding'].get('bbo_checkpoint_root'):
         raise ValueError('BBO 断点未在 preflight 启用')
+    requested_checkpoints=getattr(args,'bbo_checkpoint_root',None)
+    if requested_checkpoints is not None and str(requested_checkpoints)!=value['resources']['production_pair_sharding'].get('bbo_checkpoint_root'):
+        raise ValueError('BBO 断点来源与已冻结 preflight 不一致')
     if value.get('native_bbo'):
         from algobench.formal_pair_native import NativePairLibrary
         native = value['native_bbo']
@@ -479,6 +488,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
+    result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 

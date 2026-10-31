@@ -87,10 +87,11 @@ def load_side(source,task):
     local.mkdir(parents=True,exist_ok=True)
     for name,row in record['members'].items():
         path=local/name
-        if pub:pub.stage_verified(target/name,path,expected_sha256=row['sha256'],maximum_bytes=MAX_SIDE_BYTES)
-        else:
-            import shutil
-            if path!=target/name:shutil.copyfile(target/name,path)
+        if not path.exists():
+            if pub:pub.stage_verified(target/name,path,expected_sha256=row['sha256'],maximum_bytes=MAX_SIDE_BYTES)
+            else:
+                import shutil
+                if path!=target/name:shutil.copyfile(target/name,path)
         if sha256_file(path)!=row['sha256'] or path.stat().st_size!=row['bytes']:
             raise ValueError('BBO side checkpoint member differs')
     from .formal_pairing import PairCandidateBuildStats

@@ -18,7 +18,7 @@ def test_bounded_entry_rejects_full_period_and_duplicate_or_unordered_days():
 
 
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
-    ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints']])
+    ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
     import json
     runtime=tmp_path/'runtime.json';runtime.write_text('{}')
