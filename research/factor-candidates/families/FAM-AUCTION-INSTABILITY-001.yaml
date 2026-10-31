@@ -1,0 +1,92 @@
+family_id: FAM-AUCTION-INSTABILITY-001
+dimension_id: DIM-AUCTION-PRICE
+name: 竞价清算价反复
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 推测。竞价期间双向新增需求反复改变清算价，意味着开盘供需尚未收敛；随后识别到的拆单可能仍在回应暂时失衡，五分钟算法方向更容易被下一批对手单推翻。
+  observation: 将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。
+  prediction: 在相近算法方向强度、开盘净跳空与活跃度下，反复程度越高，算法单沿原方向推动价格并保持到出场的能力越弱；单边平稳移动的低值状态预期更有利于延续。价格从未变化且快照健康时可取零。
+  horizon: 09:35至09:45和11:29；收盘效应应弱于上午，除非分歧持续。
+  link_to_algo: Q3提供开盘重估是否反复的证据，Q4刻画原方向容易被推翻的状态；保留原始反复程度，由树与买卖算法信号交互。
+  falsifier: 在相近净跳空和成交容量下，高反复组的09:35后方向翻转并未增多、价格保留并未减弱，则不支持未收敛供需降低算法信号稳定性的解释；若差异仅来自丢帧或陈旧报价，则是数据问题而非机制。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日09:20至09:25之前已到达的竞价快照
+  - 截至前一交易日的20个有效交易日同窗快照
+data:
+- source: Doris l2.snapshot 开盘竞价投影
+  fields:
+  - 快照时刻
+  - 虚拟参考价
+  frequency: 逐快照
+  history_from: 2020-01-02（清单口径）
+  coverage: 沪深股票
+  point_in_time: true
+  note: 字段语义与覆盖待核；重采样不能向前读取未来快照
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- cs_rank
+- other
+overlap:
+  nearest_existing: f89_algo_contiguous_path_efficiency；f80_algo_short_volatility；f93_algo_spread_normalized_realized_volatility
+  note: 均涉及价格路径，但旧列是连续竞价短时状态并带算法证据归约；本族测开盘竞价虚拟清算价的折返，和竞价后段净修正具有不同机制
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无新增种类；从现有库读取当日及历史竞价快照。
+sources:
+- type: official
+  who: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  authors: 深圳证券交易所
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  who: 上海证券交易所
+  title: Trading Mechanism
+  url: https://english.sse.com.cn/start/trading/mechanism/
+  authors: 上海证券交易所
+  year: 网页未标日期；2026-10-31查阅
+  checked: 'no'
+  note: '报告a文献编号：AU01。
+
+    制度背景；清算价反复削弱信号的方向为推测，未称已有A股实证支持
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  authors: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 竞价清算价反复
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-AUCTION-INSTABILITY-001；文本起始行1076。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。
+review: []
+status: specified

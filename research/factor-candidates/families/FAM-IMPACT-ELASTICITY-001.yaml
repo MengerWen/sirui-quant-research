@@ -1,0 +1,77 @@
+family_id: FAM-IMPACT-ELASTICITY-001
+dimension_id: DIM-PRICE-RESPONSE
+name: 单位算法流的已实现价格弹性
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  mechanism: 同样大小的算法买入或卖出，在薄盘口、低容量股票里会造成更大的即时价格移动；在有大量对手盘的股票里则会被吸收。09:35 前已经实现的单位流量冲击是当前局部价格弹性的直接代理。
+  observation: 09:30–09:35 与算法净方向一致的价格变化，除以算法净成交金额相对 ADV 的比例；另一变体除以算法净量相对当时对侧深度的比例。价格变化需要扣除同期市场/行业共同收益。
+  prediction: 价格弹性太低表示算法流已被吸收，后续推动力弱；中等偏高表示单位余单能有效推动价格；极端弹性通常伴随跳跃、薄盘或接近涨跌停，可能意味着已透支，因此总体为倒 U 型。
+  horizon: 10 分钟最直接，上午次之；到收盘应更多依赖 Q3 的价格留存而不是即时弹性。
+  link_to_algo: Q2：它直接回答“已经出现的单位算法流在当前状态下能把价格推多远”，从而作为剩余母单冲击系数的代理。
+  falsifier: 单位算法流的已实现冲击与随后相同方向流量的边际价格移动没有任何关系。
+direction:
+  target: algo_signal_strength
+  sign: nonmonotonic
+  note: 过低表示被吸收；中等偏高增强；极端值可能是薄盘/跳跃和冲击透支。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30–09:35 算法成交方向与金额
+  - 09:30–09:35 价格
+  - 前一交易日及更早 ADV
+  - 同期行业/市场价格
+data:
+- source: 公司股票 L2
+  fields:
+  - 算法成交
+  - 成交价
+  - 盘口
+  status: to_check
+- source: 公司日线
+  fields:
+  - 成交额
+  status: per_inventory_1027
+- source: RQData 指数 1m 与行业映射
+  fields:
+  - 价格
+  status: to_check
+computed_forms:
+- ratio_to_adv
+- ratio_to_depth
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f60_algo_opponent_thin；f73_algo_depth_consuming；f74_algo_multilevel_sweep；f81_algo_recent_jump；f95_algo_trade_count_impact_illiquidity；f90_algo_max_drawdown_strength
+  note: 旧列测订单是否吃深度、盘口是否薄；本族把实际价格位移除以已识别算法流量，得到响应系数。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '无
+
+  成本核对：单位算法金额及对侧深度映射需要逐单归因，当前没有已验收留存证据；可复用工件时C2。'
+sources:
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 单位算法流的已实现价格弹性
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-IMPACT-ELASTICITY-001；文本起始行746。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

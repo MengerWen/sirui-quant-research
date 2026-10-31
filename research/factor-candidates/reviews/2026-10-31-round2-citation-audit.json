@@ -1,0 +1,5574 @@
+{
+  "date": "2026-10-31",
+  "method": "逐条原始链接有界GET、DOI对应出版商向Crossref登记的作者题名；200 Redirecting/挑战页不算可读全文。抽查范围包含全部族引文及b文末独立引文；不扩大为研究有效性复核。",
+  "aminer": "付费AMiner入口缺少API key，免费路由skill未安装；未调用付费接口，费用0。改用原始发布页和出版商登记。",
+  "counts": {
+    "yes": 8,
+    "no": 23
+  },
+  "works": [
+    {
+      "key": "10.1093/rfs/hhn098",
+      "title": "Market Liquidity and Funding Liquidity",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1093/rfs/hhn098",
+        "title": [
+          "Market Liquidity and Funding Liquidity"
+        ],
+        "author": [
+          {
+            "given": "Markus K.",
+            "family": "Brunnermeier",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Lasse Heje",
+            "family": "Pedersen",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2008,
+              11,
+              26
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/rfs/hhn098",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhn098"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-BASIS-IM-001",
+          "source": {
+            "ref": "RO02",
+            "type": "theory",
+            "use": "资金约束与市场流动性共同恶化的理论；从理论迁移到IM基差和算法信号方向是推测。",
+            "authors": "Markus K. Brunnermeier; Lasse Heje Pedersen",
+            "year": "2009",
+            "title": "Market Liquidity and Funding Liquidity",
+            "journal": "The Review of Financial Studies 22(6), 2201–2238",
+            "doi": "10.1093/rfs/hhn098",
+            "url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-MARKET-GAP-001",
+          "source": {
+            "ref": "RO02",
+            "type": "theory",
+            "use": "共同流动性和资金约束机制；有符号开盘跳空的两分支解释及本因子定义为推测。",
+            "authors": "Markus K. Brunnermeier; Lasse Heje Pedersen",
+            "year": "2009",
+            "title": "Market Liquidity and Funding Liquidity",
+            "journal": "The Review of Financial Studies 22(6), 2201–2238",
+            "doi": "10.1093/rfs/hhn098",
+            "url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-MARKET-ABSORB-001",
+          "source": {
+            "ref": "RO02",
+            "type": "theory",
+            "use": "供需异步到达与共同流动性机制；本因子的正向日内延续、五分钟窗口和A股迁移均为推测，理论并不保证延续。",
+            "authors": "Markus K. Brunnermeier; Lasse Heje Pedersen",
+            "year": "2009",
+            "title": "Market Liquidity and Funding Liquidity",
+            "journal": "The Review of Financial Studies 22(6), 2201–2238",
+            "doi": "10.1093/rfs/hhn098",
+            "url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf",
+          "http_status": 200,
+          "final_url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf",
+          "content_type": "application/pdf",
+          "inspected_bytes": 262144,
+          "content_sha256": "f901b207602c7f38e1679172f0db546b2a5134d8f898c096055149c1fbfd6130",
+          "seconds": 1.819
+        },
+        {
+          "url": "https://doi.org/10.1093/rfs/hhn098",
+          "http_status": 403,
+          "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhn098",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5646,
+          "content_sha256": "6ea125c5248b84dbade2b370fbbf63b444a54c700129890080d2f6be8634c67d",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.344
+        }
+      ]
+    },
+    {
+      "key": "http://www.cffex.com.cn/cn/zz1000.html",
+      "title": "中证1000股指期货合约表",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": null,
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-BASIS-IM-001",
+          "source": {
+            "ref": "RO04",
+            "type": "rule",
+            "use": "实际合约、到期与交易时段依据；不支持基差预测方向。",
+            "authors": "中国金融期货交易所",
+            "year": "页面未标单独发布日期；2026-10-31查阅",
+            "title": "中证1000股指期货合约表",
+            "journal": "中金所官方产品页",
+            "url": "http://www.cffex.com.cn/cn/zz1000.html"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "http://www.cffex.com.cn/cn/zz1000.html",
+          "http_status": 200,
+          "final_url": "http://www.cffex.com.cn/cn/zz1000.html",
+          "content_type": "text/html",
+          "inspected_bytes": 40411,
+          "content_sha256": "cf996b053a3a696b8f45611b0dd79ff6bb4c498dfe191193c20a6591d39919c9",
+          "page_title": "中证1000股指期货 | \n    中国金融期货交易所",
+          "citation_meta": [],
+          "seconds": 0.056
+        }
+      ]
+    },
+    {
+      "key": "10.1080/14697688.2019.1660398",
+      "title": "Co-impact: crowding effects in institutional trading activity",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1080/14697688.2019.1660398",
+        "title": [
+          "Co-impact: crowding effects in institutional trading activity"
+        ],
+        "author": [
+          {
+            "given": "F.",
+            "family": "Bucci",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Scuola Normale Superiore, Piazza dei Cavalieri 7, 56126 Pisa, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "I.",
+            "family": "Mastromatteo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Z.",
+            "family": "Eisler",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "F.",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Mathematics, University of Bologna, Piazza di Porta San Donato 5, 40126 Bologna, Italy"
+              },
+              {
+                "name": "Center for Analysis, Decisions, and Society, Human Technopole, Milano, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J.-P.",
+            "family": "Bouchaud",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              },
+              {
+                "name": "CFM-Imperial Institute of Quantitative Finance, Department of Mathematics, Imperial College, 180 Queen's Gate, SW7 2RH London, UK"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "C.-A.",
+            "family": "Lehalle",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              },
+              {
+                "name": "CFM-Imperial Institute of Quantitative Finance, Department of Mathematics, Imperial College, 180 Queen's Gate, SW7 2RH London, UK"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2019,
+              9,
+              26
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1080/14697688.2019.1660398",
+        "resource": {
+          "primary": {
+            "URL": "https://www.tandfonline.com/doi/full/10.1080/14697688.2019.1660398"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-CROWD-COMMONFLOW-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI03",
+            "note": "美国Russell3000、2007-01至2010-06机构母单，冲击主要按开盘至收盘日尺度聚合，支持多个母单净共同流的重要性；不是跨股09:35预测的直接验证。",
+            "authors": "Frédéric Bucci; Iacopo Mastromatteo; Zoltán Eisler; Fabrizio Lillo; Jean-Philippe Bouchaud; Charles-Albert Lehalle",
+            "year": 2020,
+            "title": "Co-impact: crowding effects in institutional trading activity",
+            "journal": "Quantitative Finance, 20(2), 193–205",
+            "doi": "10.1080/14697688.2019.1660398",
+            "url": "https://arxiv.org/abs/1804.09565"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-INDUSTRY-ALGOFLOW-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI03",
+            "note": "共同净母单的价格机制来自美国同股机构母单研究；本文不提供A股行业篮子证据。",
+            "authors": "Frédéric Bucci; Iacopo Mastromatteo; Zoltán Eisler; Fabrizio Lillo; Jean-Philippe Bouchaud; Charles-Albert Lehalle",
+            "year": 2020,
+            "title": "Co-impact: crowding effects in institutional trading activity",
+            "journal": "Quantitative Finance, 20(2), 193–205",
+            "doi": "10.1080/14697688.2019.1660398",
+            "url": "https://arxiv.org/abs/1804.09565"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-CROWD-SYNC-001",
+          "source": {
+            "type": "paper",
+            "citation": "Bucci et al., 2020, Co-impact: crowding effects in institutional trading activity, Quantitative Finance, DOI 10.1080/14697688.2019.1660398",
+            "evidence": "美国机构 metaorders；多个同时执行母单的净共同流和方向相关性影响共同冲击。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/1804.09565",
+          "http_status": 200,
+          "final_url": "https://arxiv.org/abs/1804.09565",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 41139,
+          "content_sha256": "c75ab61147f97bc219518a30fb894f5b2df556ba2421e56af79c57e286e58ec7",
+          "page_title": "[1804.09565] Co-impact: Crowding effects in institutional trading activity",
+          "citation_meta": [
+            "<meta property=\"og:title\" content=\"Co-impact: Crowding effects in institutional trading activity\" />",
+            "<meta name=\"citation_title\" content=\"Co-impact: Crowding effects in institutional trading activity\" />",
+            "<meta name=\"citation_author\" content=\"Bucci, Frédéric\" />",
+            "<meta name=\"citation_author\" content=\"Mastromatteo, Iacopo\" />",
+            "<meta name=\"citation_author\" content=\"Eisler, Zoltán\" />",
+            "<meta name=\"citation_author\" content=\"Lillo, Fabrizio\" />",
+            "<meta name=\"citation_author\" content=\"Bouchaud, Jean-Philippe\" />",
+            "<meta name=\"citation_author\" content=\"Lehalle, Charles-Albert\" />"
+          ],
+          "seconds": 0.636
+        },
+        {
+          "url": "https://doi.org/10.1080/14697688.2019.1660398",
+          "http_status": 403,
+          "final_url": "https://www.tandfonline.com/doi/full/10.1080/14697688.2019.1660398",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5683,
+          "content_sha256": "c78f51d0743ce1f8e5829c2c00ac428d353902a3b17bcae82af33218bdc06231",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.165
+        }
+      ]
+    },
+    {
+      "key": "10.1142/S2382626615500045",
+      "title": "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1142/s2382626615500045",
+        "title": [
+          "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate"
+        ],
+        "author": [
+          {
+            "given": "Elia",
+            "family": "Zarinelli",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "LIST S.p.A., Via Carducci 20, I-34127 Trieste, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Michele",
+            "family": "Treccani",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Mediobanca S.p.A., Piazzetta E. Cuccia 1, 20121 Milano, Italy"
+              },
+              {
+                "name": "QUANTLab, Via Pietrasantina 123, 56122 Pisa, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute for New Economic Thinking at the Oxford Martin School and Mathematical Institute, Eagle House, Walton Well Rd., Oxford OX2 6ED United Kingdom"
+              },
+              {
+                "name": "Santa Fe Institute, 1399 Hyde Park Road, Santa Fe, New Mexico 87501, USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "QUANTLab, Via Pietrasantina 123, 56122 Pisa, Italy"
+              },
+              {
+                "name": "Scuola Normale Superiore, Piazza dei Cavalieri 7, 56126 Pisa, Italy"
+              },
+              {
+                "name": "Santa Fe Institute, 1399 Hyde Park Road, Santa Fe, New Mexico 87501, USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Market Microstructure and Liquidity"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1142/s2382626615500045",
+        "resource": {
+          "primary": {
+            "URL": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500045"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-EXEC-LOAD-001",
+          "source": {
+            "ref": "EX01",
+            "type": "paper",
+            "authors": "Zarinelli, Treccani, Farmer & Lillo",
+            "year": 2015,
+            "title": "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate",
+            "journal": "Market Microstructure and Liquidity",
+            "doi": "10.1142/S2382626615500045",
+            "note": "美国，2007-01至2009-12，机构母单记录加1分钟行情；支持区分规模、参与率和持续时间。本文样本母单均当日完成；不证明A股方向或跨日残量。这里的预测是推测。",
+            "url": "https://arxiv.org/abs/1412.2152"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-EXEC-PACE-001",
+          "source": {
+            "ref": "EX01",
+            "type": "paper",
+            "authors": "Zarinelli, Treccani, Farmer & Lillo",
+            "year": 2015,
+            "title": "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate",
+            "journal": "Market Microstructure and Liquidity",
+            "doi": "10.1142/S2382626615500045",
+            "note": "美国2007-2009，母单记录加1分钟行情；仅支持执行参与率和持续时间需分开。本文没有检验这里的首尾两分钟预测，方向为推测。",
+            "url": "https://arxiv.org/abs/1412.2152"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-ACTIVITY-CAPACITY-001",
+          "source": {
+            "ref": "EX01",
+            "type": "paper",
+            "authors": "Zarinelli, Treccani, Farmer & Lillo",
+            "year": 2015,
+            "title": "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate",
+            "journal": "Market Microstructure and Liquidity",
+            "doi": "10.1142/S2382626615500045",
+            "note": "美国2007-2009，机构母单记录和1分钟行情；相对规模与参与率是冲击研究的不同状态量。本族以历史容量替代未来成交容量并迁移至A股，方向仍是待检验推测。",
+            "url": "https://arxiv.org/abs/1412.2152"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/1412.2152",
+          "http_status": 200,
+          "final_url": "https://arxiv.org/abs/1412.2152",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 41657,
+          "content_sha256": "5f2f9f758d90459a573aafa28fce2709f92f623edd5adac5a2dcce9e8502a4f2",
+          "page_title": "[1412.2152] Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate",
+          "citation_meta": [
+            "<meta property=\"og:title\" content=\"Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate\" />",
+            "<meta name=\"citation_title\" content=\"Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate\" />",
+            "<meta name=\"citation_author\" content=\"Zarinelli, Elia\" />",
+            "<meta name=\"citation_author\" content=\"Treccani, Michele\" />",
+            "<meta name=\"citation_author\" content=\"Farmer, J. Doyne\" />",
+            "<meta name=\"citation_author\" content=\"Lillo, Fabrizio\" />"
+          ],
+          "seconds": 0.412
+        },
+        {
+          "url": "https://doi.org/10.1142/S2382626615500045",
+          "http_status": 403,
+          "final_url": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500045",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5672,
+          "content_sha256": "4a333b932f3519864b76ec1f63ba1091e01575d11d58cc993cc08b8d677dc814",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.313
+        }
+      ]
+    },
+    {
+      "key": "10.1103/PhysRevE.71.066122",
+      "title": "Theory for long memory in supply and demand",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1103/physreve.71.066122",
+        "title": [
+          "Theory for long memory in supply and demand"
+        ],
+        "author": [
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Szabolcs",
+            "family": "Mike",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Physical Review E"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2005,
+              6,
+              22
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1103/physreve.71.066122",
+        "resource": {
+          "primary": {
+            "URL": "https://link.aps.org/doi/10.1103/PhysRevE.71.066122"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-EXEC-CROSSDAY-001",
+          "source": {
+            "ref": "EX02",
+            "type": "paper",
+            "authors": "Lillo, Mike & Farmer",
+            "year": 2005,
+            "title": "Theory for long memory in supply and demand",
+            "journal": "Physical Review E 71, 066122",
+            "doi": "10.1103/PhysRevE.71.066122",
+            "url": "https://arxiv.org/abs/cond-mat/0412708",
+            "note": "引用拆单产生订单符号长期记忆的理论，不借其经验检验推断A股账户身份或跨日收益；本族的五日代理与日内方向均为推测。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/cond-mat/0412708",
+          "http_status": 200,
+          "final_url": "https://arxiv.org/abs/cond-mat/0412708",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 43521,
+          "content_sha256": "0cde8c5f9b68bbde0d812bc91c35ce99c5ff6fed69170831710dae09e8706a12",
+          "page_title": "[cond-mat/0412708] A theory for long-memory in supply and demand",
+          "citation_meta": [
+            "<meta property=\"og:title\" content=\"A theory for long-memory in supply and demand\" />",
+            "<meta name=\"citation_title\" content=\"A theory for long-memory in supply and demand\" />",
+            "<meta name=\"citation_author\" content=\"Lillo, F.\" />",
+            "<meta name=\"citation_author\" content=\"Mike, Szabolcs\" />",
+            "<meta name=\"citation_author\" content=\"Farmer, J. Doyne\" />"
+          ],
+          "seconds": 0.41
+        },
+        {
+          "url": "https://doi.org/10.1103/PhysRevE.71.066122",
+          "http_status": 403,
+          "final_url": "https://link.aps.org/doi/10.1103/PhysRevE.71.066122",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5567,
+          "content_sha256": "0bf25abe9546a96fe97271afb7766d9d332d93c6963cd947a985d4365c55f326",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.228
+        }
+      ]
+    },
+    {
+      "key": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+      "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": null,
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-PREV-LIMIT-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-GAP-STATE-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "第4.4节及5.2.3定义除权除息参考，3.1.4–3.1.5规定回转交易；本源仅支持制度背景",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-GAP-REJECTION-001",
+          "source": {
+            "ref": "AU05",
+            "type": "official",
+            "who": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+            "note": "第4.4节及5.2.3定义除权除息参考，3.1.4–3.1.5规定回转交易；本源仅支持制度背景",
+            "authors": "深圳证券交易所"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-VOL-LIMITROOM-001",
+          "source": {
+            "type": "official",
+            "ref": "AU05",
+            "note": "深圳证券交易所2026交易规则3.3.13–3.3.15及3.3.19界定价格限制、例外和取整；只支持该市场该版本生效期，沪市及更早日期须按相应规则。",
+            "authors": "深圳证券交易所",
+            "year": 2026,
+            "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+            "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+          "http_status": 200,
+          "final_url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+          "content_type": "application/pdf",
+          "inspected_bytes": 262144,
+          "content_sha256": "9621b925ed8ed32453182057d523da3e398b3675d384979574d934b71b73114c",
+          "seconds": 0.542
+        }
+      ]
+    },
+    {
+      "key": "10.1093/rfs/hhm079",
+      "title": "All That Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional Investors",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": null,
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-ACTIVITY-ATTENTION-001",
+          "source": {
+            "ref": "EX03",
+            "type": "paper",
+            "authors": "Barber & Odean",
+            "year": 2008,
+            "title": "All That Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional Investors",
+            "journal": "Review of Financial Studies 21(2), 785-818",
+            "doi": "10.1093/rfs/hhm079",
+            "note": "美国客户交易记录按日聚合：大型折扣券商1991-01至1996-11，零售券商1997-01至1999-06，小型折扣券商1996-01至1999-06-15，机构Plexus 1993-01至1996-03。论文支持注意力与买卖选择不对称；其异常成交量分析主要为同日关系，不能直接证明昨日换手预测A股09:35后收益，后者为推测。",
+            "url": "https://doi.org/10.1093/rfs/hhm079"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1093/rfs/hhm079",
+          "http_status": 403,
+          "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhm079",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5646,
+          "content_sha256": "e560845b0a7c9c842f51d46f7a43fdf46a0261740affb34eef1477c268eb71d3",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.238
+        }
+      ]
+    },
+    {
+      "key": "https://english.sse.com.cn/start/trading/mechanism/",
+      "title": "Trading Mechanism",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": null,
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "source": {
+            "ref": "AU01",
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "url": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "仅支持集合竞价统一清算机制；不援引该页旧的IPO或风险警示涨跌幅说明",
+            "authors": "上海证券交易所",
+            "year": "网页未标日期；2026-10-31查阅"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-INSTABILITY-001",
+          "source": {
+            "ref": "AU01",
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "url": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "制度背景；清算价反复削弱信号的方向为推测，未称已有A股实证支持",
+            "authors": "上海证券交易所",
+            "year": "网页未标日期；2026-10-31查阅"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-IMBALANCE-001",
+          "source": {
+            "ref": "AU01",
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "url": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "清算制度依据；未匹配量对09:35后收益的传导为推测",
+            "authors": "上海证券交易所",
+            "year": "网页未标日期；2026-10-31查阅"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+          "source": {
+            "ref": "AU01",
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "url": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "竞价清算背景；撤回承诺与后续价格方向为推测",
+            "authors": "上海证券交易所",
+            "year": "网页未标日期；2026-10-31查阅"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://english.sse.com.cn/start/trading/mechanism/",
+          "http_status": 200,
+          "final_url": "https://english.sse.com.cn/start/trading/mechanism/",
+          "content_type": "text/html",
+          "inspected_bytes": 81657,
+          "content_sha256": "debd61a1b48157e8f3ddfaa1fcd851c108dd399f513fee16397e2e15d14e7843",
+          "page_title": "SHANGHAI STOCK EXCHANGE",
+          "citation_meta": [],
+          "seconds": 0.176
+        }
+      ]
+    },
+    {
+      "key": "10.1111/0022-1082.00184",
+      "title": "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1111/0022-1082.00184",
+        "title": [
+          "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets"
+        ],
+        "author": [
+          {
+            "given": "Harrison",
+            "family": "Hong",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Stanford Business School"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jeremy C.",
+            "family": "Stein",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "MIT Sloan School of Management and NBER"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1999,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/0022-1082.00184",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/0022-1082.00184"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-AUCTION-REVISION-001",
+          "source": {
+            "ref": "AU02",
+            "type": "paper",
+            "authors": "Hong, Harrison; Stein, Jeremy C.",
+            "year": 1999,
+            "title": "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets",
+            "journal": "The Journal of Finance",
+            "doi": "10.1111/0022-1082.00184",
+            "note": "理论模型支持渐进信息扩散；竞价后段修正对A股本持有期的方向是推测",
+            "url": "https://doi.org/10.1111/0022-1082.00184"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-GAP-STATE-001",
+          "source": {
+            "ref": "AU02",
+            "type": "paper",
+            "authors": "Hong, Harrison; Stein, Jeremy C.",
+            "year": 1999,
+            "title": "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets",
+            "journal": "The Journal of Finance",
+            "doi": "10.1111/0022-1082.00184",
+            "note": "理论区分渐进消化与过度反应；A股隔夜跳空两分支是推测，不是该文日内实证结论",
+            "url": "https://doi.org/10.1111/0022-1082.00184"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-GAP-REJECTION-001",
+          "source": {
+            "ref": "AU02",
+            "type": "paper",
+            "authors": "Hong, Harrison; Stein, Jeremy C.",
+            "year": 1999,
+            "title": "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets",
+            "journal": "The Journal of Finance",
+            "doi": "10.1111/0022-1082.00184",
+            "note": "仅作信息扩散与价格反应的理论背景；跨昨收阈值与本持有期预测为推测",
+            "url": "https://doi.org/10.1111/0022-1082.00184"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-EVENT-AGE-001",
+          "source": {
+            "ref": "AU02",
+            "type": "paper",
+            "authors": "Hong, Harrison; Stein, Jeremy C.",
+            "year": 1999,
+            "title": "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets",
+            "journal": "The Journal of Finance",
+            "doi": "10.1111/0022-1082.00184",
+            "note": "理论支持渐进信息扩散；公告年龄对算法单的日内作用为推测",
+            "url": "https://doi.org/10.1111/0022-1082.00184"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1111/0022-1082.00184",
+          "http_status": 403,
+          "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/0022-1082.00184",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5654,
+          "content_sha256": "e1b1c6dd82fa5331d371de3a273c99b610447e9d6afc7dc9b086f2852aa8e305",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.206
+        }
+      ]
+    },
+    {
+      "key": "10.1093/jjfinec/nbt003",
+      "title": "The Price Impact of Order Book Events",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1093/jjfinec/nbt003",
+        "title": [
+          "The Price Impact of Order Book Events"
+        ],
+        "author": [
+          {
+            "given": "R.",
+            "family": "Cont",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "A.",
+            "family": "Kukanov",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "S.",
+            "family": "Stoikov",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Econometrics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2013,
+              6,
+              7
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/jjfinec/nbt003",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/jfec/article-lookup/doi/10.1093/jjfinec/nbt003"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-RESPONSE-SLOPE-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI01",
+            "note": "美国2010-04、50只S&P500股票，TAQ报价/成交及短窗口聚合，支持订单流响应与深度有关；该论文的OFI包含委托和撤单，不等同于本族的算法主动成交金额。迁移至A股及09:35后方向为推测。",
+            "authors": "Rama Cont; Arseniy Kukanov; Sasha Stoikov",
+            "year": 2014,
+            "title": "The Price Impact of Order Book Events",
+            "journal": "Journal of Financial Econometrics, 12(1), 47–88",
+            "doi": "10.1093/jjfinec/nbt003",
+            "url": "https://arxiv.org/abs/1011.6402"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/1011.6402",
+          "http_status": 200,
+          "final_url": "https://arxiv.org/abs/1011.6402",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 41965,
+          "content_sha256": "3ca960ce15edbbb7a40078f6b80c163a76aa01feb366a13d551f2b8750539917",
+          "page_title": "[1011.6402] The Price Impact of Order Book Events",
+          "citation_meta": [
+            "<meta property=\"og:title\" content=\"The Price Impact of Order Book Events\" />",
+            "<meta name=\"citation_title\" content=\"The Price Impact of Order Book Events\" />",
+            "<meta name=\"citation_author\" content=\"Cont, Rama\" />",
+            "<meta name=\"citation_author\" content=\"Kukanov, Arseniy\" />",
+            "<meta name=\"citation_author\" content=\"Stoikov, Sasha\" />"
+          ],
+          "seconds": 0.432
+        },
+        {
+          "url": "https://doi.org/10.1093/jjfinec/nbt003",
+          "http_status": 403,
+          "final_url": "https://academic.oup.com/jfec/article-lookup/doi/10.1093/jjfinec/nbt003",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5661,
+          "content_sha256": "d8fe328be451d6c10345abb0787caa1ac4b239c708562790b69c030060829d92",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.174
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.finmar.2012.09.001",
+      "title": "Optimal trading strategy and supply/demand dynamics",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1016/j.finmar.2012.09.001",
+        "title": [
+          "Optimal trading strategy and supply/demand dynamics"
+        ],
+        "author": [
+          {
+            "given": "Anna A.",
+            "family": "Obizhaeva",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jiang",
+            "family": "Wang",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Markets"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2013,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.finmar.2012.09.001",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S1386418112000328"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-RESPONSE-RETENTION-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI02",
+            "note": "供需动态与暂时冲击恢复的理论框架，无作为本族依据的A股样本。",
+            "authors": "Anna A. Obizhaeva; Jiang Wang",
+            "year": 2013,
+            "title": "Optimal trading strategy and supply/demand dynamics",
+            "journal": "Journal of Financial Markets, 16(1), 1–32",
+            "doi": "10.1016/j.finmar.2012.09.001",
+            "url": "https://www.nber.org/papers/w11444"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-RESPONSE-REFILL-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI02",
+            "note": "理论说明动态恢复与最优执行有关；这里的固定价区间、净补单比例和A股方向判断为推测。",
+            "authors": "Anna A. Obizhaeva; Jiang Wang",
+            "year": 2013,
+            "title": "Optimal trading strategy and supply/demand dynamics",
+            "journal": "Journal of Financial Markets, 16(1), 1–32",
+            "doi": "10.1016/j.finmar.2012.09.001",
+            "url": "https://www.nber.org/papers/w11444"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-VOL-STATE-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI02",
+            "note": "引用供需动态及风险约束的理论背景，不引用A股特定波动分档表现。",
+            "authors": "Anna A. Obizhaeva; Jiang Wang",
+            "year": 2013,
+            "title": "Optimal trading strategy and supply/demand dynamics",
+            "journal": "Journal of Financial Markets, 16(1), 1–32",
+            "doi": "10.1016/j.finmar.2012.09.001",
+            "url": "https://www.nber.org/papers/w11444"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.nber.org/papers/w11444",
+          "http_status": 200,
+          "final_url": "https://www.nber.org/papers/w11444",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 87433,
+          "content_sha256": "053784d278ad9f14ab93507c537583ac8cadf64cdfe912032ce6b196bf84bb23",
+          "page_title": "Optimal Trading Strategy and Supply/Demand Dynamics | NBER",
+          "citation_meta": [
+            "<meta name=\"citation_title\" content=\"Optimal Trading Strategy and Supply/Demand Dynamics\" />",
+            "<meta name=\"citation_author\" content=\"Anna Obizhaeva\" />",
+            "<meta name=\"citation_author\" content=\"Jiang Wang\" />",
+            "<meta property=\"og:title\" content=\"Optimal Trading Strategy and Supply/Demand Dynamics\" />"
+          ],
+          "seconds": 0.953
+        },
+        {
+          "url": "https://doi.org/10.1016/j.finmar.2012.09.001",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1386418112000328",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2668,
+          "content_sha256": "be2720d96f7092d1aff8c619f2b9aa2bbc3a7fd0df972b24a2f0de4e9be840f6",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 2.15
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.jempfin.2014.01.003",
+      "title": "High frequency lead/lag relationships — Empirical facts",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.1016/j.jempfin.2014.01.003",
+        "title": [
+          "High frequency lead/lag relationships — Empirical facts"
+        ],
+        "author": [
+          {
+            "given": "Nicolas",
+            "family": "Huth",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Frédéric",
+            "family": "Abergel",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Empirical Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2014,
+              3
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jempfin.2014.01.003",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927539814000048"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-INDUSTRY-LEADLAG-001",
+          "source": {
+            "type": "paper",
+            "ref": "MI04",
+            "note": "欧洲股票及股指期货、2010-03-01至2010-05-31、毫秒时间戳逐笔报价/成交；支持高流动性资产可能先动，但原文剔除开收盘各半小时。A股开盘前五分钟及10分钟持有期为明确迁移推测。",
+            "authors": "Nicolas Huth; Frédéric Abergel",
+            "year": 2014,
+            "title": "High frequency lead/lag relationships — Empirical facts",
+            "journal": "Journal of Empirical Finance, 26, 41–58",
+            "doi": "10.1016/j.jempfin.2014.01.003",
+            "url": "https://arxiv.org/abs/1111.7103"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://arxiv.org/abs/1111.7103",
+          "http_status": 200,
+          "final_url": "https://arxiv.org/abs/1111.7103",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 40686,
+          "content_sha256": "ccb9bf2a38fb182018366b34c4ca35d28b76588313de5f93d19ae504a0c96fcb",
+          "page_title": "[1111.7103] High Frequency Lead/lag Relationships - Empirical facts",
+          "citation_meta": [
+            "<meta property=\"og:title\" content=\"High Frequency Lead/lag Relationships - Empirical facts\" />",
+            "<meta name=\"citation_title\" content=\"High Frequency Lead/lag Relationships - Empirical facts\" />",
+            "<meta name=\"citation_author\" content=\"Huth, Nicolas\" />",
+            "<meta name=\"citation_author\" content=\"Abergel, Frédéric\" />"
+          ],
+          "seconds": 0.407
+        },
+        {
+          "url": "https://doi.org/10.1016/j.jempfin.2014.01.003",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927539814000048",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2678,
+          "content_sha256": "309b38bf0edd7004bc9d595702cbd2eb8ecf160ee7a5cd2c316a8580fbc4c3bd",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 2.494
+        }
+      ]
+    },
+    {
+      "key": "10.3386/w20071",
+      "title": "Do ETFs Increase Volatility?",
+      "checked": "yes",
+      "note": "原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。",
+      "metadata": {
+        "DOI": "10.3386/w20071",
+        "title": [
+          "Do ETFs Increase Volatility?"
+        ],
+        "author": [
+          {
+            "given": "Itzhak",
+            "family": "Ben-David",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Francesco",
+            "family": "Franzoni",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Rabih",
+            "family": "Moussawi",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [],
+        "published": {
+          "date-parts": [
+            [
+              2014,
+              4
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.3386/w20071",
+        "resource": {
+          "primary": {
+            "URL": "http://www.nber.org/papers/w20071.pdf"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-ETF-PRESSURE-001",
+          "source": {
+            "ref": "RO03",
+            "type": "paper",
+            "use": "原文讨论ETF需求经套利/对冲传导到股票，以及信息冲击的竞争解释；未直接验证本A股开盘方向。",
+            "authors": "Itzhak Ben-David; Francesco Franzoni; Rabih Moussawi",
+            "year": "2014",
+            "title": "Do ETFs Increase Volatility?",
+            "journal": "NBER Working Paper 20071，2014年6月修订；正式发表2018年Journal of Finance 73(6), 2471–2535",
+            "doi": "10.3386/w20071",
+            "url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-ETF-LEAD-001",
+          "source": {
+            "ref": "RO03",
+            "type": "paper",
+            "use": "原文区分ETF先吸收基本面信息、股票随后反应与非基本面冲击两种情形；不证明ETF总是领先。本族A股10分钟方向为推测。",
+            "authors": "Itzhak Ben-David; Francesco Franzoni; Rabih Moussawi",
+            "year": "2014",
+            "title": "Do ETFs Increase Volatility?",
+            "journal": "NBER Working Paper 20071，2014年6月修订；正式发表2018年Journal of Finance 73(6), 2471–2535",
+            "doi": "10.3386/w20071",
+            "url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+          "http_status": 200,
+          "final_url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+          "content_type": "application/pdf",
+          "inspected_bytes": 262144,
+          "content_sha256": "c417a30b5ca4b9a0df352c34f2fafea690ea3fda9cf7e39b3087250d4ee75868",
+          "seconds": 1.481
+        },
+        {
+          "url": "https://doi.org/10.3386/w20071",
+          "http_status": 200,
+          "final_url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+          "content_type": "application/pdf",
+          "inspected_bytes": 262144,
+          "content_sha256": "c417a30b5ca4b9a0df352c34f2fafea690ea3fda9cf7e39b3087250d4ee75868",
+          "seconds": 2.496
+        }
+      ]
+    },
+    {
+      "key": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+      "title": "RQData Python API：A股 get_announcement 与PIT财务",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": null,
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-EVENT-AGE-001",
+          "source": {
+            "ref": "AU03",
+            "type": "official",
+            "who": "RiceQuant",
+            "title": "RQData Python API：A股 get_announcement 与PIT财务",
+            "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+            "note": "官方分别说明发布日期与入库时间；不保证二者等于首发分钟",
+            "authors": "RiceQuant",
+            "year": "文档未标单独修订日；2026-10-31查阅"
+          }
+        },
+        {
+          "report": "a",
+          "family_id": "FAM-EVENT-CONGESTION-001",
+          "source": {
+            "ref": "AU03",
+            "type": "official",
+            "who": "RiceQuant",
+            "title": "RQData Python API：A股公告元信息",
+            "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+            "note": "元信息种类与时间语义；不证明全市场首发历史已下载或已验收",
+            "authors": "RiceQuant",
+            "year": "文档未标单独修订日；2026-10-31查阅"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+          "http_status": 200,
+          "final_url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+          "content_type": "text/html; charset=utf-8",
+          "inspected_bytes": 269457,
+          "content_sha256": "65d6d470dc1aa3b5c2d62cd91e41ee7c0b1026b0338ea02ba68fe98de4c429ba",
+          "page_title": "Ricequant Docs",
+          "citation_meta": [],
+          "seconds": 0.14
+        }
+      ]
+    },
+    {
+      "key": "10.1111/j.1540-6261.2009.01501.x",
+      "title": "Driven to Distraction: Extraneous Events and Underreaction to Earnings News",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1111/j.1540-6261.2009.01501.x",
+        "title": [
+          "Driven to Distraction: Extraneous Events and Underreaction to Earnings News"
+        ],
+        "author": [
+          {
+            "given": "DAVID",
+            "family": "HIRSHLEIFER",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "SONYA SEONGYEON",
+            "family": "LIM",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "SIEW HONG",
+            "family": "TEOH",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2009,
+              9,
+              28
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/j.1540-6261.2009.01501.x",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.2009.01501.x"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "a",
+          "family_id": "FAM-EVENT-CONGESTION-001",
+          "source": {
+            "ref": "AU04",
+            "type": "paper",
+            "authors": "Hirshleifer, David; Lim, Sonya S.; Teoh, Siew Hong",
+            "year": 2009,
+            "title": "Driven to Distraction: Extraneous Events and Underreaction to Earnings News",
+            "journal": "The Journal of Finance 64(5), 2289–2325",
+            "doi": "10.1111/j.1540-6261.2009.01501.x",
+            "note": "美国1995年1月至2004年12月，季度盈余公告与日频股票收益；公告密集时即时反应较弱、后续多日漂移较强。本文不能证明A股09:35至收盘同样成立，该迁移为推测",
+            "url": "https://doi.org/10.1111/j.1540-6261.2009.01501.x"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1111/j.1540-6261.2009.01501.x",
+          "http_status": 403,
+          "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.2009.01501.x",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5681,
+          "content_sha256": "fe64b20dc3670fab128c10b05be42ee6932196baa6948af85eb2547c6dfd58ae",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.184
+        }
+      ]
+    },
+    {
+      "key": "10.1080/14697688.2016.1264616",
+      "title": "The lead–lag relationship between the spot and futures markets in China",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。 登记作者确为Donghua Wang、Jingqing Tu、Xiaohui Chang、Saiping Li；报告作者写法对应。",
+      "metadata": {
+        "DOI": "10.1080/14697688.2016.1264616",
+        "title": [
+          "The lead–lag relationship between the spot and futures markets in China"
+        ],
+        "author": [
+          {
+            "given": "Donghua",
+            "family": "Wang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Business, East China University of Science and Technology, Shanghai, 200237China."
+              },
+              {
+                "name": "Institute of Financial Engineering, East China University of Science and Technology, Shanghai, 200237China."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Jingqing",
+            "family": "Tu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Business, East China University of Science and Technology, Shanghai, 200237China."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Xiaohui",
+            "family": "Chang",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "College of Business, Oregon State University, Corvallis, OR, 97331USA."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-3233-2339",
+            "authenticated-orcid": false,
+            "given": "Saiping",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Physics, Academia Sinica, Nankang, Taipei, 115Taiwan."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2017,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1080/14697688.2016.1264616",
+        "resource": {
+          "primary": {
+            "URL": "https://www.tandfonline.com/doi/full/10.1080/14697688.2016.1264616"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-BASIS-LEAD-002",
+          "source": {
+            "type": "paper",
+            "citation": "Wang, Tu, Chang & Li, 2017, The lead–lag relationship between the spot and futures markets in China, Quantitative Finance, DOI 10.1080/14697688.2016.1264616",
+            "evidence": "中国 CSI 300，2010–2014，日频和 1 分钟；高频结果显示期指通常领先现货 0–5 分钟。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1080/14697688.2016.1264616",
+          "http_status": 403,
+          "final_url": "https://www.tandfonline.com/doi/full/10.1080/14697688.2016.1264616",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5683,
+          "content_sha256": "a7d83ba54b45216eacd67f5c998395aff0f0d4b5e430acd098a1e57ee7766416",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.177
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.finmar.2010.07.005",
+      "title": "What happened to the quants in August 2007? Evidence from factors and transactions data",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/j.finmar.2010.07.005",
+        "title": [
+          "What happened to the quants in August 2007? Evidence from factors and transactions data"
+        ],
+        "author": [
+          {
+            "given": "Amir E.",
+            "family": "Khandani",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Andrew W.",
+            "family": "Lo",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Markets"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2011,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.finmar.2010.07.005",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S1386418110000261"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-CROWD-RETREAT-002",
+          "source": {
+            "type": "paper",
+            "citation": "Khandani & Lo, 2011, What happened to the quants in August 2007? Evidence from factors and transactions data, Journal of Financial Markets, DOI 10.1016/j.finmar.2010.07.005",
+            "evidence": "美股 2007 年量化危机；交易数据支持共同去杠杆与做市风险资本撤退的机制。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/j.finmar.2010.07.005",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1386418110000261",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2703,
+          "content_sha256": "51e009885b14a5d284b1fdee8ce4adb5d92414d38f18c188b7811e44b3bfab14",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.383
+        }
+      ]
+    },
+    {
+      "key": "10.1142/S2382626615500094",
+      "title": "Market Impacts and the Life Cycle of Investors Orders",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1142/s2382626615500094",
+        "title": [
+          "Market Impacts and the Life Cycle of Investors Orders"
+        ],
+        "author": [
+          {
+            "given": "Emmanuel",
+            "family": "Bacry",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "CMAP, CNRS-UMR 7641, Ecole Polytechnique, 91128 Palaiseau, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Adrian",
+            "family": "Iuga",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "CREST and LAMA, CNRS-UMR 8050, 92245 Malakoff Cedex, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Matthieu",
+            "family": "Lasnier",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Kepler-Cheuvreux, Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Charles-Albert",
+            "family": "Lehalle",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, Paris, France"
+              },
+              {
+                "name": "Imperial College, London, England"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Market Microstructure and Liquidity"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1142/s2382626615500094",
+        "resource": {
+          "primary": {
+            "URL": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500094"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-PROGRESS-CAP-001",
+          "source": {
+            "type": "paper",
+            "citation": "Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, Market Microstructure and Liquidity, DOI 10.1142/S2382626615500094",
+            "evidence": "约 40 万条欧洲 2010 年机构 metaorders；参与率、持续时间与冲击和冲击衰减相关。"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-PROGRESS-PACE-002",
+          "source": {
+            "type": "paper",
+            "citation": "Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-XDAY-RETENTION-002",
+          "source": {
+            "type": "paper",
+            "citation": "Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094",
+            "evidence": "欧洲机构 metaorders；执行后冲击包含会衰减的临时成分和与预期收益相关的持久成分。"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-IMPACT-ELASTICITY-001",
+          "source": {
+            "type": "paper",
+            "citation": "Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-IMPACT-RETENTION-002",
+          "source": {
+            "type": "paper",
+            "citation": "Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1142/S2382626615500094",
+          "http_status": 403,
+          "final_url": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500094",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5672,
+          "content_sha256": "7ac44eed6f6e93dc0af44b7e376b210c4a7f9cc2effa383af248bf75facdccfc",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.08
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.jedc.2014.10.007",
+      "title": "Why is equity order flow so persistent?",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/j.jedc.2014.10.007",
+        "title": [
+          "Why is equity order flow so persistent?"
+        ],
+        "author": [
+          {
+            "given": "Bence",
+            "family": "Tóth",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Imon",
+            "family": "Palit",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Economic Dynamics and Control"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jedc.2014.10.007",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0165188914002826"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-XDAY-PERSIST-001",
+          "source": {
+            "type": "paper",
+            "citation": "Tóth, Palit, Lillo & Farmer, 2015, Why is equity order flow so persistent?, Journal of Economic Dynamics and Control, DOI 10.1016/j.jedc.2014.10.007",
+            "evidence": "伦敦交易所 2000–2009 带会员标识订单流；较短时标持续性主要由拆单解释。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/j.jedc.2014.10.007",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0165188914002826",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2655,
+          "content_sha256": "ed9f70691b89f6e26308654873f2f18a85a953a08b86d3e4114ddf46e5e0ad4a",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.678
+        }
+      ]
+    },
+    {
+      "key": "10.1103/PhysRevLett.131.197401",
+      "title": "Inferring Microscopic Financial Information from the Long Memory in Market-Order Flow",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。 报告省略副标题；登记完整题名含A Quantitative Test of the Lillo-Mike-Farmer Model，不视为另一篇论文。",
+      "metadata": {
+        "DOI": "10.1103/physrevlett.131.197401",
+        "title": [
+          "Inferring Microscopic Financial Information from the Long Memory in Market-Order Flow: A Quantitative Test of the Lillo-Mike-Farmer Model"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0002-7618-5115",
+            "authenticated-orcid": true,
+            "given": "Yuki",
+            "family": "Sato",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-6531-1438",
+            "authenticated-orcid": true,
+            "given": "Kiyoshi",
+            "family": "Kanazawa",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Physical Review Letters"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              11,
+              8
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1103/physrevlett.131.197401",
+        "resource": {
+          "primary": {
+            "URL": "https://link.aps.org/doi/10.1103/PhysRevLett.131.197401"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-XDAY-PERSIST-001",
+          "source": {
+            "type": "paper",
+            "citation": "Sato & Kanazawa, 2023, Inferring Microscopic Financial Information from the Long Memory in Market-Order Flow, Physical Review Letters, DOI 10.1103/PhysRevLett.131.197401",
+            "evidence": "东京交易所交易者级数据；直接检验订单拆分与长记忆关系。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1103/PhysRevLett.131.197401",
+          "http_status": 403,
+          "final_url": "https://link.aps.org/doi/10.1103/PhysRevLett.131.197401",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5621,
+          "content_sha256": "3a664f35507d926c1a9f51ba93f04bbe569f9cfbe3d294e84fded13e62f7d1e2",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.128
+        }
+      ]
+    },
+    {
+      "key": "10.1016/0304-405X(93)90003-T",
+      "title": "Institutional trades and intraday stock price behavior",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/0304-405x(93)90003-t",
+        "title": [
+          "Institutional trades and intraday stock price behavior"
+        ],
+        "author": [
+          {
+            "given": "Louis K.C.",
+            "family": "Chan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Josef",
+            "family": "Lakonishok",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1993,
+              4
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/0304-405x(93)90003-t",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/0304405X9390003T"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-ACTIVITY-CAPACITY-001",
+          "source": {
+            "type": "paper",
+            "citation": "Chan & Lakonishok, 1993, Institutional trades and intraday stock price behavior, Journal of Financial Economics, DOI 10.1016/0304-405X(93)90003-T",
+            "evidence": "美国 37 家大型机构交易数据；相对交易规模和市值与价格冲击有关。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/0304-405X(93)90003-T",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/0304405X9390003T",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2666,
+          "content_sha256": "4774e507bc7d269ed80d4311cd6bc1ca29263cf793a0ae0a64cb47dd5800d0cf",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 2.892
+        }
+      ]
+    },
+    {
+      "key": "10.1093/rfs/13.3.627",
+      "title": "Price Discovery in Auction Markets: A Look Inside the Black Box",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1093/rfs/13.3.627",
+        "title": [
+          "Price Discovery in Auction Markets: A Look Inside the Black Box"
+        ],
+        "author": [
+          {
+            "given": "Ananth",
+            "family": "Madhavan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Venkatesh",
+            "family": "Panchapagesan",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2000,
+              7
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/rfs/13.3.627",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/13.3.627"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-AUCPRICE-STABILITY-001",
+          "source": {
+            "type": "paper",
+            "citation": "Madhavan & Panchapagesan, 2000, Price Discovery in Auction Markets: A Look Inside the Black Box, Review of Financial Studies, DOI 10.1093/rfs/13.3.627",
+            "evidence": "NYSE 开盘竞价订单级数据；研究开盘价格发现过程。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1093/rfs/13.3.627",
+          "http_status": 403,
+          "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/13.3.627",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5652,
+          "content_sha256": "aaac85865ac06d184589df9349bb153b25ffc610bdbb8d67ff707fa6061176b9",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.289
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.pacfin.2024.102577",
+      "title": "Are pre-opening periods important? Evidence from Chinese market lunch breaks",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/j.pacfin.2024.102577",
+        "title": [
+          "Are pre-opening periods important? Evidence from Chinese market lunch breaks"
+        ],
+        "author": [
+          {
+            "given": "Gang",
+            "family": "Chu",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "John W.",
+            "family": "Goodell",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Xiao",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Pacific-Basin Finance Journal"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2024,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.pacfin.2024.102577",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X24003299"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-AUCPRICE-STABILITY-001",
+          "source": {
+            "type": "paper",
+            "citation": "Chu, Goodell & Li, 2024, Are pre-opening periods important? Evidence from Chinese market lunch breaks, Pacific-Basin Finance Journal, DOI 10.1016/j.pacfin.2024.102577",
+            "evidence": "中国市场；比较早盘有预开盘竞价与午间再开盘，对隔夜公告的价格调整更快。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/j.pacfin.2024.102577",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X24003299",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2692,
+          "content_sha256": "91d8a00458368ddc4e8c276bd2c4423075a08b55fa44ed22b3b017abad6fa5de",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.53
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.pacfin.2020.101428",
+      "title": "Price discovery, order submission, and tick size during preopen period",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/j.pacfin.2020.101428",
+        "title": [
+          "Price discovery, order submission, and tick size during preopen period"
+        ],
+        "author": [
+          {
+            "given": "Xijuan",
+            "family": "Xiao",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Ryuichi",
+            "family": "Yamamoto",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Pacific-Basin Finance Journal"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.pacfin.2020.101428",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X20302067"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-AUCDEMAND-IMB-001",
+          "source": {
+            "type": "paper",
+            "citation": "Xiao & Yamamoto, 2020, Price discovery, order submission, and tick size during preopen period, Pacific-Basin Finance Journal, DOI 10.1016/j.pacfin.2020.101428",
+            "evidence": "东京交易所 pre-open LOB；预开盘订单提交和价格发现。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/j.pacfin.2020.101428",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X20302067",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2686,
+          "content_sha256": "3775ae6226e443ce8659ac2011ffbd8c1124acf4b753f87af398cfc73259aaf2",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.677
+        }
+      ]
+    },
+    {
+      "key": "10.1016/j.jcorpfin.2023.102471",
+      "title": "Earnings announcements in China: Overnight-intraday disparity",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/j.jcorpfin.2023.102471",
+        "title": [
+          "Earnings announcements in China: Overnight-intraday disparity"
+        ],
+        "author": [
+          {
+            "given": "Junhao",
+            "family": "Liu",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Ole-Kristian",
+            "family": "Hope",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Danqi",
+            "family": "Hu",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Corporate Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jcorpfin.2023.102471",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0929119923001207"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-GAP-ABSORB-001",
+          "source": {
+            "type": "paper",
+            "citation": "Liu, Hope & Hu, 2023, Earnings announcements in China: Overnight-intraday disparity, Journal of Corporate Finance, DOI 10.1016/j.jcorpfin.2023.102471",
+            "evidence": "中国盈余公告样本；隔夜与日内反应存在明显差异，研究直接利用开盘竞价与连续交易的制度差异。"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+          "source": {
+            "type": "paper",
+            "citation": "Liu, Hope & Hu, 2023, Earnings announcements in China: Overnight-intraday disparity, Journal of Corporate Finance, DOI 10.1016/j.jcorpfin.2023.102471",
+            "evidence": "中国盈余公告；隔夜第一交易窗口与日内连续交易反应不同。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/j.jcorpfin.2023.102471",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0929119923001207",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2677,
+          "content_sha256": "450a1f9c6484747a18cbad1df0f085687db421b743acba465d8b98f0ef50877d",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.525
+        }
+      ]
+    },
+    {
+      "key": "10.1093/revfin/hhm003",
+      "title": "Industry Information Diffusion and the Lead-lag Effect in Stock Returns",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1093/revfin/hhm003",
+        "title": [
+          "Industry Information Diffusion and the Lead-lag Effect in Stock Returns"
+        ],
+        "author": [
+          {
+            "given": "Kewei",
+            "family": "Hou",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2007,
+              1,
+              22
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/revfin/hhm003",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/revfin/hhm003"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-IND-LEADLAG-002",
+          "source": {
+            "type": "paper",
+            "citation": "Hou, 2007, Industry Information Diffusion and the Lead-lag Effect in Stock Returns, Review of Financial Studies, DOI 10.1093/revfin/hhm003",
+            "evidence": "美股 1963–2001；行业内大公司与小公司存在信息扩散型 lead-lag。非 A 股高频证据。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1093/revfin/hhm003",
+          "http_status": 403,
+          "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/revfin/hhm003",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5655,
+          "content_sha256": "13acd3b98572e6ea1c71589badb12e1bd364d4786b85081543836f435bda38e9",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.993
+        }
+      ]
+    },
+    {
+      "key": "10.1111/jofi.12727",
+      "title": "Do ETFs Increase Volatility?",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1111/jofi.12727",
+        "title": [
+          "Do ETFs Increase Volatility?"
+        ],
+        "author": [
+          {
+            "given": "ITZHAK",
+            "family": "BEN‐DAVID",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "FRANCESCO",
+            "family": "FRANZONI",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "RABIH",
+            "family": "MOUSSAWI",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2018,
+              11,
+              18
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/jofi.12727",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12727"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-ETF-BASKET-001",
+          "source": {
+            "type": "paper",
+            "citation": "Ben-David, Franzoni & Moussawi, 2018, Do ETFs Increase Volatility?, Journal of Finance, DOI 10.1111/jofi.12727",
+            "evidence": "美股；ETF 套利渠道可把非基本面流动性冲击传播到底层股票。"
+          }
+        },
+        {
+          "report": "b",
+          "family_id": "FAM-ETF-ARB-002",
+          "source": {
+            "type": "paper",
+            "citation": "Ben-David, Franzoni & Moussawi, 2018, Do ETFs Increase Volatility?, Journal of Finance, DOI 10.1111/jofi.12727",
+            "evidence": "美国市场；支持 ETF 套利将流动性冲击传给底层证券的渠道，不支持 ETF 必然领先。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1111/jofi.12727",
+          "http_status": 403,
+          "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12727",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5639,
+          "content_sha256": "3ae7f70ae7a8e9df2fd7cc18212cbe07e73c4dc113fe644618244f3fb02ee7a1",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 2.181
+        }
+      ]
+    },
+    {
+      "key": "10.1111/acfi.12437",
+      "title": "Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China",
+      "checked": "no",
+      "note": "登记作者为Hua Wang、Liao Xu；报告简写Wang且未列Xu，原链接受限。保留原引文，待补全作者及核样本。",
+      "metadata": {
+        "DOI": "10.1111/acfi.12437",
+        "title": [
+          "Do exchange‐traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0001-8396-809X",
+            "authenticated-orcid": false,
+            "given": "Hua",
+            "family": "Wang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Accounting Zhongnan University of Economics and Law Wuhan China"
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-9004-4677",
+            "authenticated-orcid": false,
+            "given": "Liao",
+            "family": "Xu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Business School East China University of Political Science and Law Shanghai China"
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Accounting &amp; Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2019,
+              1,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/acfi.12437",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12437"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-ETF-BASKET-001",
+          "source": {
+            "type": "paper",
+            "citation": "Wang, 2019, Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China, Accounting & Finance, DOI 10.1111/acfi.12437",
+            "evidence": "中国 70 只股票 ETF，日频；ETF 流与底层指数波动存在传导。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1111/acfi.12437",
+          "http_status": 403,
+          "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12437",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5639,
+          "content_sha256": "171c00099107356fc91c9ad98218788b1c742bae14485bf6685aad32de7324a2",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 2.099
+        }
+      ]
+    },
+    {
+      "key": "10.1016/0304-405X(84)90024-2",
+      "title": "The intraday speed of adjustment of stock prices to earnings and dividend announcements",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1016/0304-405x(84)90024-2",
+        "title": [
+          "The intraday speed of adjustment of stock prices to earnings and dividend announcements"
+        ],
+        "author": [
+          {
+            "given": "James M.",
+            "family": "Patell",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Mark A.",
+            "family": "Wolfson",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1984,
+              6
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/0304-405x(84)90024-2",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/0304405X84900242"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+          "source": {
+            "type": "paper",
+            "citation": "Patell & Wolfson, 1984, The intraday speed of adjustment of stock prices to earnings and dividend announcements, Journal of Financial Economics, DOI 10.1016/0304-405X(84)90024-2",
+            "evidence": "美国公告与日内价格；初始价格反应在公告后数分钟出现。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1016/0304-405X(84)90024-2",
+          "http_status": 200,
+          "final_url": "https://linkinghub.elsevier.com/retrieve/pii/0304405X84900242",
+          "content_type": "text/html;charset=UTF-8",
+          "inspected_bytes": 2699,
+          "content_sha256": "887345444774904f7494a28a89b4de30994dbba2f036d563279a978356ac8ab6",
+          "page_title": "Redirecting",
+          "citation_meta": [],
+          "seconds": 1.432
+        }
+      ]
+    },
+    {
+      "key": "10.2307/1913210",
+      "title": "Continuous Auctions and Insider Trading",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.2307/1913210",
+        "title": [
+          "Continuous Auctions and Insider Trading"
+        ],
+        "author": [
+          {
+            "given": "Albert S.",
+            "family": "Kyle",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Econometrica"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1985,
+              11
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.2307/1913210",
+        "resource": {
+          "primary": {
+            "URL": "https://www.jstor.org/stable/1913210?origin=crossref"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+          "source": {
+            "type": "theory",
+            "citation": "Kyle, 1985, Continuous Auctions and Insider Trading, Econometrica, DOI 10.2307/1913210",
+            "evidence": "理论支持知情交易者将信息逐步通过交易融入价格；不直接验证 A 股算法拆单。"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.2307/1913210",
+          "error": "SSLError: HTTPSConnectionPool(host='www.jstor.org', port=443): Max retries exceeded with ",
+          "seconds": 7.052
+        }
+      ]
+    },
+    {
+      "key": "10.1111/acfi.12684",
+      "title": "Order imbalance and stock returns: New evidence from the Chinese stock market",
+      "checked": "no",
+      "note": "仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。",
+      "metadata": {
+        "DOI": "10.1111/acfi.12684",
+        "title": [
+          "Order imbalance and stock returns: New evidence from the Chinese stock market"
+        ],
+        "author": [
+          {
+            "given": "Ting",
+            "family": "Zhang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Business School Hunan University Changsha China"
+              },
+              {
+                "name": "Department of Mathematics East China University of Science and Technology Shanghai China"
+              },
+              {
+                "name": "Department of Finance and Management Science Washington State University Pullman WA USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "George J.",
+            "family": "Jiang",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Finance and Management Science Washington State University Pullman WA USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-8952-8228",
+            "authenticated-orcid": false,
+            "given": "Wei‐Xing",
+            "family": "Zhou",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Mathematics East China University of Science and Technology Shanghai China"
+              },
+              {
+                "name": "Department of Finance East China University of Science and Technology Shanghai China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Accounting &amp; Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              7,
+              27
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/acfi.12684",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12684"
+          }
+        }
+      },
+      "claims": [
+        {
+          "report": "b",
+          "family_id": "文末文献表",
+          "source": {
+            "citation": "Zhang, Jiang & Zhou, 2021, Order imbalance and stock returns: New evidence from the Chinese stock market, DOI 10.1111/acfi.12684"
+          }
+        }
+      ],
+      "links": [
+        {
+          "url": "https://doi.org/10.1111/acfi.12684",
+          "http_status": 403,
+          "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12684",
+          "content_type": "text/html; charset=UTF-8",
+          "inspected_bytes": 5639,
+          "content_sha256": "21a35947407cc352e873fe43c47eb19d7a7f23f5a35e50cbf1d90a470a3ce30c",
+          "page_title": "Just a moment...",
+          "citation_meta": [],
+          "seconds": 1.231
+        }
+      ]
+    }
+  ],
+  "link_checks": {
+    "http://www.cffex.com.cn/cn/zz1000.html": {
+      "url": "http://www.cffex.com.cn/cn/zz1000.html",
+      "http_status": 200,
+      "final_url": "http://www.cffex.com.cn/cn/zz1000.html",
+      "content_type": "text/html",
+      "inspected_bytes": 40411,
+      "content_sha256": "cf996b053a3a696b8f45611b0dd79ff6bb4c498dfe191193c20a6591d39919c9",
+      "page_title": "中证1000股指期货 | \n    中国金融期货交易所",
+      "citation_meta": [],
+      "seconds": 0.056
+    },
+    "https://api.crossref.org/works/10.1093%2Frfs%2Fhhn098": {
+      "url": "https://api.crossref.org/works/10.1093%2Frfs%2Fhhn098",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1093%2Frfs%2Fhhn098",
+      "content_type": "application/json",
+      "inspected_bytes": 11443,
+      "content_sha256": "ef2e3bb73429b0c395d106da0d28246d74d2dad0b546001e295a50178b06e02c",
+      "metadata": {
+        "DOI": "10.1093/rfs/hhn098",
+        "title": [
+          "Market Liquidity and Funding Liquidity"
+        ],
+        "author": [
+          {
+            "given": "Markus K.",
+            "family": "Brunnermeier",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Lasse Heje",
+            "family": "Pedersen",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2008,
+              11,
+              26
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/rfs/hhn098",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhn098"
+          }
+        }
+      },
+      "seconds": 0.874
+    },
+    "https://api.crossref.org/works/10.1080%2F14697688.2019.1660398": {
+      "url": "https://api.crossref.org/works/10.1080%2F14697688.2019.1660398",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1080%2F14697688.2019.1660398",
+      "content_type": "application/json",
+      "inspected_bytes": 6241,
+      "content_sha256": "fa6a27a424fd0e60c1b9c92d7d4961a12385e58841ba2c03e4c767ce63977bf0",
+      "metadata": {
+        "DOI": "10.1080/14697688.2019.1660398",
+        "title": [
+          "Co-impact: crowding effects in institutional trading activity"
+        ],
+        "author": [
+          {
+            "given": "F.",
+            "family": "Bucci",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Scuola Normale Superiore, Piazza dei Cavalieri 7, 56126 Pisa, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "I.",
+            "family": "Mastromatteo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Z.",
+            "family": "Eisler",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "F.",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Mathematics, University of Bologna, Piazza di Porta San Donato 5, 40126 Bologna, Italy"
+              },
+              {
+                "name": "Center for Analysis, Decisions, and Society, Human Technopole, Milano, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J.-P.",
+            "family": "Bouchaud",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              },
+              {
+                "name": "CFM-Imperial Institute of Quantitative Finance, Department of Mathematics, Imperial College, 180 Queen's Gate, SW7 2RH London, UK"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "C.-A.",
+            "family": "Lehalle",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, 23-25, Rue de l'Université, 75007 Paris, France"
+              },
+              {
+                "name": "CFM-Imperial Institute of Quantitative Finance, Department of Mathematics, Imperial College, 180 Queen's Gate, SW7 2RH London, UK"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2019,
+              9,
+              26
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1080/14697688.2019.1660398",
+        "resource": {
+          "primary": {
+            "URL": "https://www.tandfonline.com/doi/full/10.1080/14697688.2019.1660398"
+          }
+        }
+      },
+      "seconds": 0.922
+    },
+    "https://doi.org/10.1080/14697688.2019.1660398": {
+      "url": "https://doi.org/10.1080/14697688.2019.1660398",
+      "http_status": 403,
+      "final_url": "https://www.tandfonline.com/doi/full/10.1080/14697688.2019.1660398",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5683,
+      "content_sha256": "c78f51d0743ce1f8e5829c2c00ac428d353902a3b17bcae82af33218bdc06231",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.165
+    },
+    "https://doi.org/10.1093/rfs/hhn098": {
+      "url": "https://doi.org/10.1093/rfs/hhn098",
+      "http_status": 403,
+      "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhn098",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5646,
+      "content_sha256": "6ea125c5248b84dbade2b370fbbf63b444a54c700129890080d2f6be8634c67d",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.344
+    },
+    "https://arxiv.org/abs/1804.09565": {
+      "url": "https://arxiv.org/abs/1804.09565",
+      "http_status": 200,
+      "final_url": "https://arxiv.org/abs/1804.09565",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 41139,
+      "content_sha256": "c75ab61147f97bc219518a30fb894f5b2df556ba2421e56af79c57e286e58ec7",
+      "page_title": "[1804.09565] Co-impact: Crowding effects in institutional trading activity",
+      "citation_meta": [
+        "<meta property=\"og:title\" content=\"Co-impact: Crowding effects in institutional trading activity\" />",
+        "<meta name=\"citation_title\" content=\"Co-impact: Crowding effects in institutional trading activity\" />",
+        "<meta name=\"citation_author\" content=\"Bucci, Frédéric\" />",
+        "<meta name=\"citation_author\" content=\"Mastromatteo, Iacopo\" />",
+        "<meta name=\"citation_author\" content=\"Eisler, Zoltán\" />",
+        "<meta name=\"citation_author\" content=\"Lillo, Fabrizio\" />",
+        "<meta name=\"citation_author\" content=\"Bouchaud, Jean-Philippe\" />",
+        "<meta name=\"citation_author\" content=\"Lehalle, Charles-Albert\" />"
+      ],
+      "seconds": 0.636
+    },
+    "https://api.crossref.org/works/10.1142%2FS2382626615500045": {
+      "url": "https://api.crossref.org/works/10.1142%2FS2382626615500045",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1142%2FS2382626615500045",
+      "content_type": "application/json",
+      "inspected_bytes": 6749,
+      "content_sha256": "d289a85fb999e2951c9aab8b748cbefde3b8fe0173f1fc504a761ae7de2a9337",
+      "metadata": {
+        "DOI": "10.1142/s2382626615500045",
+        "title": [
+          "Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation Rate"
+        ],
+        "author": [
+          {
+            "given": "Elia",
+            "family": "Zarinelli",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "LIST S.p.A., Via Carducci 20, I-34127 Trieste, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Michele",
+            "family": "Treccani",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Mediobanca S.p.A., Piazzetta E. Cuccia 1, 20121 Milano, Italy"
+              },
+              {
+                "name": "QUANTLab, Via Pietrasantina 123, 56122 Pisa, Italy"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute for New Economic Thinking at the Oxford Martin School and Mathematical Institute, Eagle House, Walton Well Rd., Oxford OX2 6ED United Kingdom"
+              },
+              {
+                "name": "Santa Fe Institute, 1399 Hyde Park Road, Santa Fe, New Mexico 87501, USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "QUANTLab, Via Pietrasantina 123, 56122 Pisa, Italy"
+              },
+              {
+                "name": "Scuola Normale Superiore, Piazza dei Cavalieri 7, 56126 Pisa, Italy"
+              },
+              {
+                "name": "Santa Fe Institute, 1399 Hyde Park Road, Santa Fe, New Mexico 87501, USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Market Microstructure and Liquidity"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1142/s2382626615500045",
+        "resource": {
+          "primary": {
+            "URL": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500045"
+          }
+        }
+      },
+      "seconds": 0.793
+    },
+    "https://arxiv.org/abs/1412.2152": {
+      "url": "https://arxiv.org/abs/1412.2152",
+      "http_status": 200,
+      "final_url": "https://arxiv.org/abs/1412.2152",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 41657,
+      "content_sha256": "5f2f9f758d90459a573aafa28fce2709f92f623edd5adac5a2dcce9e8502a4f2",
+      "page_title": "[1412.2152] Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate",
+      "citation_meta": [
+        "<meta property=\"og:title\" content=\"Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate\" />",
+        "<meta name=\"citation_title\" content=\"Beyond the square root: Evidence for logarithmic dependence of market impact on size and participation rate\" />",
+        "<meta name=\"citation_author\" content=\"Zarinelli, Elia\" />",
+        "<meta name=\"citation_author\" content=\"Treccani, Michele\" />",
+        "<meta name=\"citation_author\" content=\"Farmer, J. Doyne\" />",
+        "<meta name=\"citation_author\" content=\"Lillo, Fabrizio\" />"
+      ],
+      "seconds": 0.412
+    },
+    "https://www.princeton.edu/~markus/research/papers/liquidity.pdf": {
+      "url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf",
+      "http_status": 200,
+      "final_url": "https://www.princeton.edu/~markus/research/papers/liquidity.pdf",
+      "content_type": "application/pdf",
+      "inspected_bytes": 262144,
+      "content_sha256": "f901b207602c7f38e1679172f0db546b2a5134d8f898c096055149c1fbfd6130",
+      "seconds": 1.819
+    },
+    "https://arxiv.org/abs/cond-mat/0412708": {
+      "url": "https://arxiv.org/abs/cond-mat/0412708",
+      "http_status": 200,
+      "final_url": "https://arxiv.org/abs/cond-mat/0412708",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 43521,
+      "content_sha256": "0cde8c5f9b68bbde0d812bc91c35ce99c5ff6fed69170831710dae09e8706a12",
+      "page_title": "[cond-mat/0412708] A theory for long-memory in supply and demand",
+      "citation_meta": [
+        "<meta property=\"og:title\" content=\"A theory for long-memory in supply and demand\" />",
+        "<meta name=\"citation_title\" content=\"A theory for long-memory in supply and demand\" />",
+        "<meta name=\"citation_author\" content=\"Lillo, F.\" />",
+        "<meta name=\"citation_author\" content=\"Mike, Szabolcs\" />",
+        "<meta name=\"citation_author\" content=\"Farmer, J. Doyne\" />"
+      ],
+      "seconds": 0.41
+    },
+    "https://api.crossref.org/works/10.1093%2Frfs%2Fhhm079": {
+      "url": "https://api.crossref.org/works/10.1093%2Frfs%2Fhhm079",
+      "error": "SSLError: HTTPSConnectionPool(host='api.crossref.org', port=443): Max retries exceeded with ",
+      "seconds": 0.067
+    },
+    "https://api.crossref.org/works/10.1103%2FPhysRevE.71.066122": {
+      "url": "https://api.crossref.org/works/10.1103%2FPhysRevE.71.066122",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1103%2FPhysRevE.71.066122",
+      "content_type": "application/json",
+      "inspected_bytes": 5775,
+      "content_sha256": "3f8dc91443f912c60e825338d4b2b161629caaedcbdfd74e5b62345bcbc195d3",
+      "metadata": {
+        "DOI": "10.1103/physreve.71.066122",
+        "title": [
+          "Theory for long memory in supply and demand"
+        ],
+        "author": [
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Szabolcs",
+            "family": "Mike",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Physical Review E"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2005,
+              6,
+              22
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1103/physreve.71.066122",
+        "resource": {
+          "primary": {
+            "URL": "https://link.aps.org/doi/10.1103/PhysRevE.71.066122"
+          }
+        }
+      },
+      "seconds": 0.784
+    },
+    "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf": {
+      "url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+      "http_status": 200,
+      "final_url": "https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf",
+      "content_type": "application/pdf",
+      "inspected_bytes": 262144,
+      "content_sha256": "9621b925ed8ed32453182057d523da3e398b3675d384979574d934b71b73114c",
+      "seconds": 0.542
+    },
+    "https://english.sse.com.cn/start/trading/mechanism/": {
+      "url": "https://english.sse.com.cn/start/trading/mechanism/",
+      "http_status": 200,
+      "final_url": "https://english.sse.com.cn/start/trading/mechanism/",
+      "content_type": "text/html",
+      "inspected_bytes": 81657,
+      "content_sha256": "debd61a1b48157e8f3ddfaa1fcd851c108dd399f513fee16397e2e15d14e7843",
+      "page_title": "SHANGHAI STOCK EXCHANGE",
+      "citation_meta": [],
+      "seconds": 0.176
+    },
+    "https://doi.org/10.1142/S2382626615500045": {
+      "url": "https://doi.org/10.1142/S2382626615500045",
+      "http_status": 403,
+      "final_url": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500045",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5672,
+      "content_sha256": "4a333b932f3519864b76ec1f63ba1091e01575d11d58cc993cc08b8d677dc814",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.313
+    },
+    "https://doi.org/10.1103/PhysRevE.71.066122": {
+      "url": "https://doi.org/10.1103/PhysRevE.71.066122",
+      "http_status": 403,
+      "final_url": "https://link.aps.org/doi/10.1103/PhysRevE.71.066122",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5567,
+      "content_sha256": "0bf25abe9546a96fe97271afb7766d9d332d93c6963cd947a985d4365c55f326",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.228
+    },
+    "https://api.crossref.org/works/10.1111%2F0022-1082.00184": {
+      "url": "https://api.crossref.org/works/10.1111%2F0022-1082.00184",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1111%2F0022-1082.00184",
+      "content_type": "application/json",
+      "inspected_bytes": 8991,
+      "content_sha256": "f5cfdf1324b8a8cac750cbd12d973dd832f5b50b189e18ca9f533996fa4868b3",
+      "metadata": {
+        "DOI": "10.1111/0022-1082.00184",
+        "title": [
+          "A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets"
+        ],
+        "author": [
+          {
+            "given": "Harrison",
+            "family": "Hong",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Stanford Business School"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jeremy C.",
+            "family": "Stein",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "MIT Sloan School of Management and NBER"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1999,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/0022-1082.00184",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/0022-1082.00184"
+          }
+        }
+      },
+      "seconds": 0.797
+    },
+    "https://api.crossref.org/works/10.1093%2Fjjfinec%2Fnbt003": {
+      "url": "https://api.crossref.org/works/10.1093%2Fjjfinec%2Fnbt003",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1093%2Fjjfinec%2Fnbt003",
+      "content_type": "application/json",
+      "inspected_bytes": 10029,
+      "content_sha256": "455216177c62cbcd6bd77edf4f81396e0ed41e0b52122787fbe9f0fa8e1fcb89",
+      "metadata": {
+        "DOI": "10.1093/jjfinec/nbt003",
+        "title": [
+          "The Price Impact of Order Book Events"
+        ],
+        "author": [
+          {
+            "given": "R.",
+            "family": "Cont",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "A.",
+            "family": "Kukanov",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "S.",
+            "family": "Stoikov",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Econometrics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2013,
+              6,
+              7
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/jjfinec/nbt003",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/jfec/article-lookup/doi/10.1093/jjfinec/nbt003"
+          }
+        }
+      },
+      "seconds": 0.8
+    },
+    "https://doi.org/10.1093/rfs/hhm079": {
+      "url": "https://doi.org/10.1093/rfs/hhm079",
+      "http_status": 403,
+      "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/hhm079",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5646,
+      "content_sha256": "e560845b0a7c9c842f51d46f7a43fdf46a0261740affb34eef1477c268eb71d3",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.238
+    },
+    "https://arxiv.org/abs/1011.6402": {
+      "url": "https://arxiv.org/abs/1011.6402",
+      "http_status": 200,
+      "final_url": "https://arxiv.org/abs/1011.6402",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 41965,
+      "content_sha256": "3ca960ce15edbbb7a40078f6b80c163a76aa01feb366a13d551f2b8750539917",
+      "page_title": "[1011.6402] The Price Impact of Order Book Events",
+      "citation_meta": [
+        "<meta property=\"og:title\" content=\"The Price Impact of Order Book Events\" />",
+        "<meta name=\"citation_title\" content=\"The Price Impact of Order Book Events\" />",
+        "<meta name=\"citation_author\" content=\"Cont, Rama\" />",
+        "<meta name=\"citation_author\" content=\"Kukanov, Arseniy\" />",
+        "<meta name=\"citation_author\" content=\"Stoikov, Sasha\" />"
+      ],
+      "seconds": 0.432
+    },
+    "https://doi.org/10.1111/0022-1082.00184": {
+      "url": "https://doi.org/10.1111/0022-1082.00184",
+      "http_status": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/0022-1082.00184",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5654,
+      "content_sha256": "e1b1c6dd82fa5331d371de3a273c99b610447e9d6afc7dc9b086f2852aa8e305",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.206
+    },
+    "https://doi.org/10.1093/jjfinec/nbt003": {
+      "url": "https://doi.org/10.1093/jjfinec/nbt003",
+      "http_status": 403,
+      "final_url": "https://academic.oup.com/jfec/article-lookup/doi/10.1093/jjfinec/nbt003",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5661,
+      "content_sha256": "d8fe328be451d6c10345abb0787caa1ac4b239c708562790b69c030060829d92",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.174
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.finmar.2012.09.001": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.finmar.2012.09.001",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.finmar.2012.09.001",
+      "content_type": "application/json",
+      "inspected_bytes": 17539,
+      "content_sha256": "7ca8aead13edce41ff1c37457c318322460c594b18048808d2e58dabe95eac3e",
+      "metadata": {
+        "DOI": "10.1016/j.finmar.2012.09.001",
+        "title": [
+          "Optimal trading strategy and supply/demand dynamics"
+        ],
+        "author": [
+          {
+            "given": "Anna A.",
+            "family": "Obizhaeva",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Jiang",
+            "family": "Wang",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Markets"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2013,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.finmar.2012.09.001",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S1386418112000328"
+          }
+        }
+      },
+      "seconds": 0.824
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.jempfin.2014.01.003": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.jempfin.2014.01.003",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.jempfin.2014.01.003",
+      "content_type": "application/json",
+      "inspected_bytes": 9044,
+      "content_sha256": "459ee201bcded896341b8a1ec1fed4315e9dc0daf2075d86b2465818a7e55203",
+      "metadata": {
+        "DOI": "10.1016/j.jempfin.2014.01.003",
+        "title": [
+          "High frequency lead/lag relationships — Empirical facts"
+        ],
+        "author": [
+          {
+            "given": "Nicolas",
+            "family": "Huth",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Frédéric",
+            "family": "Abergel",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Empirical Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2014,
+              3
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jempfin.2014.01.003",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927539814000048"
+          }
+        }
+      },
+      "seconds": 0.805
+    },
+    "https://www.nber.org/papers/w11444": {
+      "url": "https://www.nber.org/papers/w11444",
+      "http_status": 200,
+      "final_url": "https://www.nber.org/papers/w11444",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 87433,
+      "content_sha256": "053784d278ad9f14ab93507c537583ac8cadf64cdfe912032ce6b196bf84bb23",
+      "page_title": "Optimal Trading Strategy and Supply/Demand Dynamics | NBER",
+      "citation_meta": [
+        "<meta name=\"citation_title\" content=\"Optimal Trading Strategy and Supply/Demand Dynamics\" />",
+        "<meta name=\"citation_author\" content=\"Anna Obizhaeva\" />",
+        "<meta name=\"citation_author\" content=\"Jiang Wang\" />",
+        "<meta property=\"og:title\" content=\"Optimal Trading Strategy and Supply/Demand Dynamics\" />"
+      ],
+      "seconds": 0.953
+    },
+    "https://arxiv.org/abs/1111.7103": {
+      "url": "https://arxiv.org/abs/1111.7103",
+      "http_status": 200,
+      "final_url": "https://arxiv.org/abs/1111.7103",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 40686,
+      "content_sha256": "ccb9bf2a38fb182018366b34c4ca35d28b76588313de5f93d19ae504a0c96fcb",
+      "page_title": "[1111.7103] High Frequency Lead/lag Relationships - Empirical facts",
+      "citation_meta": [
+        "<meta property=\"og:title\" content=\"High Frequency Lead/lag Relationships - Empirical facts\" />",
+        "<meta name=\"citation_title\" content=\"High Frequency Lead/lag Relationships - Empirical facts\" />",
+        "<meta name=\"citation_author\" content=\"Huth, Nicolas\" />",
+        "<meta name=\"citation_author\" content=\"Abergel, Frédéric\" />"
+      ],
+      "seconds": 0.407
+    },
+    "https://api.crossref.org/works/10.3386%2Fw20071": {
+      "url": "https://api.crossref.org/works/10.3386%2Fw20071",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.3386%2Fw20071",
+      "content_type": "application/json",
+      "inspected_bytes": 1634,
+      "content_sha256": "3364469e228f1af0fcc39ce4a9e721ec80275a861dcebdd5f8bc441672436444",
+      "metadata": {
+        "DOI": "10.3386/w20071",
+        "title": [
+          "Do ETFs Increase Volatility?"
+        ],
+        "author": [
+          {
+            "given": "Itzhak",
+            "family": "Ben-David",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Francesco",
+            "family": "Franzoni",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Rabih",
+            "family": "Moussawi",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [],
+        "published": {
+          "date-parts": [
+            [
+              2014,
+              4
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.3386/w20071",
+        "resource": {
+          "primary": {
+            "URL": "http://www.nber.org/papers/w20071.pdf"
+          }
+        }
+      },
+      "seconds": 0.929
+    },
+    "https://www.ricequant.com/doc/rqdata/python/stock-mod": {
+      "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+      "http_status": 200,
+      "final_url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+      "content_type": "text/html; charset=utf-8",
+      "inspected_bytes": 269457,
+      "content_sha256": "65d6d470dc1aa3b5c2d62cd91e41ee7c0b1026b0338ea02ba68fe98de4c429ba",
+      "page_title": "Ricequant Docs",
+      "citation_meta": [],
+      "seconds": 0.14
+    },
+    "https://doi.org/10.1016/j.finmar.2012.09.001": {
+      "url": "https://doi.org/10.1016/j.finmar.2012.09.001",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1386418112000328",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2668,
+      "content_sha256": "be2720d96f7092d1aff8c619f2b9aa2bbc3a7fd0df972b24a2f0de4e9be840f6",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 2.15
+    },
+    "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf": {
+      "url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+      "http_status": 200,
+      "final_url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+      "content_type": "application/pdf",
+      "inspected_bytes": 262144,
+      "content_sha256": "c417a30b5ca4b9a0df352c34f2fafea690ea3fda9cf7e39b3087250d4ee75868",
+      "seconds": 1.481
+    },
+    "https://api.crossref.org/works/10.1111%2Fj.1540-6261.2009.01501.x": {
+      "url": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.2009.01501.x",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1111%2Fj.1540-6261.2009.01501.x",
+      "content_type": "application/json",
+      "inspected_bytes": 9572,
+      "content_sha256": "c7c08d055683f063a2f3e7ecf2f26ad235db8d24fc9ec8771b9f42cab631a38a",
+      "metadata": {
+        "DOI": "10.1111/j.1540-6261.2009.01501.x",
+        "title": [
+          "Driven to Distraction: Extraneous Events and Underreaction to Earnings News"
+        ],
+        "author": [
+          {
+            "given": "DAVID",
+            "family": "HIRSHLEIFER",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "SONYA SEONGYEON",
+            "family": "LIM",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "SIEW HONG",
+            "family": "TEOH",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2009,
+              9,
+              28
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/j.1540-6261.2009.01501.x",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.2009.01501.x"
+          }
+        }
+      },
+      "seconds": 0.825
+    },
+    "https://doi.org/10.1016/j.jempfin.2014.01.003": {
+      "url": "https://doi.org/10.1016/j.jempfin.2014.01.003",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927539814000048",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2678,
+      "content_sha256": "309b38bf0edd7004bc9d595702cbd2eb8ecf160ee7a5cd2c316a8580fbc4c3bd",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 2.494
+    },
+    "https://doi.org/10.1111/j.1540-6261.2009.01501.x": {
+      "url": "https://doi.org/10.1111/j.1540-6261.2009.01501.x",
+      "http_status": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/j.1540-6261.2009.01501.x",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5681,
+      "content_sha256": "fe64b20dc3670fab128c10b05be42ee6932196baa6948af85eb2547c6dfd58ae",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.184
+    },
+    "https://api.crossref.org/works/10.1080%2F14697688.2016.1264616": {
+      "url": "https://api.crossref.org/works/10.1080%2F14697688.2016.1264616",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1080%2F14697688.2016.1264616",
+      "content_type": "application/json",
+      "inspected_bytes": 7386,
+      "content_sha256": "ce48c3366b5fe3bc3f06674650439aae7d2d23da27c5dcba14d334672dc49ccc",
+      "metadata": {
+        "DOI": "10.1080/14697688.2016.1264616",
+        "title": [
+          "The lead–lag relationship between the spot and futures markets in China"
+        ],
+        "author": [
+          {
+            "given": "Donghua",
+            "family": "Wang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Business, East China University of Science and Technology, Shanghai, 200237China."
+              },
+              {
+                "name": "Institute of Financial Engineering, East China University of Science and Technology, Shanghai, 200237China."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Jingqing",
+            "family": "Tu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Business, East China University of Science and Technology, Shanghai, 200237China."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Xiaohui",
+            "family": "Chang",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "College of Business, Oregon State University, Corvallis, OR, 97331USA."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-3233-2339",
+            "authenticated-orcid": false,
+            "given": "Saiping",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Institute of Physics, Academia Sinica, Nankang, Taipei, 115Taiwan."
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2017,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1080/14697688.2016.1264616",
+        "resource": {
+          "primary": {
+            "URL": "https://www.tandfonline.com/doi/full/10.1080/14697688.2016.1264616"
+          }
+        }
+      },
+      "seconds": 0.844
+    },
+    "https://doi.org/10.3386/w20071": {
+      "url": "https://doi.org/10.3386/w20071",
+      "http_status": 200,
+      "final_url": "https://www.nber.org/system/files/working_papers/w20071/w20071.pdf",
+      "content_type": "application/pdf",
+      "inspected_bytes": 262144,
+      "content_sha256": "c417a30b5ca4b9a0df352c34f2fafea690ea3fda9cf7e39b3087250d4ee75868",
+      "seconds": 2.496
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.finmar.2010.07.005": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.finmar.2010.07.005",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.finmar.2010.07.005",
+      "content_type": "application/json",
+      "inspected_bytes": 19347,
+      "content_sha256": "ff77af5215d72f5713699909ef990067fdb66d707c3e920cafd1c698db0df6e1",
+      "metadata": {
+        "DOI": "10.1016/j.finmar.2010.07.005",
+        "title": [
+          "What happened to the quants in August 2007? Evidence from factors and transactions data"
+        ],
+        "author": [
+          {
+            "given": "Amir E.",
+            "family": "Khandani",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Andrew W.",
+            "family": "Lo",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Markets"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2011,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.finmar.2010.07.005",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S1386418110000261"
+          }
+        }
+      },
+      "seconds": 0.851
+    },
+    "https://doi.org/10.1080/14697688.2016.1264616": {
+      "url": "https://doi.org/10.1080/14697688.2016.1264616",
+      "http_status": 403,
+      "final_url": "https://www.tandfonline.com/doi/full/10.1080/14697688.2016.1264616",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5683,
+      "content_sha256": "a7d83ba54b45216eacd67f5c998395aff0f0d4b5e430acd098a1e57ee7766416",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.177
+    },
+    "https://api.crossref.org/works/10.1142%2FS2382626615500094": {
+      "url": "https://api.crossref.org/works/10.1142%2FS2382626615500094",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1142%2FS2382626615500094",
+      "content_type": "application/json",
+      "inspected_bytes": 7508,
+      "content_sha256": "661c8f31a225198d4e00ebdf1d69a85558deb3d314d959ae8df6830205769ef6",
+      "metadata": {
+        "DOI": "10.1142/s2382626615500094",
+        "title": [
+          "Market Impacts and the Life Cycle of Investors Orders"
+        ],
+        "author": [
+          {
+            "given": "Emmanuel",
+            "family": "Bacry",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "CMAP, CNRS-UMR 7641, Ecole Polytechnique, 91128 Palaiseau, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Adrian",
+            "family": "Iuga",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "CREST and LAMA, CNRS-UMR 8050, 92245 Malakoff Cedex, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Matthieu",
+            "family": "Lasnier",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Kepler-Cheuvreux, Paris, France"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Charles-Albert",
+            "family": "Lehalle",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Capital Fund Management, Paris, France"
+              },
+              {
+                "name": "Imperial College, London, England"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Market Microstructure and Liquidity"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1142/s2382626615500094",
+        "resource": {
+          "primary": {
+            "URL": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500094"
+          }
+        }
+      },
+      "seconds": 0.873
+    },
+    "https://doi.org/10.1142/S2382626615500094": {
+      "url": "https://doi.org/10.1142/S2382626615500094",
+      "http_status": 403,
+      "final_url": "https://www.worldscientific.com/doi/abs/10.1142/S2382626615500094",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5672,
+      "content_sha256": "7ac44eed6f6e93dc0af44b7e376b210c4a7f9cc2effa383af248bf75facdccfc",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.08
+    },
+    "https://doi.org/10.1016/j.finmar.2010.07.005": {
+      "url": "https://doi.org/10.1016/j.finmar.2010.07.005",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S1386418110000261",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2703,
+      "content_sha256": "51e009885b14a5d284b1fdee8ce4adb5d92414d38f18c188b7811e44b3bfab14",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.383
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.jedc.2014.10.007": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.jedc.2014.10.007",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.jedc.2014.10.007",
+      "content_type": "application/json",
+      "inspected_bytes": 19345,
+      "content_sha256": "32c9ff2ab5cb6b2e532d2e53ce7e4e71be51fff9c277acb4ba4028059f92b7f4",
+      "metadata": {
+        "DOI": "10.1016/j.jedc.2014.10.007",
+        "title": [
+          "Why is equity order flow so persistent?"
+        ],
+        "author": [
+          {
+            "given": "Bence",
+            "family": "Tóth",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Imon",
+            "family": "Palit",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Fabrizio",
+            "family": "Lillo",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "J. Doyne",
+            "family": "Farmer",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Economic Dynamics and Control"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              2
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jedc.2014.10.007",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0165188914002826"
+          }
+        }
+      },
+      "seconds": 0.817
+    },
+    "https://api.crossref.org/works/10.1103%2FPhysRevLett.131.197401": {
+      "url": "https://api.crossref.org/works/10.1103%2FPhysRevLett.131.197401",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1103%2FPhysRevLett.131.197401",
+      "content_type": "application/json",
+      "inspected_bytes": 6053,
+      "content_sha256": "54191e7a614c7f6fe0e7080a953202dd3cf77949078b4ef84dd9e5b58c260246",
+      "metadata": {
+        "DOI": "10.1103/physrevlett.131.197401",
+        "title": [
+          "Inferring Microscopic Financial Information from the Long Memory in Market-Order Flow: A Quantitative Test of the Lillo-Mike-Farmer Model"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0002-7618-5115",
+            "authenticated-orcid": true,
+            "given": "Yuki",
+            "family": "Sato",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-6531-1438",
+            "authenticated-orcid": true,
+            "given": "Kiyoshi",
+            "family": "Kanazawa",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Physical Review Letters"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              11,
+              8
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1103/physrevlett.131.197401",
+        "resource": {
+          "primary": {
+            "URL": "https://link.aps.org/doi/10.1103/PhysRevLett.131.197401"
+          }
+        }
+      },
+      "seconds": 0.822
+    },
+    "https://api.crossref.org/works/10.1016%2F0304-405X%2893%2990003-T": {
+      "url": "https://api.crossref.org/works/10.1016%2F0304-405X%2893%2990003-T",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2F0304-405X%2893%2990003-T",
+      "content_type": "application/json",
+      "inspected_bytes": 12133,
+      "content_sha256": "6ce5689dd606580b6ce58914ca8f0c2906f9400e45d2bfb46930f846dc8bfa78",
+      "metadata": {
+        "DOI": "10.1016/0304-405x(93)90003-t",
+        "title": [
+          "Institutional trades and intraday stock price behavior"
+        ],
+        "author": [
+          {
+            "given": "Louis K.C.",
+            "family": "Chan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Josef",
+            "family": "Lakonishok",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1993,
+              4
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/0304-405x(93)90003-t",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/0304405X9390003T"
+          }
+        }
+      },
+      "seconds": 0.812
+    },
+    "https://doi.org/10.1016/j.jedc.2014.10.007": {
+      "url": "https://doi.org/10.1016/j.jedc.2014.10.007",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0165188914002826",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2655,
+      "content_sha256": "ed9f70691b89f6e26308654873f2f18a85a953a08b86d3e4114ddf46e5e0ad4a",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.678
+    },
+    "https://doi.org/10.1103/PhysRevLett.131.197401": {
+      "url": "https://doi.org/10.1103/PhysRevLett.131.197401",
+      "http_status": 403,
+      "final_url": "https://link.aps.org/doi/10.1103/PhysRevLett.131.197401",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5621,
+      "content_sha256": "3a664f35507d926c1a9f51ba93f04bbe569f9cfbe3d294e84fded13e62f7d1e2",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.128
+    },
+    "https://api.crossref.org/works/10.1093%2Frfs%2F13.3.627": {
+      "url": "https://api.crossref.org/works/10.1093%2Frfs%2F13.3.627",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1093%2Frfs%2F13.3.627",
+      "content_type": "application/json",
+      "inspected_bytes": 7986,
+      "content_sha256": "a0d43bea911043aee0a44c69c1831d6a3b0d5e32a8adb8cc5b5429b641f9211c",
+      "metadata": {
+        "DOI": "10.1093/rfs/13.3.627",
+        "title": [
+          "Price Discovery in Auction Markets: A Look Inside the Black Box"
+        ],
+        "author": [
+          {
+            "given": "Ananth",
+            "family": "Madhavan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Venkatesh",
+            "family": "Panchapagesan",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2000,
+              7
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/rfs/13.3.627",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/13.3.627"
+          }
+        }
+      },
+      "seconds": 0.832
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.pacfin.2024.102577": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.pacfin.2024.102577",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.pacfin.2024.102577",
+      "content_type": "application/json",
+      "inspected_bytes": 19152,
+      "content_sha256": "7528966da3a05035ad76b46f49b0f8b37ef996b14bbc98ddf22b2ec299a923b9",
+      "metadata": {
+        "DOI": "10.1016/j.pacfin.2024.102577",
+        "title": [
+          "Are pre-opening periods important? Evidence from Chinese market lunch breaks"
+        ],
+        "author": [
+          {
+            "given": "Gang",
+            "family": "Chu",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "John W.",
+            "family": "Goodell",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "given": "Xiao",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Pacific-Basin Finance Journal"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2024,
+              12
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.pacfin.2024.102577",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X24003299"
+          }
+        }
+      },
+      "seconds": 0.839
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.pacfin.2020.101428": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.pacfin.2020.101428",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.pacfin.2020.101428",
+      "content_type": "application/json",
+      "inspected_bytes": 16415,
+      "content_sha256": "34a333e99136f9f19ee9e2dc72607f8a5ba4b69e51454c4c258ac2e7d88fca56",
+      "metadata": {
+        "DOI": "10.1016/j.pacfin.2020.101428",
+        "title": [
+          "Price discovery, order submission, and tick size during preopen period"
+        ],
+        "author": [
+          {
+            "given": "Xijuan",
+            "family": "Xiao",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Ryuichi",
+            "family": "Yamamoto",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Pacific-Basin Finance Journal"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.pacfin.2020.101428",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X20302067"
+          }
+        }
+      },
+      "seconds": 0.825
+    },
+    "https://doi.org/10.1093/rfs/13.3.627": {
+      "url": "https://doi.org/10.1093/rfs/13.3.627",
+      "http_status": 403,
+      "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/rfs/13.3.627",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5652,
+      "content_sha256": "aaac85865ac06d184589df9349bb153b25ffc610bdbb8d67ff707fa6061176b9",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.289
+    },
+    "https://doi.org/10.1016/j.pacfin.2024.102577": {
+      "url": "https://doi.org/10.1016/j.pacfin.2024.102577",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X24003299",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2692,
+      "content_sha256": "91d8a00458368ddc4e8c276bd2c4423075a08b55fa44ed22b3b017abad6fa5de",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.53
+    },
+    "https://api.crossref.org/works/10.1016%2Fj.jcorpfin.2023.102471": {
+      "url": "https://api.crossref.org/works/10.1016%2Fj.jcorpfin.2023.102471",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2Fj.jcorpfin.2023.102471",
+      "content_type": "application/json",
+      "inspected_bytes": 17015,
+      "content_sha256": "1c26e0aacec05210648548632dbbdf730aa7f81ebac64015e16d7881416136b3",
+      "metadata": {
+        "DOI": "10.1016/j.jcorpfin.2023.102471",
+        "title": [
+          "Earnings announcements in China: Overnight-intraday disparity"
+        ],
+        "author": [
+          {
+            "given": "Junhao",
+            "family": "Liu",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Ole-Kristian",
+            "family": "Hope",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Danqi",
+            "family": "Hu",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Corporate Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2023,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/j.jcorpfin.2023.102471",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/S0929119923001207"
+          }
+        }
+      },
+      "seconds": 0.827
+    },
+    "https://doi.org/10.1016/0304-405X(93)90003-T": {
+      "url": "https://doi.org/10.1016/0304-405X(93)90003-T",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/0304405X9390003T",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2666,
+      "content_sha256": "4774e507bc7d269ed80d4311cd6bc1ca29263cf793a0ae0a64cb47dd5800d0cf",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 2.892
+    },
+    "https://api.crossref.org/works/10.1093%2Frevfin%2Fhhm003": {
+      "url": "https://api.crossref.org/works/10.1093%2Frevfin%2Fhhm003",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1093%2Frevfin%2Fhhm003",
+      "content_type": "application/json",
+      "inspected_bytes": 5199,
+      "content_sha256": "afd29bc18e662876f1920d36e23d0a774d1651a9404500d69fafe82501483be6",
+      "metadata": {
+        "DOI": "10.1093/revfin/hhm003",
+        "title": [
+          "Industry Information Diffusion and the Lead-lag Effect in Stock Returns"
+        ],
+        "author": [
+          {
+            "given": "Kewei",
+            "family": "Hou",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2007,
+              1,
+              22
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1093/revfin/hhm003",
+        "resource": {
+          "primary": {
+            "URL": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/revfin/hhm003"
+          }
+        }
+      },
+      "seconds": 0.831
+    },
+    "https://doi.org/10.1016/j.pacfin.2020.101428": {
+      "url": "https://doi.org/10.1016/j.pacfin.2020.101428",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0927538X20302067",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2686,
+      "content_sha256": "3775ae6226e443ce8659ac2011ffbd8c1124acf4b753f87af398cfc73259aaf2",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.677
+    },
+    "https://doi.org/10.1016/j.jcorpfin.2023.102471": {
+      "url": "https://doi.org/10.1016/j.jcorpfin.2023.102471",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/S0929119923001207",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2677,
+      "content_sha256": "450a1f9c6484747a18cbad1df0f085687db421b743acba465d8b98f0ef50877d",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.525
+    },
+    "https://api.crossref.org/works/10.1111%2Fjofi.12727": {
+      "url": "https://api.crossref.org/works/10.1111%2Fjofi.12727",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1111%2Fjofi.12727",
+      "content_type": "application/json",
+      "inspected_bytes": 14469,
+      "content_sha256": "653afe7d647aaeffff66e88753e49b2b7aff88162b38e9c48b65aa5c0aea5359",
+      "metadata": {
+        "DOI": "10.1111/jofi.12727",
+        "title": [
+          "Do ETFs Increase Volatility?"
+        ],
+        "author": [
+          {
+            "given": "ITZHAK",
+            "family": "BEN‐DAVID",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "FRANCESCO",
+            "family": "FRANZONI",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "RABIH",
+            "family": "MOUSSAWI",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2018,
+              11,
+              18
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/jofi.12727",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12727"
+          }
+        }
+      },
+      "seconds": 0.814
+    },
+    "https://api.crossref.org/works/10.1111%2Facfi.12437": {
+      "url": "https://api.crossref.org/works/10.1111%2Facfi.12437",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1111%2Facfi.12437",
+      "content_type": "application/json",
+      "inspected_bytes": 8547,
+      "content_sha256": "6c79ce1fcdce722d5664795d86bfde94d6031473142d3cb3fe321e8c704491cb",
+      "metadata": {
+        "DOI": "10.1111/acfi.12437",
+        "title": [
+          "Do exchange‐traded fund flows increase the volatility of the underlying index? Evidence from the emerging market in China"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0001-8396-809X",
+            "authenticated-orcid": false,
+            "given": "Hua",
+            "family": "Wang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Accounting Zhongnan University of Economics and Law Wuhan China"
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-9004-4677",
+            "authenticated-orcid": false,
+            "given": "Liao",
+            "family": "Xu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Business School East China University of Political Science and Law Shanghai China"
+              }
+            ],
+            "role": [
+              {
+                "role": "author",
+                "vocabulary": "crossref"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Accounting &amp; Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2019,
+              1,
+              10
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/acfi.12437",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12437"
+          }
+        }
+      },
+      "seconds": 0.813
+    },
+    "https://api.crossref.org/works/10.1016%2F0304-405X%2884%2990024-2": {
+      "url": "https://api.crossref.org/works/10.1016%2F0304-405X%2884%2990024-2",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1016%2F0304-405X%2884%2990024-2",
+      "content_type": "application/json",
+      "inspected_bytes": 14808,
+      "content_sha256": "62f5332fc94218415c7fed33b880f9e3a8ba007d077c69795f5d0eb8d66c211f",
+      "metadata": {
+        "DOI": "10.1016/0304-405x(84)90024-2",
+        "title": [
+          "The intraday speed of adjustment of stock prices to earnings and dividend announcements"
+        ],
+        "author": [
+          {
+            "given": "James M.",
+            "family": "Patell",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Mark A.",
+            "family": "Wolfson",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1984,
+              6
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1016/0304-405x(84)90024-2",
+        "resource": {
+          "primary": {
+            "URL": "https://linkinghub.elsevier.com/retrieve/pii/0304405X84900242"
+          }
+        }
+      },
+      "seconds": 0.794
+    },
+    "https://doi.org/10.1093/revfin/hhm003": {
+      "url": "https://doi.org/10.1093/revfin/hhm003",
+      "http_status": 403,
+      "final_url": "https://academic.oup.com/rfs/article-lookup/doi/10.1093/revfin/hhm003",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5655,
+      "content_sha256": "13acd3b98572e6ea1c71589badb12e1bd364d4786b85081543836f435bda38e9",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.993
+    },
+    "https://api.crossref.org/works/10.2307%2F1913210": {
+      "url": "https://api.crossref.org/works/10.2307%2F1913210",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.2307%2F1913210",
+      "content_type": "application/json",
+      "inspected_bytes": 1444,
+      "content_sha256": "8230c73667436a444426fd281fe039e229f790b688be2f7eb3ecd6d3e2267e47",
+      "metadata": {
+        "DOI": "10.2307/1913210",
+        "title": [
+          "Continuous Auctions and Insider Trading"
+        ],
+        "author": [
+          {
+            "given": "Albert S.",
+            "family": "Kyle",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Econometrica"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1985,
+              11
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.2307/1913210",
+        "resource": {
+          "primary": {
+            "URL": "https://www.jstor.org/stable/1913210?origin=crossref"
+          }
+        }
+      },
+      "seconds": 0.818
+    },
+    "https://doi.org/10.1111/jofi.12727": {
+      "url": "https://doi.org/10.1111/jofi.12727",
+      "http_status": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/jofi.12727",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5639,
+      "content_sha256": "3ae7f70ae7a8e9df2fd7cc18212cbe07e73c4dc113fe644618244f3fb02ee7a1",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 2.181
+    },
+    "https://doi.org/10.1111/acfi.12437": {
+      "url": "https://doi.org/10.1111/acfi.12437",
+      "http_status": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12437",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5639,
+      "content_sha256": "171c00099107356fc91c9ad98218788b1c742bae14485bf6685aad32de7324a2",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 2.099
+    },
+    "https://doi.org/10.1016/0304-405X(84)90024-2": {
+      "url": "https://doi.org/10.1016/0304-405X(84)90024-2",
+      "http_status": 200,
+      "final_url": "https://linkinghub.elsevier.com/retrieve/pii/0304405X84900242",
+      "content_type": "text/html;charset=UTF-8",
+      "inspected_bytes": 2699,
+      "content_sha256": "887345444774904f7494a28a89b4de30994dbba2f036d563279a978356ac8ab6",
+      "page_title": "Redirecting",
+      "citation_meta": [],
+      "seconds": 1.432
+    },
+    "https://api.crossref.org/works/10.1111%2Facfi.12684": {
+      "url": "https://api.crossref.org/works/10.1111%2Facfi.12684",
+      "http_status": 200,
+      "final_url": "https://api.crossref.org/works/10.1111%2Facfi.12684",
+      "content_type": "application/json",
+      "inspected_bytes": 8934,
+      "content_sha256": "21771d167af9453cd854bb915c5ae4b128d433c09f6479eb77ea60248d3f69e3",
+      "metadata": {
+        "DOI": "10.1111/acfi.12684",
+        "title": [
+          "Order imbalance and stock returns: New evidence from the Chinese stock market"
+        ],
+        "author": [
+          {
+            "given": "Ting",
+            "family": "Zhang",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "Business School Hunan University Changsha China"
+              },
+              {
+                "name": "Department of Mathematics East China University of Science and Technology Shanghai China"
+              },
+              {
+                "name": "Department of Finance and Management Science Washington State University Pullman WA USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "George J.",
+            "family": "Jiang",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Finance and Management Science Washington State University Pullman WA USA"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0002-8952-8228",
+            "authenticated-orcid": false,
+            "given": "Wei‐Xing",
+            "family": "Zhou",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "Department of Mathematics East China University of Science and Technology Shanghai China"
+              },
+              {
+                "name": "Department of Finance East China University of Science and Technology Shanghai China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container-title": [
+          "Accounting &amp; Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              7,
+              27
+            ]
+          ]
+        },
+        "URL": "https://doi.org/10.1111/acfi.12684",
+        "resource": {
+          "primary": {
+            "URL": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12684"
+          }
+        }
+      },
+      "seconds": 0.812
+    },
+    "https://doi.org/10.1111/acfi.12684": {
+      "url": "https://doi.org/10.1111/acfi.12684",
+      "http_status": 403,
+      "final_url": "https://onlinelibrary.wiley.com/doi/10.1111/acfi.12684",
+      "content_type": "text/html; charset=UTF-8",
+      "inspected_bytes": 5639,
+      "content_sha256": "21a35947407cc352e873fe43c47eb19d7a7f23f5a35e50cbf1d90a470a3ce30c",
+      "page_title": "Just a moment...",
+      "citation_meta": [],
+      "seconds": 1.231
+    },
+    "https://doi.org/10.2307/1913210": {
+      "url": "https://doi.org/10.2307/1913210",
+      "error": "SSLError: HTTPSConnectionPool(host='www.jstor.org', port=443): Max retries exceeded with ",
+      "seconds": 7.052
+    }
+  },
+  "supplemental_checks": {
+    "web_open": {
+      "status": "tool reported not accessible; no article content returned",
+      "urls": [
+        "https://api.crossref.org/works/10.1080/14697688.2016.1264616",
+        "https://api.crossref.org/works/10.1142/S2382626615500094",
+        "https://api.crossref.org/works/10.1103/PhysRevLett.131.197401"
+      ]
+    },
+    "agent_reach_reader": {
+      "backend": "Jina Reader",
+      "source_url": "https://www.nber.org/papers/w11444",
+      "returned_bytes": 21470,
+      "sha256": "327ab4b92ca4e5f18b6386856cdfc68e2b441ef98ff5afa8061117d0f4afb771",
+      "result": "readable title and author body; duplicate public article view, not company data"
+    }
+  }
+}

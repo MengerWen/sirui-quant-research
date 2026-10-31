@@ -1,0 +1,85 @@
+family_id: FAM-GAP-ABSORB-001
+dimension_id: DIM-OVERNIGHT-GAP
+name: 个股特质跳空的五分钟吸收率
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 隔夜信息先通过 09:25 开盘价形成跳空；连续竞价前五分钟决定这个跳空是被新增对手盘吸收、继续扩张，还是迅速回补。算法单发生在“跳空被市场接受”与“跳空正在纠错”两种状态下，含义不同。
+  observation: 先用个股开盘收益减市场和行业开盘收益得到特质 gap，再计算 09:25 开盘价到 09:35 前最后可用价格对该 gap 的保留、扩张或回补比例；机械除权除息必须剔除。
+  prediction: 特质 gap 与算法方向一致，且前五分钟保留或继续扩张时，算法信号更强；gap 在前五分钟已经大幅反向回补时，同方向算法信号更弱。极端接近涨跌停时单独标记为截断状态。
+  horizon: 10 分钟到收盘都相关；信息型 gap 更可能影响长持有期，流动性型 gap 的回补更集中在早盘。
+  link_to_algo: Q3：判断算法流是在继续价格发现还是在追逐/承接已被否定的隔夜冲击。Q4：极端共同 gap、涨跌停截断等状态会改变算法信号含义。
+  falsifier: 在剔除公司行动和市场/行业共同 gap 后，gap 的前五分钟保留程度与算法方向后续留存没有关系。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日复权收盘价
+  - 当日 09:25 开盘价
+  - 09:30–09:35 已发生价格
+  - 同期宽基指数和行业开盘/早盘收益
+  - 当日已知除权除息信息
+data:
+- source: 公司股票日线与复权/分红
+  fields:
+  - close
+  - 复权因子
+  - 分红
+  status: per_inventory_1027
+- source: 公司集合竞价快照
+  fields:
+  - open
+  status: to_check
+- source: 公司股票 L2 或 RQData 股票 1m
+  fields:
+  - 价格
+  status: to_check
+- source: RQData 指数 1m 与历史行业映射
+  fields:
+  - 价格
+  - 行业
+  status: to_check
+computed_forms:
+- raw
+- industry_relative
+- cs_rank
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f81_algo_recent_jump
+  note: 旧列从 09:30 起观察本股短趋势；本族新增前收→09:25 的隔夜段，并剔除市场/行业共同跳空。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 无
+sources:
+- type: paper
+  doi: 10.1016/j.jcorpfin.2023.102471
+  url: https://doi.org/10.1016/j.jcorpfin.2023.102471
+  authors: Liu, Hope & Hu
+  year: '2023'
+  title: 'Earnings announcements in China: Overnight-intraday disparity'
+  checked: 'no'
+  note: 'Liu, Hope & Hu, 2023, Earnings announcements in China: Overnight-intraday disparity, Journal of Corporate
+    Finance, DOI 10.1016/j.jcorpfin.2023.102471
+
+    中国盈余公告样本；隔夜与日内反应存在明显差异，研究直接利用开盘竞价与连续交易的制度差异。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国盈余公告；隔夜和日内反应显著不同，支持 first-tradable-window 与 gap/事件时钟设计。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 个股特质跳空的五分钟吸收率
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-GAP-ABSORB-001；文本起始行688。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 特质隔夜 gap 与 09:25–09:35 保留/回补比例
+review: []
+status: idea

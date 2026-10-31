@@ -1,0 +1,70 @@
+family_id: FAM-BASIS-LEAD-002
+dimension_id: DIM-FUT-BASIS
+name: 期指相对现货的开盘领先压力
+route: B
+role: predictor
+scope: market
+logic:
+  mechanism: 股指期货可双向、杠杆交易，系统性信息出现时，宏观和对冲资金可以先在期货端改变价格；现货指数及股票篮子的调整存在撮合和篮子执行延迟。
+  observation: 对 IH/IF/IC/IM 分别计算 09:30–09:35 已完成分钟内的期货收益减对应现货指数收益，并保留最后一到数分钟的差分；可以按全市场使用 IM/IC，也可以下一轮做按股票指数归属映射的变体。
+  prediction: 期货相对现货越强，即期货先涨或先跌得更少，09:35 后对应现货方向的收益越偏正；期货相对现货越弱，后续现货收益越偏负。
+  horizon: 主要在 10 分钟内和上午出现；到收盘应明显衰减，因为这是价格发现时差而不是全天基本面方向。
+  link_to_algo: 无直接关系。渠道是期货先完成部分系统性价格发现，随后指数套利、对冲和现货篮子交易把价格压力传到股票端。
+  falsifier: 期货相对现货的领先差在 09:35 后没有按符号收敛，或者只有同一时点机械报价不同步而没有可重复的后续现货调整。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - IF、IH、IC、IM 实际可交易合约在 09:30–09:35 已完成的 1 分钟线
+  - 对应现货指数在 09:30–09:35 已完成的 1 分钟线
+  - 合约到期日和当时可知的合约身份
+data:
+- source: RQData 指数与股指期货 1m
+  fields:
+  - close
+  note: 只使用当时可见的实际合约；不得用事后连续主力价格替代
+  status: to_check
+- source: RQData 期货合约属性
+  fields:
+  - 上市日
+  - 到期日
+  status: to_check
+computed_forms:
+- raw
+- vs_prior_window
+- change_vs_prev_day
+- other
+overlap:
+  nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align
+  note: 现有 340/344 列没有股指期货或指数跨市场输入；与 FAM-BASIS-IM-001 的区别是这里测短时价格领先，不测基差水平。 逐列对照补充：f76/f78只量本股局部趋势，没有期指或期现价差；这里列作价格类最近参照，不表示已有期货输入。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 无（与指数、股指期货分钟线全期取数共用）
+sources:
+- type: paper
+  doi: 10.1080/14697688.2016.1264616
+  url: https://doi.org/10.1080/14697688.2016.1264616
+  authors: Wang, Tu, Chang & Li
+  year: '2017'
+  title: The lead–lag relationship between the spot and futures markets in China
+  checked: 'no'
+  note: 'Wang, Tu, Chang & Li, 2017, The lead–lag relationship between the spot and futures markets in China, Quantitative
+    Finance, DOI 10.1080/14697688.2016.1264616
+
+    中国 CSI 300，2010–2014，日频和 1 分钟；高频结果显示期指通常领先现货 0–5 分钟。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。 登记作者确为Donghua Wang、Jingqing Tu、Xiaohui Chang、Saiping Li；报告作者写法对应。
+
+    报告b文末的样本/支持范围原文：中国 CSI 300，2010–2014，1 分钟；期指通常领先现货 0–5 分钟。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 期指相对现货的开盘领先压力
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-BASIS-LEAD-002；文本起始行50。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 期货收益减对应现货指数收益
+review: []
+status: idea

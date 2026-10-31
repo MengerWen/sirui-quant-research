@@ -1,0 +1,68 @@
+family_id: FAM-VOL-REGIME-001
+dimension_id: DIM-VOLATILITY-STATE
+name: 历史波动基准与开盘异常波动
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 高波动提高流动性提供者的逆向选择风险和撤单动机，使盘口更不稳定；但它也会让同样几 bp 的价格移动更容易只是背景噪声。应把“平时就高波动”和“今天开盘突然异常”分开。
+  observation: 过去若干日真实波动/高低振幅相对自身历史的水平，以及 09:30–09:35 已发生的中间价或成交价波动相对该历史基准的倍数；另标记单次异常跳跃和涨跌停截断。
+  prediction: 在极高历史波动或开盘波动突然远超历史基准时，算法单的方向信息纯度下降，整体信号变弱；普通到中等波动是基准状态。
+  horizon: 10 分钟和上午最明显；极端事件日可延续至收盘。
+  link_to_algo: Q2：波动状态改变单位余单的价格弹性。Q4：异常波动和跳跃可能说明新的公共信息/流动性事件正在主导价格，原算法单解释失效。
+  falsifier: 在控制盘口深度和算法流大小后，历史/开盘异常波动对算法信号强度没有任何状态差异。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日及更早日线高低收
+  - 历史分钟价格
+  - 09:30–09:35 已发生价格或快照
+  - 涨跌停状态
+data:
+- source: 公司股票日线
+  fields:
+  - high
+  - low
+  - close
+  status: per_inventory_1027
+- source: RQData 股票 1m 或公司 L2
+  fields:
+  - 价格
+  status: to_check
+- source: 公司股票参考数据
+  fields:
+  - 涨跌停状态
+  status: per_inventory_1027
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- vs_prior_window
+overlap:
+  nearest_existing: f80_algo_short_volatility；f81_algo_recent_jump；f47_voljump_c；f93_algo_spread_normalized_realized_volatility
+  note: 旧列只描述算法事件附近和当日开盘五分钟内的短波动；本族增加 T-1 以前的波动基准，并把今日开盘波动表示成相对异常程度。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: '无
+
+  成本核对：C1为分钟线主路径；改用公司L2/官方快照时为C2。'
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测；本族主要是冲击归一化和 regime 设计，不把高波动直接解释为知情交易。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 历史波动基准与开盘异常波动
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-VOL-REGIME-001；文本起始行841。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

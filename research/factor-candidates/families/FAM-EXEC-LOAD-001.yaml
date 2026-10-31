@@ -1,0 +1,86 @@
+family_id: FAM-EXEC-LOAD-001
+dimension_id: DIM-EXEC-PROGRESS
+name: 识别加权主动成交的容量负载
+route: A
+a_question:
+- Q1
+- Q2
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。受冲击成本和参与率约束的执行者分批成交；若09:35仍在执行，相对于该股正常成交容量越大的同向执行需求，后续同向压力越可能达到不能被普通对手盘轻易吸收的规模。可见成交规模也可能来自已结束的大任务，所以本族不识别真实母单余额。
+  observation: 对09:30至09:35前每笔真实成交，按主动方订单的正式算法union识别证据U乘成交额，主动买入取正、主动卖出取负，求和后除以截至T-1过去20个交易日的日成交额均值。主动方判定沿两市正式合同，不可靠的方向不强行填补。U为证据强度而非概率；同一订单多模板命中沿union取最大值，每笔成交仅累计一次；只有09:35前成熟的证据可用。本量不包含被动算法执行。停牌日不作零容量，20日中至少15个有效日，否则缺失。
+  prediction: 主量买正卖负；正值越大，假设后续仍有执行，则09:35后收益偏正，负值绝对值越大则偏负。极端大值可能是收尾，不能另宣称大值必然意味着剩余量更多；这个例外由执行速度、价格响应等状态另行刻画。
+  horizon: 10分钟至收盘；越长的效果要求后续执行确实持续。
+  link_to_algo: Q1提供已观察到的主动执行负载而非完整进度或剩余量估计；Q2比较同样主动算法成交证据在不同正常容量下的潜在推价力度。与当前算法方向和其他状态的交互交给模型。
+  falsifier: 若较大的有符号负载只对应09:35前已结束的执行，之后的同向识别成交不增加；或同向执行继续但其后价格没有对应方向响应，则剩余需求推动价格的解释不成立。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30至09:35前已实际收到的逐笔成交、主动方向与订单引用
+  - 仅以09:35前证据生成的逐单union识别结果
+  - T-1及更早20个交易日的日成交额和交易状态
+data:
+- source: 公司L2成交、委托及现有识别引擎的逐单归因工件；若只保留344/340列，须重新生成工件
+  fields:
+  - 成交时间
+  - 成交价
+  - 成交股数
+  - 主动方向
+  - 主动订单引用
+  - 逐单union证据U
+  - 证据成熟时间
+  frequency: tick
+  history_from: 2020-01-02为L2清单起点；逐单归因留存未确认
+  coverage: stock
+  point_in_time: true
+  status: to_check
+- source: 公司股票日线和交易日历
+  fields:
+  - 成交额
+  - 停牌状态
+  - 交易日
+  frequency: 1d
+  history_from: 日线清单最早至2000年；逐字段覆盖待核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- ratio_to_adv
+- ts_zscore_own_history
+- cs_rank
+- industry_relative
+overlap:
+  nearest_existing: f54_algo_union_strength
+  note: f54是识别证据按有效新订单数归约，不是成交金额占比。本族增加真实成交金额关联与历史容量；不能用f54乘当期成交额代替。若以后已存在同口径的识别加权主动成交金额，则本族的ADV版本只属于该金额量的标准化变体。
+    报告列名格式核对：f54_algo_union_strength__side_buy → f54_algo_union_strength。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无
+sources:
+- type: paper
+  authors: Zarinelli, Treccani, Farmer & Lillo
+  year: 2015
+  title: 'Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation
+    Rate'
+  journal: Market Microstructure and Liquidity
+  doi: 10.1142/S2382626615500045
+  url: https://arxiv.org/abs/1412.2152
+  checked: 'yes'
+  note: '报告a文献编号：EX01。
+
+    美国，2007-01至2009-12，机构母单记录加1分钟行情；支持区分规模、参与率和持续时间。本文样本母单均当日完成；不证明A股方向或跨日残量。这里的预测是推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 识别加权主动成交的容量负载
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-EXEC-LOAD-001；文本起始行426。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

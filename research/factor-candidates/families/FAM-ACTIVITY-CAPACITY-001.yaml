@@ -1,0 +1,148 @@
+family_id: FAM-ACTIVITY-CAPACITY-001
+dimension_id: DIM-PREV-ACTIVITY
+name: 历史正常成交容量
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  mechanism: '报告a：
+
+    推测。在后续同向执行金额相同的条件下，日常交易容量较大的股票更容易吸引对手盘，单位执行需求造成的价格改变较小；成交容量少的股票，同样金额更可能用完可见和潜在供给。这里只解释冲击强度，不将容量大视作知情性低。
+
+
+    报告b：
+
+    对同样大小的剩余母单，高 ADV、高换手股票能用更多自然成交吸收，单位订单流对价格的机械冲击更小；低容量股票则更容易被同样金额推远。'
+  observation: '报告a：
+
+    主量为截至T-1过去20个交易日的日成交额均值，停牌日不作零容量，至少15个有效交易日，否则缺失；使用实际人民币成交额。按流通市值缩放、历史相对异常和不同历史窗口均作本族变体，不再独立建族。
+
+
+    报告b：
+
+    过去若干交易日的日均成交额、换手率和成交笔数，以及它们相对股票自身历史的水平；核心不是单独看市值，而是看正常可交易容量。'
+  prediction: '报告a：
+
+    容量越高，同样有符号算法执行金额产生的后续同向价格幅度越小，算法资金的推价效应越弱；容量越低则相反。此条件预测不否定活跃度可能改善算法识别纯度，两种机制需要不同输入区分。
+
+
+    报告b：
+
+    在算法母单名义金额相同的条件下，历史可交易容量越高，单位余单推动价格的机械幅度越小，因此算法信号的 Q2 强度偏弱；低容量时冲击更大。'
+  horizon: '报告a：
+
+    10分钟至收盘；对很短时段的可交易容量，盘口深度比日均额更直接，历史日均额只提供背景。
+
+
+    报告b：
+
+    10 分钟到收盘都存在，是持续的容量尺度。'
+  link_to_algo: '报告a：
+
+    Q2直接给出“同样余单能推多远”的容量条件；与FAM-EXEC-LOAD-001共享ADV基础数据，但本族是容量本身，后者是当前观察负载相对容量。
+
+
+    报告b：
+
+    Q2：给剩余算法母单提供“这只股票平时能吃多少量”的分母。'
+  falsifier: '报告a：
+
+    在执行金额、价格波动和约束状态相近时，容量高的股票并未出现更小的价格响应，或历史容量对当日后续承接已无代表性，则容量削弱推价力度这一解释失效。
+
+
+    报告b：
+
+    相同相对算法流下，历史容量高低与单位订单流的后续价格移动完全无关。'
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1及更早20个交易日的日成交额
+  - 截至T-1的交易日历及停牌状态
+  - 流通市值变体只用T-1已知股本和价格
+  - 前一交易日及更早成交额
+  - 前一交易日及更早换手率
+  - 前一交易日及更早成交笔数
+data:
+- source: 公司股票日线、股本和交易日历
+  fields:
+  - 成交额
+  - 成交量
+  - 流通股本
+  - close
+  - 交易状态
+  - 换手率
+  - 成交笔数
+  - 股本
+  frequency: 1d
+  history_from: 日线清单最早至2000年；股本起点待核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- ratio_to_float_cap
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f95_algo_trade_count_impact_illiquidity；f59_algo_queue_crowded；f60_algo_opponent_thin；f85_algo_opponent_best_thickness；f84_algo_same_best_thickness；f73_algo_depth_consuming
+  note: '报告a：既有量以今日开盘交易即时冲击或盘口容量为背景；本族是独立的历史成交容量。ADV也会出现在执行负载族分母中，属于显式共享基础量，不能据此宣称统计独立。 报告列名格式核对：f85_algo_same →
+    f85_algo_opponent_best_thickness。
+
+    报告b：旧列是当日 09:30–09:35 即时盘口容量；本族是 T-1 以前的长期正常交易容量。'
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: '报告a：无
+
+  报告b：无'
+sources:
+- type: paper
+  authors: Zarinelli, Treccani, Farmer & Lillo
+  year: 2015
+  title: 'Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation
+    Rate'
+  journal: Market Microstructure and Liquidity
+  doi: 10.1142/S2382626615500045
+  url: https://arxiv.org/abs/1412.2152
+  checked: 'yes'
+  note: '报告a文献编号：EX01。
+
+    美国2007-2009，机构母单记录和1分钟行情；相对规模与参与率是冲击研究的不同状态量。本族以历史容量替代未来成交容量并迁移至A股，方向仍是待检验推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 历史正常成交容量
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-ACTIVITY-CAPACITY-001；文本起始行803。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+- type: paper
+  doi: 10.1016/0304-405X(93)90003-T
+  url: https://doi.org/10.1016/0304-405X(93)90003-T
+  authors: Chan & Lakonishok
+  year: '1993'
+  title: Institutional trades and intraday stock price behavior
+  checked: 'no'
+  note: 'Chan & Lakonishok, 1993, Institutional trades and intraday stock price behavior, Journal of Financial Economics,
+    DOI 10.1016/0304-405X(93)90003-T
+
+    美国 37 家大型机构交易数据；相对交易规模和市值与价格冲击有关。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美国 37 家大型机构交易；支持相对交易规模和股票规模影响价格冲击。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 历史可交易容量
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-ACTIVITY-CAPACITY-001；文本起始行484。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

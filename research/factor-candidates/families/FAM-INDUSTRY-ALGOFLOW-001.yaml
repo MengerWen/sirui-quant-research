@@ -1,0 +1,81 @@
+family_id: FAM-INDUSTRY-ALGOFLOW-001
+dimension_id: DIM-INDUSTRY-FLOW
+name: 同业共同算法主动流
+route: A
+a_question:
+- Q1
+- Q3
+- Q4
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测：行业配置或共同产业信息可触发同一行业多股的持续执行；它会产生行业共同价格压力，也使单股算法痕迹未必代表独立公司信息。
+  observation: 使用当日开盘前已生效的申万一级行业成员。先算每股09:30–09:35识别加权算法主动净成交金额/过去20日ADV；对目标股行业内其余有效成员等权平均，再减去该行业之外股票的同口径等权平均。主量表示相对市场的同业买卖需求。同行有效成员少于5只时缺失，保留成员覆盖率；不以今天的行业或概念名单回填历史。
+  prediction: 在大盘共同方向相近时，同业相对算法流越偏买，目标股后续收益预计越高；越偏卖则越低。同业与本股算法方向一致时预计更易延续，反向时本股执行面临行业逆风；一致并不证明资金知情。
+  horizon: 10分钟至上午；若行业调仓持续，可能到收盘。
+  link_to_algo: Q1：为行业篮子任务尚在执行提供线索；Q3：区分行业共同交易与单股特有交易的来源，不能据此判定谁知情；Q4：给个股算法信号的行业顺逆风。
+  falsifier: 行业相对算法流未对应之后同方向的同行执行或价格移动，或者排除目标自身并扣除市场共同流后效果消失；若只有当天某只龙头支配结果，也不支持广泛行业篮子执行的机制。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日开盘前已生效且当时可获得的行业成员
+  - 同行和行业外股票09:30–09:35前已收到的成交及识别结果
+  - 前一交易日以前20日成交额
+  - 09:35已知交易/覆盖状态
+data:
+- source: Doris L2及识别中间结果、股票日线、历史行业；或RQData申万历史行业
+  fields:
+  - 成交金额
+  - 主动方向
+  - 算法识别权重
+  - 日成交额
+  - 行业分类及生效日
+  frequency: event及1d
+  history_from: L2清单自2020-01-02，行业历史起点待核
+  coverage: stock
+  point_in_time: true
+  note: 历史查询可返回成员不等于证明从未回修；保留原发布/生效信息，缺可靠历史成员时不回填当前名单。
+  status: to_check
+computed_forms:
+- raw
+- industry_relative
+- cs_rank
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f54_algo_union_strength；f110_taker_buy_pressure；f111_taker_sell_pressure；f133_directional_taker_net
+  note: 复用个股算法方向信息，新增的是其他股票的共同执行背景及排除本股后的行业相对量，不是将本股原列换分母。若采用f54买卖差的组均值，则只能称证据版，不能称资金金额。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无；已有行业历史映射需按日生效对齐。若行业历史缓存尚未齐全，仅补这张参考表。C2以逐单识别权重可复用为前提，若需重新回放生成则实际为C3；已有汇总列的证据版只需C0聚合。 按逐单识别工件尚未证实留存的完整路径保守计C3；已留存并可直接复用时为C2聚合。仅现有汇总列的证据版是另一低成本变体，不与金额版混称。
+sources:
+- type: paper
+  authors: Frédéric Bucci; Iacopo Mastromatteo; Zoltán Eisler; Fabrizio Lillo; Jean-Philippe Bouchaud; Charles-Albert
+    Lehalle
+  year: 2020
+  title: 'Co-impact: crowding effects in institutional trading activity'
+  journal: Quantitative Finance, 20(2), 193–205
+  doi: 10.1080/14697688.2019.1660398
+  url: https://arxiv.org/abs/1804.09565
+  checked: 'yes'
+  note: '报告a文献编号：MI03。
+
+    共同净母单的价格机制来自美国同股机构母单研究；本文不提供A股行业篮子证据。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: inference
+  checked: 'no'
+  note: 行业层面的持续配置、09:35之后传导及Q3解释均为推测。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 同业共同算法主动流
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-INDUSTRY-ALGOFLOW-001；文本起始行1891。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 使用当日开盘前已生效的申万一级行业成员。先算每股09:30–09:35识别加权算法主动净成交金额/过去20日ADV；对目标股行业内其余有效成员等权平均，再减去该行业之外股票的同口径等权平均。主量表示相对市场的同业买卖需求。同行有效成员少于5只时缺失，保留成员覆盖率；不以今天的行业或概念名单回填历史。
+review: []
+status: specified

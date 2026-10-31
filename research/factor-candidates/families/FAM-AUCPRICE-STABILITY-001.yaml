@@ -1,0 +1,86 @@
+family_id: FAM-AUCPRICE-STABILITY-001
+dimension_id: DIM-AUCTION-PRICE
+name: 不可撤阶段竞价价格发现稳定度
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 09:20–09:25 不可撤阶段中，新增委托需要接受更高的执行承诺；如果指示价格逐步移向最终开盘价并在尾段稳定，说明隔夜供需形成了较稳定的新均衡。若最后一分钟大幅来回跳动，开盘价更可能处在争夺和未完成价格发现中。
+  observation: 使用 09:20–09:25 的虚拟/指示价格序列，量化最终开盘价之前的单向漂移比例、符号翻转次数、最后若干帧价格离散度，以及最终开盘价与 09:24–09:25 指示价中心的偏离。
+  prediction: 竞价尾段越稳定且方向明确，随后与该方向一致的算法单信号越强；尾段频繁翻转、最终价偏离晚段指示价越大，算法信号越弱。
+  horizon: 10 分钟和上午最强；如果对应隔夜信息，作用可延续到收盘。
+  link_to_algo: Q3：稳定竞价方向更符合隔夜信息已形成一致重估，随后同向算法流更可能继续吸收信息。Q4：竞价高度不稳定时，09:30 后算法单可能只是寻找新均衡过程的一部分。
+  falsifier: 竞价尾段稳定度与随后同向算法流的留存/持续完全无关，或者所谓稳定度主要由数据快照频率机械产生。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:20–09:25 开盘集合竞价快照
+  - 09:25 最终开盘价
+  - 前一交易日复权收盘价
+data:
+- source: 公司开盘集合竞价快照
+  fields:
+  - 虚拟参考价
+  - 快照时间
+  - 最终竞价价
+  note: 字段路径已可读取；虚拟价及最终价业务语义仍需逐字段签收
+  status: to_check
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f81_algo_recent_jump；f76_algo_trend8_align
+  note: 现有因子只从 09:30 连续竞价开始，本族完全位于开盘集合竞价阶段。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无
+sources:
+- type: paper
+  doi: 10.1093/rfs/13.3.627
+  url: https://doi.org/10.1093/rfs/13.3.627
+  authors: Madhavan & Panchapagesan
+  year: '2000'
+  title: 'Price Discovery in Auction Markets: A Look Inside the Black Box'
+  checked: 'no'
+  note: 'Madhavan & Panchapagesan, 2000, Price Discovery in Auction Markets: A Look Inside the Black Box, Review
+    of Financial Studies, DOI 10.1093/rfs/13.3.627
+
+    NYSE 开盘竞价订单级数据；研究开盘价格发现过程。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：NYSE 开盘竞价订单级数据；支持竞价价格发现机制。'
+- type: paper
+  doi: 10.1016/j.pacfin.2024.102577
+  url: https://doi.org/10.1016/j.pacfin.2024.102577
+  authors: Chu, Goodell & Li
+  year: '2024'
+  title: Are pre-opening periods important? Evidence from Chinese market lunch breaks
+  checked: 'no'
+  note: 'Chu, Goodell & Li, 2024, Are pre-opening periods important? Evidence from Chinese market lunch breaks,
+    Pacific-Basin Finance Journal, DOI 10.1016/j.pacfin.2024.102577
+
+    中国市场；比较早盘有预开盘竞价与午间再开盘，对隔夜公告的价格调整更快。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国市场；利用早盘竞价与午间再开盘差异，支持 pre-open 对隔夜信息的价格发现作用。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 不可撤阶段竞价价格发现稳定度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-AUCPRICE-STABILITY-001；文本起始行578。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 晚段指示价路径稳定度、翻转次数和最终价偏离
+review: []
+status: idea

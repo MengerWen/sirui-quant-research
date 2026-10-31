@@ -1,0 +1,122 @@
+family_id: FAM-ACTIVITY-GRAIN-001
+dimension_id: DIM-PREV-ACTIVITY
+name: 历史成交粒度控制
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: '报告a：
+
+    推测。相同经济规模的买卖可以拆成不同数量的成交记录；匹配碎片、执行习惯和交易所公开口径都可能改变按订单数归约的算法证据，而未改变真实资金意愿。需要控制这种历史粒度，防止把记录数量或单笔大小误判为资金身份。
+
+
+    报告b：
+
+    成交额相对于成交笔数的长期变化反映交易被切成更多小笔还是较少大笔，但撮合拆单、价格水平和算法普及都会影响它，因此不能直接把它解释成机构身份。'
+  observation: '报告a：
+
+    主量为T-1全日成交额除以该日成交笔数，量的是每个公开成交记录平均金额；分母为0或笔数口径未知时缺失。以截至T-2过去20个交易日的自身历史作标准化。若日线笔数与L2成交行不一致，先固定一种去重后的公开成交口径，不在两者间拼接。
+
+
+    报告b：
+
+    前一日及过去若干日的成交额除以成交笔数，并同时用成交量/成交笔数和股票自身历史标准化；可控制价格水平、换手和行业截面。'
+  prediction: '报告a：
+
+    高值只表示公开成交记录平均更大，低值表示更碎；对未来收益及算法信号强弱都不预设单调符号。若算法识别主要受撮合粒度影响，控制本族后其跨股票或跨日期的证据强弱差异应减少，不能解释成高值就是机构多、卖压少。
+
+
+    报告b：
+
+    不预设收益方向。若该变量在控制价格、成交额和换手后仍系统性改变算法信号表现，才说明交易者/撮合结构背景有增量作用。'
+  horizon: '报告a：
+
+    控制今日10分钟至收盘的算法识别背景；不单独宣称长期筹码集中或锁仓效应。
+
+
+    报告b：
+
+    全天背景变量。'
+  link_to_algo: '报告a：
+
+    Q3防止把大单/小单形态当资金身份；Q4识别历史成交粒度变化是否使计数型算法信号口径漂移。它是控制项，不能据此估算机构持股量。
+
+
+    报告b：
+
+    Q3：仅作为“交易者结构是否异常”的弱代理，防止把算法识别器的变化误认为信息资金变化；不能据此直接认定知情资金。'
+  falsifier: '报告a：
+
+    若相同经济成交规模下，公开成交粒度变化与算法证据的数量归约无关，而且不会改变对资金来源的解释，则将粒度视为主要识别混淆的逻辑缺少支持。
+
+
+    报告b：
+
+    在控制成交额、价格和换手后，笔均成交结构既不解释算法识别率变化，也不改变信号表现。'
+direction:
+  target: none
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1全日成交额、成交笔数
+  - T-2及更早20个交易日的同口径成交额和笔数
+  - 截至T-1的字段版本与交易状态
+  - 前一交易日及更早成交额
+  - 前一交易日及更早成交笔数
+  - 前一交易日及更早成交量
+data:
+- source: 公司股票日线的成交笔数与成交额；笔数字段语义和历史覆盖需核
+  fields:
+  - 成交额
+  - 成交笔数
+  - 统计口径版本
+  - 交易状态
+  - 成交量
+  frequency: 1d
+  history_from: 日线清单最早至2000年；成交笔数字段起点未核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- ts_zscore_own_history
+- industry_relative
+- change_vs_prev_day
+- cs_rank
+overlap:
+  nearest_existing: f54_algo_union_strength；f95_algo_trade_count_impact_illiquidity；f60_algo_opponent_thin
+  note: '报告a：既有分母是当日开盘窗口的有效新订单数，不能与前日全日成交笔数混同。本族加入历史撮合粒度控制，不是当前算法count比率的另一种机构资金金额估计。
+
+    报告b：现有 09:30–09:35 算法因子没有日频成交笔数结构；本族是控制而不是新算法识别器。'
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: '报告a：无
+
+  报告b：无'
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测。来自订单与成交统计口径的测量逻辑；本次不采纳上一轮“笔均成交额上升证明机构集中、筹码锁仓”的未核实断言。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 历史成交粒度控制
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-ACTIVITY-GRAIN-001；文本起始行865。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+- type: inference
+  checked: 'no'
+  note: 推测；无足够文献支持把 A 股日频笔均成交额单调解释为机构身份。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 历史笔均成交结构
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-ACTIVITY-TRADESIZE-002；文本起始行528。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

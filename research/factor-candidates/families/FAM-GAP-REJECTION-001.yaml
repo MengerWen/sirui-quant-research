@@ -1,0 +1,91 @@
+family_id: FAM-GAP-REJECTION-001
+dimension_id: DIM-OVERNIGHT-GAP
+name: 开盘对隔夜定价的否决
+route: A
+a_question:
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。若有效连续竞价双边报价迅速跨过机械调整后的昨收，说明开盘重估遭到相反供需否决；部分原开盘方向交易者不再追价，反方向资金仍可能继续执行，形成短时延续。
+  observation: 比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
+  prediction: +1状态预期09:35后收益较高，-1状态预期较低；0只表示未发生完整否决，不自带看多或看空结论。假说是已出现的反方向交易尚未结束，不声称每次跨过昨收都会继续。
+  horizon: 重点09:35至09:45，其次11:29；若只有09:35前回补而之后无延续，则不适用于本任务。
+  link_to_algo: Q3。原跳空被推翻后，继续追随原跳空的算法单缺少价格确认，逆跳空的算法方向获得有效报价确认；保留状态与算法因子分别输入树，不用二者乘积。
+  falsifier: 控制相同的09:30至截止净收益及波动后，跨越参考昨收的状态与未来反向执行或收益没有差别，则本族只是普通早盘动量的重命名，没有独立的开盘定价否决机制。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日收盘及当日已生效机械调整参考
+  - 当日09:25已确认竞价价
+  - 当日09:30至09:35截止前已到达的有效盘口
+data:
+- source: Doris日线及公司行动参考
+  fields:
+  - 昨收
+  - 复权事件
+  - 分红
+  - 最小价格单位
+  frequency: 1d及参考
+  coverage: 沪深股票
+  point_in_time: true
+  status: per_inventory_1027
+- source: Doris l2.snapshot / book_3s
+  fields:
+  - 快照时间
+  - 最优买价
+  - 最优卖价
+  - 已确认竞价价
+  frequency: 官方快照或3s
+  history_from: 2020-01-02（清单口径）
+  coverage: 沪深股票
+  point_in_time: true
+  status: to_check
+computed_forms:
+- raw
+- other
+overlap:
+  nearest_existing: f77_algo_trend8_oppose；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f51_revcycle_c
+  note: 旧列测开盘内部趋势、反向事件或路径效率；本族以真实竞价价和调整后昨收界定被否决的隔夜状态。若只剩早盘收益效果，按falsifier否定独立机制
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无；读取已有开盘价与截止前盘口。可用已验收分钟收盘替代价格观测的变体是C1，但最晚完成且已到达09:35标签，绝不用09:36。
+sources:
+- type: official
+  who: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  authors: 深圳证券交易所
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    第4.4节及5.2.3定义除权除息参考，3.1.4–3.1.5规定回转交易；本源仅支持制度背景
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: paper
+  authors: Hong, Harrison; Stein, Jeremy C.
+  year: 1999
+  title: A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets
+  journal: The Journal of Finance
+  doi: 10.1111/0022-1082.00184
+  url: https://doi.org/10.1111/0022-1082.00184
+  checked: 'no'
+  note: '报告a文献编号：AU02。
+
+    仅作信息扩散与价格反应的理论背景；跨昨收阈值与本持有期预测为推测
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 开盘对隔夜定价的否决
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-GAP-REJECTION-001；文本起始行1418。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
+review: []
+status: idea

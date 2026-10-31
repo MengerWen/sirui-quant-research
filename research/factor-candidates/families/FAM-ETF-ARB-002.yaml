@@ -1,0 +1,84 @@
+family_id: FAM-ETF-ARB-002
+dimension_id: DIM-ETF-ORDERFLOW
+name: ETF 折溢价隐含套利股票腿
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: ETF 二级市场价格偏离 IOPV 时，授权参与人和套利者有动力做 ETF 与股票篮子的相对价值交易；这种股票腿是机械套利流，而不是单股基本面观点。实际股票腿方向还受库存、期货替代和申赎规则影响，因此只能做概率性解释。
+  observation: 对每只 ETF 计算 09:30–09:35 当时可见的 ETF 价格相对 IOPV 的折溢价，并结合 ETF 自身主动订单压力；按成分权重和 ETF 活跃度映射成目标股的“套利应有股票腿方向与强度”。
+  prediction: 目标股算法流越与折溢价隐含套利股票腿一致，算法信号越偏流动性型、长持有期强度越弱；若目标股算法流明显逆着 ETF 套利压力仍持续，则其特质信号更强。
+  horizon: 10 分钟最直接；机械套利冲击通常应比信息型流更早衰减，故对收盘信号主要是负向 conditioner。
+  link_to_algo: Q3：识别算法流是否可能是 ETF 套利股票腿。Q4：ETF 大幅折溢价和跨市场套利活跃时，大量股票算法流的解释会系统性改变。
+  falsifier: 在 IOPV 时间戳和成分权重准确的前提下，ETF 套利隐含方向与股票算法流的匹配程度不影响任何冲击回吐或持续性。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - ETF 09:30–09:35 当时可见交易价格
+  - ETF 同时点 IOPV
+  - 当日有效 ETF 成分权重
+  - ETF 09:30–09:35 L2 订单流
+data:
+- source: 公司 ETF L2
+  fields:
+  - 价格
+  - order
+  - trade
+  - cancel
+  - snapshot
+  status: per_inventory_1027
+- source: 公司/RQData ETF IOPV
+  fields:
+  - IOPV
+  note: 附件列为可用数据种类，但 ETF 分钟历史需要单独安排下载并核对 PIT 时间戳
+  status: to_check
+- source: 公司 ETF 成分
+  fields:
+  - 成分
+  - 权重
+  status: to_check
+computed_forms:
+- raw
+- cs_rank
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f110_taker_buy_pressure；f111_taker_sell_pressure
+  note: 现有因子没有 ETF IOPV、ETF 折溢价或跨证券套利信息。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 需单独拉取并验收 ETF 分钟/IOPV 全历史；实际申赎份额或 PCF 变动若要加入则目前仍需确认
+sources:
+- type: paper
+  doi: 10.1111/jofi.12727
+  url: https://doi.org/10.1111/jofi.12727
+  authors: Ben-David, Franzoni & Moussawi
+  year: '2018'
+  title: Do ETFs Increase Volatility?
+  checked: 'no'
+  note: 'Ben-David, Franzoni & Moussawi, 2018, Do ETFs Increase Volatility?, Journal of Finance, DOI 10.1111/jofi.12727
+
+    美国市场；支持 ETF 套利将流动性冲击传给底层证券的渠道，不支持 ETF 必然领先。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美国股票/ETF；支持 ETF 套利渠道把非基本面流动性冲击传播到底层证券。'
+- type: inference
+  checked: 'no'
+  note: A 股 09:35 折溢价映射到个股算法流为推测；实际股票腿可被期货和库存替代。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: ETF 折溢价隐含套利股票腿
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-ETF-ARB-002；文本起始行1041。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: ETF 折溢价 × ETF 订单压力 × 成分权重的股票映射
+review: []
+status: idea

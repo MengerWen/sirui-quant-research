@@ -1,0 +1,70 @@
+family_id: FAM-ACTIVITY-ATTENTION-001
+dimension_id: DIM-PREV-ACTIVITY
+name: 前日异常换手的注意力延续
+route: B
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。前日异常交易活跃使股票进入投资者的候选清单；尚未持有该股的人可以加入买方，而不能无约束地卖空，因此注意力若在次晨继续到达，新增需求更可能表现为买压。异常换手也可能伴随坏消息，所以注意力渠道不是对全部放量的因果解释。
+  observation: 先用单边成交股数除以当日可用流通股本得到历史日换手；主量为T-1换手除以T-21至T-2的20日平均换手。历史至少15个有效交易日，停牌日剔除，分母为0或股本不可知时缺失；不混用总股本与流通股本，也不用今日最终换手。基准不含T-1，以免事件自身压低异常程度。
+  prediction: 若注意力尚在延续，异常换手比值越高，今日09:35以后新增买方需求越强，10分钟至上午收益越偏正；低值没有这个额外买压渠道。到收盘可能已回吐，不预设同样正号能持续全天。
+  horizon: 重点是09:35后10分钟及上午；如果注意力买入全部在09:35前发生，则超出本研究可获益窗口。
+  link_to_algo: 无直接关系。推动价格的渠道是异常活跃引发的关注和受卖空约束的不对称新增买入，独立于是否观察到算法拆单。
+  falsifier: 若控制公开事件、价格路径和通常成交容量后，异常换手不对应09:35后新增买入压力，或注意力买入早在09:35前结束，则本周期的注意力延续逻辑不成立；只有更高波动不构成支持。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1及更早21个交易日的日成交量
+  - 各历史交易日当时可知的流通股本
+  - 截至T-1的交易状态和交易日历
+data:
+- source: 公司股票日线、股本和交易日历
+  fields:
+  - 成交股数
+  - 流通股本
+  - 股本生效日
+  - 交易状态
+  frequency: 1d
+  history_from: 日线清单最早至2000年；流通股本逐日历史起点待核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+- cs_rank
+- industry_relative
+overlap:
+  nearest_existing: f54_algo_union_strength；f110_taker_buy_pressure；f111_taker_sell_pressure
+  note: 既有列描述今日开盘订单识别与主动压力，未加入昨日换手相对自身基准的注意力状态。本族不把高换手当作算法资金本身，也不等同于历史容量水平。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 无
+sources:
+- type: paper
+  authors: Barber & Odean
+  year: 2008
+  title: 'All That Glitters: The Effect of Attention and News on the Buying Behavior of Individual and Institutional
+    Investors'
+  journal: Review of Financial Studies 21(2), 785-818
+  doi: 10.1093/rfs/hhm079
+  url: https://doi.org/10.1093/rfs/hhm079
+  checked: 'no'
+  note: '报告a文献编号：EX03。
+
+    美国客户交易记录按日聚合：大型折扣券商1991-01至1996-11，零售券商1997-01至1999-06，小型折扣券商1996-01至1999-06-15，机构Plexus 1993-01至1996-03。论文支持注意力与买卖选择不对称；其异常成交量分析主要为同日关系，不能直接证明昨日换手预测A股09:35后收益，后者为推测。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 前日异常换手的注意力延续
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-ACTIVITY-ATTENTION-001；文本起始行919。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

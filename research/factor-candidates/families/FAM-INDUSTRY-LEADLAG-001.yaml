@@ -1,0 +1,148 @@
+family_id: FAM-INDUSTRY-LEADLAG-001
+dimension_id: DIM-INDUSTRY-FLOW
+name: 高流动性同业先动与个股未吸收差额
+route: B
+role: predictor
+scope: stock
+logic:
+  mechanism: '报告a：
+
+    推测：行业信息更容易先反映在流动性较好的同业价格中，随后由估值比较、组合重估和交易者追随传到其他股票；没有理由先验认定每天涨幅最大的股票就是真正的信息龙头。
+
+
+    报告b：
+
+    行业共同信息可能先进入高流动性、高关注度股票，随后传到同行；目标股尚未完成调整时，行业领先股票的早盘特质收益可以提供短期方向。'
+  observation: '报告a：
+
+    在T−1按过去20日平均成交额，为每股选同业中排除自身的前三只高流动性股票，按这些历史成交额加权形成固定同业篮子；不按当天涨幅选股。用截至T−1的60日日收益分别估计本股与篮子的市场beta，再在市场残差上估计本股对篮子的回归载荷。因子为该载荷乘篮子09:30–09:35的市场残差收益，再减本股同窗市场残差收益，单位bp。至少40个历史有效日、至少3个有效同业及同步价格，否则缺失；大盘基准使用同一时点可得的固定宽基指数或预先固定股票篮子。
+
+
+    报告b：
+
+    在每个行业内用前期成交额/流通市值确定若干稳定候选 leader，再用 09:30–09:35 的行业相对收益识别当日领先；目标股因子是 leader 的行业相对收益减目标股行业相对收益，并排除目标股自身。'
+  prediction: '报告a：
+
+    差额为正且越大，表示同业共同信息对应的本股可比价格变化尚未充分出现，预计本股之后收益越高；差额为负则预计越低。若个股差额来自独立公司消息，补涨推测可能失败，不能把回归映射称为真实公允价值。
+
+
+    报告b：
+
+    leader 明显上涨而目标股相对行业滞后时，目标股后续收益偏正；leader 明显下跌而目标股尚未跟随时，后续偏负。'
+  horizon: '报告a：
+
+    首先预计出现在09:35–09:45；若09:35前已完成价格发现，则本族在我们的任何持有期都不应继续有效。延伸到午前为更强的待证推测，不预设一直到收盘。
+
+
+    报告b：
+
+    主要 10 分钟到上午；到收盘预计衰减。'
+  link_to_algo: '报告a：
+
+    无直接关系。B路线渠道是同业信息分步进入个股价格；原算法信号、本股消息与差额的交互交给树，不在本族提前相乘。
+
+
+    报告b：
+
+    无直接关系。渠道是行业共同信息的异步价格发现和资金从先动龙头向滞后成分扩散。'
+  falsifier: '报告a：
+
+    预先指定的流动性同业并不先于目标反应，或去除共同市场变动与异步报价后不存在后续追赶；若将同业收益替换成无关股票得到同样关系，则更可能是本股短期反转而非行业信息传递。
+
+
+    报告b：
+
+    行业 leader 和 laggard 的早盘相对价格差在后续不收敛，或所谓 lead-lag 完全由市场 beta 和静态规模暴露解释。'
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 截至前一交易日的行业成员、20日成交额及60日日收益
+  - 本股、固定同业篮子与大盘09:30–09:35已完成且已收到的价格
+  - 1分钟实现若使用09:35标签，须已完成并实际到达；否则退到共同可得端点，禁止09:36
+  - 前一交易日及更早的行业归属、成交额和流通市值
+  - 行业内股票 09:30–09:35 已发生价格
+data:
+- source: Doris股票日线、历史行业及RQData股票/指数1分钟线
+  fields:
+  - 复权日收益
+  - 成交额
+  - 行业生效信息
+  - 分钟收盘价
+  - 时间标签
+  - 行业
+  - 流通市值
+  - 价格
+  frequency: 1d及1m
+  history_from: 股票分钟2020年样本可得；指数逐品种起点/到达待核
+  coverage: stock
+  point_in_time: true
+  note: 整日API返回不得变成整日特征；同业篮子与回归系数全部在T−1冻结。若用公司快照可避免分钟线首次到达未核问题，但相应实现成本为C2。
+  status: to_check
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f78_algo_trend32_align；f79_algo_trend32_oppose；f54_algo_union_strength
+  note: '报告a：旧列将本股局部趋势与本股算法识别结合；本族使用预先指定的其他股票价格、滞后估计的共动载荷和未吸收差额，不预乘本股算法强度。普通行业收益与所谓龙头收益若只换权重，作为本族组定义变体，不另立信息扩散族。
+
+    报告b：现有算法库没有跨股票行业 lead-lag。'
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: '报告a：若股票/指数分钟全期缓存已经齐备则无；附件未确认完成状态，若缺则补60日日线及所需开盘分钟，不把接口可得当成下载已完成。
+
+  报告b：无'
+sources:
+- type: paper
+  authors: Nicolas Huth; Frédéric Abergel
+  year: 2014
+  title: High frequency lead/lag relationships — Empirical facts
+  journal: Journal of Empirical Finance, 26, 41–58
+  doi: 10.1016/j.jempfin.2014.01.003
+  url: https://arxiv.org/abs/1111.7103
+  checked: 'yes'
+  note: '报告a文献编号：MI04。
+
+    欧洲股票及股指期货、2010-03-01至2010-05-31、毫秒时间戳逐笔报价/成交；支持高流动性资产可能先动，但原文剔除开收盘各半小时。A股开盘前五分钟及10分钟持有期为明确迁移推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: inference
+  checked: 'no'
+  note: 前三只同业的选择、历史载荷映射和未吸收差额均为本轮设计，不声称论文直接给出该公式。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 高流动性同业先动与个股未吸收差额
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-INDUSTRY-LEADLAG-001；文本起始行1965。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+- type: paper
+  doi: 10.1093/revfin/hhm003
+  url: https://doi.org/10.1093/revfin/hhm003
+  authors: Hou
+  year: '2007'
+  title: Industry Information Diffusion and the Lead-lag Effect in Stock Returns
+  checked: 'no'
+  note: 'Hou, 2007, Industry Information Diffusion and the Lead-lag Effect in Stock Returns, Review of Financial
+    Studies, DOI 10.1093/revfin/hhm003
+
+    美股 1963–2001；行业内大公司与小公司存在信息扩散型 lead-lag。非 A 股高频证据。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美股 1963–2001；行业内大公司—小公司 lead-lag，作为 B 路线机制先例。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 行业龙头—滞后股开盘扩散
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-IND-LEADLAG-002；文本起始行940。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 在T−1按过去20日平均成交额，为每股选同业中排除自身的前三只高流动性股票，按这些历史成交额加权形成固定同业篮子；不按当天涨幅选股。用截至T−1的60日日收益分别估计本股与篮子的市场beta，再在市场残差上估计本股对篮子的回归载荷。因子为该载荷乘篮子09:30–09:35的市场残差收益，再减本股同窗市场残差收益，单位bp。至少40个历史有效日、至少3个有效同业及同步价格，否则缺失；大盘基准使用同一时点可得的固定宽基指数或预先固定股票篮子。
+review: []
+status: specified

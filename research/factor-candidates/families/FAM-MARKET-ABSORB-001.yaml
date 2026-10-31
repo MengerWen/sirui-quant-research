@@ -1,0 +1,68 @@
+family_id: FAM-MARKET-ABSORB-001
+dimension_id: DIM-MARKET-OPEN
+name: 开盘后共同价格压力的释放方向
+route: B
+role: predictor
+scope: market
+logic:
+  mechanism: 全市场开盘供需在不同时间到达。若最初卖压被新到买盘持续吸收，之后尚未完成的买盘和风险敞口回补可能继续推高一篮子股票；持续卖压则方向相反。共同压力是否短暂，必须与个股知情流分开观察。
+  observation: 在T-1已确定的沪深A股名单中，取当日09:31首根分钟线open为起点、最后共同可用分钟close为终点，计算各股开盘后对数收益bp，取等权截面中位数。只纳入首分钟实际有成交、价格有效且未停牌者；缺失不填零，同时保留有效覆盖数。以全市场中位数避免少数指数权重股主导；宽基加权口径是同族变体。
+    先固定全市场共同终点；终点缺失股票剔除，不让各股自行采用不同终点。
+  prediction: 主假说为正方向：开盘后共同收益越正，09:35之后的共同收益越正；越负则越负。在市场低开时正值表示回补，高开时正值表示延续，由树与市场跳空分别组合。若价格发现已在09:35完成，则没有这一后续效应。
+  horizon: 主要09:35至09:45，其次上午；不把五分钟共同路径自动外推成全天趋势。
+  link_to_algo: 无直接关系。B路线渠道为尚未完成的市场篮子交易及库存风险吸收推动共同价格；树可与个股暴露及算法输入交互，本族不预乘算法方向。
+  falsifier: 当开盘后共同价格压力更向上时，后续共同价格反而稳定回吐或不再延续；尤其若只剩市场beta暴露且不改善对共同路径的解释，则该持续吸收机制应被否定。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1确定的股票名单和停复牌信息
+  - 当日结束标签09:31至最后共同已完成且已到达的分钟线，最多09:35；09:36禁止
+  - 历史同口径统计截至T-1
+data:
+- source: RQData股票1分钟线及公司交易日历/证券状态
+  fields:
+  - open
+  - close
+  - volume
+  frequency: 1m
+  history_from: 按既定股票分钟数据实际覆盖
+  coverage: market
+  point_in_time: true
+  note: 端点和首次到达待核；首分钟和终点时间必须统一，不让有延迟的证券采用决策后数据；PIT字段表示所要求的计算合同，不表示已验收。
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- vs_prior_window
+overlap:
+  nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align；f89_algo_contiguous_path_efficiency
+  note: 原库是个股、短响应窗、算法条件下统计；新增全市场同期分布。不能再把同一个全市场收益的均值、中位数和加权值拆成三个族。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 无新增数据种类，复用既定股票分钟线任务；其全期完成状态未核。
+sources:
+- type: theory
+  authors: Markus K. Brunnermeier; Lasse Heje Pedersen
+  year: '2009'
+  title: Market Liquidity and Funding Liquidity
+  journal: The Review of Financial Studies 22(6), 2201–2238
+  doi: 10.1093/rfs/hhn098
+  url: https://www.princeton.edu/~markus/research/papers/liquidity.pdf
+  checked: 'yes'
+  note: '报告a文献编号：RO02。
+
+    供需异步到达与共同流动性机制；本因子的正向日内延续、五分钟窗口和A股迁移均为推测，理论并不保证延续。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 开盘后共同价格压力的释放方向
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-MARKET-ABSORB-001；文本起始行225。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

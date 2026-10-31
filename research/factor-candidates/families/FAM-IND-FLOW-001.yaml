@@ -1,0 +1,63 @@
+family_id: FAM-IND-FLOW-001
+dimension_id: DIM-INDUSTRY-FLOW
+name: Leave-one-out 行业算法流共振
+route: A
+a_question:
+- Q1
+- Q3
+role: conditioner
+scope: industry
+logic:
+  mechanism: 行业基金、保险配置、行业 ETF 或共同信息交易往往通过一篮子股票执行；若同行业很多股票同时出现同方向算法流，单股母单更可能属于一个行业级任务，而不是孤立随机执行。
+  observation: 对每个申万一级/二级行业，在剔除目标股票后，聚合 09:30–09:35 其他成分股的算法净方向、同方向股票占比、算法强度加权均值和同步启动比例。
+  prediction: 行业算法流越同向、越广泛，行业整体后续收益越沿该方向，且目标股同方向算法单越容易持续；行业流与目标股算法方向相反时，目标股信号受到抑制。
+  horizon: 上午到收盘；组合调仓可覆盖全天。
+  link_to_algo: Q1：行业多股同时执行意味着可能存在更大的篮子母单。Q3：共同行业流说明单股算法流至少部分可由行业配置解释，需与公司特质事件区分。
+  falsifier: leave-one-out 行业算法共振与目标股后续算法续发、行业价格方向都无关。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日历史有效的申万行业映射
+  - 行业内其他股票 09:30–09:35 算法输出
+data:
+- source: 公司/RQData 历史行业映射
+  fields:
+  - 申万一级
+  - 申万二级
+  status: to_check
+- source: 公司全市场 L2 与现有算法输出
+  fields:
+  - 算法方向
+  - 算法强度
+  - 事件时间
+  status: to_check
+computed_forms:
+- raw
+- industry_relative
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f54_algo_union_strength；f55_algo_family_breadth
+  note: 旧列在单股内部聚合算法族；本族在同行业内跨股票聚合，而且目标股自身从行业统计中剔除。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '无
+
+  成本核对：原文同步启动比例需要事件时点工件；只复用已有整窗列做行业证据聚合可为C0，直接复用事件工件时C2。'
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测；行业篮子母单与现有算法识别的结合为本项目设计。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: Leave-one-out 行业算法流共振
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-IND-FLOW-001；文本起始行897。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: leave-one-out 行业算法 breadth 与同向比例
+review: []
+status: idea

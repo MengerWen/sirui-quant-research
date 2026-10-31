@@ -1,0 +1,115 @@
+family_id: FAM-AUCTION-REVISION-001
+dimension_id: DIM-AUCTION-PRICE
+name: 竞价后段重定价
+route: A
+a_question:
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。开盘前分批到达的投资者在竞价后段补充有价格约束的订单，使清算价格修正；若一部分信息解读或配置任务尚未结束，连续交易中的算法单可能继续执行同一方向的重估。后段报价承诺并不等于知情交易证明。
+  observation: 以09:20之后30秒内的第一帧有效虚拟参考价为起点，以已确认09:25竞价成交价为终点，计算终点相对起点的价格变化bp，向上为正。起点无有效虚拟价、最终无竞价成交或字段语义未核时为缺失。历史标准化只用截至T-1的同口径序列；不以最终价相对昨收替代本量。
+  prediction: 基线假说为数值越正，09:35之后收益越高；越负，收益越低。若后段重估已在09:35前全部吸收，则后续作用应消失，不能据竞价方向强行判定算法单知情。
+  horizon: 首先应在09:35至09:45出现，信息继续消化时可延续至11:29；仅有跨日效应不满足本任务。
+  link_to_algo: Q3。补充算法单出现之前的独立定价路径；算法买入与后段上修相遇，支持其延续新估值的解释；买入与后段下修相遇则需要另一种解释。两者关系交给树学习，不预先相乘。
+  falsifier: 在最终隔夜跳空、竞价成交规模和09:30至09:35已发生价格变化相近时，后段上修既没有后续同向交易压力，也没有更高的未来收益，或稳定反向，则本族的延迟重估机制被否定。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日09:20至09:25已收到的竞价快照
+  - 当日09:25已确认的竞价成交价
+  - 截至前一交易日收盘的同口径历史
+data:
+- source: Doris l2.snapshot 开盘竞价投影
+  fields:
+  - 快照时刻
+  - 虚拟参考价
+  - 已确认最终竞价价
+  frequency: 逐快照
+  history_from: 2020-01-02（清单口径）
+  coverage: 沪深股票
+  point_in_time: true
+  note: PIT为计算要求；虚拟价/最终价语义及实际到达仍待核
+  status: to_check
+- source: Doris l2.trade 竞价成交核验
+  fields:
+  - 成交时刻
+  - 实际成交价
+  - 成交量
+  frequency: 逐笔
+  coverage: 沪深股票
+  point_in_time: true
+  note: 沪市最终撮合记录位置待核，不由窄窗无记录推断无竞价
+  status: to_check
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f78_algo_trend32_align；f79_algo_trend32_oppose
+  note: 旧列在09:30至09:35内部以算法证据调节短时趋势；本族测09:20至09:25虚拟清算价到实际竞价价的修正，不是旧列换分母
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无新增数据种类；需读取已有竞价快照并核验两市字段，历史标准化另取过去20个有效交易日同窗快照。
+sources:
+- type: official
+  who: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  authors: 深圳证券交易所
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  who: 上海证券交易所
+  title: Trading Mechanism
+  url: https://english.sse.com.cn/start/trading/mechanism/
+  authors: 上海证券交易所
+  year: 网页未标日期；2026-10-31查阅
+  checked: 'no'
+  note: '报告a文献编号：AU01。
+
+    仅支持集合竞价统一清算机制；不援引该页旧的IPO或风险警示涨跌幅说明
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: paper
+  authors: Hong, Harrison; Stein, Jeremy C.
+  year: 1999
+  title: A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets
+  journal: The Journal of Finance
+  doi: 10.1111/0022-1082.00184
+  url: https://doi.org/10.1111/0022-1082.00184
+  checked: 'no'
+  note: '报告a文献编号：AU02。
+
+    理论模型支持渐进信息扩散；竞价后段修正对A股本持有期的方向是推测
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  authors: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 竞价后段重定价
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-AUCTION-REVISION-001；文本起始行984。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

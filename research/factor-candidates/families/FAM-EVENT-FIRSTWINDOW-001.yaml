@@ -1,0 +1,108 @@
+family_id: FAM-EVENT-FIRSTWINDOW-001
+dimension_id: DIM-EVENT-CLOCK
+name: 公告后的第一可交易窗口
+route: A
+a_question:
+- Q3
+role: conditioner
+scope: stock
+logic:
+  mechanism: 公司公告在休市期间公开后，09:15–09:25 竞价和 09:30 起连续交易构成市场第一次集中交易机会。此时机构可能在阅读、审批和形成指令后启动算法母单；与已经被交易多日的旧公告相比，算法流更可能与新信息有关。
+  observation: 记录 09:35 时最近一条已确认首次公开公告的年龄，并标记“该公告发布后今天是否是第一个可交易日/第一个连续竞价窗口”；财报类可进一步区分公告在前日收盘后、当日开盘前或更早。
+  prediction: 对收益方向不做单调预测。事件越新、越接近第一可交易窗口，算法流属于信息处理的概率越高；但它可能顺着竞价价格继续交易，也可能纠正开盘定价，所以对算法信号方向的净作用在没有公告语义时未知。
+  horizon: 10 分钟到收盘；信息复杂、机构审批较慢的事件可能持续到收盘甚至多日，但多日部分超出本轮主周期。
+  link_to_algo: Q3：新公告之后的第一可交易窗口是区分信息驱动母单与日常流动性/再平衡母单的事件标签。
+  falsifier: 在首次公开时间严格 PIT 对齐后，新公告第一可交易窗口内的算法流在价格留存、执行持续时间或与竞价反应关系上与无新公告日完全没有区别。
+direction:
+  target: algo_signal_strength
+  sign: unknown
+  note: 没有公告文本方向、盈利 surprise 或市场预期时，新事件只能提高“信息驱动”的先验，不能确定算法方向是否会延续；中国盈余公告还存在 overnight 与 intraday 方向差异。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 按首次公开时间不晚于 09:35 的公告元信息
+  - 交易日历
+  - 停复牌信息
+  - PIT 财务公告时间
+data:
+- source: RQData PIT 财务
+  fields:
+  - 公告时点
+  - 财务披露元信息
+  status: to_check
+- source: RQData get_announcement 元信息
+  fields:
+  - 公告时间
+  - 公告类型
+  note: 附件仅验证单样本；info_date/create_tm/rice_create_tm 不能未经核对直接视为首次公开时间
+  status: to_check
+- source: 公司交易日历与停复牌参考数据
+  fields:
+  - 交易日
+  - 停复牌
+  status: per_inventory_1027
+computed_forms:
+- raw
+- cs_rank
+- other
+overlap:
+  nearest_existing: f04_fastcancel_1s_c；cph01_cancel_phase_kernel_energy
+  note: 现有 340/344 因子没有公告、财务或事件时钟。 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 全量非财务公告的首次公开时间戳仍需验收；若现有元信息不能恢复首次公开时点，需要新增公告时点数据
+sources:
+- type: paper
+  doi: 10.1016/0304-405X(84)90024-2
+  url: https://doi.org/10.1016/0304-405X(84)90024-2
+  authors: Patell & Wolfson
+  year: '1984'
+  title: The intraday speed of adjustment of stock prices to earnings and dividend announcements
+  checked: 'no'
+  note: 'Patell & Wolfson, 1984, The intraday speed of adjustment of stock prices to earnings and dividend announcements,
+    Journal of Financial Economics, DOI 10.1016/0304-405X(84)90024-2
+
+    美国公告与日内价格；初始价格反应在公告后数分钟出现。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美国公告日内数据；初始价格反应可在数分钟内出现，支持事件年龄的重要性。'
+- type: paper
+  doi: 10.1016/j.jcorpfin.2023.102471
+  url: https://doi.org/10.1016/j.jcorpfin.2023.102471
+  authors: Liu, Hope & Hu
+  year: '2023'
+  title: 'Earnings announcements in China: Overnight-intraday disparity'
+  checked: 'no'
+  note: 'Liu, Hope & Hu, 2023, Earnings announcements in China: Overnight-intraday disparity, Journal of Corporate
+    Finance, DOI 10.1016/j.jcorpfin.2023.102471
+
+    中国盈余公告；隔夜第一交易窗口与日内连续交易反应不同。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国盈余公告；隔夜和日内反应显著不同，支持 first-tradable-window 与 gap/事件时钟设计。'
+- type: theory
+  doi: 10.2307/1913210
+  url: https://doi.org/10.2307/1913210
+  authors: Kyle
+  year: '1985'
+  title: Continuous Auctions and Insider Trading
+  checked: 'no'
+  note: 'Kyle, 1985, Continuous Auctions and Insider Trading, Econometrica, DOI 10.2307/1913210
+
+    理论支持知情交易者将信息逐步通过交易融入价格；不直接验证 A 股算法拆单。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：理论模型；支持信息通过分步交易进入价格，不能视为 A 股算法拆单的直接实证。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 公告后的第一可交易窗口
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-EVENT-FIRSTWINDOW-001；文本起始行1098。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 距最近公告的自然小时/交易时段年龄；是否第一可交易窗口的布尔或分箱变量
+review: []
+status: idea

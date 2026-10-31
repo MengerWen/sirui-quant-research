@@ -1,0 +1,157 @@
+family_id: FAM-RESPONSE-RETENTION-001
+dimension_id: DIM-PRICE-RESPONSE
+name: 已完成订单流冲击的价格保留
+route: A
+a_question:
+- Q2
+- Q3
+role: conditioner
+scope: stock
+logic:
+  mechanism: '报告a：
+
+    推测：短暂库存或流动性需求造成的位移可能在补单后回吐；包含新信息、或者仍有持续需求的订单流更可能使价格暂时停留在新水平。前者与后者在09:35前已经完成的响应段上可以提供区分线索。
+
+
+    报告b：
+
+    信息型订单流推动的价格更可能在新水平得到后续交易确认；纯流动性冲击更容易在对手盘补充后回吐。虽然 09:35 时无法观察真正的永久冲击，但可以观察窗口内已经发生的短期留存。'
+  observation: '报告a：
+
+    扫描10秒箱，按箱结束时已经可见的算法识别分数冻结标签；算法主动净成交绝对额/ADV超过该股过去20日同一开盘窗口箱值的75%分位、且箱内价格沿净流方向至少移动1个tick时选为事件。每选中一箱，跳过其后30秒以避免重复计同一响应。令d为该箱算法净流方向，比较d乘事件后30秒相对事件前的中间价变动，与d乘事件结束时相对事件前变动之比；主量对买向、卖向事件分别取比值中位数，分别存为本族方向变体。事件结束不得晚于09:34:30；30秒端点只能用09:35前报价。某一方向有效事件少于2个、初始位移不足1
+    tick或报价缺失时缺失。
+
+
+    报告b：
+
+    对 09:30–09:35 已发生的算法方向价格冲击，记录达到的最大同向位移、随后到 09:35 前最后可用价格的回撤，以及冲击后若干秒/分钟内中间价是否仍位于冲击后的新水平。'
+  prediction: '报告a：
+
+    某一方向的保留比值越大，预期同一方向的算法信号随后越强；不能用买向高保留去支持卖向信号，反之亦然。比值接近0表示已回吐，负值表示已反向，同侧延续预期较弱。大于1表示仍在扩张，不机械截成1，也不据此命名为永久冲击。
+
+
+    报告b：
+
+    同方向价格留存越高、回撤越小，算法单信号越强，尤其应提高到 11:29 和收盘的持续性；快速回吐则减弱。'
+  horizon: '报告a：
+
+    09:35–09:45最直接；若它确实反映持续信息而非仅持续执行，关系才可能保持到11:29或收盘。
+
+
+    报告b：
+
+    本身在 09:35 前形成，但主要预测上午和收盘的留存。'
+  link_to_algo: '报告a：
+
+    Q2：已发生推动是否容易被收回；Q3：为信息型与短暂流动性型解释提供可证伪线索。30秒价格保留不能确认知情交易，未完成的非知情母单也能产生相同现象。
+
+
+    报告b：
+
+    Q3：用已经发生的“冲击是否很快回吐”作为信息型与临时流动性型资金的早期代理。'
+  falsifier: '报告a：
+
+    在后续流量持续程度相近、排除同期行业消息后，高保留事件对应的后续算法方向收益不更强，或先前保留只由随后仍在成交的同一方向流量解释、订单一停就完全回吐。
+
+
+    报告b：
+
+    09:35 前的价格留存和快速回吐，对 09:35 后更长时段的留存没有任何预测差别。'
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30至09:34:30已完成的候选事件及各事件结束时已经可见的识别证据
+  - 事件前、事件结束和其后30秒的已收到报价，全部严格早于09:35
+  - 截至前一交易日的20日开盘箱级压力分布及ADV
+  - 当日已知最小价格变动单位
+  - 09:30–09:35 逐笔算法事件
+  - 每个事件之后、但严格早于 09:35 的成交价或中间价
+data:
+- source: Doris L2成交、现有订单识别中间结果及官方报价
+  fields:
+  - 成交时间
+  - 主动方向
+  - 成交金额
+  - 当时已可见算法识别权重
+  - 买一价
+  - 卖一价
+  - 报价时间
+  - 事件时间
+  - 算法方向
+  - 成交价
+  - bid
+  - ask
+  frequency: event
+  history_from: 2020-01-02（按清单；事件时点中间结果待核）
+  coverage: stock
+  point_in_time: true
+  note: 报价只能向后取已见值；不得用之后30秒响应补出的识别分数反过来定义冲击事件。若只有09:35整窗标签而无法回放事件时分数，本族暂缺，不能以事后标签替代。
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- other
+- cs_rank
+- industry_relative
+overlap:
+  nearest_existing: f95_algo_trade_count_impact_illiquidity；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength；f121_cancel_impact_signed_250ms；f44_deplete_c；f45_spread_nar_c；f45_spread_wid_c；f46_imbflip_c；f81_algo_recent_jump
+  note: '报告a：最近的是即时冲击、整段路径回撤和撤单后250ms响应；本族以已完成主动压力事件为锚，比较同一次价格位移的保留，分离初始推动与随后回吐。不是把已有整窗最大回撤改名。
+
+    报告b：旧列包含局部盘口响应模板；本族以整段算法流造成的价格位移和回撤为对象，并严格截断在 09:35 前。'
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '报告a：无外部新数据；需按事件时点回放/冻结识别分数，再聚合过去20日开盘事件。若生产中间层已保存当时已可见分数，可降为C2。
+
+  报告b：无'
+sources:
+- type: paper
+  authors: Anna A. Obizhaeva; Jiang Wang
+  year: 2013
+  title: Optimal trading strategy and supply/demand dynamics
+  journal: Journal of Financial Markets, 16(1), 1–32
+  doi: 10.1016/j.finmar.2012.09.001
+  url: https://www.nber.org/papers/w11444
+  checked: 'yes'
+  note: '报告a文献编号：MI02。
+
+    供需动态与暂时冲击恢复的理论框架，无作为本族依据的A股样本。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: inference
+  checked: 'no'
+  note: 把有限30秒保留用于Q3和更长持有期的方向判断是推测，不把短期保留等同于永久信息。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 已完成订单流冲击的价格保留
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-RESPONSE-RETENTION-001；文本起始行1584。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 算法推动价格的窗口内留存率
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-IMPACT-RETENTION-002；文本起始行795。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: '扫描10秒箱，按箱结束时已经可见的算法识别分数冻结标签；算法主动净成交绝对额/ADV超过该股过去20日同一开盘窗口箱值的75%分位、且箱内价格沿净流方向至少移动1个tick时选为事件。每选中一箱，跳过其后30秒以避免重复计同一响应。令d为该箱算法净流方向，比较d乘事件后30秒相对事件前的中间价变动，与d乘事件结束时相对事件前变动之比；主量对买向、卖向事件分别取比值中位数，分别存为本族方向变体。事件结束不得晚于09:34:30；30秒端点只能用09:35前报价。某一方向有效事件少于2个、初始位移不足1
+  tick或报价缺失时缺失。
+
+  已实现冲击的窗口内回撤率和价格留存率'
+review: []
+status: specified

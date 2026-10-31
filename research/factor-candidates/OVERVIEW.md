@@ -87,12 +87,12 @@
 | --- | --- | --- | --- | --- | --- |
 | DIM-A50-OFFSHORE | — | — | — | — | — |
 | DIM-AH-RELATIVE | — | — | — | — | — |
-| DIM-ALGO-CROWDING | — | — | — | — | — |
+| DIM-ALGO-CROWDING | 1 | 1 | — | 4 | — |
 | DIM-ANALYST | — | — | — | — | — |
 | DIM-AUCTION-CANCEL | — | — | — | — | — |
 | DIM-AUCTION-CARRY | — | — | — | — | — |
-| DIM-AUCTION-DEMAND | — | — | — | — | — |
-| DIM-AUCTION-PRICE | — | — | — | — | — |
+| DIM-AUCTION-DEMAND | 3 | 3 | 1 | — | — |
+| DIM-AUCTION-PRICE | — | — | 3 | 2 | — |
 | DIM-BUYBACK | — | — | — | — | — |
 | DIM-CANCEL-SUPPLY | — | — | — | — | — |
 | DIM-CB-CONVERSION | — | — | — | — | — |
@@ -105,25 +105,25 @@
 | DIM-ECONOMIC-NETWORK | — | — | — | — | — |
 | DIM-ETF-BASKET | — | — | — | — | — |
 | DIM-ETF-CREATION | — | — | — | — | — |
-| DIM-ETF-ORDERFLOW | — | — | — | — | — |
+| DIM-ETF-ORDERFLOW | 1 | 1 | 3 | 1 | 1 |
 | DIM-ETF-OWNERSHIP | — | — | — | — | — |
 | DIM-ETF-PREMIUM | — | — | — | — | — |
-| DIM-EVENT-CLOCK | — | — | — | — | — |
-| DIM-EXEC-CROSSDAY | — | — | — | — | — |
-| DIM-EXEC-PROGRESS | — | — | — | — | — |
+| DIM-EVENT-CLOCK | 1 | — | 3 | 1 | — |
+| DIM-EXEC-CROSSDAY | 2 | — | 2 | — | — |
+| DIM-EXEC-PROGRESS | 4 | 2 | — | — | — |
 | DIM-EXEC-SCHEDULE | — | — | — | — | — |
 | DIM-FLOAT-CAPACITY | — | — | — | — | — |
 | DIM-FLOAT-SUPPLY | — | — | — | — | — |
 | DIM-FLOWS-HISTORY | — | — | — | — | — |
 | DIM-FUND-REDEMPTION | — | — | — | — | — |
-| DIM-FUT-BASIS | — | — | — | 1 | — |
+| DIM-FUT-BASIS | — | — | — | 1 | 1 |
 | DIM-FUT-LEAD | — | — | — | — | — |
 | DIM-FUT-TERM | — | — | — | — | — |
 | DIM-FX | — | — | — | — | — |
 | DIM-HIST-TRDSIZE | — | — | — | — | — |
 | DIM-HK-SESSION | — | — | — | — | — |
 | DIM-INDEX-REBAL | — | — | — | — | — |
-| DIM-INDUSTRY-FLOW | — | — | — | — | — |
+| DIM-INDUSTRY-FLOW | 2 | — | 2 | 1 | 1 |
 | DIM-LEADER-OPEN | — | — | — | — | — |
 | DIM-LHB | — | — | — | — | — |
 | DIM-LIQUIDITY-COMMON | — | — | — | — | — |
@@ -134,21 +134,21 @@
 | DIM-MACRO-RELEASE | — | — | — | — | — |
 | DIM-MARGIN-SHORT | — | — | — | — | — |
 | DIM-MARKET-BREADTH | — | — | — | — | — |
-| DIM-MARKET-OPEN | — | — | — | — | — |
+| DIM-MARKET-OPEN | — | — | 2 | 2 | 1 |
 | DIM-MKT-CROWD | — | — | — | — | — |
 | DIM-NEWS-ATTENTION | — | — | — | — | — |
 | DIM-OPTION-HEDGING | — | — | — | — | — |
 | DIM-OPTION-IV | — | — | — | — | — |
 | DIM-OPTION-SKEW | — | — | — | — | — |
 | DIM-ORDER-SIZE | — | — | — | — | — |
-| DIM-OVERNIGHT-GAP | — | — | — | — | — |
+| DIM-OVERNIGHT-GAP | — | 1 | 3 | 1 | — |
 | DIM-OWNERSHIP | — | — | — | — | — |
 | DIM-PLEDGE-PRESSURE | — | — | — | — | — |
-| DIM-PREV-ACTIVITY | — | — | — | — | — |
-| DIM-PREV-RETURNS | — | — | — | — | — |
+| DIM-PREV-ACTIVITY | — | 1 | 1 | 1 | 1 |
+| DIM-PREV-RETURNS | 2 | 1 | 2 | 1 | 1 |
 | DIM-PRICE-ANCHORS | — | — | — | — | — |
 | DIM-PRICE-LIMIT | — | — | — | — | — |
-| DIM-PRICE-RESPONSE | — | — | — | — | — |
+| DIM-PRICE-RESPONSE | — | 4 | 1 | — | — |
 | DIM-RATES-LIQUIDITY | — | — | — | — | — |
 | DIM-STYLE-STATE | — | — | — | — | — |
 | DIM-TPLUSONE-INVENTORY | — | — | — | — | — |
@@ -156,7 +156,7 @@
 | DIM-TRADING-TEMPO | — | — | — | — | — |
 | DIM-US-OVERNIGHT | — | — | — | — | — |
 | DIM-VALUATION-QUALITY | — | — | — | — | — |
-| DIM-VOLATILITY-STATE | — | — | — | — | — |
+| DIM-VOLATILITY-STATE | — | 3 | — | 3 | — |
 
 ## 族列表
 
@@ -170,7 +170,12 @@
 
 ### DIM-ALGO-CROWDING · 算法交易同步、共同撤退与拥挤代理
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-CROWD-COMMONFLOW-001 | 全市场共同算法主动方向 | A | specified | predictor | market | C3 |
+| FAM-CROWD-RETREAT-002 | 跨股票共同撤退强度 | A | idea | conditioner | market | C3 |
+| FAM-CROWD-SYNC-001 | 全市场算法流同向同步度 | A | idea | conditioner | market | C3 |
+| FAM-CROWD-WITHDRAWAL-001 | 全市场算法报价撤退广度 | A | specified | conditioner | market | C0 |
 
 ### DIM-ANALYST · 分析师覆盖、分歧与近期观点修正
 
@@ -186,11 +191,19 @@
 
 ### DIM-AUCTION-DEMAND · 竞价匹配量、未匹配量与方向
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-AUCDEMAND-IMB-001 | 09:25 未匹配需求缺口 | A | idea | conditioner | stock | C2 |
+| FAM-AUCTION-IMBALANCE-001 | 清算价上的未满足需求 | A | idea | predictor | stock | C2 |
+| FAM-AUCTION-WITHDRAWAL-001 | 竞价残余报价承诺的撤回 | A | idea | predictor | stock | C3 |
 
 ### DIM-AUCTION-PRICE · 集合竞价价格路径与最终定价
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-AUCPRICE-STABILITY-001 | 不可撤阶段竞价价格发现稳定度 | A | idea | conditioner | stock | C2 |
+| FAM-AUCTION-INSTABILITY-001 | 竞价清算价反复 | A | specified | conditioner | stock | C2 |
+| FAM-AUCTION-REVISION-001 | 竞价后段重定价 | A | idea | predictor | stock | C2 |
 
 ### DIM-BUYBACK · 回购、增持与价格敏感买入任务
 
@@ -242,7 +255,12 @@
 
 ### DIM-ETF-ORDERFLOW · ETF自身逐笔压力与同向股票篮子交易
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-ETF-ARB-002 | ETF 折溢价隐含套利股票腿 | A | idea | conditioner | stock | C2 |
+| FAM-ETF-BASKET-001 | ETF 压力对个股算法流的篮子解释度 | A | idea | conditioner | stock | C2 |
+| FAM-ETF-LEAD-001 | ETF先行价格变化与股票篮子滞后 | B | specified | predictor | stock | C2 |
+| FAM-ETF-PRESSURE-001 | 映射至个股的ETF主动成交压力 | A | specified | predictor | stock | C2 |
 
 ### DIM-ETF-OWNERSHIP · ETF持有暴露与共同篮子网络
 
@@ -254,15 +272,28 @@
 
 ### DIM-EVENT-CLOCK · 公告时点、信息年龄与第一可交易窗口
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-EVENT-AGE-001 | 新公告已经历的可交易时间 | A | idea | conditioner | stock | C0 |
+| FAM-EVENT-CONGESTION-001 | 同批财报的信息处理拥挤 | A | idea | conditioner | market | C0 |
+| FAM-EVENT-FIRSTWINDOW-001 | 公告后的第一可交易窗口 | A | idea | conditioner | stock | C0 |
 
 ### DIM-EXEC-CROSSDAY · 前几日同向执行与持续交易
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-EXEC-CROSSDAY-001 | 跨日算法方向持续性 | A | specified | predictor | stock | C0 |
+| FAM-XDAY-PERSIST-001 | 跨日同向算法执行持续度 | A | idea | conditioner | stock | C3 |
+| FAM-XDAY-RETENTION-002 | 历史同向算法流的价格留存率 | A | idea | conditioner | stock | C2 |
 
 ### DIM-EXEC-PROGRESS · 执行进度与正常成交容量
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-EXEC-LOAD-001 | 识别加权主动成交的容量负载 | A | specified | predictor | stock | C3 |
+| FAM-EXEC-PACE-001 | 相对成交量时钟的执行加速 | A | specified | predictor | stock | C3 |
+| FAM-PROGRESS-CAP-001 | 已执行量占正常开盘容量 | A | idea | conditioner | stock | C3 |
+| FAM-PROGRESS-PACE-002 | 算法执行速度相对正常成交曲线的加速 | A | idea | conditioner | stock | C3 |
 
 ### DIM-EXEC-SCHEDULE · 执行目标、历史时段习惯与截止日历
 
@@ -289,6 +320,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-BASIS-IM-001 | 中证 1000 期指年化基差 | A | idea | conditioner | market | C1 |
+| FAM-BASIS-LEAD-002 | 期指相对现货的开盘领先压力 | B | idea | predictor | market | C1 |
 
 ### DIM-FUT-LEAD · 期现同步方向与领先滞后状态
 
@@ -316,7 +348,11 @@
 
 ### DIM-INDUSTRY-FLOW · 同行业、同板块价格与订单共振
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-IND-FLOW-001 | Leave-one-out 行业算法流共振 | A | idea | conditioner | industry | C3 |
+| FAM-INDUSTRY-ALGOFLOW-001 | 同业共同算法主动流 | A | specified | predictor | stock | C3 |
+| FAM-INDUSTRY-LEADLAG-001 | 高流动性同业先动与个股未吸收差额 | B | specified | predictor | stock | C2 |
 
 ### DIM-LEADER-OPEN · 事前定义龙头的开盘与信息传播
 
@@ -360,7 +396,11 @@
 
 ### DIM-MARKET-OPEN · 大盘开盘、共同方向与开盘吸收
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-MARKET-ABSORB-001 | 开盘后共同价格压力的释放方向 | B | specified | predictor | market | C1 |
+| FAM-MARKET-GAP-001 | 市场隔夜共同重估方向 | A | specified | control | market | C1 |
+| FAM-MKTOPEN-REGIME-001 | 全市场开盘共同冲击与吸收状态 | A | idea | conditioner | market | C1 |
 
 ### DIM-MKT-CROWD · 市场拥挤下的信号近期有效性反馈
 
@@ -388,7 +428,11 @@
 
 ### DIM-OVERNIGHT-GAP · 隔夜跳空与开盘后的吸收路径
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-GAP-ABSORB-001 | 个股特质跳空的五分钟吸收率 | A | idea | conditioner | stock | C1 |
+| FAM-GAP-REJECTION-001 | 开盘对隔夜定价的否决 | A | idea | predictor | stock | C2 |
+| FAM-GAP-STATE-001 | 机械调整后的个股隔夜重估 | A | idea | control | stock | C2 |
 
 ### DIM-OWNERSHIP · 持有人集中与机构共同持有
 
@@ -400,11 +444,20 @@
 
 ### DIM-PREV-ACTIVITY · 历史换手、成交额与成交笔数结构
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-ACTIVITY-ATTENTION-001 | 前日异常换手的注意力延续 | B | specified | predictor | stock | C0 |
+| FAM-ACTIVITY-CAPACITY-001 | 历史正常成交容量 | A | specified | conditioner | stock | C0 |
+| FAM-ACTIVITY-GRAIN-001 | 历史成交粒度控制 | A | specified | control | stock | C0 |
 
 ### DIM-PREV-RETURNS · 前一日及前几日收益路径
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-PREV-CLOSE-001 | 前日收盘竞价价格偏移 | B | specified | predictor | stock | C1 |
+| FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | specified | predictor | stock | C0 |
+| FAM-PREV-PATH-001 | 历史收益与趋势暴露 | A | specified | control | stock | C0 |
+| FAM-PREVPATH-SHAPE-001 | 前日收益形成路径与衰竭形态 | A | idea | conditioner | stock | C1 |
 
 ### DIM-PRICE-ANCHORS · 历史成交密集区、成本位置与价格锚
 
@@ -416,7 +469,12 @@
 
 ### DIM-PRICE-RESPONSE · 已发生订单流的价格响应与吸收
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-IMPACT-ELASTICITY-001 | 单位算法流的已实现价格弹性 | A | idea | conditioner | stock | C3 |
+| FAM-RESPONSE-REFILL-001 | 对侧净补单对已发生冲击的吸收 | A | specified | conditioner | stock | C3 |
+| FAM-RESPONSE-RETENTION-001 | 已完成订单流冲击的价格保留 | A | specified | conditioner | stock | C3 |
+| FAM-RESPONSE-SLOPE-001 | 单位算法主动流的已发生价格响应 | A | specified | conditioner | stock | C3 |
 
 ### DIM-RATES-LIQUIDITY · 利率曲线、资金面与国债期货
 
@@ -448,7 +506,11 @@
 
 ### DIM-VOLATILITY-STATE · 历史与开盘波动、跳跃及不确定性
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | specified | conditioner | stock | C2 |
+| FAM-VOL-REGIME-001 | 历史波动基准与开盘异常波动 | A | idea | conditioner | stock | C1 |
+| FAM-VOL-STATE-001 | 常态波动尺度与开盘波动偏离 | A | specified | conditioner | stock | C2 |
 
 ## 参照族
 
@@ -472,7 +534,31 @@
 
 状态为 `specified` 且尚无 `pass` 记录的族。
 
-无。
+| ID | 名称 | 维度 |
+| --- | --- | --- |
+| FAM-ACTIVITY-ATTENTION-001 | 前日异常换手的注意力延续 | DIM-PREV-ACTIVITY |
+| FAM-ACTIVITY-CAPACITY-001 | 历史正常成交容量 | DIM-PREV-ACTIVITY |
+| FAM-ACTIVITY-GRAIN-001 | 历史成交粒度控制 | DIM-PREV-ACTIVITY |
+| FAM-AUCTION-INSTABILITY-001 | 竞价清算价反复 | DIM-AUCTION-PRICE |
+| FAM-CROWD-COMMONFLOW-001 | 全市场共同算法主动方向 | DIM-ALGO-CROWDING |
+| FAM-CROWD-WITHDRAWAL-001 | 全市场算法报价撤退广度 | DIM-ALGO-CROWDING |
+| FAM-ETF-LEAD-001 | ETF先行价格变化与股票篮子滞后 | DIM-ETF-ORDERFLOW |
+| FAM-ETF-PRESSURE-001 | 映射至个股的ETF主动成交压力 | DIM-ETF-ORDERFLOW |
+| FAM-EXEC-CROSSDAY-001 | 跨日算法方向持续性 | DIM-EXEC-CROSSDAY |
+| FAM-EXEC-LOAD-001 | 识别加权主动成交的容量负载 | DIM-EXEC-PROGRESS |
+| FAM-EXEC-PACE-001 | 相对成交量时钟的执行加速 | DIM-EXEC-PROGRESS |
+| FAM-INDUSTRY-ALGOFLOW-001 | 同业共同算法主动流 | DIM-INDUSTRY-FLOW |
+| FAM-INDUSTRY-LEADLAG-001 | 高流动性同业先动与个股未吸收差额 | DIM-INDUSTRY-FLOW |
+| FAM-MARKET-ABSORB-001 | 开盘后共同价格压力的释放方向 | DIM-MARKET-OPEN |
+| FAM-MARKET-GAP-001 | 市场隔夜共同重估方向 | DIM-MARKET-OPEN |
+| FAM-PREV-CLOSE-001 | 前日收盘竞价价格偏移 | DIM-PREV-RETURNS |
+| FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | DIM-PREV-RETURNS |
+| FAM-PREV-PATH-001 | 历史收益与趋势暴露 | DIM-PREV-RETURNS |
+| FAM-RESPONSE-REFILL-001 | 对侧净补单对已发生冲击的吸收 | DIM-PRICE-RESPONSE |
+| FAM-RESPONSE-RETENTION-001 | 已完成订单流冲击的价格保留 | DIM-PRICE-RESPONSE |
+| FAM-RESPONSE-SLOPE-001 | 单位算法主动流的已发生价格响应 | DIM-PRICE-RESPONSE |
+| FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | DIM-VOLATILITY-STATE |
+| FAM-VOL-STATE-001 | 常态波动尺度与开盘波动偏离 | DIM-VOLATILITY-STATE |
 
 ## 出处抽查
 
@@ -480,6 +566,6 @@
 
 | checked | 条数 |
 | --- | --- |
-| yes | 287 |
+| yes | 303 |
 | failed | 5 |
-| no | 193 |
+| no | 308 |

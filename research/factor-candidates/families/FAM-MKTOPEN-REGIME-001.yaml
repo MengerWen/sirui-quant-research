@@ -1,0 +1,62 @@
+family_id: FAM-MKTOPEN-REGIME-001
+dimension_id: DIM-MARKET-OPEN
+name: 全市场开盘共同冲击与吸收状态
+route: A
+a_question:
+- Q4
+- Q3
+role: conditioner
+scope: market
+logic:
+  mechanism: 隔夜系统性信息会让大量股票同向跳空；连续竞价开始后，做市式流动性、风险调整和指数篮子交易决定这次共同冲击是被快速吸收还是继续扩散。系统性流越强，单股算法流越可能只是市场 beta 的一部分。
+  observation: 用宽基指数和全 A 股票聚合分别量化市场隔夜开盘收益、09:30–09:35 的共同收益、上涨股票占比，以及“开盘跳空被前五分钟回补的比例”；不使用目标股自身信息构造市场值。
+  prediction: 对算法单信号强度呈非单调关系：共同冲击很小是普通状态；中等冲击且前五分钟明显吸收时，个股逆向或特质算法流更容易被识别；极端单边冲击且继续恶化时，系统性流淹没个股信息，算法单信号整体变弱。
+  horizon: 10 分钟到上午最直接；若共同冲击来自持续系统性风险，影响可延续到收盘。
+  link_to_algo: Q4：识别“市场流把单股算法信号淹没”的状态。Q3：单股算法流若只是跟随全市场共同方向，其特质信息含量较低。
+  falsifier: 在控制个股算法信号后，极端共同开盘冲击和其吸收程度对算法单信号的后续持续性没有任何稳定差别。
+direction:
+  target: algo_signal_strength
+  sign: nonmonotonic
+  note: 普通状态中性；中等冲击且被吸收时增强；极端同向冲击且继续扩散时减弱。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 宽基指数前一交易日收盘与当日开盘
+  - 宽基指数 09:30–09:35 已完成分钟线
+  - 全市场股票 09:30–09:35 的已发生价格和成交
+data:
+- source: RQData 指数 1m
+  fields:
+  - open
+  - close
+  status: to_check
+- source: 公司股票 L2 或 RQData 股票 1m
+  fields:
+  - 成交价
+  - 成交额
+  note: 09:35 标签线只在实际到达时点签收后使用
+  status: to_check
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+- change_vs_prev_day
+overlap:
+  nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align；f81_algo_recent_jump
+  note: 旧列描述单只股票内算法流与本股趋势/跳跃；本族是同一天所有股票共享的市场级开盘状态。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 无
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测；市场级 conditioner 主要来自本项目机制分解。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 全市场开盘共同冲击与吸收状态
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-MKTOPEN-REGIME-001；文本起始行99。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

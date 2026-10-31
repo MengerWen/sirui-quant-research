@@ -1,0 +1,78 @@
+family_id: FAM-AUCDEMAND-IMB-001
+dimension_id: DIM-AUCTION-DEMAND
+name: 09:25 未匹配需求缺口
+route: A
+a_question:
+- Q1
+- Q2
+role: conditioner
+scope: stock
+logic:
+  mechanism: 集合竞价按单一价格最大化成交后，如果仍保留明显单边未匹配需求，说明开盘清算价没有完全吸收该方向需求；进入连续竞价后，这些残余需求及其背后的主动母单可能继续寻找对手盘。
+  observation: 09:25 最终未匹配买卖方向及数量，分别除以最终匹配量、历史开盘竞价成交量或开盘时可见对侧深度；同时保留 09:20–09:25 未匹配方向是否持续一致。
+  prediction: 未匹配需求与 09:30–09:35 算法方向一致且相对匹配量越大，算法信号越强；若竞价残余与连续竞价算法方向相反，则信号更弱。
+  horizon: 主要是 10 分钟和上午；非常大的真实需求缺口可能延续至收盘。
+  link_to_algo: Q1：竞价阶段尚未被清算吸收的同方向需求是母单剩余执行的前导代理。Q2：残余需求相对竞价成交和后续盘口越大，越可能继续推动价格。
+  falsifier: 在字段方向正确、剔除涨跌停机械积压后，未匹配需求与随后算法方向的一致性不影响任何后续执行或价格延续。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:20–09:25 集合竞价快照
+  - 09:25 最终匹配量和未匹配量方向
+  - 09:30–09:35 算法净方向
+data:
+- source: 公司开盘集合竞价快照
+  fields:
+  - indic_matched_vol
+  - indic_imbalance
+  note: 字段存在，但未匹配量方向业务语义需要先签收
+  status: to_check
+- source: 公司 L2
+  fields:
+  - 09:30–09:35 算法方向
+  status: to_check
+computed_forms:
+- raw
+- ratio_to_depth
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f59_algo_queue_crowded；f60_algo_opponent_thin；f61_algo_book_align；f62_algo_book_oppose
+  note: 旧列测连续竞价盘口和算法订单；本族测 09:25 竞价清算后遗留的前置需求。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无
+sources:
+- type: paper
+  doi: 10.1016/j.pacfin.2020.101428
+  url: https://doi.org/10.1016/j.pacfin.2020.101428
+  authors: Xiao & Yamamoto
+  year: '2020'
+  title: Price discovery, order submission, and tick size during preopen period
+  checked: 'no'
+  note: 'Xiao & Yamamoto, 2020, Price discovery, order submission, and tick size during preopen period, Pacific-Basin
+    Finance Journal, DOI 10.1016/j.pacfin.2020.101428
+
+    东京交易所 pre-open LOB；预开盘订单提交和价格发现。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：东京交易所 pre-open LOB；支持预开盘订单与价格发现具有信息含量。'
+- type: inference
+  checked: 'no'
+  note: “同方向未匹配需求延续为 09:30 后母单压力”属于本项目推测，不把未匹配量直接等同真实母单余额。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 09:25 未匹配需求缺口
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-AUCDEMAND-IMB-001；文本起始行632。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 未匹配量 / 竞价匹配量
+review: []
+status: idea

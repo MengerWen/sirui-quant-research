@@ -1,0 +1,90 @@
+family_id: FAM-ETF-PRESSURE-001
+dimension_id: DIM-ETF-ORDERFLOW
+name: 映射至个股的ETF主动成交压力
+route: A
+a_question:
+- Q1
+- Q2
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: 持续买入ETF的配置资金可能令做市或套利资金买入成分股进行库存对冲，卖出压力方向相反；也可能使用已有库存、其他ETF或期货对冲。因此ETF压力只表示潜在股票篮子需求，不是已确认的股票母单。
+  observation: 对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。
+    权重只是披露暴露映射，不是当日PCF买入量；只有名单而没有同口径历史权重时缺失。
+  prediction: 主假说为正方向：映射压力越偏买，个股09:35后受到的买方篮子压力越大、收益越高；越偏卖则相反。与个股算法买卖一致时可能解释同向执行来源，但不能仅凭一致性认定知情或非知情。
+  horizon: 主要10分钟至上午；只有ETF压力继续被转移到股票侧时才可能延长到收盘。
+  link_to_algo: Q1：外部篮子需求可能仍待执行；Q2：为个股增加同向或反向交易；Q3：提醒个股算法痕迹可能来自篮子对冲。这里没有把二级成交金额当真实母单余额，也不手写与个股算法方向的乘积。
+  falsifier: ETF主动压力之后股票篮子并无同向新增成交压力，或者压力被ETF价格回撤、期货对冲或库存消化且股票价格没有同向后续变化，则股票腿传导假说不成立；同时发生的共同新闻不能单独证明ETF因果领先。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - ETF[09:30,09:35)逐笔成交及可用方向；不晚于成交时的有效报价用于必要分类
+  - 09:35前已公开且已生效的ETF成分权重，不能用今天收盘后或当前最新持仓回填历史
+  - 股票T-20至T-1日成交额
+data:
+- source: Doris ETF l2.trade与官方快照
+  fields:
+  - timestamp
+  - price
+  - qty
+  - trade_side
+  - bid1
+  - ask1
+  frequency: 逐笔/快照
+  history_from: 清单2020-01-02起，逐市场方向语义及历史覆盖待核
+  coverage: ETF及所覆盖股票
+  point_in_time: true
+  note: 要求使用当时可见方向或因果报价；集合竞价和无效方向排除；PIT字段表示所要求的计算合同，不表示已验收。
+  status: per_inventory_1027
+- source: Doris ETF成分及股票日线
+  fields:
+  - constituent
+  - weight
+  - effective_date
+  - publication_time
+  - total_turnover
+  frequency: 成分变更/日频
+  history_from: 成分历史起点未核
+  coverage: stock
+  point_in_time: true
+  note: 所列是逻辑需求字段；精确列名、权重和发布时间可得性待核，不能视为已验证；PIT字段表示所要求的计算合同，不表示已验收。
+  status: to_check
+computed_forms:
+- raw
+- ratio_to_adv
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f110_taker_buy_pressure；f111_taker_sell_pressure；f127_algo_herding_follow
+  note: 旧列是同股算法识别证据下的主动压力/跟随；本族使用另一证券ETF的真实成交压力和历史成分网络。f110/f111不是金额，不用其乘成交额还原ETF流。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 外部新下载无；新增公司ETF开盘逐笔及历史成分的批量读取。若未存带发布时间的历史权重，需要补齐这项参考数据；补齐前仅记录族，不以当前成分替代。
+sources:
+- type: paper
+  authors: Itzhak Ben-David; Francesco Franzoni; Rabih Moussawi
+  year: '2014'
+  title: Do ETFs Increase Volatility?
+  journal: NBER Working Paper 20071，2014年6月修订；正式发表2018年Journal of Finance 73(6), 2471–2535
+  doi: 10.3386/w20071
+  url: https://www.nber.org/system/files/working_papers/w20071/w20071.pdf
+  checked: 'yes'
+  note: '报告a文献编号：RO03。
+
+    原文讨论ETF需求经套利/对冲传导到股票，以及信息冲击的竞争解释；未直接验证本A股开盘方向。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 映射至个股的ETF主动成交压力
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-ETF-PRESSURE-001；文本起始行2038。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

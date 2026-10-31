@@ -1,0 +1,62 @@
+family_id: FAM-CROWD-WITHDRAWAL-001
+dimension_id: DIM-ALGO-CROWDING
+name: 全市场算法报价撤退广度
+route: A
+a_question:
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: 推测。许多股票同时发生算法相关报价退出，说明共同执行环境发生变化，但原f126识别的是冲击后抽离流动性，不能判定真实母单终止。若执行者退让，后续压力可能减少；若主要是被动对手盘撤供给，同样剩余主动流反而推得更远。
+  observation: 对每股旧因子f126_algo_shock_withdrawal的买卖侧值取平均，再与该股截至T−1最近20个有效交易日同口径90%分位比较；主量是超过自身历史阈值的股票占全市场有效股票数之比。历史不足10日或旧列不可观测的股票不进入分母，另存覆盖比例。连续的历史z-score市场均值是同族尺度形式。
+  prediction: 不指定统一单调符号。共同报价撤退更高且开盘末段同向主动执行也减速时，预期后续算法方向延续较弱；若主动压力仍持续而对侧供给退出，同样流量的后续同向价格幅度可能更强。双边f126均值不能区分这两种渠道，须与已发生执行速度、深度及补单状态由树共同解释。
+  horizon: 近端10分钟及上午；若只是瞬时撤换报价而快速重新执行，效应应很快消失，不预设持续到收盘。
+  link_to_algo: Q4：识别算法相关流动性广泛退出的市场状态，并区分执行退让与对手供给收缩两种含义；不是量化持仓拥挤度、去杠杆或母单停止的直接观测。
+  falsifier: 在分清开盘末段主动压力是否减速、对侧是否补回等可见状态后，撤退广度既不对应后续执行持续性变化，也不对应单位流量价格响应变化；或者广度完全是报价批量分发、缺失和识别版本造成，则这项共同退出状态没有所假设的经济含义。
+direction:
+  target: algo_signal_strength
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日只消费09:35前事件的两市f126买卖侧值
+  - 截至前一交易日最近20个有效交易日相同版本f126
+  - 09:35已知数据覆盖状态
+data:
+- source: 现有两市算法因子历史表
+  fields:
+  - f126_algo_shock_withdrawal买侧
+  - f126_algo_shock_withdrawal卖侧
+  - 因子可观测标记
+  - 识别器版本
+  frequency: 每日09:35
+  history_from: 现有同版本因子历史起点待核
+  coverage: market
+  point_in_time: true
+  note: 直接复用已截断的现有列，不把未来回填识别结果用于历史09:35。
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- change_vs_prev_day
+- other
+overlap:
+  nearest_existing: f126_algo_shock_withdrawal；f118_withdraw_spread_widening；f119_withdraw_volatility_jump
+  note: 基础信号完全复用原列，没有声称新的单股撤单识别逻辑；新增部分仅为同股历史异常阈值和全市场共同撤退广度。f118/f119作为同族不同撤退语义的变体，不再拆族。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 无；仅对每日09:35已计算的因子缓存做截面和历史聚合，不追加回放。C0指本轮新增处理成本，不代表原底层因子来自日线。
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测。公开识别证据不足以确认同一账户、共同持仓、融资压力或资金强平；本族不把这些未观测对象当成事实。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 全市场算法报价撤退广度
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-CROWD-WITHDRAWAL-001；文本起始行361。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 对每股旧因子f126_algo_shock_withdrawal的买卖侧值取平均，再与该股截至T−1最近20个有效交易日同口径90%分位比较；主量是超过自身历史阈值的股票占全市场有效股票数之比。历史不足10日或旧列不可观测的股票不进入分母，另存覆盖比例。连续的历史z-score市场均值是同族尺度形式。
+review: []
+status: specified

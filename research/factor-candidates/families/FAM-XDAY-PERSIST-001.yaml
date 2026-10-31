@@ -1,0 +1,88 @@
+family_id: FAM-XDAY-PERSIST-001
+dimension_id: DIM-EXEC-CROSSDAY
+name: 跨日同向算法执行持续度
+route: A
+a_question:
+- Q1
+role: conditioner
+scope: stock
+logic:
+  mechanism: 大额建仓、减仓或组合调整可能跨多个交易日执行；若过去几日同一股票反复出现同方向、类似时段的算法拆单，今天开盘的同向算法流更可能是尚未完成任务的一段。
+  observation: 以今日 09:30–09:35 算法净方向为参照，统计过去若干交易日同方向算法强度、连续同向天数、同方向算法事件在开盘五分钟的时间位置相似度，以及过去几日同向算法金额相对各日 ADV 的累计值。
+  prediction: 连续同方向天数越多、历史算法执行节奏与今日越相似，今天的算法信号越强；若过去几日方向频繁翻转，则持续母单解释变弱。
+  horizon: 上午到收盘；若确属多日母单，收盘持有期应比 10 分钟更受影响。
+  link_to_algo: Q1：把今日开盘母单放入多日执行序列，判断它是否可能仍在中途。
+  falsifier: 跨日同向持续度高的股票，今日 09:35 后算法续发概率和价格延续与历史方向混乱的股票完全相同。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 今日 09:30–09:35 算法方向
+  - 前一交易日及更早交易日的现有算法因子结果
+  - 前一交易日及更早成交额
+data:
+- source: 公司历史 L2 与现有算法结果
+  fields:
+  - 算法方向
+  - 算法强度
+  - 算法事件时间
+  status: to_check
+- source: 公司股票日线
+  fields:
+  - 成交额
+  status: per_inventory_1027
+computed_forms:
+- raw
+- ratio_to_adv
+- ts_zscore_own_history
+- change_vs_prev_day
+overlap:
+  nearest_existing: f54_algo_union_strength；f55_algo_family_breadth；f30_longrun_c
+  note: 现有列只看今日开盘五分钟；本族把相同算法输出跨交易日串联。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '无
+
+  成本核对：原文同时需要历史算法金额/ADV及事件时间位置，超出已冻结的聚合列；仅证据列版本C0，工件可复用时C2。'
+sources:
+- type: paper
+  doi: 10.1016/j.jedc.2014.10.007
+  url: https://doi.org/10.1016/j.jedc.2014.10.007
+  authors: Tóth, Palit, Lillo & Farmer
+  year: '2015'
+  title: Why is equity order flow so persistent?
+  checked: 'no'
+  note: 'Tóth, Palit, Lillo & Farmer, 2015, Why is equity order flow so persistent?, Journal of Economic Dynamics
+    and Control, DOI 10.1016/j.jedc.2014.10.007
+
+    伦敦交易所 2000–2009 带会员标识订单流；较短时标持续性主要由拆单解释。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：伦敦交易所 2000–2009，带会员标识订单流；支持拆单造成持续订单流。'
+- type: paper
+  doi: 10.1103/PhysRevLett.131.197401
+  url: https://doi.org/10.1103/PhysRevLett.131.197401
+  authors: Sato & Kanazawa
+  year: '2023'
+  title: Inferring Microscopic Financial Information from the Long Memory in Market-Order Flow
+  checked: 'no'
+  note: 'Sato & Kanazawa, 2023, Inferring Microscopic Financial Information from the Long Memory in Market-Order
+    Flow, Physical Review Letters, DOI 10.1103/PhysRevLett.131.197401
+
+    东京交易所交易者级数据；直接检验订单拆分与长记忆关系。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。 报告省略副标题；登记完整题名含A Quantitative Test of the Lillo-Mike-Farmer Model，不视为另一篇论文。
+
+    报告b文末的样本/支持范围原文：东京交易所交易者级数据；支持订单拆分与订单流长记忆。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 跨日同向算法执行持续度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-XDAY-PERSIST-001；文本起始行337。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

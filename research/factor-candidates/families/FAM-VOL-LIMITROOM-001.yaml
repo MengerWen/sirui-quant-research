@@ -1,0 +1,74 @@
+family_id: FAM-VOL-LIMITROOM-001
+dimension_id: DIM-VOLATILITY-STATE
+name: 价格限制下的剩余移动空间
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 交易所价格边界使当日可实现价格位移受到截断；相同买向或卖向母单在接近对应边界时，可继续推动的同向bp空间缩小，封板期间观测到的低波动也不等于供需风险低。
+  observation: 以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
+  prediction: 买向算法在上涨空间越小时，相对截止前参考价可继续发生的向上位移上限越低；卖向对应下跌空间同理。距离分别入模，不预乘算法分数。它不是后续实际入场价对应的严格每笔收益上限：若沿用09:36等执行价格，必须从该执行价重新计算交易上限。空间大也不单独保证更高平均收益。
+  horizon: 对09:35后10分钟、11:29及收盘的原始价格边界均有关；对每笔毛收益的约束须使用实际评价入场价，不能拿截止前参考价替代。
+  link_to_algo: Q2：给剩余订单可推动的价格范围提供边界；Q4：避免将封板造成的零波动或不可交易状态误判为稳定有效环境。
+  falsifier: 在可正常成交、后续同向流量和信号强度相近时，接近同向边界并未表现出更受限的条件价格位移，则其作为强弱调节器的经济假说未获支持。原始价格越过该日有效边界才需核查规则/价格；实际入场价与参考价不同导致收益超过参考空间，不属于这种矛盾。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日开盘前已生效的证券类别、ST、上市阶段及除权参考价
+  - 09:35前已公开生效的当日价格限制
+  - 09:34–09:35前已收到的最近一笔成交
+data:
+- source: Doris证券参考数据、交易日历、ST及复权/分红数据、L2成交
+  fields:
+  - 有效涨停价
+  - 有效跌停价
+  - 证券状态
+  - 参考价格
+  - 成交价
+  - 成交时间
+  frequency: 1d及event
+  history_from: 按附件清单；逐历史日期规则需匹配
+  coverage: stock
+  point_in_time: true
+  note: 附件确认该类参考数据/状态可得，实际字段及历史规则需核；不能读取当日最终日线状态作为09:35已知信息。
+  status: per_inventory_1027
+computed_forms:
+- raw
+- other
+overlap:
+  nearest_existing: dm03_price_room；dm04_price_cap；f80_algo_short_volatility；f94_algo_detected_jump_path_share；f93_algo_spread_normalized_realized_volatility
+  note: 最近的深市dm03/dm04用于提交订单的价格空间/匹配约束，不是个股到交易所当日涨跌停的剩余收益空间；沪市参照depth族没有dm03/dm04。原波动状态也未独立给出当日边界。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无外部新行情；需要把已有参考状态与按日期生效的交易规则对齐，缺该日有效边界时该值缺失。
+sources:
+- type: official
+  authors: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    深圳证券交易所2026交易规则3.3.13–3.3.15及3.3.19界定价格限制、例外和取整；只支持该市场该版本生效期，沪市及更早日期须按相应规则。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: inference
+  checked: 'no'
+  note: 可实现位移上限来自价格边界；其对条件平均算法收益的调节方向仍是可证伪推测。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 价格限制下的剩余移动空间
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-VOL-LIMITROOM-001；文本起始行1817。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
+review: []
+status: specified

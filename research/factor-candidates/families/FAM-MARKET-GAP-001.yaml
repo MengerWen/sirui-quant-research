@@ -1,0 +1,69 @@
+family_id: FAM-MARKET-GAP-001
+dimension_id: DIM-MARKET-OPEN
+name: 市场隔夜共同重估方向
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: 隔夜共同消息、开盘集中订单和风险预算调整会令许多个股同时重估。算法单可能在表达个股信息，也可能只是跟随市场敞口调整；两者在09:35看起来都能有明确方向。
+  observation: 基准使用中证全指第一根已完成分钟线的open与T-1指数收盘之比减1，单位bp；若该指数不在已拉取品种中，事先固定使用沪深300并明确只代表大盘股。不同宽基不能按当天表现择优切换。该量当天对所有股票相同。
+  prediction: 不预设跳空的无条件日内收益符号：若负跳空主要是暂时开盘卖压，之后应回补；若主要是共同价值下修，则应继续下行或维持低位。若算法信号只是共同风险暴露代理，控制这一状态及个股历史暴露后，其个股特有的后续方向关系应减弱。
+  horizon: 09:35至10分钟、上午及收盘；不援引月度风险溢价支持日内方向。
+  link_to_algo: Q3：把共同重估与个股信息区分开；Q4：给模型市场状态。它本身不是新增选股排名，不能据用户的低开日观察直接认证因果方向。
+  falsifier: 若不同跳空方向下，算法流的市场共同成分、个股剩余方向关系及开盘后的路径都不变化，这个状态解释没有支持；不能以该控制变量单独没有收益排序能力作为证伪。
+direction:
+  target: none
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - 固定宽基指数T-1收盘点位
+  - 当日09:31标签首根已完成且已收到的分钟线open；结束标签仍须按指数核对
+  - 指数历史序列截至T-1
+data:
+- source: RQData指数1分钟线
+  fields:
+  - open
+  - close
+  frequency: 1m
+  history_from: 按实际指数可得起点，附件未逐品种核实
+  coverage: market
+  point_in_time: true
+  note: 要求使用当时已收到的首分钟记录；首分钟open是否等于官方开盘点位须核，不能用最终日线反填；PIT字段表示所要求的计算合同，不表示已验收。
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- change_vs_prev_day
+overlap:
+  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f78_algo_trend32_align；f79_algo_trend32_oppose
+  note: 旧列量个股订单附近价格趋势的算法加权命中；本族加入昨收至今开这一隔夜区间及外部指数共同状态。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 宽基指数分钟线随既定RQData任务读取；若未含中证全指则新增这一品种，下载完成状态待核。
+sources:
+- type: theory
+  authors: Markus K. Brunnermeier; Lasse Heje Pedersen
+  year: '2009'
+  title: Market Liquidity and Funding Liquidity
+  journal: The Review of Financial Studies 22(6), 2201–2238
+  doi: 10.1093/rfs/hhn098
+  url: https://www.princeton.edu/~markus/research/papers/liquidity.pdf
+  checked: 'yes'
+  note: '报告a文献编号：RO02。
+
+    共同流动性和资金约束机制；有符号开盘跳空的两分支解释及本因子定义为推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 市场隔夜共同重估方向
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-MARKET-GAP-001；文本起始行164。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

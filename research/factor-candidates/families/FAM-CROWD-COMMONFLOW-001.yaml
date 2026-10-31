@@ -1,0 +1,79 @@
+family_id: FAM-CROWD-COMMONFLOW-001
+dimension_id: DIM-ALGO-CROWDING
+name: 全市场共同算法主动方向
+route: A
+a_question:
+- Q1
+- Q4
+role: predictor
+scope: market
+logic:
+  mechanism: 推测：组合调仓或共同信息可使许多股票同时承受同向主动执行；如果组合任务尚未完成，后续净需求会沿相同方向继续作用。共同行为只能说明多个股票的执行方向一致，不能证明来自同一个量化策略。
+  observation: 对当时可交易且数据覆盖合格的每只股票，计算09:30–09:35识别加权算法主动净成交金额/截至T−1的20日ADV；主量为全市场等权平均。买向股票数减卖向股票数再除有效股票数，是同族的广度形式。有效股票集合以09:35已知交易和覆盖状态确定；同步保存有效覆盖比例，数据中断不记为零流量。
+  prediction: 共同净流越偏买，预计后续市场共同收益更高；越偏卖则更低。其与单股算法信号同向时构成共同顺风，反向时构成逆风；仅凭绝对值很大不能再断言信号必然反转或发生拥挤踩踏。
+  horizon: 09:35–09:45及上午最直接；只有组合任务继续执行时才预计影响到收盘。
+  link_to_algo: Q1：提供跨股票组合任务可能仍在执行的线索，不提供真实剩余量；Q4：给单股信号面对的共同需求方向。它本身同日对所有股票相同，必须通过不同股票的暴露或树的交互才能影响截面排序。
+  falsifier: 共同净流没有对应后续同向的市场主动压力或价格移动；或者聚合量的变化完全来自识别器版本、沪深覆盖差异和数据延迟，固定这些口径后共同方向消失。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全市场09:30–09:35前已收到的成交及订单级识别结果
+  - 各股前一交易日以前20日成交额
+  - 不晚于09:35已知停牌、可交易与数据覆盖状态
+data:
+- source: Doris L2及现有算法识别中间结果、股票日线/证券状态
+  fields:
+  - 成交金额
+  - 主动方向
+  - 算法识别权重
+  - ADV
+  - 交易状态
+  - 覆盖状态
+  frequency: event聚合至日
+  history_from: L2清单自2020-01-02；识别器版本须统一
+  coverage: market
+  point_in_time: true
+  note: 两市识别定义并非完全一致；至少保留分市场覆盖及版本元数据，不能把供应商全量接口存在当成09:35全部已到齐。
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- change_vs_prev_day
+- other
+overlap:
+  nearest_existing: f54_algo_union_strength；f110_taker_buy_pressure；f111_taker_sell_pressure；f133_directional_taker_net
+  note: 旧列描述单股算法证据或主动压力；本族增加跨股票共同状态。若只将已有买卖证据之差求全市场均值，也可作为本族的低成本证据版，但必须命名为识别证据广度，不能称金额资金流。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无；复用公司L2、现有识别输出和历史日线。C2以逐单识别权重可复用为前提，未缓存且需回放则实际为C3；若先做已有汇总列的证据版，则为C0缓存聚合，无需重新聚合逐笔。 按逐单识别工件尚未证实留存的完整路径保守计C3；已留存并可直接复用时为C2聚合。仅现有汇总列的证据版是另一低成本变体，不与金额版混称。
+sources:
+- type: paper
+  authors: Frédéric Bucci; Iacopo Mastromatteo; Zoltán Eisler; Fabrizio Lillo; Jean-Philippe Bouchaud; Charles-Albert
+    Lehalle
+  year: 2020
+  title: 'Co-impact: crowding effects in institutional trading activity'
+  journal: Quantitative Finance, 20(2), 193–205
+  doi: 10.1080/14697688.2019.1660398
+  url: https://arxiv.org/abs/1804.09565
+  checked: 'yes'
+  note: '报告a文献编号：MI03。
+
+    美国Russell3000、2007-01至2010-06机构母单，冲击主要按开盘至收盘日尺度聚合，支持多个母单净共同流的重要性；不是跨股09:35预测的直接验证。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: inference
+  checked: 'no'
+  note: 把同股共同母单机制推广为跨股票组合执行方向，并推断09:35之后续，为推测。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 全市场共同算法主动方向
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-CROWD-COMMONFLOW-001；文本起始行289。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 对当时可交易且数据覆盖合格的每只股票，计算09:30–09:35识别加权算法主动净成交金额/截至T−1的20日ADV；主量为全市场等权平均。买向股票数减卖向股票数再除有效股票数，是同族的广度形式。有效股票集合以09:35已知交易和覆盖状态确定；同步保存有效覆盖比例，数据中断不记为零流量。
+review: []
+status: specified

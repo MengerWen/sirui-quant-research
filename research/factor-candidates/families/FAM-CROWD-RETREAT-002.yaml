@@ -1,0 +1,67 @@
+family_id: FAM-CROWD-RETREAT-002
+dimension_id: DIM-ALGO-CROWDING
+name: 跨股票共同撤退强度
+route: A
+a_question:
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: 当风险资本或执行意愿突然下降时，不只是成交方向同步，多个股票的挂单补充、算法续单和盘口承接会同时减少，撤单率则同步上升；此时原先依据正常流动性环境解释的算法单更容易失效。
+  observation: 将全市场股票按一分钟或更细时间箱聚合买卖两侧算法相关撤单强度、算法事件续发率下降和可见盘口深度下降，量化“很多股票同时停止续单并提高撤单”的程度。
+  prediction: 共同撤退越强，09:35 算法单信号整体越弱；如果同时是高算法拥挤状态，减弱应更明显。
+  horizon: 10 分钟到上午；若是全市场去杠杆，可持续到收盘。
+  link_to_algo: Q4：它测的不是哪边会涨，而是算法交易赖以执行和被市场承接的流动性环境是否正在共同撤退。
+  falsifier: 大范围同步撤单和深度收缩出现时，算法单信号的延续性与普通市场状态没有区别。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全市场 09:30–09:35 逐笔撤单
+  - 全市场 09:30–09:35 快照或现有盘口/算法事件输出
+data:
+- source: 公司股票 L2 cancel/order/snapshot
+  fields:
+  - 撤单时间
+  - 方向
+  - 盘口深度
+  status: per_inventory_1027
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+overlap:
+  nearest_existing: cph01_cancel_phase_kernel_energy；cph02_cancel_phase_cross_cycle_coherence；f59_algo_queue_crowded
+  note: 旧列识别单股内部撤单节奏和队列拥挤；本族测不同股票之间是否在同一时刻共同撤退。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '无
+
+  成本核对：算法续发率与算法相关撤单须有事件级识别或回放；只有原始撤单和官方深度的聚合版为C2。'
+sources:
+- type: paper
+  doi: 10.1016/j.finmar.2010.07.005
+  url: https://doi.org/10.1016/j.finmar.2010.07.005
+  authors: Khandani & Lo
+  year: '2011'
+  title: What happened to the quants in August 2007? Evidence from factors and transactions data
+  checked: 'no'
+  note: 'Khandani & Lo, 2011, What happened to the quants in August 2007? Evidence from factors and transactions
+    data, Journal of Financial Markets, DOI 10.1016/j.finmar.2010.07.005
+
+    美股 2007 年量化危机；交易数据支持共同去杠杆与做市风险资本撤退的机制。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美股 2007 年，高频交易与组合数据；支持共同去杠杆/流动性撤退作为 regime，而非 A 股直接证据。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 跨股票共同撤退强度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-CROWD-RETREAT-002；文本起始行194。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

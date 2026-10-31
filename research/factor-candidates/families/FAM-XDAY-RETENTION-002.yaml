@@ -1,0 +1,68 @@
+family_id: FAM-XDAY-RETENTION-002
+dimension_id: DIM-EXEC-CROSSDAY
+name: 历史同向算法流的价格留存率
+route: A
+a_question:
+- Q3
+role: conditioner
+scope: stock
+logic:
+  mechanism: 同方向算法流既可能来自有信息的持续建仓，也可能是机械流动性需求。若过去几次同方向算法流推动的价格在随后时段仍留在新水平，说明该类流更像价格发现；若经常回吐，则更像临时冲击。
+  observation: 对过去若干交易日每次与今日同方向的开盘算法流，比较 09:30–09:35 已实现的同方向价格移动与当日 11:29、收盘或下一交易日开盘仍保留的比例，再对这些历史留存率做稳健汇总。
+  prediction: 历史同方向算法冲击留存率越高，今日同方向算法单更可能具有信息性，信号到 11:29 和收盘越强；历史总是回吐则减弱。
+  horizon: 主要作用于 11:29 和收盘；对 10 分钟也有次级作用。
+  link_to_algo: Q3：用同一股票历史上“算法流推动的价格最后留没留下来”区分信息型和临时流动性型执行。
+  falsifier: 历史留存率高低与今日算法单的后续留存完全无关。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日及更早的算法方向和强度
+  - 对应历史日的 09:35、11:29、收盘价格
+data:
+- source: 公司历史 L2 或 RQData 股票分钟线
+  fields:
+  - 价格
+  status: to_check
+- source: 历史现有算法因子结果
+  fields:
+  - 算法方向
+  - 算法强度
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align；f81_algo_recent_jump
+  note: 旧列只测当日窗口内趋势和跳跃；本族使用历史交易日窗口之后的已实现留存作为股票级先验。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无
+sources:
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094
+
+    欧洲机构 metaorders；执行后冲击包含会衰减的临时成分和与预期收益相关的持久成分。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 历史同向算法流的价格留存率
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-XDAY-RETENTION-002；文本起始行385。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 历史同向冲击的后续价格留存比例
+review: []
+status: idea

@@ -1,0 +1,89 @@
+family_id: FAM-VOL-STATE-001
+dimension_id: DIM-VOLATILITY-STATE
+name: 常态波动尺度与开盘波动偏离
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: 推测：历史价格不确定性影响挂单者愿意承受的库存和报价风险，也影响执行者的紧迫性；同样的主动流可能在高风险环境中产生更大冲击，但与算法方向无关的新消息也会掩盖该信号。
+  observation: 主量同时保留截至T−1的20日复权收盘收益标准差，以及09:30–09:35固定3秒网格双边中间价收益平方和的平方根；当日开盘值再除以过去20个完整交易日同一开盘窗口同口径值的中位数，作为本族的历史相对形式。历史不足10日、历史中位数为0、当日网格有效覆盖不足90%时缺失，不把缺报价或封板造成的零变动视为低风险。
+  prediction: 不存在可靠的无条件单调方向。在深度和流量持续性相近时，历史高波动预计放大同一剩余流量的同向bp移动；若开盘异常波动来自与算法方向无关的双向新闻跳动，信号方向的可辨识性反而下降。保留波动原值，让树与方向、深度和已发生响应交互。
+  horizon: 10分钟、上午及收盘均作为状态；日内异常部分预计近端影响更强，历史尺度可能维持全天。
+  link_to_algo: Q2：控制单位压力对应的价格尺度；Q4：识别开盘环境偏离历史常态、原信号可能被新冲击覆盖的状态。
+  falsifier: 在流量、深度和方向一致性相近时，历史波动不改变后续压力响应尺度；且开盘异常波动并不改变算法方向被保留或被覆盖的程度。若只是缺失报价/涨跌停截断导致比值变化，则该测量没有抓到所声称的状态。
+direction:
+  target: algo_signal_strength
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日收盘以前20日价格及当时可知复权信息
+  - 过去20日09:30–09:35报价
+  - 当日09:30–09:35前已收到的报价
+  - 当日开盘已知停牌及价格限制状态
+data:
+- source: Doris股票日线、复权及证券状态
+  fields:
+  - 收盘价
+  - 已生效复权信息
+  - 停牌状态
+  - 价格限制状态
+  frequency: 1d
+  history_from: 日线清单最早2000年，参考表起点待核
+  coverage: stock
+  point_in_time: true
+  note: 不用未来公司行动回修后的收益路径，也不用当日收盘和日最高最低。
+  status: per_inventory_1027
+- source: Doris l2.snapshot/book_3s
+  fields:
+  - 买一价
+  - 卖一价
+  - 快照时间
+  frequency: 3s
+  history_from: 2020-01-02（按清单）
+  coverage: stock
+  point_in_time: true
+  note: 网格只向后取已收到报价；一侧封板和数据缺口分别标注，不以零填充。
+  status: per_inventory_1027
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f80_algo_short_volatility；f87_algo_return_excess_kurtosis；f88_algo_realized_semivariance_balance；f93_algo_spread_normalized_realized_volatility；f94_algo_detected_jump_path_share
+  note: 旧库已经包含短期波动、峰度、半方差和跳跃状态，且不少状态乘了算法强度；本族明确释放未乘算法强度的状态，并增加T−1以前的同股常态基准。单纯更换采样网格或价差分母不是新信息，不另拆族。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无外部新数据；需补齐20日开盘报价聚合。若仅先做历史日波动，该族的日线实现为C0。
+sources:
+- type: paper
+  authors: Anna A. Obizhaeva; Jiang Wang
+  year: 2013
+  title: Optimal trading strategy and supply/demand dynamics
+  journal: Journal of Financial Markets, 16(1), 1–32
+  doi: 10.1016/j.finmar.2012.09.001
+  url: https://www.nber.org/papers/w11444
+  checked: 'yes'
+  note: '报告a文献编号：MI02。
+
+    引用供需动态及风险约束的理论背景，不引用A股特定波动分档表现。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: inference
+  checked: 'no'
+  note: 两条相反渠道的净方向无法先验确定；历史相对开盘异常状态用于Q2/Q4是推测。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 常态波动尺度与开盘波动偏离
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-VOL-STATE-001；文本起始行1734。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 主量同时保留截至T−1的20日复权收盘收益标准差，以及09:30–09:35固定3秒网格双边中间价收益平方和的平方根；当日开盘值再除以过去20个完整交易日同一开盘窗口同口径值的中位数，作为本族的历史相对形式。历史不足10日、历史中位数为0、当日网格有效覆盖不足90%时缺失，不把缺报价或封板造成的零变动视为低风险。
+review: []
+status: specified

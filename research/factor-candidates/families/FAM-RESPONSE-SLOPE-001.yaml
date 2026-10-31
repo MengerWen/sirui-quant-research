@@ -1,0 +1,89 @@
+family_id: FAM-RESPONSE-SLOPE-001
+dimension_id: DIM-PRICE-RESPONSE
+name: 单位算法主动流的已发生价格响应
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  mechanism: 推测：执行者逐步消耗对侧挂单，挂单者的供给弹性决定单位追加需求推动的价格幅度；同样的剩余主动流，在已经表现出较低供给弹性的股票中更容易推动价格。
+  observation: 将09:30–09:35划为30个不重叠10秒箱。每箱x为识别加权算法主动净成交金额除以截至T−1的20日平均成交额，再乘100，单位为1% ADV；y为箱内双边中间价收益bp，减去同箱、当时行业成员中排除自身后的等权收益。主量为这些箱内x与y的协方差除以x方差，即带常数项的描述性响应斜率。至少20个有效报价箱、其中至少10个有算法主动成交，且x方差大于0，否则缺失。
+  prediction: 在后续算法方向保持、剩余流量和共同消息相近时，正斜率越大，买向信号对应的上涨和卖向信号对应的下跌越强；零或负斜率说明当时需求被承接、反向信息占优或代理失配，不应当解释为稳定的正向冲击系数。
+  horizon: 首先作用于09:35–09:45；若盘口供给状态持续，可延伸至11:29，至收盘的解释应弱于近端。
+  link_to_algo: Q2：用已发生的算法主动压力与价格共同变化，估计当前单位压力的可见推动能力；它不估计母单剩余金额，也不识别因果冲击。
+  falsifier: 在相近后续同向压力和市场/行业环境下，较高的正响应斜率并未对应更大的后续同向价格移动；或斜率只跟随共同消息、买卖价反弹、滞后报价而变化，剔除这些成分后关系消失。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30–09:35前已收到的去重逐笔成交及主动方订单引用
+  - 09:35截断的订单级算法识别权重
+  - 09:35前已收到的本股及同业双边报价
+  - 前一交易日收盘以前20个交易日成交额
+  - 不晚于当日开盘已生效的历史行业映射
+data:
+- source: Doris l2.trade及现有订单级算法识别中间结果
+  fields:
+  - 成交时间
+  - 成交价
+  - 成交股数
+  - 主动方向
+  - 关联订单
+  - 算法识别权重
+  frequency: event
+  history_from: 2020-01-02（按清单；中间结果存储待核）
+  coverage: stock
+  point_in_time: true
+  note: 需要逐笔权重而非340/344列汇总值；主动方不可判或引用断裂时不补猜。
+  status: to_check
+- source: Doris l2.snapshot/book_3s、股票日线及历史行业
+  fields:
+  - 买一价
+  - 卖一价
+  - 快照时间
+  - 日成交额
+  - 行业成员
+  frequency: 3s及1d
+  history_from: L2按清单自2020-01-02
+  coverage: stock
+  point_in_time: true
+  note: 双边报价缺失、交叉或超过一个正常快照间隔未更新的端点无效；这里的PIT是计算约束，首次到达仍待核。
+  status: per_inventory_1027
+computed_forms:
+- raw
+- ts_zscore_own_history
+- industry_relative
+- other
+overlap:
+  nearest_existing: f95_algo_trade_count_impact_illiquidity；f92_algo_trade_direction_price_change_alignment；f70_algo_tradeflow8_align；f71_algo_tradeflow8_oppose；f90_algo_max_drawdown_strength
+  note: f95是即时成交冲击状态乘算法强度，f92是相邻成交价向一致性；这里改为金额口径的多箱斜率并剔除同业共同价格移动。若实际实现仅将f95换分母或改10秒窗口，则属于旧因子的变体，不能按本族声称新增响应机制。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无外部新数据；需要导出/补存订单级识别权重及对应开盘报价。若现有中间结果不可复用而必须重建订单，实施成本升为C3。 按逐单识别工件尚未证实留存的完整路径保守计C3；已留存并可直接复用时为C2聚合。仅现有汇总列的证据版是另一低成本变体，不与金额版混称。
+sources:
+- type: paper
+  authors: Rama Cont; Arseniy Kukanov; Sasha Stoikov
+  year: 2014
+  title: The Price Impact of Order Book Events
+  journal: Journal of Financial Econometrics, 12(1), 47–88
+  doi: 10.1093/jjfinec/nbt003
+  url: https://arxiv.org/abs/1011.6402
+  checked: 'yes'
+  note: '报告a文献编号：MI01。
+
+    美国2010-04、50只S&P500股票，TAQ报价/成交及短窗口聚合，支持订单流响应与深度有关；该论文的OFI包含委托和撤单，不等同于本族的算法主动成交金额。迁移至A股及09:35后方向为推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 单位算法主动流的已发生价格响应
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-RESPONSE-SLOPE-001；文本起始行1501。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 将09:30–09:35划为30个不重叠10秒箱。每箱x为识别加权算法主动净成交金额除以截至T−1的20日平均成交额，再乘100，单位为1% ADV；y为箱内双边中间价收益bp，减去同箱、当时行业成员中排除自身后的等权收益。主量为这些箱内x与y的协方差除以x方差，即带常数项的描述性响应斜率。至少20个有效报价箱、其中至少10个有算法主动成交，且x方差大于0，否则缺失。
+review: []
+status: specified

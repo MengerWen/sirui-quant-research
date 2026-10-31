@@ -1,0 +1,71 @@
+family_id: FAM-CROWD-SYNC-001
+dimension_id: DIM-ALGO-CROWDING
+name: 全市场算法流同向同步度
+route: A
+a_question:
+- Q4
+- Q2
+role: conditioner
+scope: market
+logic:
+  mechanism: 多个机构、指数增强或风险模型同时执行类似方向时，很多股票会在相近秒级或分钟级出现算法痕迹。共同流最初会产生 co-impact，但极端同向拥挤也意味着大量需求已经同时暴露并消耗流动性。
+  observation: 将全市场每只股票 09:30–09:35 的算法净方向、算法单强度和分钟级出现时刻聚合，量化同方向股票占比、同分钟启动比例、算法流截面集中度和符号相关性。
+  prediction: 中等程度的同向同步说明存在共同篮子任务，算法流后续更可能继续；极端同步和高度集中则说明共同流已经拥挤，后续算法信号强度下降或更容易回吐，因此总体为倒 U 型。
+  horizon: 10 分钟至上午；若是大规模组合调仓可延续至收盘。
+  link_to_algo: Q2：共同母单同时消耗市场流动性，改变单位余单的冲击。Q4：极端拥挤定义算法信号整体容易失效或反身性反转的状态。
+  falsifier: 从低同步到极端同步，算法信号的持续性完全不变，且极端共同流不表现出任何不同于独立单股流的后续价格行为。
+direction:
+  target: algo_signal_strength
+  sign: nonmonotonic
+  note: 低到中等同步增强共同执行解释；极端同步后强度下降。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全市场 09:30–09:35 已计算完成的现有算法单核心输出
+  - 每只股票算法事件的分钟或秒级出现时刻
+data:
+- source: 公司股票 L2 与现有算法因子结果
+  fields:
+  - 算法方向
+  - 算法强度
+  - 事件时间
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- change_vs_prev_day
+- other
+overlap:
+  nearest_existing: f54_algo_union_strength；f55_algo_family_breadth；f56_algo_second_strongest_family；f57_algo_third_strongest_family
+  note: 旧列在单股内部汇总不同算法模式；本族在全市场股票之间做同步与方向聚合。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: '无
+
+  成本核对：同步启动需要事件时点算法工件；既有344/340聚合列不能恢复，工件未签收，保守计重建；工件可复用时C2。'
+sources:
+- type: paper
+  doi: 10.1080/14697688.2019.1660398
+  url: https://doi.org/10.1080/14697688.2019.1660398
+  authors: Bucci et al.
+  year: '2020'
+  title: 'Co-impact: crowding effects in institutional trading activity'
+  checked: 'yes'
+  note: 'Bucci et al., 2020, Co-impact: crowding effects in institutional trading activity, Quantitative Finance,
+    DOI 10.1080/14697688.2019.1660398
+
+    美国机构 metaorders；多个同时执行母单的净共同流和方向相关性影响共同冲击。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。
+
+    报告b文末的样本/支持范围原文：美国机构 metaorders；支持多个同时母单的净共同流和 co-impact。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 全市场算法流同向同步度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-CROWD-SYNC-001；文本起始行151。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 全市场算法方向 breadth、集中度、同步启动比例
+review: []
+status: idea

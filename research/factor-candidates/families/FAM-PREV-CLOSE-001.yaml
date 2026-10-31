@@ -1,0 +1,57 @@
+family_id: FAM-PREV-CLOSE-001
+dimension_id: DIM-PREV-RETURNS
+name: 前日收盘竞价价格偏移
+route: B
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。以收盘价为基准的交易需求可能集中在收盘竞价，产生超出当时连续竞价均衡的临时价格压力；次晨恢复供给后，这部分压力可能修复。新公司信息也能使收盘移动保持，因此必须与事件、隔夜跳空和开盘吸收状态一起解释。
+  observation: 用T-1最终收盘价相对T-1在14:57前最后连续竞价价格的收益作为有符号偏移。分钟口径使用已确认结束标签的14:57线收盘；该线不是连续竞价末价时改取14:57前最后有效报价，距14:57超过60秒则置缺失。不得将14:58或14:59竞价虚拟价当连续成交价。主量不减今日开盘回吐，让模型分别看到原始压力和已吸收部分。
+  prediction: 偏移越正，临时收盘买压修复会使次日09:35后收益偏负；偏移越负则偏正。这个负方向只针对仍未被09:35前完全修复的价格压力，不把全部收盘竞价移动都归为流动性冲击。
+  horizon: 主要为09:35后10分钟，可能延伸至上午；若修复全部发生在09:35前，本族不适合本研究周期。
+  link_to_algo: 无直接关系。价格渠道是前日收盘基准需求留下的临时定价偏移在次晨回吐，而非假定出现新的算法母单。
+  falsifier: 若修复始终在集合竞价或09:30至09:35内完成，09:35以后不再有逆向路径；或排除新公告后偏移仍主要永久保留，则本周期的临时收盘压力解释不成立。
+direction:
+  target: return
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1最终收盘价
+  - T-1的14:57前最后连续竞价价格或经核对的14:57分钟线
+  - T-1交易规则与有效交易状态
+data:
+- source: 公司股票日线和RQData股票分钟线；必要时公司官方快照确定连续竞价末价
+  fields:
+  - close
+  - 报价时间
+  - 分钟标签
+  - 交易阶段
+  frequency: 1m
+  history_from: RQ股票分钟2020年有样本；全历史覆盖未核
+  coverage: stock
+  point_in_time: true
+  status: to_check
+computed_forms:
+- raw
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f92_algo_trade_direction_price_change_alignment；f89_algo_contiguous_path_efficiency
+  note: 既有列观察今日开盘五分钟内的成交与价格关系；本族使用前一日连续竞价末价至最终收盘的独立价格变化，不等于既有列改分母。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: 所需T-1连续竞价末段股票分钟线；若全期任务已有则无新增，完成状态本轮未核。接口可能返回整日240根，不能按每股票每天1根估算网络读取量。
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测。将收盘基准需求的临时价格压力延伸至次日09:35以后尚无本次查实的直接文献保证；必须按所写时段证伪，不引用未核实券商研报背书。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 前日收盘竞价价格偏移
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-PREV-CLOSE-001；文本起始行687。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

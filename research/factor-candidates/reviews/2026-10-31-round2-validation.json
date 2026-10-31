@@ -1,0 +1,4841 @@
+{
+  "date": "2026-10-31",
+  "base_commit": "32d77f84f3b270e90f9c68e49fb497554da32e1e",
+  "source_commit": "5ed55a67d9a5ddb645a92c9ab593fa7500920989",
+  "counts": {
+    "source_rows": 54,
+    "proposed_new": 52,
+    "new_families": 48,
+    "merges": 4,
+    "dimensions": 72,
+    "all_families": 57,
+    "new_status": {
+      "specified": 23,
+      "idea": 25
+    }
+  },
+  "origin_map": {
+    "FAM-MARKET-GAP-001": [
+      {
+        "report": "a",
+        "id": "FAM-MARKET-GAP-001",
+        "line": 164,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-MARKET-ABSORB-001": [
+      {
+        "report": "a",
+        "id": "FAM-MARKET-ABSORB-001",
+        "line": 225,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-CROWD-COMMONFLOW-001": [
+      {
+        "report": "a",
+        "id": "FAM-CROWD-COMMONFLOW-001",
+        "line": 289,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-CROWD-WITHDRAWAL-001": [
+      {
+        "report": "a",
+        "id": "FAM-CROWD-WITHDRAWAL-001",
+        "line": 361,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-EXEC-LOAD-001": [
+      {
+        "report": "a",
+        "id": "FAM-EXEC-LOAD-001",
+        "line": 426,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-EXEC-PACE-001": [
+      {
+        "report": "a",
+        "id": "FAM-EXEC-PACE-001",
+        "line": 501,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-EXEC-CROSSDAY-001": [
+      {
+        "report": "a",
+        "id": "FAM-EXEC-CROSSDAY-001",
+        "line": 565,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-PREV-PATH-001": [
+      {
+        "report": "a",
+        "id": "FAM-PREV-PATH-001",
+        "line": 631,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-PREV-CLOSE-001": [
+      {
+        "report": "a",
+        "id": "FAM-PREV-CLOSE-001",
+        "line": 687,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-PREV-LIMIT-001": [
+      {
+        "report": "a",
+        "id": "FAM-PREV-LIMIT-001",
+        "line": 737,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-ACTIVITY-CAPACITY-001": [
+      {
+        "report": "a",
+        "id": "FAM-ACTIVITY-CAPACITY-001",
+        "line": 803,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      },
+      {
+        "report": "b",
+        "id": "FAM-ACTIVITY-CAPACITY-001",
+        "line": 484,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-ACTIVITY-GRAIN-001": [
+      {
+        "report": "a",
+        "id": "FAM-ACTIVITY-GRAIN-001",
+        "line": 865,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      },
+      {
+        "report": "b",
+        "id": "FAM-ACTIVITY-TRADESIZE-002",
+        "line": 528,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-ACTIVITY-ATTENTION-001": [
+      {
+        "report": "a",
+        "id": "FAM-ACTIVITY-ATTENTION-001",
+        "line": 919,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-AUCTION-REVISION-001": [
+      {
+        "report": "a",
+        "id": "FAM-AUCTION-REVISION-001",
+        "line": 984,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-AUCTION-INSTABILITY-001": [
+      {
+        "report": "a",
+        "id": "FAM-AUCTION-INSTABILITY-001",
+        "line": 1076,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-AUCTION-IMBALANCE-001": [
+      {
+        "report": "a",
+        "id": "FAM-AUCTION-IMBALANCE-001",
+        "line": 1155,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-AUCTION-WITHDRAWAL-001": [
+      {
+        "report": "a",
+        "id": "FAM-AUCTION-WITHDRAWAL-001",
+        "line": 1243,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-GAP-STATE-001": [
+      {
+        "report": "a",
+        "id": "FAM-GAP-STATE-001",
+        "line": 1336,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-GAP-REJECTION-001": [
+      {
+        "report": "a",
+        "id": "FAM-GAP-REJECTION-001",
+        "line": 1418,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-RESPONSE-SLOPE-001": [
+      {
+        "report": "a",
+        "id": "FAM-RESPONSE-SLOPE-001",
+        "line": 1501,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-RESPONSE-RETENTION-001": [
+      {
+        "report": "a",
+        "id": "FAM-RESPONSE-RETENTION-001",
+        "line": 1584,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      },
+      {
+        "report": "b",
+        "id": "FAM-IMPACT-RETENTION-002",
+        "line": 795,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-RESPONSE-REFILL-001": [
+      {
+        "report": "a",
+        "id": "FAM-RESPONSE-REFILL-001",
+        "line": 1657,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-VOL-STATE-001": [
+      {
+        "report": "a",
+        "id": "FAM-VOL-STATE-001",
+        "line": 1734,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-VOL-LIMITROOM-001": [
+      {
+        "report": "a",
+        "id": "FAM-VOL-LIMITROOM-001",
+        "line": 1817,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-INDUSTRY-ALGOFLOW-001": [
+      {
+        "report": "a",
+        "id": "FAM-INDUSTRY-ALGOFLOW-001",
+        "line": 1891,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-INDUSTRY-LEADLAG-001": [
+      {
+        "report": "a",
+        "id": "FAM-INDUSTRY-LEADLAG-001",
+        "line": 1965,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      },
+      {
+        "report": "b",
+        "id": "FAM-IND-LEADLAG-002",
+        "line": 940,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-ETF-PRESSURE-001": [
+      {
+        "report": "a",
+        "id": "FAM-ETF-PRESSURE-001",
+        "line": 2038,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-ETF-LEAD-001": [
+      {
+        "report": "a",
+        "id": "FAM-ETF-LEAD-001",
+        "line": 2117,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-EVENT-AGE-001": [
+      {
+        "report": "a",
+        "id": "FAM-EVENT-AGE-001",
+        "line": 2192,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-EVENT-CONGESTION-001": [
+      {
+        "report": "a",
+        "id": "FAM-EVENT-CONGESTION-001",
+        "line": 2282,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-a.md"
+      }
+    ],
+    "FAM-BASIS-LEAD-002": [
+      {
+        "report": "b",
+        "id": "FAM-BASIS-LEAD-002",
+        "line": 50,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-MKTOPEN-REGIME-001": [
+      {
+        "report": "b",
+        "id": "FAM-MKTOPEN-REGIME-001",
+        "line": 99,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-CROWD-SYNC-001": [
+      {
+        "report": "b",
+        "id": "FAM-CROWD-SYNC-001",
+        "line": 151,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-CROWD-RETREAT-002": [
+      {
+        "report": "b",
+        "id": "FAM-CROWD-RETREAT-002",
+        "line": 194,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-PROGRESS-CAP-001": [
+      {
+        "report": "b",
+        "id": "FAM-PROGRESS-CAP-001",
+        "line": 241,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-PROGRESS-PACE-002": [
+      {
+        "report": "b",
+        "id": "FAM-PROGRESS-PACE-002",
+        "line": 289,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-XDAY-PERSIST-001": [
+      {
+        "report": "b",
+        "id": "FAM-XDAY-PERSIST-001",
+        "line": 337,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-XDAY-RETENTION-002": [
+      {
+        "report": "b",
+        "id": "FAM-XDAY-RETENTION-002",
+        "line": 385,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-PREVPATH-SHAPE-001": [
+      {
+        "report": "b",
+        "id": "FAM-PREVPATH-SHAPE-001",
+        "line": 434,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-AUCPRICE-STABILITY-001": [
+      {
+        "report": "b",
+        "id": "FAM-AUCPRICE-STABILITY-001",
+        "line": 578,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-AUCDEMAND-IMB-001": [
+      {
+        "report": "b",
+        "id": "FAM-AUCDEMAND-IMB-001",
+        "line": 632,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-GAP-ABSORB-001": [
+      {
+        "report": "b",
+        "id": "FAM-GAP-ABSORB-001",
+        "line": 688,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-IMPACT-ELASTICITY-001": [
+      {
+        "report": "b",
+        "id": "FAM-IMPACT-ELASTICITY-001",
+        "line": 746,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-VOL-REGIME-001": [
+      {
+        "report": "b",
+        "id": "FAM-VOL-REGIME-001",
+        "line": 841,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-IND-FLOW-001": [
+      {
+        "report": "b",
+        "id": "FAM-IND-FLOW-001",
+        "line": 897,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-ETF-BASKET-001": [
+      {
+        "report": "b",
+        "id": "FAM-ETF-BASKET-001",
+        "line": 991,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-ETF-ARB-002": [
+      {
+        "report": "b",
+        "id": "FAM-ETF-ARB-002",
+        "line": 1041,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ],
+    "FAM-EVENT-FIRSTWINDOW-001": [
+      {
+        "report": "b",
+        "id": "FAM-EVENT-FIRSTWINDOW-001",
+        "line": 1098,
+        "path": "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+      }
+    ]
+  },
+  "missing_fields": {
+    "FAM-AUCTION-REVISION-001": [
+      "data[1].history_from"
+    ],
+    "FAM-AUCTION-IMBALANCE-001": [
+      "data[1].history_from"
+    ],
+    "FAM-AUCTION-WITHDRAWAL-001": [
+      "data[1].history_from"
+    ],
+    "FAM-GAP-STATE-001": [
+      "data[0].history_from"
+    ],
+    "FAM-GAP-REJECTION-001": [
+      "data[0].history_from"
+    ],
+    "FAM-EVENT-AGE-001": [
+      "data[0].history_from",
+      "data[1].history_from",
+      "data[2].history_from"
+    ],
+    "FAM-EVENT-CONGESTION-001": [
+      "data[0].history_from",
+      "data[1].history_from"
+    ],
+    "FAM-BASIS-LEAD-002": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-MKTOPEN-REGIME-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-CROWD-SYNC-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time"
+    ],
+    "FAM-CROWD-RETREAT-002": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time"
+    ],
+    "FAM-PROGRESS-CAP-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ],
+    "FAM-PROGRESS-PACE-002": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-XDAY-PERSIST-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-XDAY-RETENTION-002": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-PREVPATH-SHAPE-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-AUCPRICE-STABILITY-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time"
+    ],
+    "FAM-AUCDEMAND-IMB-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-GAP-ABSORB-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time",
+      "data[3].frequency",
+      "data[3].history_from",
+      "data[3].coverage",
+      "data[3].point_in_time"
+    ],
+    "FAM-IMPACT-ELASTICITY-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ],
+    "FAM-VOL-REGIME-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ],
+    "FAM-IND-FLOW-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time"
+    ],
+    "FAM-ETF-BASKET-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ],
+    "FAM-ETF-ARB-002": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ],
+    "FAM-EVENT-FIRSTWINDOW-001": [
+      "data[0].frequency",
+      "data[0].history_from",
+      "data[0].coverage",
+      "data[0].point_in_time",
+      "data[1].frequency",
+      "data[1].history_from",
+      "data[1].coverage",
+      "data[1].point_in_time",
+      "data[2].frequency",
+      "data[2].history_from",
+      "data[2].coverage",
+      "data[2].point_in_time"
+    ]
+  },
+  "coverage_gaps": {
+    "DIM-ALGO-CROWDING": [
+      "Q3",
+      "B"
+    ],
+    "DIM-AUCTION-DEMAND": [
+      "Q4",
+      "B"
+    ],
+    "DIM-AUCTION-PRICE": [
+      "Q1",
+      "Q2",
+      "B"
+    ],
+    "DIM-ETF-ORDERFLOW": [],
+    "DIM-EVENT-CLOCK": [
+      "Q2",
+      "B"
+    ],
+    "DIM-EXEC-CROSSDAY": [
+      "Q2",
+      "Q4",
+      "B"
+    ],
+    "DIM-EXEC-PROGRESS": [
+      "Q3",
+      "Q4",
+      "B"
+    ],
+    "DIM-FUT-BASIS": [
+      "Q1",
+      "Q2",
+      "Q3"
+    ],
+    "DIM-INDUSTRY-FLOW": [
+      "Q2"
+    ],
+    "DIM-MARKET-OPEN": [
+      "Q1",
+      "Q2"
+    ],
+    "DIM-OVERNIGHT-GAP": [
+      "Q1",
+      "B"
+    ],
+    "DIM-PREV-ACTIVITY": [
+      "Q1"
+    ],
+    "DIM-PREV-RETURNS": [],
+    "DIM-PRICE-RESPONSE": [
+      "Q1",
+      "Q4",
+      "B"
+    ],
+    "DIM-VOLATILITY-STATE": [
+      "Q1",
+      "Q3",
+      "B"
+    ]
+  },
+  "overlap": {
+    "FAM-MARKET-GAP-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f77_algo_trend8_oppose",
+          "f78_algo_trend32_align",
+          "f79_algo_trend32_oppose"
+        ],
+        "note": "旧列量个股订单附近价格趋势的算法加权命中；本族加入昨收至今开这一隔夜区间及外部指数共同状态。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f77_algo_trend8_oppose",
+        "f78_algo_trend32_align",
+        "f79_algo_trend32_oppose"
+      ],
+      "corrections": []
+    },
+    "FAM-MARKET-ABSORB-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f78_algo_trend32_align",
+          "f89_algo_contiguous_path_efficiency"
+        ],
+        "note": "原库是个股、短响应窗、算法条件下统计；新增全市场同期分布。不能再把同一个全市场收益的均值、中位数和加权值拆成三个族。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align",
+        "f89_algo_contiguous_path_efficiency"
+      ],
+      "corrections": []
+    },
+    "FAM-CROWD-COMMONFLOW-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f110_taker_buy_pressure",
+          "f111_taker_sell_pressure",
+          "f133_directional_taker_net"
+        ],
+        "note": "旧列描述单股算法证据或主动压力；本族增加跨股票共同状态。若只将已有买卖证据之差求全市场均值，也可作为本族的低成本证据版，但必须命名为识别证据广度，不能称金额资金流。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f110_taker_buy_pressure",
+        "f111_taker_sell_pressure",
+        "f133_directional_taker_net"
+      ],
+      "corrections": []
+    },
+    "FAM-CROWD-WITHDRAWAL-001": {
+      "original": {
+        "nearest_existing": [
+          "f126_algo_shock_withdrawal",
+          "f118_withdraw_spread_widening",
+          "f119_withdraw_volatility_jump"
+        ],
+        "note": "基础信号完全复用原列，没有声称新的单股撤单识别逻辑；新增部分仅为同股历史异常阈值和全市场共同撤退广度。f118/f119作为同族不同撤退语义的变体，不再拆族。"
+      },
+      "bases": [
+        "f126_algo_shock_withdrawal",
+        "f118_withdraw_spread_widening",
+        "f119_withdraw_volatility_jump"
+      ],
+      "corrections": []
+    },
+    "FAM-EXEC-LOAD-001": {
+      "original": {
+        "nearest_existing": "两市f54_algo_union_strength；深市列old__f54_algo_union_strength__side_buy/side_sell__den_all_orders__win_0930_0935；沪市去掉old__前缀",
+        "note": "f54是识别证据按有效新订单数归约，不是成交金额占比。本族增加真实成交金额关联与历史容量；不能用f54乘当期成交额代替。若以后已存在同口径的识别加权主动成交金额，则本族的ADV版本只属于该金额量的标准化变体。"
+      },
+      "bases": [
+        "f54_algo_union_strength"
+      ],
+      "corrections": [
+        "f54_algo_union_strength__side_buy → f54_algo_union_strength"
+      ]
+    },
+    "FAM-EXEC-PACE-001": {
+      "original": {
+        "nearest_existing": "f27_childseq_c、f37_complete_c、f109_taker_child_execution、dm12_persistent；深市另有old__/depth__前缀",
+        "note": "既有因子测同向子单序列、候选链内完成特征或五个分钟箱的持续性熵。本族测市场成交量归一后的前后段执行速率差；不将f37名称中的complete理解为已观察到真实母单完成。"
+      },
+      "bases": [
+        "f27_childseq_c",
+        "f37_complete_c",
+        "f109_taker_child_execution",
+        "dm12_persistent"
+      ],
+      "corrections": []
+    },
+    "FAM-EXEC-CROSSDAY-001": {
+      "original": {
+        "nearest_existing": "f54_algo_union_strength买卖列；f27_childseq_c、f30_longrun_c、f31_hcrun_c及dm12_persistent",
+        "note": "主量就是既有f54方向差的滞后序列，不创造新的算法识别信息；沪深公开识别口径不同，跨市场比较先作自身历史校准；新增的是跨交易日背景。现有run、childseq和persistent只覆盖当日五分钟。本族严禁将count/证据比例称作净买入金额。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f27_childseq_c",
+        "f30_longrun_c",
+        "f31_hcrun_c",
+        "dm12_persistent"
+      ],
+      "corrections": []
+    },
+    "FAM-PREV-PATH-001": {
+      "original": {
+        "nearest_existing": "f76/f78_algo_trend8/32_align、f77/f79_algo_trend8/32_oppose、f89_algo_contiguous_path_efficiency、f90_algo_max_drawdown_strength、f135_algo_max_runup_strength",
+        "note": "既有量只描述当日09:30至09:35内的秒级价格背景并与算法证据关联；本族添加截至前日的独立价格路径。历史窗口变体不另建族。"
+      },
+      "bases": [
+        "f78_algo_trend32_align",
+        "f79_algo_trend32_oppose",
+        "f89_algo_contiguous_path_efficiency",
+        "f90_algo_max_drawdown_strength",
+        "f135_algo_max_runup_strength"
+      ],
+      "corrections": [
+        "f78_algo_trend8 → f78_algo_trend32_align",
+        "f79_algo_trend8 → f79_algo_trend32_oppose"
+      ]
+    },
+    "FAM-PREV-CLOSE-001": {
+      "original": {
+        "nearest_existing": "f92_algo_trade_direction_price_change_alignment、f89_algo_contiguous_path_efficiency",
+        "note": "既有列观察今日开盘五分钟内的成交与价格关系；本族使用前一日连续竞价末价至最终收盘的独立价格变化，不等于既有列改分母。"
+      },
+      "bases": [
+        "f92_algo_trade_direction_price_change_alignment",
+        "f89_algo_contiguous_path_efficiency"
+      ],
+      "corrections": []
+    },
+    "FAM-PREV-LIMIT-001": {
+      "original": {
+        "nearest_existing": "深市dm03_price_room、dm04_price_cap；两市f36_escalate_c、f37_complete_c",
+        "note": "dm03/dm04是当日订单/盘口匹配逻辑，不能当作前日法定涨跌停状态；本族增加历史制度约束背景。沪市没有对应dm03/dm04列。"
+      },
+      "bases": [
+        "dm03_price_room",
+        "dm04_price_cap",
+        "f36_escalate_c",
+        "f37_complete_c"
+      ],
+      "corrections": []
+    },
+    "FAM-ACTIVITY-CAPACITY-001": {
+      "original": {
+        "nearest_existing": "f95_algo_trade_count_impact_illiquidity、f59_algo_queue_crowded、f60_algo_opponent_thin、f84/f85_algo_same/opponent_best_thickness",
+        "note": "既有量以今日开盘交易即时冲击或盘口容量为背景；本族是独立的历史成交容量。ADV也会出现在执行负载族分母中，属于显式共享基础量，不能据此宣称统计独立。"
+      },
+      "bases": [
+        "f95_algo_trade_count_impact_illiquidity",
+        "f59_algo_queue_crowded",
+        "f60_algo_opponent_thin",
+        "f85_algo_opponent_best_thickness",
+        "f84_algo_same_best_thickness",
+        "f73_algo_depth_consuming"
+      ],
+      "corrections": [
+        "f85_algo_same → f85_algo_opponent_best_thickness"
+      ]
+    },
+    "FAM-ACTIVITY-GRAIN-001": {
+      "original": {
+        "nearest_existing": "f54_algo_union_strength及各den_all_orders列、f95_algo_trade_count_impact_illiquidity",
+        "note": "既有分母是当日开盘窗口的有效新订单数，不能与前日全日成交笔数混同。本族加入历史撮合粒度控制，不是当前算法count比率的另一种机构资金金额估计。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f95_algo_trade_count_impact_illiquidity",
+        "f60_algo_opponent_thin"
+      ],
+      "corrections": []
+    },
+    "FAM-ACTIVITY-ATTENTION-001": {
+      "original": {
+        "nearest_existing": "f54_algo_union_strength、f110_taker_buy_pressure、f111_taker_sell_pressure",
+        "note": "既有列描述今日开盘订单识别与主动压力，未加入昨日换手相对自身基准的注意力状态。本族不把高换手当作算法资金本身，也不等同于历史容量水平。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f110_taker_buy_pressure",
+        "f111_taker_sell_pressure"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCTION-REVISION-001": {
+      "original": {
+        "nearest_existing": "f76_algo_trend8_align / f77_algo_trend8_oppose / f78_algo_trend32_align / f79_algo_trend32_oppose",
+        "note": "旧列在09:30至09:35内部以算法证据调节短时趋势；本族测09:20至09:25虚拟清算价到实际竞价价的修正，不是旧列换分母"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f77_algo_trend8_oppose",
+        "f78_algo_trend32_align",
+        "f79_algo_trend32_oppose"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCTION-INSTABILITY-001": {
+      "original": {
+        "nearest_existing": "f89_algo_contiguous_path_efficiency / f80_algo_short_volatility / f93_algo_spread_normalized_realized_volatility",
+        "note": "均涉及价格路径，但旧列是连续竞价短时状态并带算法证据归约；本族测开盘竞价虚拟清算价的折返，和竞价后段净修正具有不同机制"
+      },
+      "bases": [
+        "f89_algo_contiguous_path_efficiency",
+        "f80_algo_short_volatility",
+        "f93_algo_spread_normalized_realized_volatility"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCTION-IMBALANCE-001": {
+      "original": {
+        "nearest_existing": "f61_algo_book_align / f62_algo_book_oppose / f66_algo_ofi8_align / f67_algo_ofi8_oppose",
+        "note": "旧列取连续竞价的盘口/订单流与算法方向关系；此处是清算价上的未匹配需求，不是09:30后全簿不平衡的换分母版本"
+      },
+      "bases": [
+        "f61_algo_book_align",
+        "f62_algo_book_oppose",
+        "f66_algo_ofi8_align",
+        "f67_algo_ofi8_oppose"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCTION-WITHDRAWAL-001": {
+      "original": {
+        "nearest_existing": "f04_fastcancel_1s_c / f04_fastcancel_3s_c / f12_residrep_c / f121_cancel_impact_signed_250ms",
+        "note": "旧列是09:30后新单的快撤、残量重报或短响应；本族固定09:25形成的原订单队列，区分撤单和成交退出，新增的是竞价订单来源和承诺存续关系"
+      },
+      "bases": [
+        "f04_fastcancel_1s_c",
+        "f04_fastcancel_3s_c",
+        "f12_residrep_c",
+        "f121_cancel_impact_signed_250ms"
+      ],
+      "corrections": []
+    },
+    "FAM-GAP-STATE-001": {
+      "original": {
+        "nearest_existing": "f76_algo_trend8_align / f78_algo_trend32_align / f90_algo_max_drawdown_strength / f135_algo_max_runup_strength",
+        "note": "旧列没有隔夜基准与机械除权调整；本族新增前收至真实开盘的独立价格段，并非更长的09:30后滑窗"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align",
+        "f90_algo_max_drawdown_strength",
+        "f135_algo_max_runup_strength"
+      ],
+      "corrections": []
+    },
+    "FAM-GAP-REJECTION-001": {
+      "original": {
+        "nearest_existing": "f77_algo_trend8_oppose / f79_algo_trend32_oppose / f89_algo_contiguous_path_efficiency / f51_revcycle_c",
+        "note": "旧列测开盘内部趋势、反向事件或路径效率；本族以真实竞价价和调整后昨收界定被否决的隔夜状态。若只剩早盘收益效果，按falsifier否定独立机制"
+      },
+      "bases": [
+        "f77_algo_trend8_oppose",
+        "f79_algo_trend32_oppose",
+        "f89_algo_contiguous_path_efficiency",
+        "f51_revcycle_c"
+      ],
+      "corrections": []
+    },
+    "FAM-RESPONSE-SLOPE-001": {
+      "original": {
+        "nearest_existing": [
+          "f95_algo_trade_count_impact_illiquidity",
+          "f92_algo_trade_direction_price_change_alignment",
+          "f70_algo_tradeflow8_align",
+          "f71_algo_tradeflow8_oppose"
+        ],
+        "note": "f95是即时成交冲击状态乘算法强度，f92是相邻成交价向一致性；这里改为金额口径的多箱斜率并剔除同业共同价格移动。若实际实现仅将f95换分母或改10秒窗口，则属于旧因子的变体，不能按本族声称新增响应机制。"
+      },
+      "bases": [
+        "f95_algo_trade_count_impact_illiquidity",
+        "f92_algo_trade_direction_price_change_alignment",
+        "f70_algo_tradeflow8_align",
+        "f71_algo_tradeflow8_oppose",
+        "f90_algo_max_drawdown_strength"
+      ],
+      "corrections": []
+    },
+    "FAM-RESPONSE-RETENTION-001": {
+      "original": {
+        "nearest_existing": [
+          "f95_algo_trade_count_impact_illiquidity",
+          "f90_algo_max_drawdown_strength",
+          "f135_algo_max_runup_strength",
+          "f121_cancel_impact_signed_250ms"
+        ],
+        "note": "最近的是即时冲击、整段路径回撤和撤单后250ms响应；本族以已完成主动压力事件为锚，比较同一次价格位移的保留，分离初始推动与随后回吐。不是把已有整窗最大回撤改名。"
+      },
+      "bases": [
+        "f95_algo_trade_count_impact_illiquidity",
+        "f90_algo_max_drawdown_strength",
+        "f135_algo_max_runup_strength",
+        "f121_cancel_impact_signed_250ms",
+        "f44_deplete_c",
+        "f45_spread_nar_c",
+        "f45_spread_wid_c",
+        "f46_imbflip_c",
+        "f81_algo_recent_jump"
+      ],
+      "corrections": []
+    },
+    "FAM-RESPONSE-REFILL-001": {
+      "original": {
+        "nearest_existing": [
+          "f100_maker_depletion_refill",
+          "f123_algo_refill_100ms",
+          "f124_algo_refill_500ms",
+          "f125_algo_refill_1000ms",
+          "f132_refill_minus_withdrawal"
+        ],
+        "note": "旧f123–125是算法被动新单与其提交前冲击的匹配证据、按订单数归一；本族统计全体对手盘在固定价区间的净股数供给，并相对实际耗尽量衡量。若实现仅把f125的1000ms换成10秒而未增加全体对手盘净数量恢复，则只能作为旧族窗口变体。"
+      },
+      "bases": [
+        "f100_maker_depletion_refill",
+        "f123_algo_refill_100ms",
+        "f124_algo_refill_500ms",
+        "f125_algo_refill_1000ms",
+        "f132_refill_minus_withdrawal",
+        "f95_algo_trade_count_impact_illiquidity",
+        "f90_algo_max_drawdown_strength"
+      ],
+      "corrections": []
+    },
+    "FAM-VOL-STATE-001": {
+      "original": {
+        "nearest_existing": [
+          "f80_algo_short_volatility",
+          "f87_algo_return_excess_kurtosis",
+          "f88_algo_realized_semivariance_balance",
+          "f93_algo_spread_normalized_realized_volatility",
+          "f94_algo_detected_jump_path_share"
+        ],
+        "note": "旧库已经包含短期波动、峰度、半方差和跳跃状态，且不少状态乘了算法强度；本族明确释放未乘算法强度的状态，并增加T−1以前的同股常态基准。单纯更换采样网格或价差分母不是新信息，不另拆族。"
+      },
+      "bases": [
+        "f80_algo_short_volatility",
+        "f87_algo_return_excess_kurtosis",
+        "f88_algo_realized_semivariance_balance",
+        "f93_algo_spread_normalized_realized_volatility",
+        "f94_algo_detected_jump_path_share"
+      ],
+      "corrections": []
+    },
+    "FAM-VOL-LIMITROOM-001": {
+      "original": {
+        "nearest_existing": [
+          "dm03_price_room",
+          "dm04_price_cap",
+          "f80_algo_short_volatility",
+          "f94_algo_detected_jump_path_share"
+        ],
+        "note": "最近的深市dm03/dm04用于提交订单的价格空间/匹配约束，不是个股到交易所当日涨跌停的剩余收益空间；沪市参照depth族没有dm03/dm04。原波动状态也未独立给出当日边界。"
+      },
+      "bases": [
+        "dm03_price_room",
+        "dm04_price_cap",
+        "f80_algo_short_volatility",
+        "f94_algo_detected_jump_path_share",
+        "f93_algo_spread_normalized_realized_volatility"
+      ],
+      "corrections": []
+    },
+    "FAM-INDUSTRY-ALGOFLOW-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f110_taker_buy_pressure",
+          "f111_taker_sell_pressure",
+          "f133_directional_taker_net"
+        ],
+        "note": "复用个股算法方向信息，新增的是其他股票的共同执行背景及排除本股后的行业相对量，不是将本股原列换分母。若采用f54买卖差的组均值，则只能称证据版，不能称资金金额。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f110_taker_buy_pressure",
+        "f111_taker_sell_pressure",
+        "f133_directional_taker_net"
+      ],
+      "corrections": []
+    },
+    "FAM-INDUSTRY-LEADLAG-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f77_algo_trend8_oppose",
+          "f78_algo_trend32_align",
+          "f79_algo_trend32_oppose"
+        ],
+        "note": "旧列将本股局部趋势与本股算法识别结合；本族使用预先指定的其他股票价格、滞后估计的共动载荷和未吸收差额，不预乘本股算法强度。普通行业收益与所谓龙头收益若只换权重，作为本族组定义变体，不另立信息扩散族。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f77_algo_trend8_oppose",
+        "f78_algo_trend32_align",
+        "f79_algo_trend32_oppose",
+        "f54_algo_union_strength"
+      ],
+      "corrections": []
+    },
+    "FAM-ETF-PRESSURE-001": {
+      "original": {
+        "nearest_existing": [
+          "f110_taker_buy_pressure",
+          "f111_taker_sell_pressure",
+          "f127_algo_herding_follow"
+        ],
+        "note": "旧列是同股算法识别证据下的主动压力/跟随；本族使用另一证券ETF的真实成交压力和历史成分网络。f110/f111不是金额，不用其乘成交额还原ETF流。"
+      },
+      "bases": [
+        "f110_taker_buy_pressure",
+        "f111_taker_sell_pressure",
+        "f127_algo_herding_follow"
+      ],
+      "corrections": []
+    },
+    "FAM-ETF-LEAD-001": {
+      "original": {
+        "nearest_existing": [
+          "f64_algo_stale_quote_250ms",
+          "f65_algo_stale_quote_1000ms",
+          "f76_algo_trend8_align"
+        ],
+        "note": "旧列度量个股订单附近的陈旧报价/趋势；本族加入ETF与成分篮子的价格先后关系，不是给旧算法列换分母。"
+      },
+      "bases": [
+        "f64_algo_stale_quote_250ms",
+        "f65_algo_stale_quote_1000ms",
+        "f76_algo_trend8_align"
+      ],
+      "corrections": []
+    },
+    "FAM-EVENT-AGE-001": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有因子没有公告时间；它衡量信息年龄，不是订单生命周期年龄或cph撤单等待周期"
+      },
+      "bases": [
+        "f04_fastcancel_1s_c",
+        "cph01_cancel_phase_kernel_energy"
+      ],
+      "corrections": []
+    },
+    "FAM-EVENT-CONGESTION-001": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有库没有跨股票公告到达统计；不同于算法单订单同步或市场成交拥挤"
+      },
+      "bases": [
+        "f04_fastcancel_1s_c",
+        "cph01_cancel_phase_kernel_energy"
+      ],
+      "corrections": []
+    },
+    "FAM-BASIS-LEAD-002": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有 340/344 列没有股指期货或指数跨市场输入；与 FAM-BASIS-IM-001 的区别是这里测短时价格领先，不测基差水平。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align"
+      ],
+      "corrections": []
+    },
+    "FAM-MKTOPEN-REGIME-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f78_algo_trend32_align",
+          "f81_algo_recent_jump"
+        ],
+        "note": "旧列描述单只股票内算法流与本股趋势/跳跃；本族是同一天所有股票共享的市场级开盘状态。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align",
+        "f81_algo_recent_jump"
+      ],
+      "corrections": []
+    },
+    "FAM-CROWD-SYNC-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f55_algo_family_breadth",
+          "f56_algo_second_strongest_family",
+          "f57_algo_third_strongest_family"
+        ],
+        "note": "旧列在单股内部汇总不同算法模式；本族在全市场股票之间做同步与方向聚合。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f55_algo_family_breadth",
+        "f56_algo_second_strongest_family",
+        "f57_algo_third_strongest_family"
+      ],
+      "corrections": []
+    },
+    "FAM-CROWD-RETREAT-002": {
+      "original": {
+        "nearest_existing": [
+          "cph01_cancel_phase_kernel_energy",
+          "cph02_cancel_phase_cross_cycle_coherence",
+          "f59_algo_queue_crowded"
+        ],
+        "note": "旧列识别单股内部撤单节奏和队列拥挤；本族测不同股票之间是否在同一时刻共同撤退。"
+      },
+      "bases": [
+        "cph01_cancel_phase_kernel_energy",
+        "cph02_cancel_phase_cross_cycle_coherence",
+        "f59_algo_queue_crowded"
+      ],
+      "corrections": []
+    },
+    "FAM-PROGRESS-CAP-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f72_algo_aggressive",
+          "f73_algo_depth_consuming",
+          "f37_complete_c"
+        ],
+        "note": "旧列测算法痕迹和窗口内完成特征；本族新增历史正常容量分母，不使用当日收盘后的总成交额。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f72_algo_aggressive",
+        "f73_algo_depth_consuming",
+        "f37_complete_c"
+      ],
+      "corrections": []
+    },
+    "FAM-PROGRESS-PACE-002": {
+      "original": {
+        "nearest_existing": [
+          "f30_longrun_c",
+          "f31_hcrun_c",
+          "f37_complete_c",
+          "dm11_recent",
+          "dm12_persistent"
+        ],
+        "note": "旧因子测窗口内持续、近期或完成形态；本族把这种时间形态相对于该股历史正常成交曲线做进度解释。"
+      },
+      "bases": [
+        "f30_longrun_c",
+        "f31_hcrun_c",
+        "f37_complete_c",
+        "dm11_recent",
+        "dm12_persistent"
+      ],
+      "corrections": []
+    },
+    "FAM-XDAY-PERSIST-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f55_algo_family_breadth",
+          "f30_longrun_c"
+        ],
+        "note": "现有列只看今日开盘五分钟；本族把相同算法输出跨交易日串联。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f55_algo_family_breadth",
+        "f30_longrun_c"
+      ],
+      "corrections": []
+    },
+    "FAM-XDAY-RETENTION-002": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f78_algo_trend32_align",
+          "f81_algo_recent_jump"
+        ],
+        "note": "旧列只测当日窗口内趋势和跳跃；本族使用历史交易日窗口之后的已实现留存作为股票级先验。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align",
+        "f81_algo_recent_jump"
+      ],
+      "corrections": []
+    },
+    "FAM-PREVPATH-SHAPE-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f78_algo_trend32_align"
+        ],
+        "note": "旧列是今日 09:30–09:35 的短趋势与算法流关系；本族完全使用 T-1 及更早的价格路径。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f78_algo_trend32_align"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCPRICE-STABILITY-001": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有因子只从 09:30 连续竞价开始，本族完全位于开盘集合竞价阶段。"
+      },
+      "bases": [
+        "f81_algo_recent_jump",
+        "f76_algo_trend8_align"
+      ],
+      "corrections": []
+    },
+    "FAM-AUCDEMAND-IMB-001": {
+      "original": {
+        "nearest_existing": [
+          "f59_algo_queue_crowded",
+          "f60_algo_opponent_thin",
+          "f61_algo_book_align",
+          "f62_algo_book_oppose"
+        ],
+        "note": "旧列测连续竞价盘口和算法订单；本族测 09:25 竞价清算后遗留的前置需求。"
+      },
+      "bases": [
+        "f59_algo_queue_crowded",
+        "f60_algo_opponent_thin",
+        "f61_algo_book_align",
+        "f62_algo_book_oppose"
+      ],
+      "corrections": []
+    },
+    "FAM-GAP-ABSORB-001": {
+      "original": {
+        "nearest_existing": [
+          "f76_algo_trend8_align",
+          "f77_algo_trend8_oppose",
+          "f81_algo_recent_jump"
+        ],
+        "note": "旧列从 09:30 起观察本股短趋势；本族新增前收→09:25 的隔夜段，并剔除市场/行业共同跳空。"
+      },
+      "bases": [
+        "f76_algo_trend8_align",
+        "f77_algo_trend8_oppose",
+        "f81_algo_recent_jump"
+      ],
+      "corrections": []
+    },
+    "FAM-IMPACT-ELASTICITY-001": {
+      "original": {
+        "nearest_existing": [
+          "f60_algo_opponent_thin",
+          "f73_algo_depth_consuming",
+          "f74_algo_multilevel_sweep",
+          "f81_algo_recent_jump"
+        ],
+        "note": "旧列测订单是否吃深度、盘口是否薄；本族把实际价格位移除以已识别算法流量，得到响应系数。"
+      },
+      "bases": [
+        "f60_algo_opponent_thin",
+        "f73_algo_depth_consuming",
+        "f74_algo_multilevel_sweep",
+        "f81_algo_recent_jump",
+        "f95_algo_trade_count_impact_illiquidity",
+        "f90_algo_max_drawdown_strength"
+      ],
+      "corrections": []
+    },
+    "FAM-VOL-REGIME-001": {
+      "original": {
+        "nearest_existing": [
+          "f80_algo_short_volatility",
+          "f81_algo_recent_jump",
+          "f47_voljump_c"
+        ],
+        "note": "旧列只描述算法事件附近和当日开盘五分钟内的短波动；本族增加 T-1 以前的波动基准，并把今日开盘波动表示成相对异常程度。"
+      },
+      "bases": [
+        "f80_algo_short_volatility",
+        "f81_algo_recent_jump",
+        "f47_voljump_c",
+        "f93_algo_spread_normalized_realized_volatility"
+      ],
+      "corrections": []
+    },
+    "FAM-IND-FLOW-001": {
+      "original": {
+        "nearest_existing": [
+          "f54_algo_union_strength",
+          "f55_algo_family_breadth"
+        ],
+        "note": "旧列在单股内部聚合算法族；本族在同行业内跨股票聚合，而且目标股自身从行业统计中剔除。"
+      },
+      "bases": [
+        "f54_algo_union_strength",
+        "f55_algo_family_breadth"
+      ],
+      "corrections": []
+    },
+    "FAM-ETF-BASKET-001": {
+      "original": {
+        "nearest_existing": [
+          "f66_algo_ofi8_align",
+          "f70_algo_tradeflow8_align",
+          "f72_algo_aggressive"
+        ],
+        "note": "这些旧列只使用本股票自己的 OFI/成交流；本族使用 ETF 本身的跨证券订单流。"
+      },
+      "bases": [
+        "f66_algo_ofi8_align",
+        "f70_algo_tradeflow8_align",
+        "f72_algo_aggressive"
+      ],
+      "corrections": []
+    },
+    "FAM-ETF-ARB-002": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有因子没有 ETF IOPV、ETF 折溢价或跨证券套利信息。"
+      },
+      "bases": [
+        "f110_taker_buy_pressure",
+        "f111_taker_sell_pressure"
+      ],
+      "corrections": []
+    },
+    "FAM-EVENT-FIRSTWINDOW-001": {
+      "original": {
+        "nearest_existing": "none",
+        "note": "现有 340/344 因子没有公告、财务或事件时钟。"
+      },
+      "bases": [
+        "f04_fastcancel_1s_c",
+        "cph01_cancel_phase_kernel_energy"
+      ],
+      "corrections": []
+    }
+  },
+  "base_locations": {
+    "f03_curg_hybrid_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 12
+    },
+    "f04_fastcancel_1s_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 27
+    },
+    "f05_fleet_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 42
+    },
+    "f06_touchfleet_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 57
+    },
+    "f07_pfexit_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 72
+    },
+    "f10_repost_cf_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 87
+    },
+    "f10_repost_rf_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 102
+    },
+    "f10_repost_both_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 117
+    },
+    "f11_urgentrep_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 132
+    },
+    "f12_residrep_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 147
+    },
+    "f13_refresh_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 162
+    },
+    "f14_pricesave_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 177
+    },
+    "f15_aggrep_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 192
+    },
+    "f16_queueimp_same_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 207
+    },
+    "f16_priceprio_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 222
+    },
+    "f16_frontkeep_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 237
+    },
+    "f16_priorityworse_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 252
+    },
+    "f19_c2mkt_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 267
+    },
+    "f51_revcycle_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 282
+    },
+    "f26_aggburst_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 297
+    },
+    "f27_childseq_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 312
+    },
+    "f28_liqswitch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 327
+    },
+    "f29_softrun_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 342
+    },
+    "f30_longrun_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 357
+    },
+    "f31_hcrun_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 372
+    },
+    "f32_reprice_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 387
+    },
+    "f33_bbofollow_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 402
+    },
+    "f34_queueopt_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 417
+    },
+    "f35_costsave_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 432
+    },
+    "f36_escalate_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 447
+    },
+    "f37_complete_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 462
+    },
+    "f38_adaptive_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 477
+    },
+    "f40_iceberg_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 492
+    },
+    "f41_reactive_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 507
+    },
+    "f42_bq_own_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 522
+    },
+    "f42_bq_opp_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 537
+    },
+    "f42_bq_own_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 552
+    },
+    "f42_bq_opp_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 567
+    },
+    "f42_bq_own_targetrepair_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 582
+    },
+    "f42_bq_opp_targetrepair_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 597
+    },
+    "f43_qdformal_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 612
+    },
+    "f43_qdformal_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 627
+    },
+    "f44_deplete_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 642
+    },
+    "f44_deplete_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 657
+    },
+    "f45_spread_nar_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 672
+    },
+    "f45_spread_wid_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 687
+    },
+    "f45_spread_nar_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 702
+    },
+    "f45_spread_wid_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 717
+    },
+    "f46_imbflip_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 732
+    },
+    "f46_imbflip_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 747
+    },
+    "f47_voljump_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 762
+    },
+    "f47_voljump_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 777
+    },
+    "f81_algo_recent_jump_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 792
+    },
+    "f66_algo_ofi8_align_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 807
+    },
+    "f67_algo_ofi8_oppose_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 822
+    },
+    "f68_algo_ofi32_align_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 837
+    },
+    "f69_algo_ofi32_oppose_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 852
+    },
+    "f70_algo_tradeflow8_align_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 867
+    },
+    "f71_algo_tradeflow8_oppose_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 882
+    },
+    "f76_algo_trend8_align_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 897
+    },
+    "f77_algo_trend8_oppose_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 912
+    },
+    "f78_algo_trend32_align_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 927
+    },
+    "f79_algo_trend32_oppose_eventmatch_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 942
+    },
+    "f02_cfrac_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 957
+    },
+    "f04_fastcancel_3s_c": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 972
+    },
+    "f54_algo_union_strength": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 987
+    },
+    "f55_algo_family_breadth": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1002
+    },
+    "f56_algo_second_strongest_family": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1017
+    },
+    "f57_algo_third_strongest_family": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1032
+    },
+    "f58_algo_spread_wide": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1047
+    },
+    "f59_algo_queue_crowded": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1062
+    },
+    "f60_algo_opponent_thin": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1077
+    },
+    "f61_algo_book_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1092
+    },
+    "f62_algo_book_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1107
+    },
+    "f63_algo_passive_neartouch": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1122
+    },
+    "f64_algo_stale_quote_250ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1137
+    },
+    "f65_algo_stale_quote_1000ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1152
+    },
+    "f66_algo_ofi8_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1167
+    },
+    "f67_algo_ofi8_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1182
+    },
+    "f68_algo_ofi32_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1197
+    },
+    "f69_algo_ofi32_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1212
+    },
+    "f70_algo_tradeflow8_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1227
+    },
+    "f71_algo_tradeflow8_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1242
+    },
+    "f72_algo_aggressive": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1257
+    },
+    "f73_algo_depth_consuming": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1272
+    },
+    "f74_algo_multilevel_sweep": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1287
+    },
+    "f75_algo_instant_fill": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1302
+    },
+    "f76_algo_trend8_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1317
+    },
+    "f77_algo_trend8_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1332
+    },
+    "f78_algo_trend32_align": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1347
+    },
+    "f79_algo_trend32_oppose": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1362
+    },
+    "f80_algo_short_volatility": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1377
+    },
+    "f81_algo_recent_jump": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1392
+    },
+    "f82_algo_same_book_frontloaded": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1407
+    },
+    "f83_algo_opponent_book_frontloaded": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1422
+    },
+    "f84_algo_same_best_thickness": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1437
+    },
+    "f85_algo_opponent_best_thickness": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1452
+    },
+    "f91_algo_trade_price_concentration": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1467
+    },
+    "f92_algo_trade_direction_price_change_alignment": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1482
+    },
+    "f96_algo_time_weighted_spread_wide": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1497
+    },
+    "f98_maker_wide_spread": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1512
+    },
+    "f99_maker_refresh": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1527
+    },
+    "f100_maker_depletion_refill": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1542
+    },
+    "f101_maker_against_book": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1557
+    },
+    "f103_maker_balanced_sides": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1572
+    },
+    "f104_stale_quote_refresh": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1587
+    },
+    "f105_queue_competition": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1602
+    },
+    "f106_taker_aggressive": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1617
+    },
+    "f107_taker_depth_consuming": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1632
+    },
+    "f108_taker_multilevel_sweep": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1647
+    },
+    "f109_taker_child_execution": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1662
+    },
+    "f110_taker_buy_pressure": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1677
+    },
+    "f111_taker_sell_pressure": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1691
+    },
+    "f112_trend_execution_buy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1705
+    },
+    "f113_trend_execution_sell": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1719
+    },
+    "f114_counterflow_buy_liquidity": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1733
+    },
+    "f115_counterflow_sell_liquidity": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1747
+    },
+    "f118_withdraw_spread_widening": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1761
+    },
+    "f119_withdraw_volatility_jump": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1776
+    },
+    "f120_withdraw_imbalance_flip": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1791
+    },
+    "f121_cancel_impact_signed_250ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1806
+    },
+    "f122_cancel_impact_abs_250ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1821
+    },
+    "f123_algo_refill_100ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1836
+    },
+    "f124_algo_refill_500ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1851
+    },
+    "f125_algo_refill_1000ms": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1866
+    },
+    "f126_algo_shock_withdrawal": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1881
+    },
+    "f127_algo_herding_follow": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1896
+    },
+    "f128_algo_herding_contrarian": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1911
+    },
+    "f131_maker_minus_taker": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1926
+    },
+    "f132_refill_minus_withdrawal": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1941
+    },
+    "f133_directional_taker_net": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1956
+    },
+    "f87_algo_return_excess_kurtosis": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1971
+    },
+    "f88_algo_realized_semivariance_balance": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 1986
+    },
+    "f89_algo_contiguous_path_efficiency": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2001
+    },
+    "f90_algo_max_drawdown_strength": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2016
+    },
+    "f93_algo_spread_normalized_realized_volatility": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2031
+    },
+    "f94_algo_detected_jump_path_share": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2046
+    },
+    "f95_algo_trade_count_impact_illiquidity": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2061
+    },
+    "f135_algo_max_runup_strength": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors-FAM-REF-SSE-OLD-001.md",
+      "line": 2076
+    },
+    "cph01_cancel_phase_kernel_energy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 27
+    },
+    "cph02_cancel_phase_cross_cycle_coherence": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 42
+    },
+    "cph03_cancel_phase_cross_fitted_total_variation": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 57
+    },
+    "cph04_cancel_phase_kernel_attention_energy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 72
+    },
+    "cph05_cancel_phase_cross_order_kernel_energy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 87
+    },
+    "cph06_cancel_phase_sharp_kernel_energy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 102
+    },
+    "cph07_cancel_phase_cross_order_sharp_kernel_energy": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 115
+    },
+    "dm01_exact": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 241
+    },
+    "dm02_confirmed": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 254
+    },
+    "dm05_lot_floor": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 267
+    },
+    "dm06_soft_under": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 280
+    },
+    "dm07_fresh_match": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 293
+    },
+    "dm08_adaptive_repeat": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 306
+    },
+    "dm09_two_level": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 319
+    },
+    "dm10_excess_cancel": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 332
+    },
+    "dm11_recent": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 345
+    },
+    "dm12_persistent": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 358
+    },
+    "dm03_price_room": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 589
+    },
+    "dm04_price_cap": {
+      "file": "reviews\\2026-10-30-round2-inputs\\existing-factors.md",
+      "line": 600
+    }
+  },
+  "cost_checks": [
+    {
+      "report": "a",
+      "family_id": "FAM-MARKET-GAP-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-MARKET-ABSORB-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-CROWD-COMMONFLOW-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-CROWD-WITHDRAWAL-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-EXEC-LOAD-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-EXEC-PACE-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-PREV-PATH-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-PREV-CLOSE-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-PREV-LIMIT-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-ACTIVITY-CAPACITY-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-ACTIVITY-GRAIN-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-ACTIVITY-ATTENTION-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-AUCTION-REVISION-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-AUCTION-INSTABILITY-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-GAP-STATE-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-GAP-REJECTION-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-RESPONSE-SLOPE-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-RESPONSE-RETENTION-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-RESPONSE-REFILL-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-VOL-STATE-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-VOL-LIMITROOM-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-INDUSTRY-ALGOFLOW-001",
+      "reported": "C3",
+      "registered": "C3",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-INDUSTRY-LEADLAG-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-ETF-LEAD-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-EVENT-AGE-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-EVENT-CONGESTION-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-BASIS-LEAD-002",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-MKTOPEN-REGIME-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "同步启动需要事件时点算法工件；既有344/340聚合列不能恢复，工件未签收，保守计重建；工件可复用时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CROWD-RETREAT-002",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "算法续发率与算法相关撤单须有事件级识别或回放；只有原始撤单和官方深度的聚合版为C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-PROGRESS-CAP-001",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "算法成交金额需要逐单归因工件，不能由f54乘成交额还原；已留存工件时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-PROGRESS-PACE-002",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "分钟级算法金额与归因成熟时间须有逐单工件；已留存工件时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-XDAY-PERSIST-001",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "原文同时需要历史算法金额/ADV及事件时间位置，超出已冻结的聚合列；仅证据列版本C0，工件可复用时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-XDAY-RETENTION-002",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-PREVPATH-SHAPE-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-ACTIVITY-CAPACITY-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-ACTIVITY-TRADESIZE-002",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-AUCPRICE-STABILITY-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-AUCDEMAND-IMB-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-GAP-ABSORB-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-IMPACT-ELASTICITY-001",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "单位算法金额及对侧深度映射需要逐单归因，当前没有已验收留存证据；可复用工件时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-IMPACT-RETENTION-002",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-VOL-REGIME-001",
+      "reported": "C1",
+      "registered": "C1",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-IND-FLOW-001",
+      "reported": "C2",
+      "registered": "C3",
+      "reason": "原文同步启动比例需要事件时点工件；只复用已有整窗列做行业证据聚合可为C0，直接复用事件工件时C2。"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-IND-LEADLAG-002",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-ETF-BASKET-001",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-ETF-ARB-002",
+      "reported": "C2",
+      "registered": "C2",
+      "reason": ""
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+      "reported": "C0",
+      "registered": "C0",
+      "reason": ""
+    }
+  ],
+  "source_integrity": {
+    "research/factor-candidates/sources/2026-10-31-round2-a.md": {
+      "sha256": "0105f764e1d9f31ca5a924774113dfd5a9b84bcb3828067f2e65b74a510094d2",
+      "bytes": 159474
+    },
+    "research/factor-candidates/sources/2026-10-31-round2-b.docx": {
+      "sha256": "27d896c7efccf6168801418ad7e73d5e275d5bcfee85ee5f415a3afea63fa100",
+      "bytes": 48898
+    },
+    "research/factor-candidates/sources/2026-10-31-round2-b.text.md": {
+      "sha256": "c72d40b76b798371c4fa612615f3fb2e646561c9acc81f55ac5b87402e5ead4e",
+      "bytes": 81767
+    }
+  },
+  "protected_integrity": {
+    "research/factor-candidates/README.md": {
+      "sha256": "078b1d031e285844217076f88ee15705f468ac5e1622febd0f41fa83c0a54fa8",
+      "bytes": 10791
+    },
+    "research/factor-candidates/dimensions.yaml": {
+      "sha256": "44034c8e73906a6f70ecd0138230051b426cd1bae79b7d9c244c48b401263c10",
+      "bytes": 695320
+    },
+    "PLAN/2026-10-30-factor-candidates-round2.md": {
+      "sha256": "fb0528e857ea14d9d4f42d84dc7bb67a9585afc06ba9640e96aae1d356874aac",
+      "bytes": 10071
+    },
+    "research/factor-candidates/families/FAM-BASIS-IM-001.yaml": {
+      "sha256": "ed64ed80109d3e7c11556a3952975f69858ffc7b19c299b57d64b123ebfb0537",
+      "bytes": 1552
+    },
+    "research/factor-candidates/families/FAM-REF-SSE-CANCEL-BUY-001.yaml": {
+      "sha256": "c6e0e7c065453b0d1113ddf9feaf122f4a0dbc719e01fe847710b98945ea5ebe",
+      "bytes": 3738
+    },
+    "research/factor-candidates/families/FAM-REF-SSE-CANCEL-SELL-001.yaml": {
+      "sha256": "6de45c29192d98447daba3248a23f1543ea4f3087b858bcd67d34b833c9142d0",
+      "bytes": 3764
+    },
+    "research/factor-candidates/families/FAM-REF-SSE-DEPTH-001.yaml": {
+      "sha256": "f3fe6ebf89cc773e6c91252bfa118cf5bacb478c9a62d89fabe93a980f903248",
+      "bytes": 752
+    },
+    "research/factor-candidates/families/FAM-REF-SSE-OLD-001.yaml": {
+      "sha256": "d5cca320d8bb7addcde310392bd39ca81947ac0ffab2b0e99cd44c7cd622d51d",
+      "bytes": 18697
+    },
+    "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-BUY-001.yaml": {
+      "sha256": "7a8dfcab4b50b22a20ad1f8364faac1cf4a168fad5e5da51932d770866797f96",
+      "bytes": 3807
+    },
+    "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-SELL-001.yaml": {
+      "sha256": "a4febf955f61c98065fc309b93c4adec14eb9d0bec39ffe98964045d67037600",
+      "bytes": 3833
+    },
+    "research/factor-candidates/families/FAM-REF-SZSE-DEPTH-001.yaml": {
+      "sha256": "1b34c7ad605d811fa5727daf6e02ed948de5c9e51e26b6e64913aa670919dc7c",
+      "bytes": 1029
+    },
+    "research/factor-candidates/families/FAM-REF-SZSE-OLD-001.yaml": {
+      "sha256": "94e590570d94e865fe65bafcceaff7acd28bef969f31ef5246dde1c4536fb157",
+      "bytes": 20078
+    }
+  },
+  "checks": {
+    "validator": {
+      "dimensions": 72,
+      "families": 57,
+      "passed": true
+    },
+    "overview_exact": true,
+    "54_source_table_rows_accounted": true,
+    "52_proposals_to_48_new_families": true,
+    "all_15_p0_dimensions_have_families": true,
+    "logic_verbatim": [
+      {
+        "family_id": "FAM-MARKET-GAP-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "8821638e33f879d10bf1c5361469c1473a2ac77643ba02ffec9727765b807481"
+      },
+      {
+        "family_id": "FAM-MARKET-ABSORB-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "af987d29bac583444fef949bdd4182b9ca00597ac64d51104cedc3ff71db8e7d"
+      },
+      {
+        "family_id": "FAM-CROWD-COMMONFLOW-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "073398007ed49a981cf36464108b89ee587019ebaa4e709f70482737c815e2c4"
+      },
+      {
+        "family_id": "FAM-CROWD-WITHDRAWAL-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "fdf97f776459b757be309e6f7bbf4867d65e4746e3fc28080d87f6b22e60bd42"
+      },
+      {
+        "family_id": "FAM-EXEC-LOAD-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "3e6f6144b67ada7f6a2e2641500466232d75cba8718dfd99d2af2f8f015478c5"
+      },
+      {
+        "family_id": "FAM-EXEC-PACE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "3595a3be76fbcfb11f318480dbb5f888b678738d723722ae4472b98ff52f2d6c"
+      },
+      {
+        "family_id": "FAM-EXEC-CROSSDAY-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "46be84bbac35ba770c4c31fafdbc22ee354042d00b1a028f0bdd14a1f5dd1f44"
+      },
+      {
+        "family_id": "FAM-PREV-PATH-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "d030a640e12431f663a5910aa50f537b811599685e542a983e2b68f227ad174c"
+      },
+      {
+        "family_id": "FAM-PREV-CLOSE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "63c02d77c62fe4a3aaf4fa9ef321a6b793db7644aa7aa470ecce9e3b4ccb6cf3"
+      },
+      {
+        "family_id": "FAM-PREV-LIMIT-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "f11f23a16e782ec166433388f30a0c5eb075dea696aad2fd2e106d4c32033d50"
+      },
+      {
+        "family_id": "FAM-ACTIVITY-CAPACITY-001",
+        "source_rows": 2,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "ce489655bbe7b05e4a0c7bc89f4c8105ad0ba954a3413001394d79b423407837"
+      },
+      {
+        "family_id": "FAM-ACTIVITY-GRAIN-001",
+        "source_rows": 2,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "39d8c2139270fc9a7dd8e1655e34a41e336e15330676303a86130638839f0166"
+      },
+      {
+        "family_id": "FAM-ACTIVITY-ATTENTION-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "54f6414987eddc8cad4c16dbd4ef79c9dd219775d93f26727a8a50172657b6df"
+      },
+      {
+        "family_id": "FAM-AUCTION-REVISION-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "5be95edca780cce08df95dee6461647c7b2b517cb7e31f3bb83c8b1e5dcb0adb"
+      },
+      {
+        "family_id": "FAM-AUCTION-INSTABILITY-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "bc040973fc24a25229cbe82af0132808f499abb31dac853805cff895db8ab7c3"
+      },
+      {
+        "family_id": "FAM-AUCTION-IMBALANCE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "ab600d04c4cfc07bcf5d9565215a26bde0a8f4609ace0c5b7539853c388a6b87"
+      },
+      {
+        "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "7e34cc3924d93677f44b40d37acdee7e647e1cf79053fe2630abd093aab609c0"
+      },
+      {
+        "family_id": "FAM-GAP-STATE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "78ff3c5e4ffc4fe81b3430b4f33d5eb94fd79c4cc38f144268d3f60cfcfb6568"
+      },
+      {
+        "family_id": "FAM-GAP-REJECTION-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "e6f9a59db7952258028c34e82c1ba5cd60ff8bc8b85473cf9b7c6c9ddd48015f"
+      },
+      {
+        "family_id": "FAM-RESPONSE-SLOPE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "d8c58ce0ad40df70d22dd173c8caf265db40ef1e223287ddb372dcd497e49c57"
+      },
+      {
+        "family_id": "FAM-RESPONSE-RETENTION-001",
+        "source_rows": 2,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "937fc5d6494f35283f91b56d04e6e8fb6da0f4b0f74a4a693246a94a0e2a3ee5"
+      },
+      {
+        "family_id": "FAM-RESPONSE-REFILL-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "06d8cb556baffa98c995f182906b4511807e63eeb63adaf8be1da9f515c6343b"
+      },
+      {
+        "family_id": "FAM-VOL-STATE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "3950695928126a8f2dd57b935db7f1eaa147d34c827dff47b07789cd5abcca6d"
+      },
+      {
+        "family_id": "FAM-VOL-LIMITROOM-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "d85b811cc4dc87841a32bfd94efb3c8be7c7e24a875ca21cb763f2627b7a70d2"
+      },
+      {
+        "family_id": "FAM-INDUSTRY-ALGOFLOW-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "4fcad0f8a9b2671a3e3d0618b2ab63c76a06671b4f239878188f2701bf8f79bb"
+      },
+      {
+        "family_id": "FAM-INDUSTRY-LEADLAG-001",
+        "source_rows": 2,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "736e7f27e662be4a32634f12525fed6e7a039cc1da57d35cf4e2c3097fd50bbc"
+      },
+      {
+        "family_id": "FAM-ETF-PRESSURE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "c49eadcf3e928d30ec244cb65fb324a4e30190ad815c6f841d7364cdffdc162c"
+      },
+      {
+        "family_id": "FAM-ETF-LEAD-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "141fc8b7aa4bd1d57b827f4baf3ccf4c01b29034ec78deb149dad9bed8ac24c5"
+      },
+      {
+        "family_id": "FAM-EVENT-AGE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "661e273e9c53e76c32af70b5ba20c9f2d73278ff7291e5e3c7ba2c6a69105b83"
+      },
+      {
+        "family_id": "FAM-EVENT-CONGESTION-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "a3a857934cfc8fc1523a997d77ee9d6ec3c7aeee044e299fa5ac19f963650ef4"
+      },
+      {
+        "family_id": "FAM-BASIS-LEAD-002",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "33885041cc7b816605e03e83c92c058e13fe84dcdeba9782b6eaf35265d68810"
+      },
+      {
+        "family_id": "FAM-MKTOPEN-REGIME-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "8f616eb6441c3d36b115c9abbf4d055546a061dbc0cf690d216f59019166a572"
+      },
+      {
+        "family_id": "FAM-CROWD-SYNC-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "72862b2f0e35ecae4dd145b37290e1168dacd7a4be3fb84593516b9aa7da3b48"
+      },
+      {
+        "family_id": "FAM-CROWD-RETREAT-002",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "7ceaddd6a793921a8b73599c3e3fb7b2e301aa88c20cd385b9e6f6afea939150"
+      },
+      {
+        "family_id": "FAM-PROGRESS-CAP-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "bee293506af01d3ecc04a8e56b95c45ffe641b860b646679556865b0175eab99"
+      },
+      {
+        "family_id": "FAM-PROGRESS-PACE-002",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "64d3bd651357aa06edf5f9c847f9e8ee648f46d8becdc4dc0be4177240558828"
+      },
+      {
+        "family_id": "FAM-XDAY-PERSIST-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "8af1d6662db75cbee656ab6f9fbf1682a6abe08ca1dbda760625d95114d285a6"
+      },
+      {
+        "family_id": "FAM-XDAY-RETENTION-002",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "b43ebdce0ce4dd9852c1ef923b32163c46a98c3125bdbf02cbd4361324da209a"
+      },
+      {
+        "family_id": "FAM-PREVPATH-SHAPE-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "559f100ece94255faa42264e58a38c15138feba29fce76ce8cf8e244f624fccb"
+      },
+      {
+        "family_id": "FAM-AUCPRICE-STABILITY-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "abe3bb3c274dcb04e9d9c1a92dcf606cbd9b956cf1796335015391c8e0a5bc2c"
+      },
+      {
+        "family_id": "FAM-AUCDEMAND-IMB-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "c913020ba8baf7400fa580eeb10f67003b04eecc78ca8191a0a8a7351dac90ad"
+      },
+      {
+        "family_id": "FAM-GAP-ABSORB-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "3d206b29d96f530eb15cc91615acaa8b02c81ea90b406cfbd1c625c83f57ac96"
+      },
+      {
+        "family_id": "FAM-IMPACT-ELASTICITY-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "a773823155b23dd460f629efda3fb9539de68420fbb8424e31f074f5b2973e77"
+      },
+      {
+        "family_id": "FAM-VOL-REGIME-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "1c1a8b222ef19d45c0327bab850d5d88daf35c723193f0c525e6dea0667c1aa1"
+      },
+      {
+        "family_id": "FAM-IND-FLOW-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "dd791b4b045e8b6be6e9c429dc419f3476cbfabe785635d9c879f5d92c4aadfa"
+      },
+      {
+        "family_id": "FAM-ETF-BASKET-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "b1c1ac831ecdc22febe8cf1724d10e40ecad3405ab9d9eb66fd391323df10095"
+      },
+      {
+        "family_id": "FAM-ETF-ARB-002",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "603c3c1dd9c6b4a6cbca7d83b6c088fd491a84c8e1485e1d51e37b8afa9a715a"
+      },
+      {
+        "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+        "source_rows": 1,
+        "fields_exact": [
+          "mechanism",
+          "observation",
+          "prediction",
+          "horizon",
+          "link_to_algo",
+          "falsifier"
+        ],
+        "final_logic_sha256": "6743131becaf7aed5092fe25fbe25d68a167bbf535b3ae7b0d05ac2f299dfe31"
+      }
+    ],
+    "b_docx_logic_fields_exact": 132,
+    "no_variants_or_preregistrations": true,
+    "protected_files_unchanged": [
+      "research/factor-candidates/README.md",
+      "research/factor-candidates/dimensions.yaml",
+      "PLAN/2026-10-30-factor-candidates-round2.md",
+      "research/factor-candidates/families/FAM-BASIS-IM-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SSE-CANCEL-BUY-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SSE-CANCEL-SELL-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SSE-DEPTH-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SSE-OLD-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-BUY-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-SELL-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SZSE-DEPTH-001.yaml",
+      "research/factor-candidates/families/FAM-REF-SZSE-OLD-001.yaml",
+      "research/factor-candidates/sources/2026-10-31-round2-a.md",
+      "research/factor-candidates/sources/2026-10-31-round2-b.docx",
+      "research/factor-candidates/sources/2026-10-31-round2-b.text.md"
+    ],
+    "source_commit_bytes_match_index": true,
+    "reference_bases_resolve": true,
+    "local_source_links_resolve": true,
+    "data_fields_and_missing_metadata_match_sources": true,
+    "existing_tests": {
+      "passed": 208,
+      "pytest_seconds": 8.17,
+      "launcher": {
+        "started_at": "2026-10-31T02:01:13.815835+00:00",
+        "command": [
+          "D:\\miniconda\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "scripts/tests/test_factor_candidates.py",
+          "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\pytest-fixture",
+          "-v",
+          "--tb=short"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300.0,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 51244,
+        "exit_code": 0,
+        "wall_seconds": 10.2349999999999
+      },
+      "log_sha256": "1055587d8b82c56c9931ffc85082ee1d1802004aa936c92cd488e2c6ee468c9f"
+    },
+    "model": {
+      "model": "gpt-6.1-sol",
+      "reasoning_effort": "xhigh",
+      "run_record": "C:/Users/19927/.codex/sessions/2026/10/31/rollout-2026-10-31T09-47-58-01a18fa4-66f9-75b2-96cd-29ba6ad2e389.jsonl",
+      "additional_model_calls": 0,
+      "translation_requests": 0
+    },
+    "document_check_wall_seconds": 7.357,
+    "document_check_cpu_seconds": 7.188
+  },
+  "runtime": {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031",
+    "budget_files": 1600,
+    "budget_bytes": 30000000,
+    "retained_source": "GitHub main上的sources、族YAML、对照表和核验JSON",
+    "consumer": "B部分登记、来源核对、验收复核；不作为生产运行依赖",
+    "review_date": "2026-11-06"
+  },
+  "availability_checks": [
+    {
+      "family_id": "FAM-ACTIVITY-ATTENTION-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1及更早21个交易日的日成交量",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "各历史交易日当时可知的流通股本",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1的交易状态和交易日历",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-ACTIVITY-CAPACITY-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1及更早20个交易日的日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1的交易日历及停牌状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "流通市值变体只用T-1已知股本和价格",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早换手率",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交笔数",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-ACTIVITY-GRAIN-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1全日成交额、成交笔数",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-2及更早20个交易日的同口径成交额和笔数",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1的字段版本与交易状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交笔数",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交量",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCDEMAND-IMB-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:20–09:25 集合竞价快照",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:25 最终匹配量和未匹配量方向",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35 算法净方向",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCPRICE-STABILITY-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:20–09:25 开盘集合竞价快照",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:25 最终开盘价",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日复权收盘价",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日09:25最终竞价快照及已确认撮合结果",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日收盘前可知的历史ADV与当日价格限制参考",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCTION-INSTABILITY-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日09:20至09:25之前已到达的竞价快照",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日的20个有效交易日同窗快照",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCTION-REVISION-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日09:20至09:25已收到的竞价快照",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:25已确认的竞价成交价",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日收盘的同口径历史",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-AUCTION-WITHDRAWAL-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日09:15起至09:35截止前且已收到的委托成交撤单事件",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:25已确认的竞价清算价与订单剩余状态",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-BASIS-LEAD-002",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "IF、IH、IC、IM 实际可交易合约在 09:30–09:35 已完成的 1 分钟线",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "对应现货指数在 09:30–09:35 已完成的 1 分钟线",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "合约到期日和当时可知的合约身份",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-CROWD-COMMONFLOW-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "全市场09:30–09:35前已收到的成交及订单级识别结果",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "各股前一交易日以前20日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "不晚于09:35已知停牌、可交易与数据覆盖状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-CROWD-RETREAT-002",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "全市场 09:30–09:35 逐笔撤单",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "全市场 09:30–09:35 快照或现有盘口/算法事件输出",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-CROWD-SYNC-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "全市场 09:30–09:35 已计算完成的现有算法单核心输出",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "每只股票算法事件的分钟或秒级出现时刻",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-CROWD-WITHDRAWAL-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日只消费09:35前事件的两市f126买卖侧值",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日最近20个有效交易日相同版本f126",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35已知数据覆盖状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-ETF-ARB-002",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "ETF 09:30–09:35 当时可见交易价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "ETF 同时点 IOPV",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日有效 ETF 成分权重",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "ETF 09:30–09:35 L2 订单流",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-ETF-BASKET-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日有效的 ETF 成分和权重",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "ETF 09:30–09:35 逐笔委托、成交、撤单和盘口",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "目标股 09:30–09:35 算法方向",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-ETF-LEAD-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "ETF和成分股09:31起点及严格早于09:35共同终点的同步双边快照；不可用09:36",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-1及更早20日ETF开盘成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "决策前已公开并生效的历史成分披露权益权重",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "ETF[09:30,09:35)逐笔成交及可用方向；不晚于成交时的有效报价用于必要分类",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35前已公开且已生效的ETF成分权重，不能用今天收盘后或当前最新持仓回填历史",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "股票T-20至T-1日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-EVENT-AGE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "首次公开时间与实际可得时间均不晚于当日09:35的公告版本",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35前可知的交易日历和该股停复牌状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "按真实公布版本的报告期信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-EVENT-CONGESTION-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日15:00后至当日09:35前已公开且已收到的全市场合格财报元信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日已知股票清单",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日的历史同窗公告统计",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-EVENT-FIRSTWINDOW-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "按首次公开时间不晚于 09:35 的公告元信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "交易日历",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "停复牌信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "PIT 财务公告时间",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-5至T-1各日09:30至09:35的既有算法因子冻结值",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1的交易日历、停牌和因子有效性标记",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-EXEC-LOAD-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30至09:35前已实际收到的逐笔成交、主动方向与订单引用",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "仅以09:35前证据生成的逐单union识别结果",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-1及更早20个交易日的日成交额和交易状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-EXEC-PACE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30至09:35前已实际收到的逐笔成交",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "识别证据观察期在09:35前结束的逐单union及成交关联",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-GAP-ABSORB-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日复权收盘价",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日 09:25 开盘价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35 已发生价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "同期宽基指数和行业开盘/早盘收益",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日已知除权除息信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check",
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日收盘及当日已生效机械调整参考",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:25已确认竞价价",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:30至09:35截止前已到达的有效盘口",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-GAP-STATE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日收盘价",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日开盘前已公开生效的公司行动与价格参考",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:25已收到的真实竞价价",
+          "latest_allowed": "T日竞价阶段，最晚09:25（最终撮合完成待核）",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日有效行业归属",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-IMPACT-ELASTICITY-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30–09:35 算法成交方向与金额",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35 价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早 ADV",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "同期行业/市场价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-IND-FLOW-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日历史有效的申万行业映射",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "行业内其他股票 09:30–09:35 算法输出",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-INDUSTRY-ALGOFLOW-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日开盘前已生效且当时可获得的行业成员",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "同行和行业外股票09:30–09:35前已收到的成交及识别结果",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日以前20日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35已知交易/覆盖状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-INDUSTRY-LEADLAG-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "截至前一交易日的行业成员、20日成交额及60日日收益",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "本股、固定同业篮子与大盘09:30–09:35已完成且已收到的价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "1分钟实现若使用09:35标签，须已完成并实际到达；否则退到共同可得端点，禁止09:36",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早的行业归属、成交额和流通市值",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "行业内股票 09:30–09:35 已发生价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-MARKET-ABSORB-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1确定的股票名单和停复牌信息",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日结束标签09:31至最后共同已完成且已到达的分钟线，最多09:35；09:36禁止",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "历史同口径统计截至T-1",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-MARKET-GAP-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "固定宽基指数T-1收盘点位",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:31标签首根已完成且已收到的分钟线open；结束标签仍须按指数核对",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "指数历史序列截至T-1",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-MKTOPEN-REGIME-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "宽基指数前一交易日收盘与当日开盘",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "宽基指数 09:30–09:35 已完成分钟线",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "全市场股票 09:30–09:35 的已发生价格和成交",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-PREV-CLOSE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1最终收盘价",
+          "latest_allowed": "T-1收盘前，含前日14:57连续竞价末价",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-1的14:57前最后连续竞价价格或经核对的14:57分钟线",
+          "latest_allowed": "T-1收盘前，含前日14:57连续竞价末价",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-1交易规则与有效交易状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-PREV-LIMIT-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1收盘价",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "T-1实际适用的上下限、板块、ST及上市/复牌状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1的历史交易日与证券状态",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-PREV-PATH-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "T-1及更早日线收盘价",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至T-1已生效且可知的除权除息与复权资料",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "路径变体最晚使用T-1收盘前分钟线",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-PREVPATH-SHAPE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日及更早复权日线",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日分钟价格路径",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-PROGRESS-CAP-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30–09:35 已发生的算法成交金额",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早的日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "过去交易日 09:30–09:35 同时段成交额",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-PROGRESS-PACE-002",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30–09:35 内逐笔算法成交时间和金额",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "历史交易日相同分钟位置的成交额曲线",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-RESPONSE-REFILL-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "初始化订单簿所需的开盘前有效上下文",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35前已收到的委托、成交、撤单和识别证据",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "不晚于09:34:50结束的冲击事件及其后最多10秒已完成响应",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日的历史冲击阈值",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-RESPONSE-RETENTION-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30至09:34:30已完成的候选事件及各事件结束时已经可见的识别证据",
+          "latest_allowed": "T日09:34:30前完成的事件",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "事件前、事件结束和其后30秒的已收到报价，全部严格早于09:35",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "截至前一交易日的20日开盘箱级压力分布及ADV",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日已知最小价格变动单位",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35 逐笔算法事件",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "每个事件之后、但严格早于 09:35 的成交价或中间价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check"
+      ]
+    },
+    {
+      "family_id": "FAM-RESPONSE-SLOPE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "09:30–09:35前已收到的去重逐笔成交及主动方订单引用",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35截断的订单级算法识别权重",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35前已收到的本股及同业双边报价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日收盘以前20个交易日成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "不晚于当日开盘已生效的历史行业映射",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-VOL-LIMITROOM-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "当日开盘前已生效的证券类别、ST、上市阶段及除权参考价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:35前已公开生效的当日价格限制",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:34–09:35前已收到的最近一笔成交",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-VOL-REGIME-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日及更早日线高低收",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "历史分钟价格",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "09:30–09:35 已发生价格或快照",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "涨跌停状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-VOL-STATE-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日收盘以前20日价格及当时可知复权信息",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "过去20日09:30–09:35报价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日09:30–09:35前已收到的报价",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "当日开盘已知停牌及价格限制状态",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "per_inventory_1027",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-XDAY-PERSIST-001",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "今日 09:30–09:35 算法方向",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早交易日的现有算法因子结果",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "前一交易日及更早成交额",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "per_inventory_1027"
+      ]
+    },
+    {
+      "family_id": "FAM-XDAY-RETENTION-002",
+      "decision_time": "09:35",
+      "inputs": [
+        {
+          "input": "前一交易日及更早的算法方向和强度",
+          "latest_allowed": "截至T-1已公开的历史数据",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        },
+        {
+          "input": "对应历史日的 09:35、11:29、收盘价格",
+          "latest_allowed": "T日09:35前已公开且已收到",
+          "cutoff_result": "未发现必须读取T日09:35以后的输入；分钟和事件响应须先完成且已到达",
+          "arrival_and_semantics": "待核；不以离线时间标签替代实际到达"
+        }
+      ],
+      "data_statuses": [
+        "to_check",
+        "to_check"
+      ]
+    }
+  ],
+  "deliverable_files": {
+    "research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml": {
+      "bytes": 4030,
+      "sha256": "a20046204786ed61943b9c193f22c25a0062e26fba9747f70404e4b55368117c"
+    },
+    "research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml": {
+      "bytes": 6605,
+      "sha256": "84a56e3bc73494136f3f502d1051ad1cf3385c3a037a5dfc9562bf68dc8d0b2d"
+    },
+    "research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml": {
+      "bytes": 5403,
+      "sha256": "5b04698a1816b31f0607a63d7baf6aa4379480af8fa5ca5684e72bd003e8af7e"
+    },
+    "research/factor-candidates/families/FAM-AUCDEMAND-IMB-001.yaml": {
+      "bytes": 3641,
+      "sha256": "0c3eb6e0e6f3e6ee95a17e74a87eafafc21095ea11a4722a73dc4c3353a8d18c"
+    },
+    "research/factor-candidates/families/FAM-AUCPRICE-STABILITY-001.yaml": {
+      "bytes": 4285,
+      "sha256": "68931d244c6dd836ef1374a813163c6a284622fde1eedcb45625ee16b58c625a"
+    },
+    "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml": {
+      "bytes": 5491,
+      "sha256": "11b8ef386b7ada241d13c9b06870cac9be1dbfe0a6173be2b68dc9212c4a4533"
+    },
+    "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml": {
+      "bytes": 5317,
+      "sha256": "86dc95e774ca35a850a1e12f88b732fd12e3303c81b833e57fc788507b2a6838"
+    },
+    "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml": {
+      "bytes": 5660,
+      "sha256": "48af608ca57a8fc25db5328872aa023a57a86a3c4b5e8104ddfaa13c7496aafa"
+    },
+    "research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml": {
+      "bytes": 6324,
+      "sha256": "b451bbd786eeaa11ec63df0720754eac73fccbdcafb845527dc416515b8036a6"
+    },
+    "research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml": {
+      "bytes": 3859,
+      "sha256": "4976f9233651f6eaf728d430fca62f10f25926321c758701964d003eeb8fcec5"
+    },
+    "research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml": {
+      "bytes": 5254,
+      "sha256": "c44399b3464914232a66f72098f5d63b36261bc60823a2f96e6215f77beb30a2"
+    },
+    "research/factor-candidates/families/FAM-CROWD-RETREAT-002.yaml": {
+      "bytes": 3362,
+      "sha256": "54d7785717c8cd4c9856d954fcd9dcc4a887f46102f71829d9f8b69812f1b032"
+    },
+    "research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml": {
+      "bytes": 3711,
+      "sha256": "551f4a60bf6aeb3b635a047eeaa2d1a454cfbdb369a5f64e6e3eadf3b153e37f"
+    },
+    "research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml": {
+      "bytes": 4335,
+      "sha256": "f4a385fd74d752c2a039f2140535fb2f13fa008800562f6204ac5fbf52a8c3b6"
+    },
+    "research/factor-candidates/families/FAM-ETF-ARB-002.yaml": {
+      "bytes": 3873,
+      "sha256": "3c294f5906f7160d91f00754ea998c7085a7fbe5bf50597a444383f37b1bc82d"
+    },
+    "research/factor-candidates/families/FAM-ETF-BASKET-001.yaml": {
+      "bytes": 4280,
+      "sha256": "1d99124b940d148d6fe380544cf1cc8e67c813aef081d0fb03cd20692563bb1a"
+    },
+    "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml": {
+      "bytes": 5801,
+      "sha256": "b569a597ef5cd81294abee43948779f0a7260373be589f6c5b3b2bb9bfaac695"
+    },
+    "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml": {
+      "bytes": 5071,
+      "sha256": "6b77019790c62f598dbc26b94a5855798b07a7983827bf83b8a98e0c7089e00f"
+    },
+    "research/factor-candidates/families/FAM-EVENT-AGE-001.yaml": {
+      "bytes": 6888,
+      "sha256": "7003741a8809c1757676e89ce5e08fce8c199f8124cae25ef5c660660bd40d35"
+    },
+    "research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml": {
+      "bytes": 5659,
+      "sha256": "e8be6cdb90984b1a19163fd9c5cd49670f342da12c5d39cfbc74c35b04c318c5"
+    },
+    "research/factor-candidates/families/FAM-EVENT-FIRSTWINDOW-001.yaml": {
+      "bytes": 5841,
+      "sha256": "1b76c0ce5353b591b181109c2c300edfdce463c858997da4b5eb52c38017f215"
+    },
+    "research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml": {
+      "bytes": 3956,
+      "sha256": "ebdcedc117d325d3c0ece4c93dba3199923e6449a596267ea24c6787beba5df0"
+    },
+    "research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml": {
+      "bytes": 4730,
+      "sha256": "e9fe84a8b90a29f80cff653df1201d32bc358a37a9632046de32cce0f5144537"
+    },
+    "research/factor-candidates/families/FAM-EXEC-PACE-001.yaml": {
+      "bytes": 4127,
+      "sha256": "c8d7dc9a52ce2161086b1b097eef8b674a63cf6161fa8fafaebcb9272c961ff2"
+    },
+    "research/factor-candidates/families/FAM-GAP-ABSORB-001.yaml": {
+      "bytes": 3836,
+      "sha256": "78b3f0edc87d1da5c66fa5640ea1345f68c64e010d01564d500c32f74bca7415"
+    },
+    "research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml": {
+      "bytes": 5109,
+      "sha256": "d27afd64620373145301800ffb27fdd0b818e71b03f4ec2ec5b0b834511987f3"
+    },
+    "research/factor-candidates/families/FAM-GAP-STATE-001.yaml": {
+      "bytes": 4949,
+      "sha256": "5fd1cdf987707e258b887ef1d05c8b214d8fa04a35903bca98f04bc8c4dfde6a"
+    },
+    "research/factor-candidates/families/FAM-IMPACT-ELASTICITY-001.yaml": {
+      "bytes": 3722,
+      "sha256": "9d3998ecb2978519af54647cb4b08e69a35be02198da6720ccff7416474f4147"
+    },
+    "research/factor-candidates/families/FAM-IND-FLOW-001.yaml": {
+      "bytes": 2840,
+      "sha256": "e4705b9e126c02b9a4c73e27c725f71281fe1a4d3d43eb41f4edb0e4d2ad8916"
+    },
+    "research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml": {
+      "bytes": 5106,
+      "sha256": "7c713c730130553dd9f3670aef29a93acc084374ac1b13d49322ffdedc4278be"
+    },
+    "research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml": {
+      "bytes": 8307,
+      "sha256": "59282f2ad9bd707c0d6b71cfd42c24e9524c731e598f4564f8950642a419b651"
+    },
+    "research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml": {
+      "bytes": 4154,
+      "sha256": "1b796e6cb6775ef54a2913134f5ca8e68c1a0cbdb3c70543a058ba982ada8ed7"
+    },
+    "research/factor-candidates/families/FAM-MARKET-GAP-001.yaml": {
+      "bytes": 3845,
+      "sha256": "925659f396339025b6ed310dcaf69371d88fdffaa7028abd28511d18d53c5d82"
+    },
+    "research/factor-candidates/families/FAM-MKTOPEN-REGIME-001.yaml": {
+      "bytes": 3065,
+      "sha256": "54c1a083c6eae8edcfef489d87f12fde6c05971c020f58ece6cd860ae267b63e"
+    },
+    "research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml": {
+      "bytes": 3505,
+      "sha256": "016045d37b9fce2928d75e2276e88672d334b6eda1b4d31b4cc2a18f9b3d73b5"
+    },
+    "research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml": {
+      "bytes": 3911,
+      "sha256": "8535ce1e6ce49426a98f5bdd72bd879745076c0e993de052fb9d21681ea1b6e0"
+    },
+    "research/factor-candidates/families/FAM-PREV-PATH-001.yaml": {
+      "bytes": 3503,
+      "sha256": "c847a95b7dca7729039585dc47413a1174b47a99729d3a9d43a693a909038248"
+    },
+    "research/factor-candidates/families/FAM-PREVPATH-SHAPE-001.yaml": {
+      "bytes": 2753,
+      "sha256": "11a657549d790d4bc207030cac7e7da17e4e4362baf988a2ed5b6a00a50f51e9"
+    },
+    "research/factor-candidates/families/FAM-PROGRESS-CAP-001.yaml": {
+      "bytes": 3837,
+      "sha256": "8a4cc58b09bb5a55fcffb5ceadd76ff42d2500105049192e831a87315a87c58f"
+    },
+    "research/factor-candidates/families/FAM-PROGRESS-PACE-002.yaml": {
+      "bytes": 3321,
+      "sha256": "7936ab4d4dfdfd23c5b38179768365a9bc589766058ac50c82c735cb5e71bb1c"
+    },
+    "research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml": {
+      "bytes": 5166,
+      "sha256": "02b83467f549f614859edf72e36a8f99573b60d4173d028c12a17685a7da9562"
+    },
+    "research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml": {
+      "bytes": 8534,
+      "sha256": "6570fe383f32c7ab931fbc617aa2f6d880f8d227859386bf22c8b5c9e0946eaa"
+    },
+    "research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml": {
+      "bytes": 5738,
+      "sha256": "a38023f96b9a8620c5868028a0b4d643050ca1b2a6188224be0137dfe1bcf0e4"
+    },
+    "research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml": {
+      "bytes": 5030,
+      "sha256": "50b7c7691560f96e811b45f1ad4317f5e50def80a6f80842a23298199ae6af5c"
+    },
+    "research/factor-candidates/families/FAM-VOL-REGIME-001.yaml": {
+      "bytes": 2949,
+      "sha256": "90f9754be3ed676de003c66c8b9650d1663d7ea34bcd9f38f4257eccf05939fc"
+    },
+    "research/factor-candidates/families/FAM-VOL-STATE-001.yaml": {
+      "bytes": 5237,
+      "sha256": "4cee9aecafa9af8137784e5f4ef463492e7300684182b45ba3988d118c166ce0"
+    },
+    "research/factor-candidates/families/FAM-XDAY-PERSIST-001.yaml": {
+      "bytes": 4329,
+      "sha256": "96962442a0ebb11c4e5637eaa1c116a8c4bf3eb0bc322facd3e0cd17dde6ea88"
+    },
+    "research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml": {
+      "bytes": 3259,
+      "sha256": "7c1a8ddc906c9362738a11967fbce31faba5935f02e596db26bbd788574875e8"
+    },
+    "research/factor-candidates/OVERVIEW.md": {
+      "bytes": 30225,
+      "sha256": "4f7986bea3ea19cba5abb1e7d9ee66175f3766c047b6de989971563d91fb5841"
+    },
+    "research/factor-candidates/reviews/2026-10-31-round2-citations.md": {
+      "bytes": 7446,
+      "sha256": "601430460e9c46a6bc8b02a7bce23a76ba01cc9ffd35e0093dc1b2ac561ce294"
+    },
+    "research/factor-candidates/reviews/2026-10-31-round2-crosswalk.md": {
+      "bytes": 10957,
+      "sha256": "ac1e9c3e9cc3d3fc8de9300c385fc10424b17cea3619eb7922e4e83d68439649"
+    },
+    "research/factor-candidates/reviews/2026-10-31-round2-integration.md": {
+      "bytes": 27849,
+      "sha256": "c9c39b49af9215712c75a9a1ab5d2e68e373d220baa6f16ef7d29c3177e12c07"
+    },
+    "research/factor-candidates/reviews/2026-10-31-round2-overlap.md": {
+      "bytes": 16152,
+      "sha256": "6a94393f93dfacfb9183756c5ee11d351bcc59e1d6fd47fc64b5555a74291bd8"
+    }
+  }
+}

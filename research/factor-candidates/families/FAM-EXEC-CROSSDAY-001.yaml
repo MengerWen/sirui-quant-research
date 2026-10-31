@@ -1,0 +1,70 @@
+family_id: FAM-EXEC-CROSSDAY-001
+dimension_id: DIM-EXEC-CROSSDAY
+name: 跨日算法方向持续性
+route: A
+a_question:
+- Q1
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。执行约束可能把持续的买卖意愿分散到多个交易日。前几天开盘反复出现同向算法识别痕迹，今天可能仍有同向任务；但相同方向也可能来自不同机构或同一公开信息，不能确认是同一母单。
+  observation: 对T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均，保留买正卖负。仅使用相同规则版本、各日09:35截断的原字段；停牌或因质量原因缺失不能记为零，主量需5日均有效。连续同号日数及方向序列持久度只作本族变体，不另外建族。今日算法方向单独入模，不预先相乘。
+  prediction: 历史净识别压力越正，假设跨日意愿延续，今天09:35后的收益越偏正；越负则偏负。若今日方向反转，模型可以降低或逆转这条判断；不能仅凭旧日连续买入将今日买单认定为知情资金。
+  horizon: 上午至收盘最符合跨日任务再执行机制；10分钟可能有影响，但长期订单流记忆本身不保证10分钟收益可预测。
+  link_to_algo: Q1提供长于今日五分钟的执行背景；Q3使持续建减仓成为一种可检验解释，并保留共同追逐消息这一替代解释。
+  falsifier: 若去掉市场和行业共同方向后，历史同向痕迹不能预示今日09:35后的同向执行，或只对应完全不同方向的价格路径，则跨日未完成需求解释不成立。只有价格动量、没有算法痕迹的额外持续性，不支持本机制。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-5至T-1各日09:30至09:35的既有算法因子冻结值
+  - 截至T-1的交易日历、停牌和因子有效性标记
+data:
+- source: 现有两市算法因子历史结果；用户明确已有前几日开盘五分钟的值
+  fields:
+  - f54_algo_union_strength买侧
+  - f54_algo_union_strength卖侧
+  - 规则版本
+  - 有效性标记
+  frequency: 1d
+  history_from: 以既有因子历史覆盖为准，最早日期附件未给出
+  coverage: stock
+  point_in_time: true
+  status: to_check
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+- industry_relative
+overlap:
+  nearest_existing: f54_algo_union_strength；f27_childseq_c；f30_longrun_c；f31_hcrun_c；dm12_persistent
+  note: 主量就是既有f54方向差的滞后序列，不创造新的算法识别信息；沪深公开识别口径不同，跨市场比较先作自身历史校准；新增的是跨交易日背景。现有run、childseq和persistent只覆盖当日五分钟。本族严禁将count/证据比例称作净买入金额。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 无
+sources:
+- type: paper
+  authors: Lillo, Mike & Farmer
+  year: 2005
+  title: Theory for long memory in supply and demand
+  journal: Physical Review E 71, 066122
+  doi: 10.1103/PhysRevE.71.066122
+  url: https://arxiv.org/abs/cond-mat/0412708
+  checked: 'yes'
+  note: '报告a文献编号：EX02。
+
+    引用拆单产生订单符号长期记忆的理论，不借其经验检验推断A股账户身份或跨日收益；本族的五日代理与日内方向均为推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 跨日算法方向持续性
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-EXEC-CROSSDAY-001；文本起始行565。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

@@ -1,0 +1,107 @@
+family_id: FAM-EVENT-AGE-001
+dimension_id: DIM-EVENT-CLOCK
+name: 新公告已经历的可交易时间
+route: A
+a_question:
+- Q1
+- Q3
+role: conditioner
+scope: stock
+logic:
+  mechanism: 推测。新报告发布后，投资者阅读、内部决策和订单启动并非同步完成；已经历的可交易时间越短，信息驱动交易仍在陆续启动的可能性越大。可交易时间较长则意味着更多需求已有执行机会，但不证明剩余母单为零。
+  observation: 基础事件限定为标题含年度报告、半年度报告、第一季度报告或第三季度报告的正式财报，以及业绩预告、业绩快报；主规格剔除披露提示、取消、摘要、附件以及更正、修订、更新稿，不让重复版本重置原始披露时钟，并按公司、报告期和事件类型去重。选09:35前已首次公开且当时已收到的最新合格事件，统计从真实首次公开到09:35该股可参与连续竞价的累计分钟，扣除休市、午休与已知停牌；另保留其是否参加过09:25集合竞价的阶段标记。无合格事件与首发时间未知分别记缺失及不同原因，不填成零或极大年龄。
+    标题匹配还须与事件分类相符；报告期以当时可见元信息为准。事件在09:25集合竞价信息截止前公开才标记该竞价可交易机会，不把公司实际有无下单作为可得信息。
+  prediction: 在本股有新财报、当前算法方向与机械调整后的开盘跳空同向、公告类别及已发生重估相近的可观察分支中，年龄越小，预期算法方向的后续执行及价格保留越强；年龄越大，这种增益越弱。跳空为零或方向不一致时不强行使用该单调判断。以上组合只提出信息消化假说，不表示已观测到信息的真实价值方向。没有公告不等于非知情交易。
+  horizon: 上午至收盘是本族待检验范围；数日后才出现的传统公告漂移超出本任务。仅在极短09:35前窗口发生的反应不算本族成功。
+  link_to_algo: Q3把算法流放入公共信息消化时钟，Q1提供交易计划是否刚有启动机会的状态证据；不由公告存在直接认定算法单身份或永久冲击。
+  falsifier: 首发与实际到达得到核验后，在相同事件类别和已发生价格反应下，低年龄并不对应更持久的后续同向订单流或更少回吐，或者延续只发生在数日之后，则本持有期的慢启动机制失败。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 首次公开时间与实际可得时间均不晚于当日09:35的公告版本
+  - 09:35前可知的交易日历和该股停复牌状态
+  - 按真实公布版本的报告期信息
+data:
+- source: RQData get_announcement 与PIT财务
+  fields:
+  - 股票代码
+  - title
+  - category
+  - info_type
+  - info_date
+  - create_tm
+  - announcement_link
+  - 报告期
+  frequency: 事件
+  coverage: 沪深股票
+  point_in_time: true
+  note: 已知元信息种类可得；全历史覆盖和分钟级首发仍待核，字段名不保证PIT
+  status: to_check
+- source: 公告首次公开/首次到达核验层（目前缺少已验收历史）
+  fields:
+  - 真实首次公开时间
+  - 当时首次接收时间
+  - 公告版本ID
+  frequency: 事件
+  coverage: 待核
+  point_in_time: true
+  note: 缺此层不能启用精确当日年龄。只知日期可另做保守滞后版本，但不能把同日日期当09:35前已知
+  status: to_check
+- source: 公司交易日历与停复牌参考
+  fields:
+  - 交易日
+  - 交易时段
+  - 已知停复牌状态
+  frequency: 参考及事件
+  coverage: 沪深股票
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- other
+overlap:
+  nearest_existing: f04_fastcancel_1s_c；cph01_cancel_phase_kernel_energy
+  note: 现有因子没有公告时间；它衡量信息年龄，不是订单生命周期年龄或cph撤单等待周期 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 需安排现有RQData公告元信息的历史提取，并核验首发分钟、版本与实际到达；精确首发历史若供应商无法给出，仍列为有明确缺口的候选，因为它直接区分公共事件后的算法执行状态。
+sources:
+- type: official
+  who: RiceQuant
+  title: RQData Python API：A股 get_announcement 与PIT财务
+  url: https://www.ricequant.com/doc/rqdata/python/stock-mod
+  authors: RiceQuant
+  year: 文档未标单独修订日；2026-10-31查阅
+  checked: 'no'
+  note: '报告a文献编号：AU03。
+
+    官方分别说明发布日期与入库时间；不保证二者等于首发分钟
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: paper
+  authors: Hong, Harrison; Stein, Jeremy C.
+  year: 1999
+  title: A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets
+  journal: The Journal of Finance
+  doi: 10.1111/0022-1082.00184
+  url: https://doi.org/10.1111/0022-1082.00184
+  checked: 'no'
+  note: '报告a文献编号：AU02。
+
+    理论支持渐进信息扩散；公告年龄对算法单的日内作用为推测
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 新公告已经历的可交易时间
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-EVENT-AGE-001；文本起始行2192。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 基础事件限定为标题含年度报告、半年度报告、第一季度报告或第三季度报告的正式财报，以及业绩预告、业绩快报；主规格剔除披露提示、取消、摘要、附件以及更正、修订、更新稿，不让重复版本重置原始披露时钟，并按公司、报告期和事件类型去重。选09:35前已首次公开且当时已收到的最新合格事件，统计从真实首次公开到09:35该股可参与连续竞价的累计分钟，扣除休市、午休与已知停牌；另保留其是否参加过09:25集合竞价的阶段标记。无合格事件与首发时间未知分别记缺失及不同原因，不填成零或极大年龄。
+  标题匹配还须与事件分类相符；报告期以当时可见元信息为准。事件在09:25集合竞价信息截止前公开才标记该竞价可交易机会，不把公司实际有无下单作为可得信息。
+review: []
+status: idea

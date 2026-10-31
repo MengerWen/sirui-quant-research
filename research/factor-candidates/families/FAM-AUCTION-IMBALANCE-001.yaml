@@ -1,0 +1,106 @@
+family_id: FAM-AUCTION-IMBALANCE-001
+dimension_id: DIM-AUCTION-DEMAND
+name: 清算价上的未满足需求
+route: A
+a_question:
+- Q1
+- Q2
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。竞价统一清算后，一侧在清算价仍有未满足的可执行需求，可能继续排队或在连续竞价追价；在对手供给没有等量增加时，这些需求产生剩余买压或卖压。
+  observation: 取09:25最终清算价口径的带符号未匹配股数，买方剩余为正、卖方为负，除以竞价单边匹配股数加未匹配股数绝对值；匹配与未匹配须属于同一最终清算时刻。另可保留未匹配量按最终价折算的金额以及相对历史ADV的变体。分母为零时缺失，真正两侧平衡且匹配量大于零时为零。
+  prediction: 在未被涨跌停约束、且需求未于09:35前撤回或完全消化时，正值越大，09:35后向上压力越强；负值绝对值越大，向下压力越强。触及价格限制的排队量只表示受限需求，不能据此外推可实现收益。
+  horizon: 重点为09:35至09:45；需要后续新子单或存续订单持续出现，才能解释至11:29或收盘的影响。
+  link_to_algo: Q1补充连续竞价前已有多少可观察需求尚未成交，Q2补充需求相对开盘吸收容量的大小；它是公开队列缺口，绝不等于不可见算法母单余额。
+  falsifier: 同等开盘价、容量和价格限制状态下，正向未匹配量不对应09:35后更多买方压力或更高收益，或全部在09:35前消化且此后没有作用，则本持有期上的残余需求机制失败。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日09:25最终竞价快照及已确认撮合结果
+  - 前一交易日收盘前可知的历史ADV与当日价格限制参考
+data:
+- source: Doris l2.snapshot 最终竞价投影
+  fields:
+  - 最终竞价价
+  - 虚拟清算价口径匹配量
+  - 同口径未匹配量及方向
+  frequency: 竞价最终快照
+  history_from: 2020-01-02（清单口径）
+  coverage: 沪深股票
+  point_in_time: true
+  note: 匹配/未匹配量与方向仍to_check；全簿total_bid_sz减total_ask_sz不能替代indic_imbalance
+  status: to_check
+- source: Doris股票历史日线与参考数据
+  fields:
+  - 成交额
+  - 股本
+  - ST状态
+  - 板块
+  - 除权参考
+  frequency: 1d
+  coverage: 沪深股票
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- ratio_to_adv
+- ratio_to_float_cap
+- cs_rank
+- industry_relative
+- other
+overlap:
+  nearest_existing: f61_algo_book_align；f62_algo_book_oppose；f66_algo_ofi8_align；f67_algo_ofi8_oppose
+  note: 旧列取连续竞价的盘口/订单流与算法方向关系；此处是清算价上的未匹配需求，不是09:30后全簿不平衡的换分母版本
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无新增种类；需签收竞价字段语义。若快照不能提供真实清算价口径残量，可用现有09:15起完整事件回放重建，成本改C3；未完成前该量缺失。
+sources:
+- type: official
+  who: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  authors: 深圳证券交易所
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    2026-07-06生效；竞价时段、申报与清算价口径定义；历史须匹配当日规则
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  who: 上海证券交易所
+  title: Trading Mechanism
+  url: https://english.sse.com.cn/start/trading/mechanism/
+  authors: 上海证券交易所
+  year: 网页未标日期；2026-10-31查阅
+  checked: 'no'
+  note: '报告a文献编号：AU01。
+
+    清算制度依据；未匹配量对09:35后收益的传导为推测
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  authors: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 清算价上的未满足需求
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-AUCTION-IMBALANCE-001；文本起始行1155。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 取09:25最终清算价口径的带符号未匹配股数，买方剩余为正、卖方为负，除以竞价单边匹配股数加未匹配股数绝对值；匹配与未匹配须属于同一最终清算时刻。另可保留未匹配量按最终价折算的金额以及相对历史ADV的变体。分母为零时缺失，真正两侧平衡且匹配量大于零时为零。
+review: []
+status: idea

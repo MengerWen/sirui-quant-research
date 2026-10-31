@@ -1,0 +1,62 @@
+family_id: FAM-PREV-PATH-001
+dimension_id: DIM-PREV-RETURNS
+name: 历史收益与趋势暴露
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: 推测。已有上涨或下跌会同时影响趋势跟随者、获利了结者和继续执行的机构。若算法单只是可见历史趋势的机械跟随，未控制历史收益会把趋势暴露误解释为独立的知情资金信息。
+  observation: 主量为T-1收盘相对T-2收盘的可比收益，使用当时已生效的分红送转和除权参考使两价可比；过去几日的累计收益及用前日连续竞价内的趋势与回撤描述其形成路径是本族变体；收盘竞价偏移另按下一族的基准需求机制解释，全部截至T-1。
+  prediction: 取值越高表示已有上涨暴露越大，越低表示已有下跌暴露越大；若当前算法信号只是追随旧价格趋势，控制本族后其独立方向解释应减弱。不预设09:35后收益的单调方向，因为未完成信息反应与库存回吐给出相反符号。
+  horizon: 用来解释10分钟、上午和收盘三个目标上的暴露；不把数周或数月动量结论直接搬到本周期。
+  link_to_algo: Q3检查所谓知情性是否只是历史趋势的代理；Q4检查状态切换是否源于过去涨跌与交易规则约束。此族是控制项，不自动认定昨日上涨使所有买卖方向的算法信号同时增强。
+  falsifier: 若不同历史路径下算法方向和后续价格关系不变，且控制该暴露不会改变对信号来源的解释，则历史趋势混淆这一解释缺少支持；不能用这种结果反推该控制量的数据无用。
+direction:
+  target: none
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1及更早日线收盘价
+  - 截至T-1已生效且可知的除权除息与复权资料
+  - 路径变体最晚使用T-1收盘前分钟线
+data:
+- source: 公司股票日线、分红、复权和交易日历
+  fields:
+  - close
+  - 除权除息参考
+  - 复权事件
+  - 交易状态
+  frequency: 1d
+  history_from: 日线清单最早至2000年；参考数据起点待核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f78_algo_trend32_align；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength
+  note: 既有量只描述当日09:30至09:35内的秒级价格背景并与算法证据关联；本族添加截至前日的独立价格路径。历史窗口变体不另建族。 报告列名格式核对：f78_algo_trend8 → f78_algo_trend32_align；f79_algo_trend8
+    → f79_algo_trend32_oppose。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 无
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测。此处登记混淆控制，不宣称已有文献证明A股昨日收益对09:35之后必然动量或反转，也不以用户已有测量结果作为因果证据。
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 历史收益与趋势暴露
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-PREV-PATH-001；文本起始行631。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

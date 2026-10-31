@@ -1,0 +1,77 @@
+family_id: FAM-RESPONSE-REFILL-001
+dimension_id: DIM-PRICE-RESPONSE
+name: 对侧净补单对已发生冲击的吸收
+route: A
+a_question:
+- Q2
+role: conditioner
+scope: stock
+logic:
+  mechanism: 推测：主动执行消耗对侧流动性后，愿意继续在原价附近报价的被动交易者会重新提供供给；真实补量足够快，剩余子单更容易成交而不必继续抬高或压低价格。
+  observation: 在10秒算法净流冲击箱开始前，冻结对侧最佳五档对应的绝对价格区间。买向事件观察卖侧、卖向事件观察买侧；统计事件结束后10秒该固定区间的新增被动委托股数减全部撤单股数，再除该事件箱内该区间被主动成交消耗的股数，按买向事件和卖向事件分别取中位数。算法分数按冲击箱结束时冻结，事件按算法主动净流绝对额/ADV超过过去20日开盘箱值75%分位选取，选中后跳过10秒；结束不得晚于09:34:50。分母为0、订单量不守恒或某方向有效事件不足2个时缺失。
+  prediction: 对侧净补单比例越高，同样后续算法主动流推动价格的幅度越小，算法方向的后续收益越弱；比例为负代表原价附近流动性还在撤退，剩余流的推动能力更强。买卖侧分别保存，不在本族预乘算法方向。
+  horizon: 主要为09:35–09:45；只有供给恢复规律持续时才预计影响整个上午。
+  link_to_algo: Q2：直接量化算法单面对的新增对手盘供给，不以单张静态深度替代供给恢复。
+  falsifier: 在后续净主动流、初始深度和共同价格冲击相近时，更多净补单没有降低进一步价格位移；或所谓补量只是档位移动/消息重复造成，固定绝对价格并按订单数量守恒重建后消失。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 初始化订单簿所需的开盘前有效上下文
+  - 09:30–09:35前已收到的委托、成交、撤单和识别证据
+  - 不晚于09:34:50结束的冲击事件及其后最多10秒已完成响应
+  - 截至前一交易日的历史冲击阈值
+data:
+- source: Doris l2.order/trade/cancel、官方快照及现有算法识别
+  fields:
+  - 订单引用
+  - 序号
+  - 方向
+  - 价格
+  - 新增数量
+  - 撤销数量
+  - 成交数量
+  - 算法识别权重
+  frequency: event
+  history_from: 2020-01-02（按清单）
+  coverage: stock
+  point_in_time: true
+  note: 需要订单重建以确定被动性、价格区间和数量守恒；开盘前上下文只初始化，不进入09:30后的流量。
+  status: to_check
+computed_forms:
+- raw
+- ratio_to_depth
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f100_maker_depletion_refill；f123_algo_refill_100ms；f124_algo_refill_500ms；f125_algo_refill_1000ms；f132_refill_minus_withdrawal；f95_algo_trade_count_impact_illiquidity；f90_algo_max_drawdown_strength
+  note: 旧f123–125是算法被动新单与其提交前冲击的匹配证据、按订单数归一；本族统计全体对手盘在固定价区间的净股数供给，并相对实际耗尽量衡量。若实现仅把f125的1000ms换成10秒而未增加全体对手盘净数量恢复，则只能作为旧族窗口变体。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无外部新数据；需取用完整初始化上下文及09:30–09:35订单事件，而非只读取旧因子汇总表。
+sources:
+- type: paper
+  authors: Anna A. Obizhaeva; Jiang Wang
+  year: 2013
+  title: Optimal trading strategy and supply/demand dynamics
+  journal: Journal of Financial Markets, 16(1), 1–32
+  doi: 10.1016/j.finmar.2012.09.001
+  url: https://www.nber.org/papers/w11444
+  checked: 'yes'
+  note: '报告a文献编号：MI02。
+
+    理论说明动态恢复与最优执行有关；这里的固定价区间、净补单比例和A股方向判断为推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 对侧净补单对已发生冲击的吸收
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-RESPONSE-REFILL-001；文本起始行1657。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 在10秒算法净流冲击箱开始前，冻结对侧最佳五档对应的绝对价格区间。买向事件观察卖侧、卖向事件观察买侧；统计事件结束后10秒该固定区间的新增被动委托股数减全部撤单股数，再除该事件箱内该区间被主动成交消耗的股数，按买向事件和卖向事件分别取中位数。算法分数按冲击箱结束时冻结，事件按算法主动净流绝对额/ADV超过过去20日开盘箱值75%分位选取，选中后跳过10秒；结束不得晚于09:34:50。分母为0、订单量不守恒或某方向有效事件不足2个时缺失。
+review: []
+status: specified

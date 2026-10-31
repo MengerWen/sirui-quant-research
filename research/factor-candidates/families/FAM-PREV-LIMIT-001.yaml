@@ -1,0 +1,73 @@
+family_id: FAM-PREV-LIMIT-001
+dimension_id: DIM-PREV-RETURNS
+name: 前日收盘价格约束方向
+route: A
+a_question:
+- Q1
+- Q2
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。价格上限或下限会截断当日价格发现和可成交需求；若截至收盘仍受约束，未能成交或未完成调价的需求可能转移到下一交易日，由新的算法拆单继续释放。触及涨跌停本身不证明仍有真实未成交母单。
+  observation: T-1收盘等于该股票当日实际涨停价记为+1，等于实际跌停价记为-1，其余记0；以最小价位单位比较。无价格限制、复牌特殊安排或缺少可验证上下限的日子记缺失，不能用统一10%或20%硬套。封板持续时间及连续受约束天数属于本族变体。
+  prediction: +1状态下若受压抑买入与价格发现延续，次日09:35后收益偏正；-1则偏负。该方向在开盘已充分释放需求时应消失，而非所有前日涨停都应继续上涨。
+  horizon: 09:35后10分钟至上午最直接；收盘方向取决于需求能否持续，不能以隔夜跳空本身充当本周期效果。
+  link_to_algo: Q1提示昨日有执行受阻的可能，Q2提示价格受到制度边界截断；为今日算法流提供潜在延期任务背景，不估算排队资金余额。
+  falsifier: 若受约束需求在今日09:35前全部消化，之后既不出现同向执行也不出现同向价格发现；或前日收盘受约束状态无法区别于同样涨跌幅但未受约束股票的后续路径，则延期执行解释不成立。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1收盘价
+  - T-1实际适用的上下限、板块、ST及上市/复牌状态
+  - 截至T-1的历史交易日与证券状态
+data:
+- source: 公司日线及证券参考、ST、上市阶段和除权资料；上下限优先用已验证字段，否则按当时规则生成并核对
+  fields:
+  - close
+  - 实际涨停价
+  - 实际跌停价
+  - 最小价位
+  - 板块
+  - ST状态
+  - 上市及复牌状态
+  frequency: 1d
+  history_from: 日线清单最早至2000年；上下限与例外状态逐字段历史待核
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+computed_forms:
+- raw
+- vs_prior_window
+overlap:
+  nearest_existing: dm03_price_room；dm04_price_cap；f36_escalate_c；f37_complete_c
+  note: dm03/dm04是当日订单/盘口匹配逻辑，不能当作前日法定涨跌停状态；本族增加历史制度约束背景。沪市没有对应dm03/dm04列。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 无
+sources:
+- type: inference
+  checked: 'no'
+  note: 推测。使用价格约束截断交易和价格发现的机制；不引用尚未核准样本期的外国价格限制研究作为A股09:35后延续的实证结论。上下限规则使用交易日当时的交易所规定。
+- type: official
+  authors: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    深市2026-07-06起制度核对；不能替代沪市或更早历史有效规则。未匹配量是同一竞价参考价口径，源字段仍须签收。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 前日收盘价格约束方向
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-PREV-LIMIT-001；文本起始行737。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

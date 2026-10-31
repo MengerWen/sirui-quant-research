@@ -1,0 +1,72 @@
+family_id: FAM-EXEC-PACE-001
+dimension_id: DIM-EXEC-PROGRESS
+name: 相对成交量时钟的执行加速
+route: A
+a_question:
+- Q1
+role: predictor
+scope: stock
+logic:
+  mechanism: 推测。按市场成交进度参与的执行者，在市场整体交易放缓时仍提高自身参与程度，说明其执行意愿没有随开盘脉冲一起消失；相反，自身成交占比先高后低可能意味着任务暂停、完成或转向被动等待。
+  observation: 分别在09:30至09:32前和09:33至09:35前，计算买正卖负的union识别加权主动成交金额除以该段全部真实成交额；主量为后段比例减前段比例。两段同用FAM-EXEC-LOAD-001的逐单归因和去重口径。任一段没有有效成交、识别证据未成熟或覆盖不合格时置缺失，不将无覆盖当零；中间一分钟不参与主量。
+    两段须采用可比的识别证据成熟规则并记录有效覆盖；不能把尾段右删失或待确认标签当作成交为零和执行减速。无法形成可比成熟口径时，本族缺失。
+  prediction: 数值越大表示买方相对参与程度上升或卖方退潮，后续收益偏正；越负表示卖方相对参与程度上升或买方退潮，后续收益偏负。买卖两侧各自的加速量可以作为同族变体，但不得把双边同时活跃误写成净买入。
+  horizon: 最直接是09:35后10分钟；上午或收盘方向须以执行没有重新减速为条件。
+  link_to_algo: Q1不估算总剩余金额，而是回答执行是否仍在补充新的同向压力；同一累计负载下，末段参与加速与前高后低代表不同执行阶段。
+  falsifier: 若相对参与加速之后紧接的是同方向成交消失或反向执行，并且并无后续同向价格响应，则加速代表未完成执行的假说被否定。仅市场总成交量同步变大而比例不变，不算支持本机制。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30至09:35前已实际收到的逐笔成交
+  - 识别证据观察期在09:35前结束的逐单union及成交关联
+data:
+- source: 公司L2及现有引擎逐单归因；与FAM-EXEC-LOAD-001共享工件
+  fields:
+  - 成交时间
+  - 成交额
+  - 主动方向
+  - 主动订单引用
+  - 逐单union证据U
+  - 证据成熟时间
+  frequency: tick
+  history_from: 2020-01-02为L2清单起点；归因工件需核留存
+  coverage: stock
+  point_in_time: true
+  status: to_check
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f27_childseq_c；f37_complete_c；f109_taker_child_execution；dm12_persistent
+  note: 既有因子测同向子单序列、候选链内完成特征或五个分钟箱的持续性熵。本族测市场成交量归一后的前后段执行速率差；不将f37名称中的complete理解为已观察到真实母单完成。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: 无
+sources:
+- type: paper
+  authors: Zarinelli, Treccani, Farmer & Lillo
+  year: 2015
+  title: 'Beyond the Square Root: Evidence for Logarithmic Dependence of Market Impact on Size and Participation
+    Rate'
+  journal: Market Microstructure and Liquidity
+  doi: 10.1142/S2382626615500045
+  url: https://arxiv.org/abs/1412.2152
+  checked: 'yes'
+  note: '报告a文献编号：EX01。
+
+    美国2007-2009，母单记录加1分钟行情；仅支持执行参与率和持续时间需分开。本文没有检验这里的首尾两分钟预测，方向为推测。
+
+    本轮书目核对：原始链接可读取，出版商登记的作者与题名对应；只核书目，不代表实证结论或日内迁移已证实。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 相对成交量时钟的执行加速
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-EXEC-PACE-001；文本起始行501。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: specified

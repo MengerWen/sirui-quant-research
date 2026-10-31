@@ -1,0 +1,95 @@
+family_id: FAM-GAP-STATE-001
+dimension_id: DIM-OVERNIGHT-GAP
+name: 机械调整后的个股隔夜重估
+route: A
+a_question:
+- Q2
+- Q3
+role: control
+scope: stock
+logic:
+  mechanism: 隔夜新闻与未成交需求在开盘集中体现；既有持仓者面对新的浮盈浮亏，可以卖出其可卖存量。相同正跳空可能来自新估值，也可能来自暂时竞价买压，两者对后续算法单的含义相反。
+  observation: 用已确认竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。
+  prediction: 条件方向一是新信息尚未消化时，正跳空后的买方算法压力可能继续推高价格；条件方向二是暂时买压或存量获利盘兑现时，相同正跳空后的买方算法压力更易被抵消，价格可能回落。负跳空亦可能是信息延续或过度卖压回补。原始跳空本身不能给出无条件单调方向，本族用于控制算法信号是否仅在押开盘重估状态。
+  horizon: 三个出场时点均需控制；本族不把多日动量文献直接当作09:35后方向依据。
+  link_to_algo: Q2提供持仓者可卖存量面对的开盘估值状态；Q3区分算法单发生在已重估价格上还是原价格附近。它不识别真实持仓成本，也不将低开自动等同惜售。
+  falsifier: 若所谓算法增量在对齐个股跳空、机械除权及同业跳空后完全消失，原信号可能主要表达这些暴露；若完全不消失，则否定“信号仅由跳空解释”的控制假说。单凭本族高低与收益无单调关系不能证伪上述两个竞争机制。
+direction:
+  target: none
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日收盘价
+  - 当日开盘前已公开生效的公司行动与价格参考
+  - 当日09:25已收到的真实竞价价
+  - 前一交易日有效行业归属
+data:
+- source: Doris股票日线及参考数据
+  fields:
+  - 昨收
+  - 复权事件
+  - 分红
+  - 股本变动
+  - 历史行业
+  frequency: 1d及事件
+  coverage: 沪深股票
+  point_in_time: true
+  note: 只读取T-1及更早日线，不从T日整行读取高低收量等未来字段
+  status: per_inventory_1027
+- source: Doris l2.snapshot / trade 开盘实际定价
+  fields:
+  - 已确认竞价价
+  - 竞价成交有效标记
+  frequency: 快照或逐笔
+  history_from: 2020-01-02（清单口径）
+  coverage: 沪深股票
+  point_in_time: true
+  note: 两市开盘成交来源仍需核验
+  status: to_check
+computed_forms:
+- raw
+- industry_relative
+- cs_rank
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength
+  note: 旧列没有隔夜基准与机械除权调整；本族新增前收至真实开盘的独立价格段，并非更长的09:30后滑窗
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: 无新增种类；开盘价从已有快照或逐笔核定。若已有开盘价实时验收缓存，可直接读取小表而无需重算逐笔。
+sources:
+- type: official
+  who: 深圳证券交易所
+  year: 2026
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
+  authors: 深圳证券交易所
+  checked: 'no'
+  note: '报告a文献编号：AU05。
+
+    第4.4节及5.2.3定义除权除息参考，3.1.4–3.1.5规定回转交易；本源仅支持制度背景
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: paper
+  authors: Hong, Harrison; Stein, Jeremy C.
+  year: 1999
+  title: A Unified Theory of Underreaction, Momentum Trading, and Overreaction in Asset Markets
+  journal: The Journal of Finance
+  doi: 10.1111/0022-1082.00184
+  url: https://doi.org/10.1111/0022-1082.00184
+  checked: 'no'
+  note: '报告a文献编号：AU02。
+
+    理论区分渐进消化与过度反应；A股隔夜跳空两分支是推测，不是该文日内实证结论
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 机械调整后的个股隔夜重估
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-GAP-STATE-001；文本起始行1336。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review: []
+status: idea

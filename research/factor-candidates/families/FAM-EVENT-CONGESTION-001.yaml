@@ -1,0 +1,97 @@
+family_id: FAM-EVENT-CONGESTION-001
+dimension_id: DIM-EVENT-CLOCK
+name: 同批财报的信息处理拥挤
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: 推测。分析和决策注意力有限，同一开盘窗口要处理的财报公司越多，每家公司被完整消化越慢；早已开始执行的资金可能与稍后才下单的资金形成时间错位。过多公告本身不决定市场涨跌。
+  observation: 在前一交易日15:00之后至当日09:35之前、已确认首次公开且已到达的记录中，按EVENT-AGE同一财报事件白名单统计出现新报告的不同上市公司数，再除以前一交易日已知的沪深A股公司总数。一个公司发布正文、摘要和附件仅计一次。保留原始比例及截至T-1过去60个交易日同口径历史标准化；当日09:35后发布的公司绝不纳入。
+  prediction: 对今天有新财报、且算法方向与该股机械调整后的开盘跳空同向的可观察子状态，公告拥挤越高，基线假说是后续同向执行和价格保留更强；开盘跳空只是可见的反应方向，不等价于公告的真实利好利空。无新财报、零跳空或方向相反的股票不指定同样增强。若注意力使需求主要延迟至次日，则当天不应增强，本周期假说失败。
+  horizon: 待检验为11:29至收盘；引用文献的公告后多日漂移不能作为已证实的10分钟机制，只有数日效应时应标为超出本任务。
+  link_to_algo: Q3提供公共信息传播速度的共同状态，Q4识别日内信号所依赖的信息消化是否延迟到收盘之后。全市场同一天数值一致，由树与个股新公告状态及算法方向交互。
+  falsifier: 在财报季日历、个股事件类别及初始反应相近时，公告密集日的新公告股票没有更持久的09:35后同向执行或更强价格保留，或者全部差异只在下一交易日之后出现，则本日内迁移假说不成立。
+direction:
+  target: algo_signal_strength
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日15:00后至当日09:35前已公开且已收到的全市场合格财报元信息
+  - 前一交易日已知股票清单
+  - 截至前一交易日的历史同窗公告统计
+data:
+- source: RQData get_announcement / PIT财务
+  fields:
+  - 股票代码
+  - title
+  - category
+  - info_type
+  - info_date
+  - create_tm
+  - 报告期
+  frequency: 事件
+  coverage: 沪深全市场
+  point_in_time: true
+  note: 单股样本可读不代表全市场完整；需同EVENT-AGE首发时间核验层
+  status: to_check
+- source: 首次公开/首次到达和完整性核验层（目前待补）
+  fields:
+  - 真实首发时间
+  - 首次接收时间
+  - 版本ID
+  - 当时覆盖清单
+  frequency: 事件
+  coverage: 待核
+  point_in_time: true
+  note: 覆盖不明不得把缺报公司计为无公告
+  status: to_check
+computed_forms:
+- raw
+- ts_zscore_own_history
+- other
+overlap:
+  nearest_existing: f04_fastcancel_1s_c；cph01_cancel_phase_kernel_energy
+  note: 现有库没有跨股票公告到达统计；不同于算法单订单同步或市场成交拥挤 逐列对照补充：f04是订单快速撤单、cph01是撤单等待相位，不是公告首发时钟；现有库没有公司公告输入。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: 与EVENT-AGE共用元信息提取；另需覆盖全部沪深公司及至少60个交易日同窗统计，不能用当日全天最终公告清单。
+sources:
+- type: paper
+  authors: Hirshleifer, David; Lim, Sonya S.; Teoh, Siew Hong
+  year: 2009
+  title: 'Driven to Distraction: Extraneous Events and Underreaction to Earnings News'
+  journal: The Journal of Finance 64(5), 2289–2325
+  doi: 10.1111/j.1540-6261.2009.01501.x
+  url: https://doi.org/10.1111/j.1540-6261.2009.01501.x
+  checked: 'no'
+  note: '报告a文献编号：AU04。
+
+    美国1995年1月至2004年12月，季度盈余公告与日频股票收益；公告密集时即时反应较弱、后续多日漂移较强。本文不能证明A股09:35至收盘同样成立，该迁移为推测
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: official
+  who: RiceQuant
+  title: RQData Python API：A股公告元信息
+  url: https://www.ricequant.com/doc/rqdata/python/stock-mod
+  authors: RiceQuant
+  year: 文档未标单独修订日；2026-10-31查阅
+  checked: 'no'
+  note: '报告a文献编号：AU03。
+
+    元信息种类与时间语义；不证明全市场首发历史已下载或已验收
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 同批财报的信息处理拥挤
+  url: ../sources/2026-10-31-round2-a.md
+  note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 在前一交易日15:00之后至当日09:35之前、已确认首次公开且已到达的记录中，按EVENT-AGE同一财报事件白名单统计出现新报告的不同上市公司数，再除以前一交易日已知的沪深A股公司总数。一个公司发布正文、摘要和附件仅计一次。保留原始比例及截至T-1过去60个交易日同口径历史标准化；当日09:35后发布的公司绝不纳入。
+review: []
+status: idea
