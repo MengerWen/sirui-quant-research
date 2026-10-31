@@ -47,6 +47,7 @@ def test_postcheck_compatibility_preserves_frozen_compute_dependencies():
         'scripts/benchmark_sse_public340_factor_production.py'])
     for path in ('PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml',
             '因子/algobench/src/algobench/formal_engine.py',
+            '因子/algobench/src/algobench/artifact_io.py',
             'scripts/run_sse_public340_factor_production.py','requirements/server-py314.lock',
             'research/factor-candidates/scorer.py'):
         assert not entry.postcheck_changes_compatible([path])

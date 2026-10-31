@@ -23,6 +23,19 @@ from snapshot.day_pipeline import SharedCompute
 from snapshot.resource_ledger import ResourceLedger
 
 
+_ALGOBENCH = '因子/algobench/src/algobench/'
+_REVIEWED_STORAGE_BLOBS = {
+    'scripts/calibrate_open5m_f40_stages.py': ('7715248b25bd100226913ab842a966cf6a8ba6da','d58f936b2e5b0fb1dde161037ba224f8adad1708'),
+    'scripts/retire_large_s3_artifacts.py': (None,'6595946edf8aa8e9971d054af3ac32b9e0525a93'),
+    'scripts/tests/test_large_s3_artifact_retention.py': (None,'050c5b9d923c2639d89d409d60ffb76ee0ad5f37'),
+    _ALGOBENCH+'artifact_io.py': ('59cd7b51f66e5f3f98d9294d66733d492e6c28c3','32c84d76185fee422cc618e01333ab71a374e395'),
+    _ALGOBENCH+'formal_accepted_detail_retention.py': ('39c896a84b061e95057cb69013bbe47c33c6babc','b249458c7e808eef2500ee3ff42922f184da03a9'),
+    _ALGOBENCH+'formal_artifact_retirement.py': ('5468531972b8a624e6ee11b96cea2498f08ba498','716f5514bae3cd6c92536076d3e4b92fbcdf145e'),
+    _ALGOBENCH+'formal_f40_stages.py': ('a38392e6ffca3b5d892f74bef569374046e4c023','cc7bc07b9add8735cefdf981153e361a81e73669'),
+    _ALGOBENCH+'formal_large_artifact_retention.py': (None,'c7246fb73e9b2e92d50751d6b7c0aaa4ed46b2d4'),
+}
+
+
 def select_samples(stocks):
     eligible = [row for row in stocks if row['status']=='computed']
     selected = set()
@@ -271,19 +284,57 @@ def postcheck_changes_compatible(changed):
         for name in changed)
 
 
+def storage_reader_compatibility(args,preflight,changed):
+    qualified = []
+    for name in changed:
+        if name not in _REVIEWED_STORAGE_BLOBS:
+            continue
+        observed = []
+        for revision in (preflight['revision'],args.expected_revision):
+            result = subprocess.run(['git','rev-parse',revision+':'+name],cwd=production.ROOT,
+                capture_output=True,text=True)
+            observed.append(result.stdout.strip() if result.returncode==0 else None)
+        if tuple(observed)!=_REVIEWED_STORAGE_BLOBS[name]:
+            raise ValueError('历史存储读取的已审指纹改变：'+name)
+        qualified.append(dict(path=name,source_blob=observed[0],postcheck_blob=observed[1]))
+    if not qualified:
+        return dict(files=[],input_paths=[])
+    from algobench.formal_large_artifact_retention import split_path
+    runtime = json.loads(Path(preflight['runtime_path']).read_text(encoding='utf-8'))
+    paths = [str(production.RUNTIME_ROOT/'runtime_parameters.json'),str(production.PHASE_ROOT/'catalog.json'),
+        str(args.output/'factor-bank/run_identity.json'),
+        str(production.MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027/sql-grade-workload-r11-shared-b100-current-3.json'),
+        *(row['path'] for row in runtime['source_files'].values()),
+        *(row['path'] for row in preflight['phases'].values())]
+    if args.baseline_output is not None:
+        paths.append(str(args.baseline_output/'factor-bank/run_identity.json'))
+    for path in paths:
+        try:
+            split_path(path)
+        except ValueError:
+            continue
+        raise ValueError('后验输入进入已迁移的历史对象类别：'+path)
+    return dict(files=qualified,input_paths=paths,all_inputs_outside_retention_categories=True,
+        reason='逐函数评核确认仅扩展历史迁移读取；原数值引擎、公开输入、评分和矩阵归约文件保持相同字节')
+
+
 def measurement_preflight(args):
     value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
     source = value['revision']
-    changed = subprocess.check_output(['git','diff','--name-only',source,args.expected_revision],
-        cwd=production.ROOT,text=True).splitlines()
-    if not postcheck_changes_compatible(changed):
-        raise ValueError('三日生产之后的计算依赖改变，不能直接沿用测速收据')
+    changed = subprocess.check_output(['git','diff','--name-only','-z',source,args.expected_revision],
+        cwd=production.ROOT).decode('utf-8').strip('\0').split('\0')
+    changed = [name for name in changed if name]
     frozen = copy(args)
     frozen.expected_revision = source
     preflight = production.load_preflight(frozen)
+    storage = storage_reader_compatibility(args,preflight,changed)
+    storage_paths = {row['path'] for row in storage['files']}
+    if not postcheck_changes_compatible([name for name in changed if name not in storage_paths]):
+        raise ValueError('三日生产之后的计算依赖改变，不能直接沿用测速收据')
     production.save(args,Path('postcheck-code-compatibility')/(args.attempt+'.json'),
         dict(production_revision=source,postcheck_revision=args.expected_revision,
-            changed_files=changed,compute_dependencies_unchanged=True))
+            changed_files=changed,numeric_compute_dependencies_unchanged=True,
+            storage_reader_compatibility=storage))
     return preflight
 
 
