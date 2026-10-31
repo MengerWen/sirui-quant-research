@@ -102,6 +102,22 @@ def save(args, name, value):
     return dict(path=str(args.output/name),sha256=digest,bytes=local.stat().st_size)
 
 
+def check_storage(args):
+    objects = client('wenjie')
+    prefix = args.output.relative_to(MOUNT).as_posix()+'/'
+    token,total,count = None,0,0
+    for _ in range(20):
+        page = objects.page(prefix,token=token)
+        total += sum(row['bytes'] for row in page['rows'])
+        count += len(page['rows'])
+        if total>OUTPUT_LIMIT or staging_bytes(args.hot)>HOT_LIMIT:
+            raise ValueError('沪市有界验收产物超过预算')
+        if page['complete']:
+            return dict(persistent_bytes=total,persistent_objects=count,hot_bytes=staging_bytes(args.hot))
+        token = page['next_token']
+    raise ValueError('沪市有界验收对象数超过预期')
+
+
 def prepare(args):
     revision(args.expected_revision)
     selected = dates(args.date)
@@ -172,6 +188,7 @@ def ensure_clock(args, preflight, day, shared=None):
     stream = StreamingEquityClock(day)
     telemetry = []
     sample = counter()
+    own_cpu = time.process_time()
     base = context_plan(day)
     plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=clock_columns(),
         data_time_upper_bound=day+' 09:35:00')
@@ -189,16 +206,17 @@ def ensure_clock(args, preflight, day, shared=None):
         for file in (target,target.with_suffix('.npz.json')):
             publish_file(file,args.output/'clocks'/day/file.name,object_publication=publication(),prepare_parent=False)
         entries[str(channel)] = dict(name=target.name,sha256=sha(target),identity=clock.identity)
-    proof.update(indices=entries,measurement=delta(sample),queries=telemetry)
+    proof.update(indices=entries,measurement=delta(sample),queries=telemetry,
+        coordinator_cpu_seconds=time.process_time()-own_cpu)
     durable_json(path,proof)
     publish_file(path,args.output/'clocks'/day/'clock.json',object_publication=publication(),prepare_parent=False)
     print(json.dumps(dict(event='sse_clock_ready',date=day,**proof['measurement'])),flush=True)
     return proof
 
 
-def read_stocks(day, codes, telemetry):
+def read_stocks(day, codes, telemetry, *, priority_codes=()):
     plan = QueryPlan.for_research(day,codes,tables=tuple(FIELDS),columns_by_table=FIELDS,
-        data_time_upper_bound=day+' 09:35:00')
+        data_time_upper_bound=day+' 09:35:00',range_priority_codes=priority_codes)
     return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
 
 
@@ -242,12 +260,13 @@ def collect_day(args, preflight, store, shared, day, tail):
     if existing is not None:
         tail()
         return dict(day=day,started=started,first=first,existing=existing)
-    ensure_clock(args,preflight,day,shared)
+    clock = ensure_clock(args,preflight,day,shared)
     codes = preflight['members'][day]
     phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot),codes)
     tasks,queries = [],[]
     with shared.extraction(4):
-        for item in read_stocks(day,codes,queries):
+        priority = sorted(codes,key=lambda code:(-clock.get('stock_rows',{}).get(code,0),code))[:16]
+        for item in read_stocks(day,codes,queries,priority_codes=priority):
             size = max(64*1024**2,item.input_rows*20000)
             while True:
                 future = shared.try_submit(size,score_stock,item,phases[item.code])
@@ -267,7 +286,9 @@ def collect_day(args, preflight, store, shared, day, tail):
     audits = pd.DataFrame(dict(date=day,code=codes,status=[row['status'] for row in rows],
         verification_sha256=[row['audit']['content_sha256'] if row['audit'] else None for row in rows]))
     measured = dict(queries=queries,worker_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
-        worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot())
+        worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot(),
+        clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
+        input_rows=sum(row['input_rows'] for row in rows),priority_codes=priority)
     source_resources = {**preflight['resources'],'scheduler':{**preflight['resources']['scheduler'],'derived_publication_workers':1}}
     with shared.publication(1):
         for source in SOURCES:
@@ -323,12 +344,12 @@ def run(args,preflight):
                         store.accept_completed_day(receipt,started=value['started'],fresh_sources=True)
                 receipt = store.load(day,'model328')
                 record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
+                    dispatch=value['first'],
                     completion_timing=receipt['completion_timing'],measurement=delta(value['first']),
                     worker=value.get('measured'),reused=value['existing'] is not None)
                 accepted.append(record)
                 save(args,Path('days')/(day+'.json'),record)
-                if staging_bytes(args.hot)>HOT_LIMIT:
-                    raise ValueError('沪市热暂存超过预算')
+                check_storage(args)
                 print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
         finally:
             save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
@@ -337,9 +358,9 @@ def run(args,preflight):
         measurement=delta(first),revision=args.expected_revision,formal_601_started=False))
 
 
-def parser():
+def parser(*, commands=('prepare','stock','run')):
     result = argparse.ArgumentParser(description=__doc__)
-    result.add_argument('command',choices=('prepare','stock','run'))
+    result.add_argument('command',choices=commands)
     result.add_argument('--date',action='append',required=True)
     result.add_argument('--code',action='append')
     result.add_argument('--expected-revision',required=True)

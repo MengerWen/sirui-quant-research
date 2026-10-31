@@ -103,7 +103,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
 
 
-def score_stock(item, phase, *, reference=False, shards=None):
+def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import gc
     import resource
@@ -181,18 +181,26 @@ def score_stock(item, phase, *, reference=False, shards=None):
             raise ValueError('沪市因子输出包含无穷值')
         auxiliary_seconds = timing.perf_counter()-mark
         mark = timing.perf_counter()
-        _,audit = verify_in_memory_order_audits(result.audit_tables,dict(result.proxy_bank_telemetry),
+        prepared,audit = verify_in_memory_order_audits(result.audit_tables,dict(result.proxy_bank_telemetry),
             date=item.date,code=item.code,window_token=production_window().output_token)
+        fragments = []
+        if audit_root is not None:
+            from .formal_derived_fragments import write_raw_bank_audit_fragments
+            fragments = [fragment.as_payload() for fragment in write_raw_bank_audit_fragments(
+                audit_root,run_id='h4-independent-reference',date=item.date,code=item.code,
+                tables=prepared,metadata=dict(verification_sha256=audit['content_sha256']))]
         gap = result.proxy_bank_telemetry.get('special_positive_gap_edges')
         if gap != 0:
             raise ValueError('沪市特殊通道正 gap 计数缺失或不为零：'+str(gap))
         telemetry = getattr(result.pair_candidates,'stream_telemetry',{}) or {}
         return dict(**basic,values=vector,status='computed',audit=audit,input_seconds=input_seconds,
+            events=len(events),orders=len(public.lifecycle),audit_fragments=fragments,
             auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
             wall_seconds=timing.perf_counter()-start,
             cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
             phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),
             pair_counts=dict(result.pair_reduction_counts),shards=telemetry.get('production_pair_shards',{}),
+            shard_admission=result.pair_reduction_telemetry.get('production_pair_admission'),
             special_positive_gap_edges=gap,
             censoring=result.proxy_bank_telemetry.get('aggressive_censoring'),
             adapter_phases=diagnostic.get('phases',{}))

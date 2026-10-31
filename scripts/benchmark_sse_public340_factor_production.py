@@ -1,0 +1,189 @@
+"""复用三日生产收据，独立核验 P75 样本并外推全期工期。"""
+from __future__ import annotations
+
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+import json
+import multiprocessing
+from pathlib import Path
+
+import _bootstrap
+import numpy as np
+
+import run_sse_public340_factor_production as production
+from algobench.artifact_io import publish_file
+from algobench.formal_factor_run_schedule import ReceiptStore
+from algobench.formal_model328_sources import source_panel_frame
+from algobench.formal_sse_production import initialize_worker, score_stock
+from algobench.sse_phase import phase_statuses
+from snapshot.day_pipeline import SharedCompute
+from snapshot.resource_ledger import ResourceLedger
+
+
+def select_samples(stocks):
+    eligible = [row for row in stocks if row['status']=='computed']
+    selected = set()
+    for star in (False,True):
+        board = sorted((row for row in eligible if row['code'].startswith(('688','689'))==star),
+            key=lambda row:(row['events'],row['code']))
+        if len(board)<12:
+            raise ValueError('P75 分板独立样本不足')
+        selected.update(row['code'] for row in board[-2:])
+        selected.update(board[int(index)]['code'] for index in np.linspace(0,len(board)-3,10))
+    heavy = [row['code'] for row in sorted(eligible,key=lambda row:(-row['events'],row['code']))[:7]]
+    if len(selected)!=24 or len(heavy)!=7:
+        raise ValueError('P75 样本数量改变')
+    return sorted(selected),heavy
+
+
+def exact_values(actual, expected):
+    left,right = np.asarray(actual,dtype=np.float64),np.asarray(expected,dtype=np.float64)
+    return bool(left.shape==right.shape and np.all((left.view(np.uint64)==right.view(np.uint64))
+        |(np.isnan(left)&np.isnan(right))))
+
+
+def independent_acceptance(args, preflight):
+    day = '2024-10-29'
+    if day not in preflight['dates']:
+        raise ValueError('H4 正确性必须包含冻结的 P75 日')
+    pub = production.publication()
+    identity = pub.read_json(args.output/'factor-bank/run_identity.json')
+    store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=pub)
+    receipt = store.load(day,'model328')
+    if receipt is None:
+        raise ValueError('P75 完整日尚未签收')
+    panel = source_panel_frame(store,next(row for row in receipt['artifacts'] if row['role']=='panel'))
+    names = [row['model_column'] for row in preflight['manifest']['features']]
+    expected = {str(row['code']):row[names].to_numpy(dtype=np.float64) for _,row in panel.iterrows()}
+    stocks = store.read_json(Path('stock_diagnostics')/(day+'.json'))['stocks']
+    original = {row['code']:row for row in stocks}
+    selected,heavy = select_samples(stocks)
+    phases = phase_statuses(production.read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
+    ledger = ResourceLedger(str(args.hot/'independent-ledger'/args.attempt),16,80*1024**3)
+    settings = preflight['resources']['production_pair_sharding']
+    initargs = (preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,settings,
+        preflight['resources']['f40_candidate_memory_mib']*1024**2)
+    initialize_worker(*initargs)
+    references,queries,artifacts = [],[],[]
+    first = production.counter()
+    audit_root = args.hot/'independent-order-audits'
+    for item in production.read_stocks(day,selected,queries):
+        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='independent-reference')
+        if lease is None:
+            raise ValueError('独立重算资源准入失败')
+        with lease:
+            row = score_stock(item,phases[item.code],reference=True,audit_root=audit_root)
+        if not exact_values(row.pop('values'),expected[item.code]) or row['audit']!=original[item.code]['audit']:
+            raise ValueError('沪市独立评分、NaN、订单身份或完整审计不一致：'+item.code)
+        for fragment in row.pop('audit_fragments'):
+            local = Path(fragment['path'])
+            target = args.output/'independent-order-audits'/local.relative_to(audit_root)
+            size = local.stat().st_size
+            if size>128*1024**2:
+                raise ValueError('单股派生审计超过有界预算')
+            digest = publish_file(local,target,object_publication=pub,prepare_parent=False)
+            artifacts.append({**fragment,'path':str(target),'sha256':digest,'bytes':size})
+        references.append(row)
+        production.check_storage(args)
+        print(json.dumps(dict(event='sse_independent_stock',code=item.code,passed=True,
+            seconds=row['wall_seconds'])),flush=True)
+    if sorted(row['code'] for row in references)!=selected:
+        raise ValueError('独立重算覆盖不足')
+    reverse_queries = []
+    context = multiprocessing.get_context('forkserver')
+    with ProcessPoolExecutor(max_workers=4,mp_context=context,initializer=initialize_worker,initargs=initargs) as pool:
+        shared = SharedCompute(pool,workers=4,memory_bytes=80*1024**3,resource_ledger=ledger)
+        tasks = []
+        with shared.extraction(4):
+            for item in production.read_stocks(day,sorted(heavy),reverse_queries,priority_codes=list(reversed(heavy))):
+                while True:
+                    task = shared.try_submit(max(64*1024**2,item.input_rows*20000),score_stock,item,phases[item.code])
+                    if task is not None:
+                        tasks.append(task)
+                        break
+                    shared.wait_change()
+        reversed_rows = [task.result() for task in tasks]
+    for row in reversed_rows:
+        if not exact_values(row.pop('values'),expected[row['code']]) or row['audit']!=original[row['code']]['audit']:
+            raise ValueError('沪市四进程倒序重算不一致：'+row['code'])
+    if set(row['code'] for row in reversed_rows)!=set(heavy):
+        raise ValueError('重股倒序覆盖不足')
+    return production.save(args,Path('independent-acceptance.json'),dict(passed=True,date=day,
+        independent_codes=selected,heavy_codes=heavy,reference_mode='reference',compared_columns=340,
+        values_exact=True,nan_positions_exact=True,order_audits_exact=True,
+        production_workers=16,reverse_workers=4,reversed_priority=list(reversed(heavy)),
+        references=references,reversed_stocks=reversed_rows,audit_artifacts=artifacts,
+        queries=queries,reverse_queries=reverse_queries,measurement=production.delta(first)))
+
+
+def project(preflight, complete):
+    accepted = complete['accepted']
+    if len(accepted)!=3 or any(row['reused'] for row in accepted):
+        raise ValueError('工期外推要求三个全新完整生产日')
+    work = preflight['workload']['days']
+    if isinstance(work,dict):
+        work = [dict(date=day,**row) for day,row in work.items()]
+    by_day = {row['date']:row for row in work}
+    if len(by_day)!=601:
+        raise ValueError('全期代理量缺少日期')
+    proxies = np.array([by_day[row['date']]['proxy'] for row in accepted],dtype=float)
+    rows = np.array([row['worker']['input_rows'] for row in accepted],dtype=float)
+    workers = np.array([row['worker']['worker_cpu_seconds'] for row in accepted],dtype=float)
+    batch = complete['measurement']
+    overhead = batch['cpu_seconds']-float(workers.sum())
+    if overhead<0:
+        raise ValueError('父子 CPU 计量超过 scope 总量')
+    cpu = workers+overhead*rows/rows.sum()
+    rates = cpu/proxies
+    full_proxy = sum(row['proxy'] for row in by_day.values())
+    full_cpu = float(cpu.sum()/proxies.sum()*full_proxy)
+    first,last = accepted[1]['dispatch'],accepted[2]['dispatch']
+    cycle_wall = last['clock']-first['clock']
+    cycle_cpu = last['cpu_seconds']-first['cpu_seconds']
+    if cycle_wall<=0 or cycle_cpu<=0:
+        raise ValueError('缺少完整日派发周期')
+    cycle_cores = cycle_cpu/cycle_wall
+    batch_cores = batch['effective_cores']
+    if not 0<cycle_cores<=16.2 or not 0<batch_cores<=16.2:
+        raise ValueError('实际有效核计量异常')
+    effective = min(16.,cycle_cores)
+    fill_drain = max(0.,batch['wall_seconds']-batch['cpu_seconds']/effective)
+    estimates = [full_cpu/effective+fill_drain,
+        float(rates.min()*full_proxy/max(batch_cores,cycle_cores))+fill_drain,
+        float(rates.max()*full_proxy/min(batch_cores,cycle_cores))+fill_drain]
+    loo = []
+    for index in range(3):
+        others = np.arange(3)!=index
+        predicted = cpu[others].sum()/proxies[others].sum()*proxies[index]
+        loo.append(float((predicted-cpu[index])/cpu[index]))
+    return dict(schema_version='sse-public340-601day-projection-v1',dates=[row['date'] for row in accepted],
+        full_days=601,full_stock_days=1370521,full_proxy=full_proxy,proxy_name=preflight['workload'].get('proxy'),
+        samples=[dict(date=row['date'],proxy=float(p),cpu_seconds=float(c),worker_cpu_seconds=float(w))
+            for row,p,c,w in zip(accepted,proxies,cpu,workers)],
+        scope_measurement=batch,coordinator_cpu_seconds=overhead,
+        correlation=float(np.corrcoef(proxies,cpu)[0,1]),leave_one_out_relative_errors=loo,
+        complete_dispatch_cycle=dict(wall_seconds=cycle_wall,cpu_seconds=cycle_cpu,effective_cores=cycle_cores),
+        full_cpu_seconds=full_cpu,ideal_16core_seconds=full_cpu/16,fill_drain_seconds=fill_drain,
+        point_hours=estimates[0]/3600,scenario_hours=[min(estimates)/3600,max(estimates)/3600],
+        scenario_interpretation='实测单位代理成本和完整周期有效核包络；不是统计置信区间或极端长尾上界',
+        trading_freeze_seconds_included=0,formal_601_started=False,
+        limitations=['三日样本尚不能约束全期极端候选分布、长期缓存和故障恢复',
+            '取数含建钟与正式评分两遍；数据库冷缓存状态无法由客户端证明',
+            '工期为计算业务时间，按实际启动日期另计交易冻结和外部等待'])
+
+
+def main(argv=None):
+    parser = production.parser(commands=('accept','project'))
+    args = parser.parse_args(argv)
+    production.revision(args.expected_revision)
+    preflight = production.load_preflight(args)
+    if args.command=='accept':
+        return independent_acceptance(args,preflight)
+    complete = production.publication().read_json(args.output/'complete.json')
+    value = project(preflight,complete)
+    value['storage'] = production.check_storage(args)
+    return production.save(args,Path('projection.json'),value)
+
+
+if __name__=='__main__':
+    main()

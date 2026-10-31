@@ -37,6 +37,7 @@ class StreamingEquityClock:
         self.day = day
         self.parts = defaultdict(list)
         self.sources = {}
+        self.stock_rows = {}
 
     def consume(self, item):
         if item.date != self.day:
@@ -51,6 +52,7 @@ class StreamingEquityClock:
             raise ValueError('streaming clock stock spans channels')
         channel = channels.pop()
         self.sources[item.code] = clock_source_identity(item)
+        self.stock_rows[item.code] = sum(len(frame) for frame in frames.values())
         value = build_channel_index(frames['trade'],frames['order'],frames['cancel'],
             day=self.day,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=self.sources[item.code])
         self.parts[channel].append(value)
@@ -58,6 +60,7 @@ class StreamingEquityClock:
     def finish(self):
         proof = dict(schema_version='sse-streaming-equity-clock-v1', date=self.day,
             stocks=len(self.sources),stock_sources=dict(sorted(self.sources.items())),
+            stock_rows=dict(sorted(self.stock_rows.items())),
             raw_rows_persisted=False,cutoff_exclusive=self.day+' 09:35:00')
         source = content_hash(proof)
         code_version = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
