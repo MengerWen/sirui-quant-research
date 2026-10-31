@@ -149,6 +149,8 @@ def cached_f40_matching(episodes, orders, parameters, tick, settings, compute):
     prior = entries.get(key)
     if prior:
         result = _load(Path(prior), identity)
+        if settings.matching_cache_telemetry is not None:
+            settings.matching_cache_telemetry.setdefault('reused_keys',[]).append(key)
         _reference(settings, key, Path(prior))
         return result
     if settings.require_matching_cache:

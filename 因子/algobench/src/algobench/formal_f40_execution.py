@@ -24,6 +24,7 @@ class F40Execution:
     cache_entries: dict[str, str] = field(default_factory=dict)
     matching_memo: object | None = None
     require_matching_cache: bool = False
+    matching_cache_telemetry: dict | None = None
     matching_memory_bytes: int = 0
     matching_compute_ledger: object | None = None
     matching_max_side_workers: int = 1

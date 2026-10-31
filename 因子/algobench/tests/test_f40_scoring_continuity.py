@@ -93,12 +93,15 @@ def test_persistent_matching_reuses_exact_edges_and_keeps_path_scale_independent
     assert len(entries) == 1
     before = {p: p.read_bytes() for p in Path(settings.cache_root).rglob('*') if p.is_file()}
     # Read-only source remains sufficient when a different output run reuses it.
-    consumer = replace(settings, cache_root=str(tmp_path / "new-matches"), cache_entries=entries)
+    telemetry={}
+    consumer = replace(settings, cache_root=str(tmp_path / "new-matches"), cache_entries=entries,
+        matching_cache_telemetry=telemetry)
     monkeypatch.setattr(stages, "_match_f40_sources", lambda *a, **k: pytest.fail("matching repeated"))
     with f40_execution(consumer):
         second, again_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
     pd.testing.assert_frame_equal(first, second, check_exact=True)
     assert counts == again_counts
+    assert len(telemetry['reused_keys'])==1
     assert before == {p: p.read_bytes() for p in before}
     assert not Path(consumer.cache_root).exists()
     assert cache.validate_matching_references(settings.reference_root) == 1
@@ -194,6 +197,7 @@ def test_interrupted_cache_publication_is_recomputed_before_reuse(tmp_path, monk
 @pytest.mark.parametrize("variant", ["optimized", "reference", "shadow"])
 @pytest.mark.parametrize("persist_cache", [False, True])
 def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, monkeypatch, local_scratch, variant, persist_cache):
+    monkeypatch.setattr('algobench.formal_raw_bank_startup.prepare_worker_parameter_preload',lambda path:None)
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
     import run_open5m_raw_bank as runner
     monkeypatch.setattr(runner, 'run', lambda args: args)
@@ -248,6 +252,7 @@ class ResourceProbeConsumer(FormalPanelConsumer):
 
 
 def test_runner_reuses_explicit_matching_source_with_read_only_cache_policy(tmp_path, monkeypatch):
+    monkeypatch.setattr('algobench.formal_raw_bank_startup.prepare_worker_parameter_preload',lambda path:None)
     import run_open5m_raw_bank as runner
     monkeypatch.setattr(cache, "MIN_CACHE_EDGES", 0)
     episodes, orders, parameters = graph_case(20)

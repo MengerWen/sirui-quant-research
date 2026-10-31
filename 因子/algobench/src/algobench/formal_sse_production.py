@@ -170,12 +170,16 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
         input_seconds = timing.perf_counter()-mark
         if on_phase: on_phase('public_input_complete')
+        f40_cache_telemetry={}
         f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code,
             matching_memo=f40_memo,cache_entries=state.get('f40_cache_entries',{}),
-            require_matching_cache=item.date+'/'+item.code in state.get('f40_cache_stocks',()))
+            require_matching_cache=item.date+'/'+item.code in state.get('f40_cache_stocks',()),
+            matching_cache_telemetry=f40_cache_telemetry)
         if on_phase: on_phase('main_engine_begin')
         with pair_shard_execution(settings), f40_execution(f40):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
+        if f40.require_matching_cache and not f40_cache_telemetry.get('reused_keys'):
+            raise ValueError('沪市指定 F40 股票未消费已验收的精确匹配结果')
         if on_phase: on_phase('main_engine_complete')
         values = result.row.iloc[0].to_dict()
         mark = timing.perf_counter()
@@ -220,6 +224,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             pair_counts=dict(result.pair_reduction_counts),shards=telemetry.get('production_pair_shards',{}),
             shard_admission=result.pair_reduction_telemetry.get('production_pair_admission'),
             special_positive_gap_edges=gap,
+            f40_matching_cache=f40_cache_telemetry,
             censoring=result.proxy_bank_telemetry.get('aggressive_censoring'),
             adapter_phases=diagnostic.get('phases',{}))
     finally:
