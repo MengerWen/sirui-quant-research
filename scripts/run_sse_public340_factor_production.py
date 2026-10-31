@@ -13,7 +13,9 @@ import multiprocessing
 import os
 from pathlib import Path
 import subprocess
+import threading
 import time
+import traceback
 
 import _bootstrap
 import numpy as np
@@ -492,11 +494,16 @@ def collect_day(args, preflight, store, shared, day, tail):
             while True:
                 future = shared.try_submit(size,score_stock,item,phases[item.code])
                 if future is not None:
-                    tasks.append(future)
+                    tasks.append((item.code,future))
                     break
                 shared.wait_change()
     tail()
-    rows = sorted([*cached,*(task.result() for task in tasks)],key=lambda row:row['code'])
+    rows=list(cached)
+    for code,task in tasks:
+        try:rows.append(task.result())
+        except Exception as error:
+            raise RuntimeError(f'沪市股票日计算失败：{day}/{code}') from error
+    rows.sort(key=lambda row:row['code'])
     if [row['code'] for row in rows] != codes:
         raise ValueError('沪市股票日消费覆盖不完整')
     values = np.stack([row.pop('values') for row in rows])
@@ -541,9 +548,13 @@ def run(args,preflight):
     if not set(selected) <= set(preflight['dates']):
         raise ValueError('运行日期超出 preflight')
     resources = preflight['resources']
+    canonical=preflight['dates'] if getattr(args,'formal_production',False) else selected
+    skip=getattr(args,'skip_date',None) or []
+    if not set(skip)<=set(selected):raise ValueError('跳过日期超出本轮日期清单')
+    selected=[day for day in selected if day not in skip]
     identity = dict(schema_version='sse-public340-run-v1',revision=args.expected_revision,
-        canonical_dates=selected,priority_dates=[],performance_policy='record_only',
-        stock_keys_sha256={day:content_hash(preflight['members'][day]) for day in selected},
+        canonical_dates=canonical,priority_dates=[],performance_policy='record_only',
+        stock_keys_sha256={day:content_hash(preflight['members'][day]) for day in canonical},
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         preflight_sha256=preflight['content_sha256'],resources=resources)
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
@@ -557,6 +568,8 @@ def run(args,preflight):
     context = multiprocessing.get_context('forkserver')
     first = counter()
     accepted = []
+    failures=[]
+    failure_lock=threading.Lock()
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
     with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
             initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
@@ -565,7 +578,19 @@ def run(args,preflight):
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         pipeline.admission = shared
         def collect(day,tail):
-            return collect_day(args,preflight,store,shared,day,tail)
+            try:return collect_day(args,preflight,store,shared,day,tail)
+            except BaseException as error:
+                with failure_lock:
+                    if not failures:
+                        first_cause=dict(attempt=args.attempt,date=day,error_type=type(error).__name__,
+                            message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
+                            revision=args.expected_revision,scope=observe_scope_resources())
+                        failures.append(first_cause)
+                        local=args.control/'failures'/(args.attempt+'.json')
+                        durable_json(local,first_cause)
+                        try:save(args,Path('failures')/(args.attempt+'.json'),first_cause)
+                        except Exception:pass
+                raise
         try:
             for result in pipeline.map(selected,collect):
                 if result.error is not None:
@@ -590,14 +615,15 @@ def run(args,preflight):
                 if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
                     check_storage(args)
                 save(args,Path('progress.json'),dict(batch=getattr(args,'batch','assessment'),
-                    accepted_dates=[row['date'] for row in accepted],gaps=[],attempt=args.attempt,
+                    accepted_dates=[row['date'] for row in accepted],gaps=skip,attempt=args.attempt,
                     scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
                 print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
         finally:
             save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
                 unsigned=pipeline.unaccepted,compute=shared.snapshot()))
     return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
-        measurement=delta(first),revision=args.expected_revision,formal_601_started=getattr(args,'formal_production',False)))
+        gaps=skip,expected_dates=canonical,measurement=delta(first),revision=args.expected_revision,
+        formal_601_started=getattr(args,'formal_production',False)))
 
 
 def parser(*, commands=('prepare','stock','run')):
@@ -607,6 +633,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--date-file',type=Path,help='已签收 601 日日历内的显式 ISO 日期 JSON 列表')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
+    result.add_argument('--skip-date',action='append',help='已按失败规则登记的日缺口；日历身份仍完整保留')
     result.add_argument('--code',action='append')
     result.add_argument('--expected-revision',required=True)
     result.add_argument('--control',type=Path,default=DEFAULT_CONTROL)
