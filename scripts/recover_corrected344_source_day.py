@@ -151,6 +151,34 @@ def require_unsigned_day(store, day):
         raise ValueError('rebuild requires a day without any signed source')
 
 
+def finish_recovery_day(store, day, attempt, started, *, merge, finalize, audit_factory):
+    merged = store.load(day, 'model328')
+    if merged is None:
+        merged = store.accept_completed_day(merge(day, attempt, store), started=started,
+            fresh_sources=True, finalize=finalize)
+    else:
+        finalize(store, day)
+        merged = store.load(day, 'model328')
+    journal = audit_factory(store)
+    for previous in store.identity['canonical_dates'][:store.identity['canonical_dates'].index(day)+1]:
+        journal.record(previous)
+    return merged
+
+
+def completed_source_execution(receipt, merged, source_hashes, *, revision, identity):
+    if (receipt.get('status') != 'failed' or receipt.get('error_type') != 'ValueError'
+            or receipt.get('error') != 'production audit dates must advance once in canonical order'
+            or receipt.get('mathematical_revision') != revision
+            or receipt.get('original_run_identity_sha256') != identity
+            or receipt.get('source_receipts') != source_hashes
+            or merged is None or merged.get('business_correctness_passed') is not True
+            or merged.get('resource_passed') is not True
+            or merged.get('source_receipts') != source_hashes
+            or merged.get('completion_timing', {}).get('finalization_pending') is not False):
+        raise ValueError('audit completion requires the matching signed calculation')
+    return receipt
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source-root',type=Path,required=True)
@@ -164,6 +192,7 @@ def main():
     parser.add_argument('--partial-inventory',type=Path)
     parser.add_argument('--checkpoint-sha256')
     parser.add_argument('--check-only',action='store_true')
+    parser.add_argument('--completed-recovery-launch',type=Path)
     options=parser.parse_args();root=options.source_root.resolve()
     def git(*argv):return subprocess.check_output(['git','-C',str(root),*argv],text=True).strip()
     controller=subprocess.check_output(['git','-C',str(root),'show',options.controller_revision+':scripts/recover_corrected344_source_day.py'])
@@ -217,12 +246,14 @@ def main():
         raise ValueError('recovery source execution or date differs')
     rebuilt = bool(options.guard_manifest)
     if not rebuilt and (options.finalize_day or options.shared_memory_gib is not None
-            or options.partial_inventory is not None or options.checkpoint_sha256 or options.check_only):
+            or options.partial_inventory is not None or options.checkpoint_sha256 or options.check_only
+            or options.completed_recovery_launch is not None):
         raise ValueError('guard rebuild options require an explicit memory guard')
     memory = recovery_memory_budget(execution['resource_configs'], options.shared_memory_gib)
     rebuild_evidence = None
     capacity_evidence = None
     attempts = None
+    source_execution = None
     if rebuilt:
         if hashlib.sha256(args.input_preflight.read_bytes()).hexdigest() != launch.get('preflight_sha256'):
             raise ValueError('memory recovery preflight differs from the interrupted launch')
@@ -230,7 +261,10 @@ def main():
             raise ValueError('memory guard rebuild requires a stricter shared budget')
         if args.state_root is None:
             raise ValueError('guard rebuild requires its original production state root')
-        require_unsigned_day(store, options.date)
+        if options.completed_recovery_launch is None:
+            require_unsigned_day(store, options.date)
+        elif not options.finalize_day or options.check_only:
+            raise ValueError('completed calculation requires explicit day finalization')
         from cleanup_precheck_prediction_exports import read_document
         from cleanup_wangly_s3 import Objects
         mount = Path(args.object_publication_mount)
@@ -242,12 +276,37 @@ def main():
         validate_guard_rebuild(guard, launch, expected_revision=args.expected_revision)
         if json.loads(Path(launch['controller_exit_path']).read_text())['exit_codes'] != [4]:
             raise ValueError('memory guard controller has not terminated')
-        raw_target = store.root/'old256/runs'/options.date/args.attempt
-        raw_identity = store.publisher.read_json(raw_target/'run_identity.json')
-        if (raw_identity.get('business_revision') != args.expected_revision
-                or raw_identity.get('dates') != [options.date]
-                or raw_identity.get('runtime_content_sha256') != execution['scientific_identity']['runtime_content_sha256']):
-            raise ValueError('interrupted raw identity differs from the frozen day')
+        if options.completed_recovery_launch is None:
+            raw_target = store.root/'old256/runs'/options.date/args.attempt
+            raw_identity = store.publisher.read_json(raw_target/'run_identity.json')
+            if (raw_identity.get('business_revision') != args.expected_revision
+                    or raw_identity.get('dates') != [options.date]
+                    or raw_identity.get('runtime_content_sha256') != execution['scientific_identity']['runtime_content_sha256']):
+                raise ValueError('interrupted raw identity differs from the frozen day')
+        else:
+            prior_launch = json.loads(options.completed_recovery_launch.read_text())
+            prior_raw = Path(prior_launch['receipt']).read_bytes()
+            source_execution = completed_source_execution(json.loads(prior_raw), store.load(options.date, 'model328'),
+                {name:store.receipt_hash(options.date, name) for name in SOURCES},
+                revision=args.expected_revision, identity=store.identity_hash)
+            if (source_execution.get('date') != options.date
+                    or source_execution.get('controller_revision') != prior_launch['controller_revision']
+                    or source_execution.get('controller_sha256') != prior_launch['controller_sha256']
+                    or json.loads(Path(prior_launch['exit_path']).read_text())['exit_codes'] != [1]):
+                raise ValueError('completed source execution provenance differs')
+            prior_log = Path(prior_launch['log']).read_text()
+            prior_guard_path = Path(next(row.split('=',1)[1] for row in reversed(prior_log.splitlines()) if row.startswith('GUARD_MANIFEST=')))
+            prior_guard, prior_guard_sha = read_document(reader, reader.head(prior_guard_path.relative_to(mount).as_posix()))
+            command = prior_launch['command']
+            if (prior_guard.get('argv') != command[command.index('--')+1:]
+                    or prior_guard.get('git_revision') != args.expected_revision
+                    or prior_guard.get('termination_reason') != 'command_nonzero_exit'
+                    or prior_guard.get('exit_code') != 1 or prior_guard.get('killed_by_guard') is not False
+                    or any(prior_guard.get('scope',{}).get('events_delta',{}).get(name) != 0 for name in ('max','oom','oom_kill'))):
+                raise ValueError('completed source execution guard differs')
+            source_execution['provenance'] = dict(receipt_path=prior_launch['receipt'],
+                receipt_sha256=hashlib.sha256(prior_raw).hexdigest(), launch_path=str(options.completed_recovery_launch),
+                guard_path=str(prior_guard_path), guard_sha256=prior_guard_sha, resource_usage=prior_guard['resource_usage'])
         attempts = register_attempts(store, args.state_root, args.attempt)
         if options.partial_inventory is None or not options.checkpoint_sha256:
             raise ValueError('memory guard rebuild requires its retained checkpoint and partial inventory')
@@ -270,6 +329,8 @@ def main():
             if store.load(previous, 'model328') is None:
                 raise ValueError('recovery must start at the first unsigned date')
             completed_bytes += registered_day_inventory(reader, store, previous, attempts)['bytes']
+        if source_execution is not None:
+            completed_bytes += registered_day_inventory(reader, store, options.date, attempts)['bytes']
         partial = json.loads(options.partial_inventory.read_text())['partial_raw_days']
         if (not 1 <= len(partial) <= 4 or len({row['date'] for row in partial}) != len(partial)
                 or options.date not in {row['date'] for row in partial}):
@@ -361,6 +422,8 @@ def main():
         mathematical_revision=args.expected_revision,original_run_identity_sha256=store.identity_hash,
         preexisting_source_receipts=before,steps=[],performance_sample=False)
     record['scope_before_work'] = residency()
+    if source_execution is not None:
+        record['source_execution'] = source_execution
     if rebuilt:
         record['guard_rebuild'] = rebuild_evidence
         record['capacity_admission'] = capacity_evidence
@@ -430,9 +493,9 @@ def main():
             from algobench.formal_production_audit import ProductionAuditJournal
             from cleanup_wangly_s3 import Objects
             with args.shared_compute.external(4):
-                merged = store.accept_completed_day(merge_day(args)(day, attempt, store), started=started,
-                    fresh_sources=True, finalize=lambda current, date:finalize_accepted_day(current, date, shared_worker_runtime=True))
-                ProductionAuditJournal(store).record(day)
+                merged = finish_recovery_day(store, day, attempt, started, merge=merge_day(args),
+                    finalize=lambda current, date:finalize_accepted_day(current, date, shared_worker_runtime=True),
+                    audit_factory=ProductionAuditJournal)
                 inventory = registered_day_inventory(Objects(), store, day, attempts)
             record['merged_day'] = dict(receipt_sha256=store.receipt_hash(day, 'model328'),
                 columns=len(merged['columns']), business_correctness_passed=merged['business_correctness_passed'],

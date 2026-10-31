@@ -164,3 +164,36 @@ def test_rebuild_refuses_any_existing_signed_source(accepted):
     store = SimpleNamespace(load=lambda day, source: {'status': 'accepted'} if source == accepted else None)
     with pytest.raises(ValueError):
         recovery.require_unsigned_day(store, '2026-01-08')
+
+
+def test_signed_recovery_finishes_canonical_audit_without_recomputing_or_replacing_panel():
+    calls = []
+    merged = dict(source_receipts={'old':'signed'}, business_correctness_passed=True, resource_passed=True)
+    store = SimpleNamespace(identity=dict(canonical_dates=['first','second']), load=lambda *_:merged)
+    class Journal:
+        def __init__(self, current):
+            assert current is store
+            self.days = []
+        def record(self, day):
+            assert day == store.identity['canonical_dates'][len(self.days)]
+            self.days.append(day)
+            calls.append(('audit', day))
+    def merge(*args):
+        pytest.fail('signed calculation must not merge or recompute')
+    result = recovery.finish_recovery_day(store, 'second', 'existing', 0, merge=merge,
+        finalize=lambda current, day:calls.append(('finalize', day)), audit_factory=Journal)
+    assert result is merged
+    assert calls == [('finalize','second'),('audit','first'),('audit','second')]
+
+
+def test_completed_execution_requires_all_signed_sources_and_finished_model():
+    hashes = dict(old='old',cancel_buy='buy',cancel_sell='sell',depth='depth')
+    receipt = dict(status='failed',error_type='ValueError',
+        error='production audit dates must advance once in canonical order', mathematical_revision='frozen',
+        original_run_identity_sha256='identity', source_receipts=hashes)
+    merged = dict(business_correctness_passed=True,resource_passed=True,source_receipts=hashes,
+        completion_timing=dict(finalization_pending=False))
+    assert recovery.completed_source_execution(receipt,merged,hashes,revision='frozen',identity='identity') is receipt
+    for current in (None, {**merged,'source_receipts':{}}, {**merged,'completion_timing':{'finalization_pending':True}}):
+        with pytest.raises(ValueError):
+            recovery.completed_source_execution(receipt,current,hashes,revision='frozen',identity='identity')

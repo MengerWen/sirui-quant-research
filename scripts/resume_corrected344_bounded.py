@@ -42,18 +42,22 @@ def bounded_day_collection(module, compute_factory, observe):
 
 def validate_qualification(receipt, launch, exit_record, *, expected_revision, identity_sha256):
     merged = receipt.get('merged_day', {})
-    after = receipt.get('scope_after_worker_shutdown', {})
+    measured = receipt.get('source_execution', receipt)
+    after = measured.get('scope_after_worker_shutdown', {})
     events = after.get('events', {})
     if (exit_record.get('exit_codes') != [0] or receipt.get('status') != 'accepted'
             or receipt.get('mathematical_revision') != expected_revision
             or receipt.get('original_run_identity_sha256') != identity_sha256
             or receipt.get('controller_revision') != launch.get('controller_revision')
             or receipt.get('controller_sha256') != launch.get('controller_sha256')
-            or receipt.get('compute', {}).get('workers') != 16
-            or receipt.get('compute', {}).get('memory_budget_bytes') != 80*1024**3
-            or receipt.get('compute', {}).get('recovery_admission', {}).get('memory_budget_bytes') != 40*1024**3
+            or measured.get('mathematical_revision') != expected_revision
+            or measured.get('original_run_identity_sha256') != identity_sha256
+            or measured.get('compute', {}).get('workers') != 16
+            or measured.get('compute', {}).get('memory_budget_bytes') != 80*1024**3
+            or measured.get('compute', {}).get('recovery_admission', {}).get('memory_budget_bytes') != 40*1024**3
             or merged.get('columns') != 344 or merged.get('business_correctness_passed') is not True
             or merged.get('resource_passed') is not True or receipt.get('cleanup_errors') != []
+            or measured.get('cleanup_errors') != []
             or after.get('memory_max_bytes') != 100*1024**3
             or after.get('cpu_cores') != 16
             or not 0 < after.get('memory_peak_bytes', 0) < 100*1024**3

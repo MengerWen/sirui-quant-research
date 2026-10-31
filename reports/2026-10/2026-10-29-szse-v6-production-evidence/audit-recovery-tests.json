@@ -1,0 +1,28 @@
+{
+  "summary": "44 passed in 3.14s",
+  "runner": {
+    "started_at": "2026-10-31T10:48:51.408478+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_recover_corrected344_source_day.py",
+      "scripts/tests/test_resume_corrected344_bounded.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/audit-recovery-r01-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 29312,
+    "exit_code": 0,
+    "wall_seconds": 4.938000000001921
+  },
+  "log_sha256": "4bff09c69da5b2fd0cdc7e909a64d1f6894f0b3041645bda72b326b1dead4837",
+  "checks": "signed panel reuse, canonical audit prefix and original calculation resource provenance",
+  "server_execution": "pending audit completion"
+}

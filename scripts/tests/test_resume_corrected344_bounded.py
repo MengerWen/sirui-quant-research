@@ -82,6 +82,19 @@ def test_qualification_requires_actual_accepted_single_day():
         expected_revision='frozen', identity_sha256='identity') == '2026-01-08'
 
 
+def test_audit_completion_preserves_the_original_calculation_resource_measurement():
+    receipt, launch, exit_record = qualification()
+    receipt['source_execution'] = deepcopy(receipt)
+    receipt['compute'] = dict(workers=16, memory_budget_bytes=80*1024**3, active_tasks=0)
+    receipt['scope_after_worker_shutdown'] = dict(memory_peak_bytes=1024)
+    assert bounded.validate_qualification(receipt, launch, exit_record,
+        expected_revision='frozen', identity_sha256='identity') == '2026-01-08'
+    receipt['source_execution']['scope_after_worker_shutdown']['events']['max'] = 1
+    with pytest.raises(ValueError):
+        bounded.validate_qualification(receipt, launch, exit_record,
+            expected_revision='frozen', identity_sha256='identity')
+
+
 def test_retained_coverage_and_remaining_envelope_survive_partial_revalidation():
     capacity = bounded.retained_capacity(production.capacity, retained=32_000_000_000,
         daily_bytes=31_999_000_000, completed=490)
