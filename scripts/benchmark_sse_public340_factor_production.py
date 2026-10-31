@@ -263,12 +263,27 @@ def verify_recovery(args,preflight):
     pub = production.publication()
     identity = pub.read_json(args.output/'factor-bank/run_identity.json')
     store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=pub)
+    store.hot_root.mkdir(parents=True,exist_ok=True)
     first = production.counter()
-    records = []
+    records,pending = [],[]
     class NoCompute:
         def __getattr__(self,name):
             raise ValueError('已签收日恢复不应访问取数或计算资源：'+name)
     for day in preflight['dates']:
+        if store.load(day,'model328') is None:
+            sources = {source:store.load(day,source) for source in production.SOURCES}
+            if not all(sources.values()):
+                pending.append(dict(date=day,accepted_sources=[source for source,row in sources.items() if row],
+                    status='requires_missing_source_computation'))
+                continue
+            started = production.business_clock()
+            receipt = production.merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
+                started=started,prepare_parent=False)
+            store.accept_completed_day(receipt,started=started,fresh_sources=False)
+            records.append(dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
+                reused=True,merged_accepted_sources=True,complete_business_timing=False,
+                recovery_wall_seconds=production.business_clock()-started))
+            continue
         called = []
         result = production.collect_day(args,preflight,store,NoCompute(),day,lambda:called.append(day))
         if result['existing'] is None or called!=[day]:
@@ -277,7 +292,8 @@ def verify_recovery(args,preflight):
             reused=True,measurement=production.delta(result['first'])))
     return production.save(args,Path('recovery')/(args.attempt+'.json'),dict(passed=True,
         records=records,measurement=production.delta(first),raw_queries=0,stock_recomputations=0,
-        scope='三个真实完整日的来源、对象内容、日签收与正式 collect_day 恢复分支；未代替 601 日恢复规模测量'))
+        pending_dates=pending,complete_coverage=not pending,
+        scope='真实完整日恢复与完整已签收来源合并；缺少来源的日期保持待计算；未代替 601 日恢复规模测量'))
 
 
 def postcheck_changes_compatible(changed):
