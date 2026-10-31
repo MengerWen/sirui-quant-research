@@ -374,7 +374,10 @@ def main(argv=None):
     stamp = now().isoformat()
     try:
         rq = load_paced_client(budget)
-        requests = RQDataRequests(a.root, client=rq, revision=a.revision, window_check=window)
+        requests = RQDataRequests(a.root, client=rq, revision=a.revision, window_check=window,
+                                  adaptive_quota_estimates=False)
+        durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
+            at=now().isoformat(), revision=a.revision, pid=os.getpid()))
         if a.phase == "init":
             window()
             result = dict(initialized=True, quota=dict(rq.user.get_quota()),
@@ -391,23 +394,30 @@ def main(argv=None):
                     until = ((moment+timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
                              if isinstance(exc, QuotaWait) else moment.replace(hour=9, minute=35, second=0, microsecond=0))
                     while now() < until:
-                        durable_json(a.control / "wait.json", dict(phase=a.phase, reason=type(exc).__name__,
-                            at=now().isoformat(), until=until.isoformat()))
+                        durable_json(a.control / "wait.json", dict(status="waiting", phase=a.phase,
+                            reason=type(exc).__name__, at=now().isoformat(), until=until.isoformat(),
+                            revision=a.revision, pid=os.getpid()))
                         time.sleep(min(30, max(0, (until-now()).total_seconds())))
                     capacity_check(a)
+                    durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
+                        at=now().isoformat(), revision=a.revision, pid=os.getpid()))
         if a.seal_on_complete and a.phase == "download" and result["K1_passed"]:
             result["publication"] = publish(a.root, producer="wenjie", producer_host="dataserver-1",
                 git_revision=a.revision, run_id=a.root.name)
         emit("phase_complete", phase=a.phase, result=result)
         durable_json(a.control / f"{a.phase}-result.json", result)
+        durable_json(a.control / "wait.json", dict(status="phase_complete", phase=a.phase,
+            at=now().isoformat(), revision=a.revision, pid=os.getpid()))
         return 0
     except (QuotaWait, DownloadWindowClosed) as exc:
-        durable_json(a.control / "wait.json", dict(phase=a.phase, reason=type(exc).__name__, at=now().isoformat()))
+        durable_json(a.control / "wait.json", dict(status="waiting", phase=a.phase,
+            reason=type(exc).__name__, at=now().isoformat(), revision=a.revision, pid=os.getpid()))
         emit("wait", phase=a.phase, reason=type(exc).__name__)
         return 75
     except Exception as exc:
         failure = dict(phase=a.phase, at=now().isoformat(), error_type=type(exc).__name__,
-                       error_module=type(exc).__module__, traceback=traceback.format_tb(exc.__traceback__))
+                       error_module=type(exc).__module__, traceback=traceback.format_tb(exc.__traceback__),
+                       revision=a.revision, pid=os.getpid())
         durable_json(a.control / "failure.json", failure)
         emit("failed", phase=a.phase, error_type=type(exc).__name__)
         return 2

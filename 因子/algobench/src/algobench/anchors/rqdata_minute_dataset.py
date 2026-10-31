@@ -84,9 +84,10 @@ def minute_stock_code(value) -> str:
 
 
 class RQDataRequests:
-    def __init__(self, root: Path, *, client, revision: str, window_check):
+    def __init__(self, root: Path, *, client, revision: str, window_check, adaptive_quota_estimates=True):
         self.root, self.client, self.revision = Path(root), client, revision
         self.window_check, self.bytes_per_row = window_check, 128.0
+        self.adaptive_quota_estimates = adaptive_quota_estimates
         self.root.mkdir(parents=True, exist_ok=True)
 
     def _event(self, record: dict) -> None:
@@ -114,7 +115,7 @@ class RQDataRequests:
         after = dict(self.client.user.get_quota())
         rows = len(value) if hasattr(value, "__len__") else 1
         consumed = int(after["bytes_used"]) - int(before["bytes_used"])
-        if rows and consumed > 0:
+        if self.adaptive_quota_estimates and rows and consumed > 0:
             self.bytes_per_row = max(self.bytes_per_row, consumed / rows)
         self._event(dict(status="complete", method=method, parameters=parameters, started_at=at,
                          ended_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
@@ -134,6 +135,8 @@ class MinuteDataset(RQDataRequests):
                  future_symbols: Sequence[str] = ("IC", "IM")):
         self.root, self.client, self.window_check = Path(root), client, window_check
         self.revision = revision
+        # 共享额度计数不等于本请求的载荷；逐日数据使用分钟 schema 的固定保守预算。
+        self.adaptive_quota_estimates = daily_universes is None
         self.stock_batch_size = 256
         self.index_codes, self.future_symbols = tuple(index_codes), tuple(future_symbols)
         if (not self.index_codes or len(set(self.index_codes)) != len(self.index_codes)

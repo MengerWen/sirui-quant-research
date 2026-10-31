@@ -237,6 +237,19 @@ def test_daily_quota_wait_preserves_signed_batches_and_resumes_missing_only(tmp_
         resumed.stock_day(day, market="XSHE")
 
 
+def test_daily_minute_estimate_is_independent_of_account_delta_and_wide_references(tmp_path):
+    client = PriceClient()
+    pools = {"2025-10-09": ["000001.XSHE"], "2025-10-10": ["000001.XSHE"]}
+    ds = daily_dataset(tmp_path, client, pools)
+    ds.stock_day("2025-10-09", market="XSHE")
+    def suspension():
+        client.used += 200_000_000
+        return pd.DataFrame({"000001.XSHE": [True]})
+    ds.request("is_suspended", suspension, parameters={}, estimated_rows=1)
+    assert ds.bytes_per_row == 128.0
+    assert ds.stock_day("2025-10-10", market="XSHE")["rows"] == 1
+
+
 @pytest.mark.parametrize("symbols,indices", [(("IC", "IM"), ("000905.XSHG", "000852.XSHG")),
     (("IF", "IH", "IC", "IM"), ("000016.XSHG", "000300.XSHG", "000905.XSHG", "000852.XSHG", "399006.XSHE", "000688.XSHG"))])
 def test_market_minutes_defaults_and_full_history_configuration(tmp_path, symbols, indices):
