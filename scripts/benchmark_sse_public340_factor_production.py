@@ -28,6 +28,8 @@ _REVIEWED_STORAGE_BLOBS = {
     'scripts/calibrate_open5m_f40_stages.py': ('7715248b25bd100226913ab842a966cf6a8ba6da','d58f936b2e5b0fb1dde161037ba224f8adad1708'),
     'scripts/retire_large_s3_artifacts.py': (None,'819708bd0a2b66e7dd7212b158f005745da94521'),
     'scripts/tests/test_large_s3_artifact_retention.py': (None,'a72c32e504796bd05e8bbe635791aff2b3933202'),
+    'scripts/close_large_s3_cleanup.py': (None,'d45760ecc94ee15719a3e9a140f700044b646bf9'),
+    'scripts/tests/test_close_large_s3_cleanup.py': (None,'5d65c07bd2b9763fcbffcdc5fd84e7c55bcbc20a'),
     'scripts/sse_original_v2_cancel_ids.py': ('7e72e91a6e458bd21a94a978d35e44980cd19898','24d66ae2b98b3b339f40a488d3e3207c93c1c0d9'),
     'scripts/sse_original_v2_inputs.py': ('a13d6784f67f68105aaaa021149b2caf7e14c16a','3d499bcd9301889aaf6b121bbd86f1f0133616e2'),
     'scripts/sse_original_v2_models.py': ('e5639c4fed10a164cb02c9e264329982ca3ada73','f175eeac20f1ef6733c5ee0475ded10e19c67037'),

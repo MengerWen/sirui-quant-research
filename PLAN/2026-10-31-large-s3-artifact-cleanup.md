@@ -30,11 +30,12 @@
 | `formal_accepted_detail_retention`、`retire_completed_trial_payloads.telemetry_summary` | 复用摘要和原签收身份分离的合同；既有固定根不覆盖本次审计，新增固定范围的凭证实现 |
 | `durable_control.durable_json/durable_bytes`、`run_guarded.py` | 直接复用持久提交和资源/交易时段保护 |
 | `local_artifact_archive.prepare/verify/restore` | 直接复用控制材料和注册表的成员清单、去重归档、完整回读及实际恢复；仅枚举本次明确根，持续追加的空间账本单独封存，活跃注册表继续保留 |
+| `read_document`、`validate_entry`、`verify_preserved`、`put` 与逐批最终回执 | 空间封存复用原始签收、缺失检查和持久发布；另以有界 HEAD 对写入意图去重，扣除实际新增对象及封存账本自身大小。封存重入复用原正文，新增写入或控制篡改须拒绝 |
 | 旧 v2 的 `ResearchBudget`、`stage_inputs`、`source_order_page`、`verified_first_stage` 和公共 `server_inputs.sha` | 在预算、缓存别名和取数前检查退役身份；保留模型和验收元数据，不因正文缺失重新收集旧输入 |
 
 旧 v2 的精确正文清单为固定 SHA 登记中的 1,632 份 Parquet、26,045,511,379 字节；目录聚合中其余约 2.26 MB 为验收元数据，继续保留。S3 审计迁移峰值按全部选中正文上界预算，摘要不复制到个人系统盘；本地仅保存小型身份注册表，读取时验证 S3 摘要。
 
-处置凭证按已设定的 1–4 个工作线程有界提交，整批凭证就绪后才删除。恢复时核对已提交凭证的精确计划绑定、替代对象身份和 S3 凭证完整 SHA；删除前仍完整回读替代正文并核对原字节恢复。每阶段记录凭证提交、正文处理、复验和进程检查停止的累计成本。补充恢复测试使用仓库外 `D:/MG/_TaskRuntime/sirui/large-s3-cleanup-recovery-20261031`，预算 32 MiB，成功证据保存后释放。
+处置凭证按已设定的 1–4 个工作线程有界提交，整批凭证就绪后才删除。恢复时核对已提交凭证的精确计划绑定、替代对象身份和 S3 凭证完整 SHA；删除前仍完整回读替代正文并核对原字节恢复。每阶段记录凭证提交、正文处理、复验和进程检查停止的累计成本。补充恢复测试使用仓库外 `D:/MG/_TaskRuntime/sirui/large-s3-cleanup-recovery-20261031`；空间封存测试使用同级 `large-s3-cleanup-closeout-20261031`，各预算 32 MiB，成功证据保存后释放。
 
 ## 执行与完成条件
 
