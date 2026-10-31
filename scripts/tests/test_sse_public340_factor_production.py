@@ -17,6 +17,56 @@ def test_bounded_entry_rejects_full_period_and_duplicate_or_unordered_days():
     assert entry.dates(['2024-01-02','2024-01-03']) == ('2024-01-02','2024-01-03')
 
 
+def test_formal_gate_requires_an_explicit_unique_date_list(tmp_path):
+    import json
+    from datetime import date,timedelta
+    days=[(date(2024,1,2)+timedelta(days=n)).isoformat() for n in range(601)]
+    path=tmp_path/'dates.json';path.write_text(json.dumps(days))
+    args=entry.parser().parse_args(['run','--formal-production','--date-file',str(path),
+        '--expected-revision','a'*40])
+    assert entry.selected_dates(args)==tuple(days)
+    args.formal_production=False
+    with pytest.raises(ValueError):entry.selected_dates(args)
+    args.formal_production=True;args.date=[days[0]]
+    with pytest.raises(ValueError):entry.selected_dates(args)
+    with pytest.raises(ValueError):entry.dates([days[0]]*2,formal=True)
+
+
+def test_saved_stock_result_rejects_changed_input_and_restores_float_bits(monkeypatch):
+    import hashlib
+    import numpy as np
+    from types import SimpleNamespace
+    vector=np.arange(340,dtype=float);vector[3]=np.nan;vector[4]=-0.
+    result=dict(values=entry.cleaned(vector.tolist()),
+        factor_values_sha256=hashlib.sha256(vector.astype('<f8').tobytes()).hexdigest())
+    value=dict(runtime_sha256='runtime',scope_sha256='scope',scoring_sources_sha256='code',input_sha256='input',result=result)
+    value['content_sha256']=entry.content_hash(value)
+    preflight=dict(stock_results={'2025-07-16/600930':{'path':'/preserved','sha256':'file'}},
+        runtime_sha256='runtime',manifest={'scope_sha256':'scope'})
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda *a,**k:(value,'file')))
+    monkeypatch.setattr(entry,'scoring_sources_identity',lambda:'code')
+    monkeypatch.setattr(entry,'stock_input_identity',lambda *a:'changed')
+    item=SimpleNamespace(date='2025-07-16',code='600930')
+    with pytest.raises(ValueError,match='身份改变'):entry.accepted_stock_result(preflight,item,None)
+    monkeypatch.setattr(entry,'stock_input_identity',lambda *a:'input')
+    restored=entry.accepted_stock_result(preflight,item,None)
+    np.testing.assert_array_equal(restored['values'].view(np.uint64),vector.view(np.uint64))
+
+
+def test_hot_release_requires_signed_day_and_exact_persistent_source(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    root=tmp_path/'clocks/2024-01-02';root.mkdir(parents=True)
+    (root/'clock.json').write_text('{}')
+    args=SimpleNamespace(hot=tmp_path,output=Path('/persistent'))
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(readback_sha256=lambda path:'changed'))
+    with pytest.raises(ValueError,match='未签收'):
+        entry.release_day_hot(args,'2024-01-02',SimpleNamespace(load=lambda *a:None))
+    monkeypatch.setattr(entry.os,'getuid',lambda:root.stat().st_uid,raising=False)
+    with pytest.raises(ValueError,match='保留源改变'):
+        entry.release_day_hot(args,'2024-01-02',SimpleNamespace(load=lambda *a:{'accepted':True}))
+    assert (root/'clock.json').exists()
+
+
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):

@@ -1,4 +1,4 @@
-"""沪市正式参数下的有界生产验收；每次最多三个交易日。"""
+"""沪市冻结参数下的有界验收与显式日期清单生产。"""
 from __future__ import annotations
 
 import argparse
@@ -7,6 +7,7 @@ from dataclasses import asdict
 from datetime import date
 from functools import partial
 import hashlib
+import gzip
 import json
 import multiprocessing
 import os
@@ -57,12 +58,28 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def dates(values):
+def dates(values, *, formal=False):
     result = tuple(values)
-    if (not 1 <= len(result) <= 3 or result != tuple(sorted(set(result)))
+    if (not 1 <= len(result) <= (601 if formal else 3) or result != tuple(sorted(set(result)))
             or any(date.fromisoformat(day).isoformat() != day for day in result)):
-        raise ValueError('本入口仅允许按日期升序声明一至三个验收日；601 日生产尚未启用')
+        raise ValueError('须按日期升序声明唯一日期；正式日期清单最多 601 日，有界验收最多三日')
     return result
+
+
+def selected_dates(args):
+    values = args.date
+    if getattr(args,'date_file',None) is not None:
+        if values:
+            raise ValueError('显式日期文件不能与逐项日期混用')
+        values = json.loads(args.date_file.read_text(encoding='utf-8'))
+        if isinstance(values,dict): values=values['dates']
+        if not isinstance(values,list) or any(not isinstance(day,str) for day in values):
+            raise ValueError('日期文件须为 ISO 日期列表')
+    return dates(values or (),formal=getattr(args,'formal_production',False))
+
+
+def output_limit(args):
+    return 60_000_000_000 if getattr(args,'formal_production',False) else OUTPUT_LIMIT
 
 
 def counter():
@@ -106,11 +123,11 @@ def check_storage(args):
     objects = client('wenjie')
     prefix = args.output.relative_to(MOUNT).as_posix()+'/'
     token,total,count = None,0,0
-    for _ in range(20):
+    for _ in range(1000 if getattr(args,'formal_production',False) else 20):
         page = objects.page(prefix,token=token)
         total += sum(row['bytes'] for row in page['rows'])
         count += len(page['rows'])
-        if total>OUTPUT_LIMIT or staging_bytes(args.hot)>HOT_LIMIT:
+        if total>output_limit(args) or staging_bytes(args.hot)>HOT_LIMIT:
             raise ValueError('沪市有界验收产物超过预算')
         if page['complete']:
             return dict(persistent_bytes=total,persistent_objects=count,hot_bytes=staging_bytes(args.hot))
@@ -120,12 +137,12 @@ def check_storage(args):
 
 def prepare(args):
     revision(args.expected_revision)
-    selected = dates(args.date)
+    selected = selected_dates(args)
     args.control.mkdir(parents=True,exist_ok=True)
     args.hot.mkdir(parents=True,exist_ok=True)
     objects = client('wenjie')
     account,system = objects.account(),quota()
-    peak = account['size']+110_000_000_000+OUTPUT_LIMIT+HOT_LIMIT+64_000_000_000
+    peak = account['size']+110_000_000_000+output_limit(args)+HOT_LIMIT+64_000_000_000
     if (peak > account['details']['quota']['quota']
             or system['available_bytes'] < SYSTEM_FREE_RESERVE_BYTES+600*1024**2):
         raise ValueError('沪市有界验收容量准入不通过')
@@ -133,6 +150,8 @@ def prepare(args):
     catalog,catalog_sha = pub.read_json(PHASE_ROOT/'catalog.json',with_sha256=True)
     if catalog_sha != CATALOG_SHA or len(catalog['days']) != 601:
         raise ValueError('沪市 H1 阶段码与股票池来源改变')
+    if not set(selected)<=set(catalog['days']):
+        raise ValueError('显式日期超出已签收 601 日日历')
     members = {day:catalog['days'][day]['requested_codes'] for day in selected}
     if sum(len(row['requested_codes']) for row in catalog['days'].values()) != 1370521:
         raise ValueError('沪市全期股票日数改变')
@@ -154,6 +173,20 @@ def prepare(args):
         raise ValueError('指定 BBO 断点来源时须启用 --bbo-side-checkpoints')
     if getattr(args,'f40_cache_root',None):
         resources['f40_cache_roots']=[str(path.resolve()) for path in args.f40_cache_root]
+    stock_results={}
+    for root in getattr(args,'stock_result_root',None) or ():
+        index=pub.read_json(root/'stock_results/index.json')
+        for key,reference in index['stocks'].items():
+            if key in stock_results and stock_results[key]!=reference:
+                raise ValueError('重复股票结果来源身份冲突')
+            stock_results[key]=reference
+    tail_inventory=None
+    if getattr(args,'tail_inventory',None) is not None:
+        document,digest=pub.read_json(args.tail_inventory,with_sha256=True)
+        if document['dates']!=sorted(catalog['days']) or document['stock_days']!=1370521:
+            raise ValueError('尾部名单与 601 日日历不一致')
+        tail_inventory=dict(path=str(args.tail_inventory),sha256=digest,
+            stocks={row['date']+'/'+row['code']:row for row in document['tails']})
     if getattr(args,'bbo_side_checkpoints',False):
         checkpoint_root=getattr(args,'bbo_checkpoint_root',None) or args.output/'bbo-side-checkpoints'
         if (not checkpoint_root.is_absolute() or '..' in checkpoint_root.parts
@@ -176,9 +209,11 @@ def prepare(args):
         dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
         phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=RUNTIME_SHA,sources=sources,
         resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,native_bbo=native_bbo,
-        manifest=production_manifest(),workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
+        manifest=production_manifest(),stock_results=stock_results,tail_inventory=tail_inventory,
+        formal_production=getattr(args,'formal_production',False),
+        workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
-            system=system,retained_limit=OUTPUT_LIMIT,hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+            system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     value['content_sha256'] = content_hash(value)
     save(args,Path('preflight.json'),value)
     print(json.dumps(dict(event='sse_prepared',dates=selected,stock_days=sum(map(len,members.values())),
@@ -192,6 +227,8 @@ def load_preflight(args):
             or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
             or sha(args.resource_config) != value['resource_config_sha256']):
         raise ValueError('沪市验收输入身份改变')
+    if bool(value.get('formal_production'))!=bool(getattr(args,'formal_production',False)):
+        raise ValueError('正式生产用途与 preflight 不一致')
     requested_native=getattr(args,'bbo_native_build',None)
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
@@ -348,6 +385,8 @@ def stock_probe(args, preflight):
             if not equal.all() or any(reference.get(key)!=candidate.get(key) for key in keys):
                 raise ValueError('沪市股内分片改变正式输出或完整审计身份')
         paired = reference is not None and not reference.get('baseline_reused',False)
+        if getattr(args,'save_stock_result',False):
+            save_stock_result(args,preflight,item,phases[item.code],candidate)
         records.append(dict(code=item.code,input_rows=item.input_rows,passed=True,
             bitwise_baseline_checked=reference is not None,
             timing_comparison_paired=paired,
@@ -363,6 +402,68 @@ def stock_probe(args, preflight):
     return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
 
 
+def stock_input_identity(item,phase):
+    from algobench.formal_exactness import frame_exactness_identity
+    return content_hash(dict(date=item.date,code=item.code,phase=asdict(phase),
+        frames={name:frame_exactness_identity(getattr(item,name)) for name in FIELDS}))
+
+
+def scoring_sources_identity():
+    files=subprocess.check_output(['git','-c','core.quotepath=false','ls-files','因子/algobench/src','lv2_snapshot_workspace/src',
+        'PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'],cwd=ROOT,text=True,encoding='utf-8').splitlines()
+    return content_hash({path:sha(ROOT/path) for path in files if (ROOT/path).is_file()})
+
+
+def save_stock_result(args,preflight,item,phase,result):
+    value=cleaned(dict(schema_version='sse-accepted-stock-result-v1',date=item.date,code=item.code,
+        runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
+        scoring_sources_sha256=scoring_sources_identity(),input_sha256=stock_input_identity(item,phase),
+        result=result,revision=args.expected_revision))
+    value['content_sha256']=content_hash(value)
+    ref=save(args,Path('stock_results')/(item.date+'-'+item.code+'.json'),value)
+    index_path=args.output/'stock_results/index.json'
+    index=publication().read_json(index_path,optional=True) or dict(stocks={})
+    index['stocks'][item.date+'/'+item.code]=ref
+    save(args,Path('stock_results/index.json'),index)
+
+
+def accepted_stock_result(preflight,item,phase):
+    reference=preflight.get('stock_results',{}).get(item.date+'/'+item.code)
+    if reference is None:return None
+    value,digest=publication().read_json(Path(reference['path']),with_sha256=True)
+    if (digest!=reference['sha256'] or value['content_sha256']!=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+            or value['runtime_sha256']!=preflight['runtime_sha256']
+            or value['scope_sha256']!=preflight['manifest']['scope_sha256']
+            or value['scoring_sources_sha256']!=scoring_sources_identity()
+            or value['input_sha256']!=stock_input_identity(item,phase)):
+        raise ValueError('已签收单股的代码、输入、参数或内容身份改变')
+    result=value['result']
+    result['values']=np.array([np.nan if x is None else x for x in result['values']],dtype=np.float64)
+    if (len(result['values'])!=340 or hashlib.sha256(result['values'].astype('<f8',copy=False).tobytes()).hexdigest()!=result['factor_values_sha256']):
+        raise ValueError('已签收单股的 340 列原始浮点位发生变化')
+    return result
+
+
+def release_day_hot(args,day,store):
+    """最后日消费者结束后，完整核验已发布时钟再释放热字节。"""
+    if store.load(day,'model328') is None:raise ValueError('未签收日不能释放时钟')
+    root=args.hot/'clocks'/day
+    released=[]
+    if root.exists():
+        files=sorted(root.iterdir())
+        for path in files:
+            if path.is_symlink() or not path.is_file() or path.stat().st_uid!=os.getuid():
+                raise ValueError('日时钟热路径类型或属主改变')
+            digest=sha(path)
+            if publication().readback_sha256(args.output/'clocks'/day/path.name)!=digest:
+                raise ValueError('日时钟的持久保留源改变')
+            released.append(dict(name=path.name,bytes=path.stat().st_size,sha256=digest))
+        for path in files:path.unlink()
+        root.rmdir()
+    save(args,Path('hot_release')/(day+'.json'),dict(date=day,files=released,
+        released_logical_bytes=sum(row['bytes'] for row in released),persistent_source=str(args.output/'clocks'/day)))
+
+
 def collect_day(args, preflight, store, shared, day, tail):
     first = counter()
     started = business_clock()
@@ -370,14 +471,24 @@ def collect_day(args, preflight, store, shared, day, tail):
     if existing is not None:
         tail()
         return dict(day=day,started=started,first=first,existing=existing)
+    if all(store.load(day,source) is not None for source in SOURCES):
+        tail()
+        return dict(day=day,started=started,first=first,existing=None,recovered_sources=True)
     clock = ensure_clock(args,preflight,day,shared)
     codes = preflight['members'][day]
     phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot),codes)
-    tasks,queries = [],[]
+    tasks,queries,cached = [],[],[]
     with shared.extraction(4):
         priority = sorted(codes,key=lambda code:(-clock.get('stock_rows',{}).get(code,0),code))[:16]
         for item in read_stocks(day,codes,queries,priority_codes=priority):
+            restored=accepted_stock_result(preflight,item,phases[item.code])
+            if restored is not None:
+                cached.append(restored)
+                continue
             size = max(64*1024**2,item.input_rows*20000)
+            known=((preflight.get('tail_inventory') or {}).get('stocks') or {}).get(day+'/'+item.code)
+            if known:
+                size=max(size,item.input_rows*20000+40*known.get('f40_maximum_side_edges',0)+4*1024**3)
             while True:
                 future = shared.try_submit(size,score_stock,item,phases[item.code])
                 if future is not None:
@@ -385,7 +496,7 @@ def collect_day(args, preflight, store, shared, day, tail):
                     break
                 shared.wait_change()
     tail()
-    rows = sorted((task.result() for task in tasks),key=lambda row:row['code'])
+    rows = sorted([*cached,*(task.result() for task in tasks)],key=lambda row:row['code'])
     if [row['code'] for row in rows] != codes:
         raise ValueError('沪市股票日消费覆盖不完整')
     values = np.stack([row.pop('values') for row in rows])
@@ -411,14 +522,22 @@ def collect_day(args, preflight, store, shared, day, tail):
                 dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes)),
                 measured,source_resources,prepare_mounted_parent=False)
             store.accept(receipt)
-        store.write_json(Path('stock_diagnostics')/(day+'.json'),dict(stocks=rows,measurement=measured))
+        if getattr(args,'formal_production',False):
+            local=args.hot/'stock_diagnostics'/(day+'.json.gz')
+            local.parent.mkdir(parents=True,exist_ok=True)
+            with gzip.open(local,'wt',encoding='utf-8') as stream:
+                json.dump(cleaned(dict(stocks=rows,measurement=measured)),stream,allow_nan=False)
+            publish_file(local,store.root/'stock_diagnostics'/local.name,object_publication=publication(),
+                prepare_parent=False,remove_source=True)
+        else:
+            store.write_json(Path('stock_diagnostics')/(day+'.json'),dict(stocks=rows,measurement=measured))
     return dict(day=day,started=started,first=first,existing=None,measured=measured)
 
 
 def run(args,preflight):
     if args.workers != 16:
         raise ValueError('三日正式配置验收固定总 16 核')
-    selected = list(dates(args.date))
+    selected = list(selected_dates(args))
     if not set(selected) <= set(preflight['dates']):
         raise ValueError('运行日期超出 preflight')
     resources = preflight['resources']
@@ -427,6 +546,11 @@ def run(args,preflight):
         stock_keys_sha256={day:content_hash(preflight['members'][day]) for day in selected},
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         preflight_sha256=preflight['content_sha256'],resources=resources)
+    prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
+    if prior is not None:
+        stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256')}
+        if stable(prior)!=stable(identity):raise ValueError('续跑科学身份或资源合同改变')
+        identity=prior
     store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=publication())
     store.write_json('run_identity.json',identity)
     ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,80*1024**3)
@@ -452,7 +576,8 @@ def run(args,preflight):
                     with shared.publication(1):
                         receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
                             started=value['started'],prepare_parent=False)
-                        store.accept_completed_day(receipt,started=value['started'],fresh_sources=True)
+                        store.accept_completed_day(receipt,started=value['started'],
+                            fresh_sources=not value.get('recovered_sources',False))
                 receipt = store.load(day,'model328')
                 record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
                     dispatch=value['first'],
@@ -460,19 +585,28 @@ def run(args,preflight):
                     worker=value.get('measured'),reused=value['existing'] is not None)
                 accepted.append(record)
                 save(args,Path('days')/(day+'.json'),record)
-                check_storage(args)
+                if getattr(args,'formal_production',False):
+                    release_day_hot(args,day,store)
+                if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
+                    check_storage(args)
+                save(args,Path('progress.json'),dict(batch=getattr(args,'batch','assessment'),
+                    accepted_dates=[row['date'] for row in accepted],gaps=[],attempt=args.attempt,
+                    scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
                 print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
         finally:
             save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
                 unsigned=pipeline.unaccepted,compute=shared.snapshot()))
     return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
-        measurement=delta(first),revision=args.expected_revision,formal_601_started=False))
+        measurement=delta(first),revision=args.expected_revision,formal_601_started=getattr(args,'formal_production',False)))
 
 
 def parser(*, commands=('prepare','stock','run')):
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('command',choices=commands)
-    result.add_argument('--date',action='append',required=True)
+    result.add_argument('--date',action='append')
+    result.add_argument('--date-file',type=Path,help='已签收 601 日日历内的显式 ISO 日期 JSON 列表')
+    result.add_argument('--formal-production',action='store_true')
+    result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
     result.add_argument('--code',action='append')
     result.add_argument('--expected-revision',required=True)
     result.add_argument('--control',type=Path,default=DEFAULT_CONTROL)
@@ -489,13 +623,17 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-checkpoint-root',type=Path,help='复用同一数学身份的完整侧断点目录，保留各次运行的独立 preflight')
+    result.add_argument('--save-stock-result',action='store_true',help='持久签收单股 340 列，供整日输入核验后复用')
+    result.add_argument('--stock-result-root',type=Path,action='append')
+    result.add_argument('--tail-inventory',type=Path,help='已签收全期尾部名单，供实际图规模内存准入')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 
 
 def main(argv=None):
     args = parser().parse_args(argv)
-    dates(args.date)
+    args.date=list(selected_dates(args))
+    args.date_file=None
     revision(args.expected_revision)
     if args.command == 'prepare':
         return prepare(args)
