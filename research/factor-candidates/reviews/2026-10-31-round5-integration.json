@@ -535,5 +535,38 @@
     "output_bytes": 0,
     "acceptance": null,
     "high_corr_pairs": null
+  },
+  "cleanup_prepared": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round5-20261031",
+    "files": 435,
+    "logical_bytes": 324919,
+    "directories_including_root": 412,
+    "reparse_points": 0,
+    "readonly_files": 0,
+    "hidden_files": 0,
+    "active_python_references": 0,
+    "retained_commit": "fbb21c89e56be4a4f7ffcd82f191331b51332b4c",
+    "retained_texts_match_git_lf_canonical": true,
+    "query_controller_text_recoverable_from_checks_json": true,
+    "tests_reconstructable": true,
+    "raw_temporary_bytes_recovery_required": false,
+    "archive_added_bytes": 0,
+    "status": "removed_and_absence_verified",
+    "physical_allocation_change": "未单独计量",
+    "remaining_task_temp_items": 0
+  },
+  "closeout": {
+    "local_commits": {
+      "A1": "8885b1986a0235dd56831899edb2a76b6ebd6076",
+      "A": "a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7",
+      "B": "d2a0dafb",
+      "C": "fbb21c89e56be4a4f7ffcd82f191331b51332b4c"
+    },
+    "github_main_verified_contains_all": true,
+    "server_sync_by_this_task": false,
+    "C_readonly_checks_executed": true,
+    "D_business_started": false,
+    "temporary_worktrees_created": 0,
+    "D_waits_for_user_notification": true
   }
 }
