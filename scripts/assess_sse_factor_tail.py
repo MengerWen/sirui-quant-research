@@ -65,17 +65,33 @@ def candidate_rows(receipt, codes):
     return {code:int(row['candidate_edge_count']) for code,row in by_code.items()}
 
 
+def is_tail(row, threshold):
+    # RSS 是长寿命 worker 的累计高水位；单股准入使用该股两侧实际边数。
+    return ((row['candidate_edges'] or 0)>threshold
+        or row.get('f40_maximum_side_edges',0)>=100_000_000)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--expected-revision', required=True)
     p.add_argument('--control', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--summarize-inventory',action='store_true')
     args = p.parse_args()
     production.revision(args.expected_revision)
     started = time.monotonic()
     deadline = started+3600
     args.control.mkdir(parents=True, exist_ok=True)
     pub, objects = production.publication(), production.client('wenjie')
+    if args.summarize_inventory:
+        result=pub.read_json(args.output/'tail-inventory.json')
+        result['tails']=[row for row in result['tails'] if is_tail(row,result['threshold'])]
+        result['classification_revision']=args.expected_revision
+        result['individual_memory_basis']='40 bytes per maximum-side edge plus runtime reserve; worker RSS is a cumulative high-water mark'
+        durable_json(args.control/'tail-inventory.json',result)
+        publish_file(args.control/'tail-inventory.json',args.output/'tail-inventory.json',object_publication=pub,prepare_parent=False)
+        print(json.dumps(dict(event='tail_inventory_summarized',tails=len(result['tails']))),flush=True)
+        return
     catalog, catalog_sha = pub.read_json(production.PHASE_ROOT/'catalog.json', with_sha256=True)
     if catalog_sha != production.CATALOG_SHA or len(catalog['days']) != 601:
         raise ValueError('筛查日历与已签收股票池不一致')
@@ -123,9 +139,7 @@ def main():
                 for row in rows:
                     target.write(json.dumps(row, separators=(',',':'))+'\n')
                     count += 1
-                    if ((row['candidate_edges'] or 0) > threshold
-                            or row.get('f40_maximum_side_edges',0) >= 100_000_000
-                            or row.get('calibration_f40_peak_rss_bytes',0) >= 8*1024**3):
+                    if is_tail(row,threshold):
                         tails.append(row)
                 if len(sources)%50 == 0:
                     print(json.dumps(dict(event='tail_receipts_read', days=len(sources), stock_days=count)), flush=True)
