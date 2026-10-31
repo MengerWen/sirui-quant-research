@@ -122,7 +122,7 @@ F40 复用既有 `match_f40_sources`、流式候选与精确缓存，不改变�
 
 原生对象读取要求暂存目标尚不存在。R08 的已完成 B 侧已发布并完整回读，但保存后的复验把已有热副本再次交给暂存接口，因而被拒绝；该轮尚未通过整股验收。现已将已有文件的长度、SHA 和科学身份核验与新目标暂存区分处理，原生接口约束的回归检查先复现失败，再验证修复。该 B 侧 19,920 条匹配及响应支持已从 S3 独立回读，全部字段、类型和有序身份一致。见 [原生读取约束与封存结果核对](2026-10-31-sse-factor-production-evidence/bbo-r08-sealed-reader-error.json)。
 
-生产入口支持单独冻结 `--bbo-checkpoint-root`，不同控制轮次可复用同一已验收分区库，既保留各轮准入记录，又避免重算完整图。BBO 身份覆盖其计算依赖；下游 F40 缓存和断点读取实现由各自契约验证，修复它们不会无故使已完成的 BBO 数学结果失效。该改动已发布为 `3deaf65fe6ca62000e1d21f11f23963bbe85a904`，服务器需待旧轮所有进程退出、无代码引用后再同步和实测。
+生产入口支持单独冻结 `--bbo-checkpoint-root`，不同控制轮次可复用同一已验收分区库，既保留各轮准入记录，又避免重算完整图。BBO 身份覆盖其计算依赖；下游 F40 缓存和断点读取实现由各自契约验证，修复它们不会无故使已完成的 BBO 数学结果失效。R08 的两个完整侧均封存后自然退出，整轮 3,966.687 秒、5,068.613 CPU 秒、峰值 62.968 GiB，无 swap；退出码 1，不能作整股成功。随后经无运行引用核对，wenjie main 安全同步至 `3deaf65fe6ca62000e1d21f11f23963bbe85a904`，Linux 检查 105 项通过。两侧从已有热副本和新的恢复目录读取，匹配全部字段、浮点位、响应支持及统计一致，不重算完整图、不发 SQL。见 [R08 资源与失败边界](2026-10-31-sse-factor-production-evidence/status-native-extreme-r08.json)、[实际分区恢复](2026-10-31-sse-factor-production-evidence/bbo-r08-restoration.json)、[Linux 验证](2026-10-31-sse-factor-production-evidence/status-checkpoint-reader-linux-r12.json) 与 [服务器同步](2026-10-31-sse-factor-production-evidence/sync-checkpoint-reader-sync-r10.json)。
 
 极端单股完整复验、本任务累计成本和最终容量核对仍在执行。601 日正式生产没有启动。
 
@@ -133,3 +133,5 @@ F40 复用既有 `match_f40_sources`、流式候选与精确缓存，不改变�
 服务器已结束测试的五个夹具目录经路径、完整哈希、属主、链接和无运行引用检查，释放 718 个文件与 77 个 pytest 链接，共 **30,634,680 B** 逻辑字节。24 股独立验收的 96 个审计文件另释放热副本 **100,087,112 B**；S3 保留源在删除前后都经原生完整 SHA-256 回读，全部一致，恢复映射保存在控制目录清单中。未删除 S3 审计对象，未处理正在运行的原生库和时钟。证明见 [服务器夹具清理](2026-10-31-sse-factor-production-evidence/server-fixture-cleanup.json) 与 [审计热副本清理](2026-10-31-sse-factor-production-evidence/audit-hot-cleanup.json)。这些是逻辑字节，未用它们宣称实际分配空间变化。
 
 后续五个已结束的服务器测试根和 F40 恢复测试副本已按完整哈希、属主及无活动引用核对后释放，共 948 个文件、111 个 pytest 链接、24,209,282 B 逻辑字节；S3 唯一匹配保留源在删除前后均完整回读一致。原运行缓存与本次整股消费者继续保留，见 [服务器后续夹具清理](2026-10-31-sse-factor-production-evidence/server-final-fixture-cleanup.json)。本地后续 12 个测试目录另释放 1,089 文件、13,963,464 B，源代码及各轮日志保留，见 [本地后续夹具清理](2026-10-31-sse-factor-production-evidence/local-final-test-cleanup.json)。未创建临时 worktree。
+
+本地最后七个已结束测试根经路径、链接、活动 Python 引用、日志归属及完整哈希核对后，另释放 384 个文件、2,977,794 B 逻辑字节，任务目录中已无 pytest 夹具根。代码在已发布 main，测试日志保留至 2026-11-02 复核。见 [本地末批夹具释放](2026-10-31-sse-factor-production-evidence/local-closeout-test-cleanup.json)。

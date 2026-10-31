@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "preflight_sha256": "4345e77602ae983cb4d96d7f2dbcfaaceb68124d5e63e5a8ecfa14ff78fbcb8d",
+  "files": 384.0,
+  "retained": "Published source and bounded test logs; review 2026-11-02",
+  "observed": "2026-10-31T13:39:23.380297Z",
+  "logical_bytes": 2977794.0,
+  "roots": 7
+}
