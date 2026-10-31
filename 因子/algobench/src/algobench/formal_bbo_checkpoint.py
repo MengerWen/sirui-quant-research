@@ -46,9 +46,11 @@ def identity_value(value):
 def source_identity(source,contract):
     context=source['context']
     code_root=Path(__file__).parent
-    modules=('formal_engine.py','formal_pairing.py','formal_pair_stream.py','formal_pair_reducers.py',
-        'formal_scorers.py','formal_bbo_matching.py','formal_bbo_interval.py','formal_bbo_side_execution.py')
-    value=dict(schema_version=SCHEMA,contract=contract,code={name:sha256_file(code_root/name) for name in modules},
+    import snapshot
+    roots={'algobench':code_root,'snapshot':Path(snapshot.__file__).parent}
+    code={package+'/'+path.relative_to(root).as_posix():sha256_file(path)
+        for package,root in roots.items() for path in sorted(root.rglob('*.py'))}
+    value=dict(schema_version=SCHEMA,contract=contract,code=code,
         lifecycle=identity_value(source['lifecycle']),prestate=identity_value(source['prestate']),
         kwargs=identity_value(source['kwargs']),specs=identity_value(source['bbo_specs']),
         context={name:identity_value(getattr(context,name,None)) for name in
