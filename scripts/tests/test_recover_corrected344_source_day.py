@@ -58,3 +58,70 @@ def test_completed_unsigned_output_is_accepted_without_recomputing():
     result['passed'] = True
     with pytest.raises(ValueError):
         recovery.raw_recovery_mode(saved, result, 'different', '2024-07-31')
+
+
+def guard_rebuild_case():
+    command = ['python', 'run_guarded.py', '--name', 'production-r11', '--', 'python', 'production.py', 'run']
+    launch = dict(revision='frozen', commands=[command], guard_scope_prefix='guard-production-r11-')
+    guard = dict(argv=command[command.index('--')+1:], git_revision='frozen', killed_by_guard=True,
+        termination_reason='memory_max_guard_cleanup', scope_empty_after_cleanup=True,
+        scope_unit='guard-production-r11-owned.scope', memory_max='100G',
+        scope_memory_peak_bytes=100*1024**3, scope=dict(events_delta=dict(max=5, oom=0, oom_kill=0)))
+    return guard, launch
+
+
+def test_guard_rebuild_requires_the_owned_terminated_memory_scope():
+    guard, launch = guard_rebuild_case()
+    recovery.validate_guard_rebuild(guard, launch, expected_revision='frozen')
+
+
+@pytest.mark.parametrize('change', [
+    {'git_revision': 'different'}, {'argv': ['other']}, {'scope_empty_after_cleanup': False},
+    {'killed_by_guard': False}, {'termination_reason': 'watchdog'}, {'memory_max': '128G'},
+    {'scope_unit': 'guard-unrelated-owned.scope'}, {'scope': {'events_delta': {'max': 0, 'oom': 0, 'oom_kill': 0}}},
+])
+def test_guard_rebuild_rejects_unrelated_or_live_execution(change):
+    guard, launch = guard_rebuild_case()
+    guard.update(change)
+    with pytest.raises(ValueError):
+        recovery.validate_guard_rebuild(guard, launch, expected_revision='frozen')
+
+
+def test_recovery_memory_budget_is_an_additional_bound():
+    resources = {'scheduler': {'streaming_memory_budget_bytes': 80*1024**3}}
+    assert recovery.recovery_memory_budget(resources, None) == 80*1024**3
+    assert recovery.recovery_memory_budget(resources, 40) == 40*1024**3
+    for invalid in (0, -1, 81, True, 2.5):
+        with pytest.raises(ValueError):
+            recovery.recovery_memory_budget(resources, invalid)
+
+
+def test_recovery_capacity_separates_signed_credit_from_unsigned_temporary_bytes():
+    values = dict(account_bytes=100, quota_bytes=500, baseline=200, completed_retained=40,
+        unsigned_retained=10, envelope=100, temporary=20, reserve=30)
+    assert recovery.recovery_capacity(**values)['planned_peak_bytes'] == 350
+    assert recovery.recovery_capacity(**{**values, 'account_bytes': 400})['planned_peak_bytes'] == 500
+    assert recovery.recovery_capacity(**{**values, 'completed_retained': 100})['planned_peak_bytes'] == 350
+    for changes in ({'unsigned_retained': 21}, {'completed_retained': 101}, {'account_bytes': 401}):
+        with pytest.raises(ValueError):
+            recovery.recovery_capacity(**{**values, **changes})
+
+
+def test_raw_guard_interruption_requires_a_verified_frozen_guard():
+    saved = {'business_revision': 'frozen'}
+    assert recovery.raw_recovery_mode(saved, None, 'frozen', '2026-01-08',
+        guard_verified=True) == 'resume_guard_interrupted'
+    with pytest.raises(ValueError):
+        recovery.raw_recovery_mode(saved, None, 'frozen', '2026-01-08')
+    with pytest.raises(ValueError):
+        recovery.raw_recovery_mode(saved, None, 'different', '2026-01-08', guard_verified=True)
+    with pytest.raises(ValueError):
+        recovery.raw_recovery_mode(saved, {'business_revision': 'frozen', 'dates': ['2026-01-08'],
+            'error_type': 'ValueError'}, 'frozen', '2026-01-08', guard_verified=True)
+
+
+@pytest.mark.parametrize('accepted', ['old', 'cancel_buy', 'cancel_sell', 'depth', 'model328'])
+def test_rebuild_refuses_any_existing_signed_source(accepted):
+    store = SimpleNamespace(load=lambda day, source: {'status': 'accepted'} if source == accepted else None)
+    with pytest.raises(ValueError):
+        recovery.require_unsigned_day(store, '2026-01-08')

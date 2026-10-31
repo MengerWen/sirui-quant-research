@@ -40,3 +40,15 @@ guard 沿用 16 核、100 GiB、swap 0、heavy_task 和交易日 08:50 冻结/09
 `probe_client.py`、`read_status.py` 和 `last-status.json` 供本会话半小时检查使用；权威状态历史位于 `/home/wangly/.local/state/sirui/szse-v6-production-20261029/in-session-status-history.jsonl`。启动与恢复的正式命令、执行身份、日志和退出状态保存在服务器对应的 `launch-rNN.json`、`controller-rNN.log`、`controller-rNN-exit.json`；已验收结论及必要元数据保存于本仓库的 `reports/2026-10/2026-10-29-szse-v6-production-evidence/` 并提交推送。服务器计算模块与恢复入口继续以已发布 Git 版本为正式来源。
 
 原批次与增量批次完成验收、会话状态读取结束后，逐文件核对本地操作材料的最后消费者、恢复义务和保留来源。仍需原字节复核的材料先按完整 SHA-256 验证唯一来源或归档恢复；到期材料依明确清单普通删除，并报告文件数、逻辑字节、归档新增和遗留原因。最迟 2026-11-09 复查，复查日期不触发自动删除。后续新增本地测试与试验使用仓库外的任务专属目录，在创建前另记路径、容量与用途；现有目录中的活动依赖结束后再迁移或释放。
+
+## 内存保护后的恢复准入
+
+2026-10-31 17:08:33（Asia/Shanghai），r11 的 guard 因 `memory_max_guard_cleanup` 结束业务，scope 峰值为 107,374,182,400 字节，memory.max 事件 1,742 次，OOM 为 0，退出后 scope 已清空。488 个完整日签收保留至 2026-01-07，最早缺口为 2026-01-08，原日历剩余 113 日；2026-01-08、2026-01-09 没有四来源签收、raw result 或 CPU 完成凭证。两处未签收 raw 前缀各 11 个对象，合计 957,507 字节，供失败身份与恢复检查使用，不能抵扣已签收覆盖。
+
+函数级复用：`recover_corrected344_source_day.py` 负责单日恢复与执行绑定；`run_open5m_raw_bank.main(--resume)`、`ModelSources.publish_accepted_old` 和取消/深度的 `compute_factor_only_day` 负责原 attempt 下的冻结回放、重建和科学验收，`SourceCpuConsumer` 记录实际任务；`SharedCompute` 提供更严格的共享字节准入，`register_attempts` 与原 continuation 凭证核对来源身份。内存中断恢复须核实原 guard、空 scope、冻结 raw 身份及目标日未签收状态，完整重算该未签收 raw 日并取得实际 CPU 记录；缺少 raw result 不能当作已完成。合并签收、摘要与逐日审计继续使用 `merge_day`、`ReceiptStore.accept_completed_day`、`finalize_accepted_day`、`ProductionAuditJournal` 和 `registered_day_inventory`。保留全部已签收结果及原中断证据，业务模块继续来自干净 main / afb6f96d，新增控制代码通过已发布 Git blob 分发。
+
+本轮有界准入先处理最早缺口单日，沿用源配置的 16 核、80 GiB 单来源预算和 100 GiB guard，并额外将共享派发预算收紧至 40 GiB；实际资源分层与单日在途状态单独记录。冻结参数和科学实现保持原身份。科学正确性与已有结果身份：原 488 日通过；恢复控制检查：20 项通过；新入口实际执行、连续内存稳定性及剩余重任务资源准入：尚未验证。用必要缺口实测当前/峰值、任务后驻留、CPU、吞吐及持久签收；通过受影响阶段的准入后再扩大日期范围，不把单日成功称为剩余全期已稳定。原 guard、每轮计时与失败成本独立保留，恢复实测后更新剩余工期。
+
+容量沿用原已接受基数 410,773,425,621 字节和 60/8/20 GB 包络，未签收载荷计入 8 GB 临时量。实际入口读取原检查点及新增签收，重新盘点两日 raw、来源状态和调度元数据前缀；以 `max(A, B+C+U)+(E-C)+(T-U)+F` 核对，其中 C 只含已签收留存，U 为当前未签收临时量，且必须 `U<=T`。账户摘要低于材料账时，全期峰值仍为 498,773,425,621 字节，低于 500 GB；不重置基数，也不把 U 抵扣成果预算。当前账户摘要仍无扫描水位，原覆盖缺口及用户接受范围保持真实。
+
+本地恢复测试与小型诊断材料登记在 `D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/`，预算 256 MiB、2,000 文件；2026-10-31 创建前已核对父目录无链接、目标不存在，D 盘空余约 376 GB。正式源码与必要元数据结论提交到研究仓库；本地成功日志仅保留关键计数和计时。恢复验收后核对最后消费者和可验证保留源，按本地产物规约释放到期材料，最迟 2026-11-09 复查。

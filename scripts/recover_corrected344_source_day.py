@@ -17,6 +17,7 @@ def production_arguments(command, source_root):
         parser.add_argument('--'+name, type=Path, required=True)
     for name in ('expected-revision', 'attempt', 'object-publication-prefix'):
         parser.add_argument('--'+name, required=True)
+    parser.add_argument('--state-root', type=Path)
     args, _ = parser.parse_known_args(values)
     return args
 
@@ -54,14 +55,67 @@ def raw_resume_arguments(args, saved, resources, raw, hot, day):
     return argv
 
 
-def raw_recovery_mode(saved, result, revision, day):
-    if saved['business_revision'] != revision or result.get('business_revision') != revision or result.get('dates') != [day]:
+def raw_recovery_mode(saved, result, revision, day, *, guard_verified=False):
+    if saved['business_revision'] != revision:
+        raise ValueError('raw recovery requires the frozen source execution and date')
+    if guard_verified:
+        if result is not None:
+            raise ValueError('memory guard recovery requires its unfinished raw state without a later result')
+        return 'resume_guard_interrupted'
+    if result is None or result.get('business_revision') != revision or result.get('dates') != [day]:
         raise ValueError('raw recovery requires the frozen source execution and date')
     if result.get('passed') is True:
         return 'accept_completed'
     if result.get('error_type') == 'ConnectionResetError':
         return 'resume_interrupted'
     raise ValueError('raw recovery requires completed output or interrupted readback')
+
+
+def validate_guard_rebuild(guard, launch, *, expected_revision):
+    command = launch.get('commands', [[]])[-1]
+    expected = command[command.index('--')+1:] if '--' in command else None
+    prefix = launch.get('guard_scope_prefix')
+    events = guard.get('scope', {}).get('events_delta', {})
+    if (not expected or launch.get('revision') != expected_revision
+            or guard.get('git_revision') != expected_revision or guard.get('argv') != expected
+            or guard.get('killed_by_guard') is not True
+            or guard.get('termination_reason') != 'memory_max_guard_cleanup'
+            or guard.get('scope_empty_after_cleanup') is not True
+            or not prefix or not guard.get('scope_unit', '').startswith(prefix)
+            or guard.get('memory_max') != '100G'
+            or guard.get('scope_memory_peak_bytes') != 100*1024**3
+            or events.get('max', 0) <= 0 or events.get('oom', 0) or events.get('oom_kill', 0)):
+        raise ValueError('rebuild requires the matching terminated 100GiB memory guard')
+
+
+def recovery_memory_budget(resources, requested_gib):
+    maximum = resources['scheduler']['streaming_memory_budget_bytes']
+    if requested_gib is None:
+        return maximum
+    if type(requested_gib) is not int or not 0 < requested_gib*1024**3 <= maximum:
+        raise ValueError('recovery shared memory must fit the frozen source budget')
+    return requested_gib*1024**3
+
+
+def recovery_capacity(*, account_bytes, quota_bytes, baseline, completed_retained,
+                      unsigned_retained, envelope, temporary, reserve):
+    if (min(account_bytes, baseline, quota_bytes) <= 0 or not 0 <= completed_retained <= envelope
+            or not 0 <= unsigned_retained <= temporary or min(temporary, reserve) < 0):
+        raise ValueError('recovery retained coverage or temporary envelope differs')
+    retained = completed_retained + unsigned_retained
+    remaining_temporary = temporary - unsigned_retained
+    peak = max(account_bytes, baseline+retained) + envelope-completed_retained + remaining_temporary + reserve
+    if peak > quota_bytes:
+        raise ValueError('recovery capacity exceeds the original account quota')
+    return dict(account_bytes=account_bytes, quota_bytes=quota_bytes, baseline_bytes=baseline,
+        completed_retained_bytes=completed_retained, unsigned_retained_bytes=unsigned_retained,
+        retained_task_bytes=retained, retained_budget_bytes=envelope, temporary_budget_bytes=temporary,
+        remaining_temporary_bytes=remaining_temporary, reserve_bytes=reserve, planned_peak_bytes=peak)
+
+
+def require_unsigned_day(store, day):
+    if any(store.load(day, source) is not None for source in ('old', 'cancel_buy', 'cancel_sell', 'depth', 'model328')):
+        raise ValueError('rebuild requires a day without any signed source')
 
 
 def main():
@@ -71,6 +125,12 @@ def main():
     parser.add_argument('--launch',type=Path,required=True)
     parser.add_argument('--date',required=True)
     parser.add_argument('--receipt',type=Path,required=True)
+    parser.add_argument('--guard-manifest',type=Path)
+    parser.add_argument('--shared-memory-gib',type=int)
+    parser.add_argument('--finalize-day',action='store_true')
+    parser.add_argument('--partial-inventory',type=Path)
+    parser.add_argument('--checkpoint-sha256')
+    parser.add_argument('--check-only',action='store_true')
     options=parser.parse_args();root=options.source_root.resolve()
     def git(*argv):return subprocess.check_output(['git','-C',str(root),*argv],text=True).strip()
     controller=subprocess.check_output(['git','-C',str(root),'show',options.controller_revision+':scripts/recover_corrected344_source_day.py'])
@@ -86,17 +146,32 @@ def main():
     from algobench.formal_raw_bank_startup import object_publication_settings, native_allocation_environment
     from algobench.formal_factor_continuation import attempt_execution
     from algobench.formal_factor_performance_contract import business_code_identity
-    from algobench.formal_model328_sources import ModelSources, publish_source
+    from algobench.formal_model328_sources import source_adapters, publish_source, merge_day
     from algobench.formal_factor_resources import observe_scope_resources
     from algobench.durable_control import durable_json
     from build_szse_model328_performance_gate import read_reference
     from run_szse_model328_factor_benchmark import complete_current_source
     from benchmark_corrected344_factors import verify_preflight_files
-    from run_corrected344_factor_production import current_inputs
+    from run_corrected344_factor_production import current_inputs, register_attempts, registered_day_inventory, file_identity
     native_allocation_environment(require_no_thp=True)
     scope=observe_scope_resources()
     if scope['memory_max_bytes']!=100*1024**3 or scope['cpu_cores']!=16 or scope['swap_current_bytes']:
         raise ValueError('recovery requires the accepted 16-core,100GiB,zero-swap guard')
+    def residency():
+        from multiprocessing import active_children
+        import os
+        value = observe_scope_resources()
+        folder = Path(value['scope'])
+        stats = dict(line.split() for line in (folder/'memory.stat').read_text().splitlines())
+        value['memory_stat'] = {name:int(stats[name]) for name in ('anon', 'file', 'shmem', 'slab')}
+        value['process_rss_bytes'] = {}
+        for pid in (os.getpid(), *(child.pid for child in active_children())):
+            try:
+                status = (Path('/proc')/str(pid)/'status').read_text().splitlines()
+                value['process_rss_bytes'][str(pid)] = int(next(line.split()[1] for line in status if line.startswith('VmRSS:')))*1024
+            except (OSError, StopIteration) as error:
+                value['process_rss_bytes'][str(pid)] = dict(unavailable=type(error).__name__)
+        return value
     preflight=json.loads(args.input_preflight.read_text());verify_preflight_files(preflight);current_inputs(preflight)
     args.feature_manifest=CURRENT_METHOD_SCOPE
     manifest=load_corrected344_manifest(CURRENT_METHOD_SCOPE);publisher=object_publication_settings(args)
@@ -107,6 +182,114 @@ def main():
         execution['business_code']!=business_code_identity(root,execution['resource_configs']) or
         options.date not in execution['canonical_dates']):
         raise ValueError('recovery source execution or date differs')
+    rebuilt = bool(options.guard_manifest)
+    if not rebuilt and (options.finalize_day or options.shared_memory_gib is not None
+            or options.partial_inventory is not None or options.checkpoint_sha256 or options.check_only):
+        raise ValueError('guard rebuild options require an explicit memory guard')
+    memory = recovery_memory_budget(execution['resource_configs'], options.shared_memory_gib)
+    rebuild_evidence = None
+    capacity_evidence = None
+    attempts = None
+    if rebuilt:
+        if hashlib.sha256(args.input_preflight.read_bytes()).hexdigest() != launch.get('preflight_sha256'):
+            raise ValueError('memory recovery preflight differs from the interrupted launch')
+        if options.shared_memory_gib is None or memory >= execution['resource_configs']['scheduler']['streaming_memory_budget_bytes']:
+            raise ValueError('memory guard rebuild requires a stricter shared budget')
+        if args.state_root is None:
+            raise ValueError('guard rebuild requires its original production state root')
+        require_unsigned_day(store, options.date)
+        from cleanup_precheck_prediction_exports import read_document
+        from cleanup_wangly_s3 import Objects
+        mount = Path(args.object_publication_mount)
+        relative = options.guard_manifest.relative_to(mount).as_posix()
+        if not relative.startswith('outputs/sirui/algobench/reports/guard/'):
+            raise ValueError('guard rebuild evidence is outside the registered guard root')
+        reader = Objects()
+        guard, guard_sha = read_document(reader, reader.head(relative))
+        validate_guard_rebuild(guard, launch, expected_revision=args.expected_revision)
+        if json.loads(Path(launch['controller_exit_path']).read_text())['exit_codes'] != [4]:
+            raise ValueError('memory guard controller has not terminated')
+        raw_target = store.root/'old256/runs'/options.date/args.attempt
+        raw_identity = store.publisher.read_json(raw_target/'run_identity.json')
+        if (raw_identity.get('business_revision') != args.expected_revision
+                or raw_identity.get('dates') != [options.date]
+                or raw_identity.get('runtime_content_sha256') != execution['scientific_identity']['runtime_content_sha256']):
+            raise ValueError('interrupted raw identity differs from the frozen day')
+        attempts = register_attempts(store, args.state_root, args.attempt)
+        if options.partial_inventory is None or not options.checkpoint_sha256:
+            raise ValueError('memory guard rebuild requires its retained checkpoint and partial inventory')
+        checkpoint_path = args.state_root/'progress-before-memory-recovery.json'
+        checkpoint_raw = checkpoint_path.read_bytes()
+        if hashlib.sha256(checkpoint_raw).hexdigest() != options.checkpoint_sha256:
+            raise ValueError('recovery checkpoint content identity differs')
+        checkpoint = json.loads(checkpoint_raw)
+        accepted = checkpoint['accepted_dates']
+        dates = execution['canonical_dates']
+        if (checkpoint.get('revision') != args.expected_revision or checkpoint.get('output_root') != str(store.root)
+                or checkpoint.get('attempt') != args.attempt or accepted != dates[:len(accepted)]
+                or checkpoint.get('completed_dates') != len(accepted) or not accepted
+                or dates.index(options.date) < len(accepted)):
+            raise ValueError('recovery checkpoint coverage or execution differs')
+        if store.load(accepted[-1], 'model328') is None:
+            raise ValueError('recovery checkpoint has no durable final signed day')
+        completed_bytes = checkpoint['retained_bytes']
+        for previous in dates[len(accepted):dates.index(options.date)]:
+            if store.load(previous, 'model328') is None:
+                raise ValueError('recovery must start at the first unsigned date')
+            completed_bytes += registered_day_inventory(reader, store, previous, attempts)['bytes']
+        partial = json.loads(options.partial_inventory.read_text())['partial_raw_days']
+        if (not 1 <= len(partial) <= 4 or len({row['date'] for row in partial}) != len(partial)
+                or options.date not in {row['date'] for row in partial}):
+            raise ValueError('memory recovery partial-day coverage differs')
+        unsigned_bytes = 0
+        partial_facts = []
+        bank_key = store.root.relative_to(mount).as_posix()
+        for row in partial:
+            date = row['date']
+            if date not in dates:
+                raise ValueError('partial day is outside the frozen calendar')
+            if store.load(date, 'model328') is not None:
+                continue
+            for suffix in (f'old256/runs/{date}/{args.attempt}/', f'day_receipts/{date}/',
+                    f'attempts/{args.attempt}/source_states/{date}/', f'production_days/{date}/'):
+                prefix = bank_key+'/'+suffix
+                token = None
+                count = size = 0
+                for page_number in range(20):
+                    page = reader.page(prefix, token=token)
+                    count += len(page['rows'])
+                    size += sum(item['bytes'] for item in page['rows'])
+                    if page['complete']:
+                        break
+                    token = page['next_token']
+                else:
+                    raise ValueError('partial recovery inventory exceeds its bounded prefix')
+                unsigned_bytes += size
+                partial_facts.append(dict(prefix=prefix, objects=count, bytes=size, pages=page_number+1))
+        admission = preflight['storage_admission']
+        baseline_evidence = admission.get('baseline_evidence')
+        if baseline_evidence is not None and file_identity(Path(baseline_evidence['path'])) != baseline_evidence:
+            raise ValueError('recovery account baseline evidence changed')
+        account = reader.account()
+        capacity_evidence = recovery_capacity(account_bytes=account['size'],
+            quota_bytes=account['details']['quota']['quota'],
+            baseline=max(admission['account_bytes'], admission.get('baseline_bytes', admission['account_bytes'])),
+            completed_retained=completed_bytes, unsigned_retained=unsigned_bytes,
+            envelope=admission['retained_budget_bytes'], temporary=admission['temporary_budget_bytes'], reserve=admission['reserve_bytes'])
+        capacity_evidence.update(checkpoint_sha256=options.checkpoint_sha256, partial_prefixes=partial_facts,
+            account_summary_without_watermark=True)
+        rebuild_evidence = dict(interrupted_attempt=args.attempt, rebuild_same_attempt=True,
+            guard_manifest=dict(path=str(options.guard_manifest), sha256=guard_sha),
+            source_memory_budget_bytes=execution['resource_configs']['scheduler']['streaming_memory_budget_bytes'],
+            shared_memory_budget_bytes=memory, in_flight_dates=1)
+        if options.check_only:
+            record = dict(schema_version='corrected344-memory-recovery-admission-v1', status='admitted',
+                date=options.date, mathematical_revision=args.expected_revision, controller_revision=options.controller_revision,
+                controller_sha256=hashlib.sha256(controller).hexdigest(), original_run_identity_sha256=store.identity_hash,
+                guard_rebuild=rebuild_evidence, capacity_admission=capacity_evidence, performance_sample=False)
+            durable_json(options.receipt, record)
+            print(json.dumps(record,ensure_ascii=False),flush=True)
+            return 0
     from algobench.formal_model328_sources import resource_settings
     from algobench.formal_raw_bank_startup import raw_bank_scheduler_factory, close_idle_raw_bank_workers
     from snapshot.day_pipeline import SharedCompute
@@ -117,7 +300,7 @@ def main():
     executor=contexts.enter_context(base_factory(settings).compute_executor_factory(
         max_workers=settings.streaming_compute_workers_after_extraction))
     args.shared_compute=SharedCompute(executor,workers=settings.streaming_compute_workers_after_extraction,
-        memory_bytes=settings.streaming_memory_budget_bytes)
+        memory_bytes=memory)
     def measured_factory(settings, *, telemetry_sink):
         scheduler=base_factory(settings,telemetry_sink=telemetry_sink)
         register=scheduler.register
@@ -127,7 +310,10 @@ def main():
         scheduler.compute_executor_factory=args.shared_compute.borrow
         scheduler.shared_compute=args.shared_compute
         return scheduler
-    sources=ModelSources(args,execution,manifest);day=options.date;attempt=args.attempt
+    source_adapters(args,execution,manifest)
+    sources=args._model_sources;day=options.date;attempt=args.attempt
+    from algobench.formal_factor_run_schedule import business_clock
+    started = business_clock()
     sources.begin(day)
     raw=store.root/'old256/runs'/day/attempt;hot=store.hot_root/'old256/runs'/day/attempt
     before={name:store.receipt_hash(day,name) for name in SOURCES if store.load(day,name) is not None}
@@ -135,11 +321,15 @@ def main():
         controller_revision=options.controller_revision,controller_sha256=hashlib.sha256(controller).hexdigest(),
         mathematical_revision=args.expected_revision,original_run_identity_sha256=store.identity_hash,
         preexisting_source_receipts=before,steps=[],performance_sample=False)
+    record['scope_before_work'] = residency()
+    if rebuilt:
+        record['guard_rebuild'] = rebuild_evidence
+        record['capacity_admission'] = capacity_evidence
     try:
         if store.load(day,'old') is None:
             saved=publisher.read_json(raw/'effective_config.json')
-            result=publisher.read_json(raw/'result.json')
-            mode=raw_recovery_mode(saved,result,args.expected_revision,day)
+            result=publisher.read_json(raw/'result.json', optional=rebuilt)
+            mode=raw_recovery_mode(saved,result,args.expected_revision,day,guard_verified=rebuilt)
             durable_json(options.receipt.with_name(options.receipt.stem+'-original-result.json'),result)
             import run_open5m_raw_bank as runner
             observed_tasks=[]
@@ -147,7 +337,7 @@ def main():
                 if date_record.date!=day:raise ValueError('raw recovery CPU date differs')
                 observed_tasks.extend(tasks)
             def old_adapter(*_):
-                if mode=='resume_interrupted':
+                if mode in ('resume_interrupted', 'resume_guard_interrupted'):
                     runner.main(raw_resume_arguments(args,saved,sources.resources,raw,hot,day),
                         scheduler_factory=measured_factory,day_finalizer=capture_cpu)
                 resumed=publisher.read_json(raw/'result.json')
@@ -155,7 +345,9 @@ def main():
                 record['raw_processed_dates']=resumed.get('processed_dates',[])
                 record['raw_execution_reused']=mode=='accept_completed'
                 cpu_path=Path('production_days')/day/'worker_cpu.json'
-                if mode=='resume_interrupted':
+                if mode in ('resume_interrupted', 'resume_guard_interrupted'):
+                    if rebuilt and (not observed_tasks or record['raw_reused_dates'] or record['raw_processed_dates'] != [day]):
+                        raise ValueError('memory guard recovery requires measured raw recomputation of its unsigned day')
                     if not observed_tasks and day not in record['raw_reused_dates']:
                         raise ValueError('raw recovery lacks measured tasks or a verified reused date')
                     cpu=worker_cpu_summary(day,observed_tasks)
@@ -194,16 +386,40 @@ def main():
         for name,digest in before.items():
             if store.receipt_hash(day,name)!=digest:raise ValueError('accepted source changed during recovery')
         record.update(status='accepted',source_receipts={name:store.receipt_hash(day,name) for name in SOURCES})
+        if options.finalize_day:
+            from release_model328_order_audits import finalize_accepted_day
+            from algobench.formal_production_audit import ProductionAuditJournal
+            from cleanup_wangly_s3 import Objects
+            with args.shared_compute.external(4):
+                merged = store.accept_completed_day(merge_day(args)(day, attempt, store), started=started,
+                    fresh_sources=True, finalize=lambda current, date:finalize_accepted_day(current, date, shared_worker_runtime=True))
+                ProductionAuditJournal(store).record(day)
+                inventory = registered_day_inventory(Objects(), store, day, attempts)
+            record['merged_day'] = dict(receipt_sha256=store.receipt_hash(day, 'model328'),
+                columns=len(merged['columns']), business_correctness_passed=merged['business_correctness_passed'],
+                resource_passed=merged['resource_passed'], completion_timing=merged.get('completion_timing'), inventory=inventory)
     except Exception as error:
         record.update(status='failed',error_type=type(error).__name__,error=str(error));raise
     finally:
+        active_error = sys.exc_info()[1]
+        cleanup_errors = []
         try:
             record['resource_history']=sources.close()
             record['compute']=args.shared_compute.snapshot()
-            durable_json(options.receipt,record)
+            record['scope_before_worker_shutdown']=residency()
         finally:
-            contexts.close()
-            close_idle_raw_bank_workers()
+            for cleanup in (contexts.close, close_idle_raw_bank_workers):
+                try:
+                    cleanup()
+                except Exception as error:
+                    cleanup_errors.append(dict(type=type(error).__name__, message=str(error)))
+            record['scope_after_worker_shutdown']=residency()
+            record['cleanup_errors']=cleanup_errors
+            if cleanup_errors:
+                record['status']='failed'
+            durable_json(options.receipt,record)
+            if cleanup_errors and active_error is None:
+                raise RuntimeError('recovery worker cleanup failed: '+repr(cleanup_errors))
     print(json.dumps(record,ensure_ascii=False),flush=True)
 
 
