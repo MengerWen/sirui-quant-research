@@ -48,8 +48,11 @@ def source_identity(source,contract):
     code_root=Path(__file__).parent
     import snapshot
     roots={'algobench':code_root,'snapshot':Path(snapshot.__file__).parent}
+    # 身份覆盖 BBO 计算依赖；F40、整股输出和断点封存各有独立契约。
+    independent={'formal_sse_production.py','formal_bbo_checkpoint.py'}
     code={package+'/'+path.relative_to(root).as_posix():sha256_file(path)
-        for package,root in roots.items() for path in sorted(root.rglob('*.py'))}
+        for package,root in roots.items() for path in sorted(root.rglob('*.py'))
+        if not (package=='algobench' and (path.name.startswith('formal_f40') or path.name in independent))}
     value=dict(schema_version=SCHEMA,contract=contract,code=code,
         lifecycle=identity_value(source['lifecycle']),prestate=identity_value(source['prestate']),
         kwargs=identity_value(source['kwargs']),specs=identity_value(source['bbo_specs']),

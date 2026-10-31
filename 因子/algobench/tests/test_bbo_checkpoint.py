@@ -29,7 +29,7 @@ def test_complete_side_receipt_requires_intact_payload_and_commits_last(tmp_path
         cache.load_side(source,(0,0))
 
 
-def test_identity_seals_input_sequence_dtype_code_contract_and_parameters(tmp_path):
+def test_identity_seals_input_sequence_dtype_code_contract_and_parameters(tmp_path,monkeypatch):
     context=SimpleNamespace(date='2025-07-16',code='600930')
     source=dict(context=context,lifecycle=pd.DataFrame(dict(a=[1,2])),prestate=pd.DataFrame(),
         kwargs=dict(gate=2.),bbo_specs=())
@@ -39,4 +39,10 @@ def test_identity_seals_input_sequence_dtype_code_contract_and_parameters(tmp_pa
     source['lifecycle']=source['lifecycle'].iloc[::-1]
     assert cache.source_identity(source,'contract')!=first
     source['lifecycle']=pd.DataFrame(dict(a=[1.,2.]))
+    assert cache.source_identity(source,'contract')!=first
+    source['lifecycle']=pd.DataFrame(dict(a=[1,2]))
+    sha=cache.sha256_file
+    monkeypatch.setattr(cache,'sha256_file',lambda path:'f'*64 if path.name=='formal_f40_cache.py' else sha(path))
+    assert cache.source_identity(source,'contract')==first
+    monkeypatch.setattr(cache,'sha256_file',lambda path:'f'*64 if path.name=='formal_sparse_assignment.py' else sha(path))
     assert cache.source_identity(source,'contract')!=first
