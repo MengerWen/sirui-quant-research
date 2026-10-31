@@ -1,0 +1,100 @@
+{
+  "observed_epoch": 1793466278.7281878,
+  "preserved_members": [
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/06f789392179a41c18fd724183131e18fcc47b6d3a52329872346287c1c370c9/best.npy",
+      "sha256": "16da7d594eebbd6a52047443a420304824a4511f49043773a69fda9b7cc192ea",
+      "bytes": 138920
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/06f789392179a41c18fd724183131e18fcc47b6d3a52329872346287c1c370c9/matches.parquet",
+      "sha256": "6303a351b18c82100e9c399c4ea080a4ae17ea818322e469a997a22dddfd17bb",
+      "bytes": 729657
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/06f789392179a41c18fd724183131e18fcc47b6d3a52329872346287c1c370c9/receipt.json",
+      "sha256": "d277805482563e04cabd6465da96efc00bca3f8910c654fca1363a4767c9b11c",
+      "bytes": 5027
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/2237b3f564ec3d5e133fe6a0ec220a356c390001a5ea1d67c63f639646ae8d8e/best.npy",
+      "sha256": "ae34de5ba34e5600a0cccd13a4d614da2e59f76282538531b908f0f34a829dbb",
+      "bytes": 159608
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/2237b3f564ec3d5e133fe6a0ec220a356c390001a5ea1d67c63f639646ae8d8e/matches.parquet",
+      "sha256": "ae3a354d734b4dad9085c06a4f956a956600ceb7f1dacd0849d49c53452b7f52",
+      "bytes": 724182
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/2237b3f564ec3d5e133fe6a0ec220a356c390001a5ea1d67c63f639646ae8d8e/receipt.json",
+      "sha256": "a15728e02b48729dd0df5cb08f95238f10cf81767c02953200ef126802c6b3b6",
+      "bytes": 5057
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/best.npy",
+      "sha256": "a59f22fc0b1ce3f21a096a362612b32e35e4e8944f2431f77548cdbf75afe579",
+      "bytes": 159616
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/matches.parquet",
+      "sha256": "2178719521c302c038ed684e9a256b2871fb0e4506e5c17fe5e731fb259a8da3",
+      "bytes": 768322
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/receipt.json",
+      "sha256": "fd754a9ef0887ddf6ab4b774dfcc482a803f3a125491cd514dbb70db3babf581",
+      "bytes": 5031
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/best.npy",
+      "sha256": "4db149153035fbc5d4c92dd040378e0570985f136381c11fe4089149c78216cf",
+      "bytes": 138920
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/matches.parquet",
+      "sha256": "4a32d94efdf313ffb69bf0a68ee3c651093c4b7bbf0d8e0e2485f1be0627a71e",
+      "bytes": 681086
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/receipt.json",
+      "sha256": "84cbf6a5bbcbe9996a6a1b4623f8ceec404288b0249f5802064fe247ac6eb900",
+      "bytes": 5054
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.parquet",
+      "sha256": "577e049d4ea9ada2203f5eba8dea503d6d6636c77251a9878aee45e37c8decaf",
+      "bytes": 5058160
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.json",
+      "sha256": "01c0afd90525a4468b6320be5aad56b9dd04070870be206ef6bdea3d686b0317",
+      "bytes": 1340655
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json",
+      "sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+      "bytes": 1628
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.log",
+      "sha256": "464632458caba580794a5210844cff714360676c32a5970f876d9b5dfab6915d",
+      "bytes": 535
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/THIRD_PARTY_NOTICE.txt",
+      "sha256": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+      "bytes": 1677
+    },
+    {
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/libalgobench_pair.so",
+      "sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+      "bytes": 279592
+    }
+  ],
+  "all_content_hashes_exact": true,
+  "no_runtime_references": true,
+  "task_units": [],
+  "server_revision": "3deaf65fe6ca62000e1d21f11f23963bbe85a904",
+  "server_status": ""
+}
