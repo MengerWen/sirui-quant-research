@@ -7,7 +7,8 @@ import pytest
 
 from algobench.anchors.rqdata_fetch import (BatchManifest, RQDataSchemaError, fetch_minute_prices,
                                            normalize_price_bars, normalize_circulating_market_cap)
-from algobench.anchors.rqdata_minute_dataset import MinuteDataset, QuotaWait, normalize_index_future_instruments
+from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait,
+    daily_a_share_codes, normalize_index_future_instruments)
 
 
 def test_index_future_expiry_uses_documented_instrument_dates():
@@ -173,3 +174,89 @@ def test_partial_reference_cache_fetches_only_missing_stock_dates(tmp_path):
     assert stock_requests[0]["start"] == stock_requests[0]["end"] == "2025-10-09"
     saved = pd.read_parquet(dataset.root / "reference/price_reference/000.parquet")
     assert saved.set_index("date").loc["2025-10-08", "open"] == 9
+
+
+def daily_dataset(root, client, pools, **kwargs):
+    return MinuteDataset.from_daily_universes(root, client=client, daily_universes=pools,
+        revision="a"*40, window_check=lambda: None, version="test", **kwargs)
+
+
+def test_daily_universe_keeps_historical_delisted_and_listing_day():
+    raw = pd.DataFrame(dict(order_book_id=["000001.XSHE", "600001.XSHG", "300001.XSHE", "200001.XSHE", "900001.XSHG", "830001.XBSE"],
+        listed_date=["2024-01-02", "2020-01-01", "2024-01-03"]+["2020-01-01"]*3,
+        de_listed_date=["0000-00-00", "2024-01-03"]+["0000-00-00"]*4))
+    assert daily_a_share_codes(raw, "2024-01-02") == ["000001.XSHE", "600001.XSHG"]
+    assert daily_a_share_codes(raw, "2024-01-03") == ["000001.XSHE", "300001.XSHE"]
+    raw.loc[0, "listed_date"] = "invalid"
+    with pytest.raises(ValueError, match="listing"):
+        daily_a_share_codes(raw, "2024-01-02")
+
+
+def test_daily_fetch_deduplicates_prior_and_writes_exact_source_index(tmp_path):
+    client = PriceClient()
+    day = "2025-10-09"
+    pools = {day: ["000001.XSHE", "000002.XSHE", "600000.XSHG"]}
+    kwargs = dict(prior_coverage={day: ["000001.XSHE"]},
+                  prior_identity=dict(run_id="old", manifest_sha256="b"*64))
+    ds = daily_dataset(tmp_path, client, pools, **kwargs)
+    assert ds.stock_day(day, market="XSHE")["requested_codes"] == 1
+    ds.stock_day(day, market="XSHG")
+    assert [call["codes"] for call in client.calls] == [["000002.XSHE"], ["600000.XSHG"]]
+    coverage = ds.coverage_index()
+    frame = pd.read_parquet(tmp_path / coverage["files"][0]["path"]).set_index("rq_code")
+    assert frame.loc["000001.XSHE", "run_id"] == "old"
+    assert frame.loc["000002.XSHE", "rows"] == 1
+    assert frame.loc["600000.XSHG", "status"] == "returned"
+    assert ds.manifest()["daily_universes_sha256"]
+    with pytest.raises(ValueError, match="identity"):
+        daily_dataset(tmp_path, client, {day: ["000001.XSHE"]}, **kwargs)
+    (tmp_path / "daily_universes.json").write_text("{}")
+    with pytest.raises(ValueError, match="control"):
+        daily_dataset(tmp_path, client, pools, **kwargs)
+
+
+def test_daily_quota_wait_preserves_signed_batches_and_resumes_missing_only(tmp_path):
+    day = "2025-10-09"
+    client = PriceClient()
+    limit = [100000]
+    client.user = SimpleNamespace(get_quota=lambda: dict(bytes_limit=limit[0], bytes_used=40000*len(client.calls)))
+    pools = {day: ["000001.XSHE", "000002.XSHE"]}
+    ds = daily_dataset(tmp_path, client, pools)
+    ds.stock_batch_size = 1
+    with pytest.raises(QuotaWait):
+        ds.stock_day(day, market="XSHE")
+    assert len(client.calls) == 1
+    limit[0] = 10**9
+    resumed = daily_dataset(tmp_path, client, pools)
+    resumed.stock_batch_size = 1
+    result = resumed.stock_day(day, market="XSHE")
+    assert [p["status"] for p in result["parts"]] == ["cached", "fetched"]
+    assert len(client.calls) == 2
+    Path(result["parts"][0]["path"]).write_bytes(b"changed")
+    with pytest.raises(RQDataSchemaError, match="incompatible"):
+        resumed.stock_day(day, market="XSHE")
+
+
+@pytest.mark.parametrize("symbols,indices", [(("IC", "IM"), ("000905.XSHG", "000852.XSHG")),
+    (("IF", "IH", "IC", "IM"), ("000016.XSHG", "000300.XSHG", "000905.XSHG", "000852.XSHG", "399006.XSHE", "000688.XSHG"))])
+def test_market_minutes_defaults_and_full_history_configuration(tmp_path, symbols, indices):
+    client = PriceClient()
+    day = "2025-10-09"
+    dominant_calls = []
+    def dominant(symbol, start, end, **kwargs):
+        dominant_calls.append((symbol, start, end, kwargs))
+        return pd.Series([symbol+"2510"], index=[pd.Timestamp(day)])
+    client.futures = SimpleNamespace(get_dominant=dominant)
+    client.instruments = lambda codes: [SimpleNamespace(order_book_id=code, exchange="CFFEX", underlying_symbol=code[:2],
+        maturity_date="2025-10-17", de_listed_date="2025-10-17", listed_date="2025-01-01",
+        contract_multiplier=300. if code[:2] in {"IF", "IH"} else 200.) for code in codes]
+    ds = daily_dataset(tmp_path, client, {day: ["000001.XSHE"]}, index_codes=indices, future_symbols=symbols)
+    ds.market_minutes(days=[day])
+    assert [x[0] for x in dominant_calls] == list(symbols)
+    assert all(x[-1] == dict(rule=0, rank=1) for x in dominant_calls)
+    assert client.calls[0]["codes"] == list(indices)
+    assert client.calls[1]["codes"] == [s+"2510" for s in symbols]
+    information = json.loads((tmp_path / "contract_information.json").read_text())
+    assert information[symbols[0]+"2510"]["contract_multiplier"] == (300. if symbols[0] == "IF" else 200.)
+    ds.market_minutes(days=[day])
+    assert len(client.calls) == 2

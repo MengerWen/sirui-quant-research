@@ -1,0 +1,403 @@
+#!/usr/bin/env python3
+"""执行米筐分钟全历史 PLAN 的发现、首日、续取与封存阶段。"""
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timedelta
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import traceback
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / "因子/algobench/src"))
+sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
+
+from algobench.anchors.rqdata_fetch import MINUTE_FIELDS, _atomic_write_parquet, _sha256_file, normalize_price_bars
+from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait, RQDataRequests,
+    canonical_hash, daily_a_share_codes)
+from algobench.anchors.rqdata_network import (DownloadWindowClosed, SocketBudget,
+    assert_download_window, load_paced_client, session_rate_applies)
+from algobench.durable_control import durable_json
+from algobench.signal_horizon import audit_minute_bars, minute_price_diagnostics
+from cleanup_s3_retired_trials import client as storage_client
+from result_transfer_contract import publish, verify
+from sirui_trading_window import is_trading_day
+
+INDICES = ("000016.XSHG", "000300.XSHG", "000905.XSHG", "000852.XSHG", "399006.XSHE", "000688.XSHG")
+FUTURES = ("IF", "IH", "IC", "IM")
+PRIOR_RUN = "rq1m-szse-signal-20261029-r01"
+
+
+def now():
+    return datetime.now(ZoneInfo("Asia/Shanghai"))
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def emit(event, **values):
+    print(json.dumps(dict(event=event, at=now().isoformat(), **values), default=str, ensure_ascii=False), flush=True)
+
+
+def capacity_check(args):
+    account = storage_client("wenjie").account()
+    quota = int(account["details"]["quota"]["quota"])
+    existing = sum(p.stat().st_size for p in args.root.rglob("*") if p.is_file()) if args.root.exists() else 0
+    if not 0 <= existing <= args.output_budget_bytes:
+        raise ValueError("minute dataset exceeded its admitted output budget")
+    peak = max(account["size"], args.account_baseline_bytes + existing) + (
+        args.output_budget_bytes-existing) + args.other_pending_bytes + args.failure_reserve_bytes
+    if peak > quota:
+        raise ValueError(f"minute capacity admission failed: {peak} > {quota}")
+    result = dict(at=now().isoformat(), account=account, baseline_bytes=args.account_baseline_bytes,
+        task_bytes=existing, output_budget_bytes=args.output_budget_bytes,
+        other_pending_bytes=args.other_pending_bytes, failure_reserve_bytes=args.failure_reserve_bytes,
+        projected_peak_bytes=peak, quota_bytes=quota, passed=True)
+    durable_json(args.control / "capacity-latest.json", result)
+    return result
+
+
+def signed_json(path, value=None):
+    path = Path(path)
+    if value is not None:
+        if path.exists():
+            if signed_json(path) != value:
+                raise ValueError(f"immutable metadata differs: {path.name}")
+        else:
+            durable_json(path, dict(value=value, sha256=canonical_hash(value)))
+    document = read_json(path)
+    if canonical_hash(document["value"]) != document["sha256"]:
+        raise ValueError(f"metadata checksum differs: {path.name}")
+    return document["value"]
+
+
+def discover(args, requests):
+    calendar_path = args.root / "calendar.json"
+    if calendar_path.exists():
+        calendar = signed_json(calendar_path)
+    else:
+        response = requests.request("get_trading_dates",
+            lambda: requests.client.get_trading_dates("2024-01-02", now().date().isoformat()),
+            parameters=dict(start="2024-01-02", end=now().date().isoformat()), estimated_rows=800)
+        calendar = [pd.Timestamp(day).date().isoformat() for day in response]
+        signed_json(calendar_path, calendar)
+    cutoff_path = args.root / "cutoff.json"
+    if cutoff_path.exists():
+        cutoff = signed_json(cutoff_path)["date"]
+    else:
+        cutoff = None
+        for day in reversed(calendar):
+            codes = ["000300.XSHG", "399006.XSHE"]
+            response = requests.request("get_price", lambda: requests.client.get_price(codes, day, day,
+                frequency="1m", fields=list(MINUTE_FIELDS), adjust_type="none", skip_suspended=True),
+                parameters=dict(codes=codes, start=day, end=day, frequency="1m", fields=list(MINUTE_FIELDS),
+                                adjust_type="none", skip_suspended=True), estimated_rows=480)
+            bars = normalize_price_bars(response, frequency="1m")
+            counts = bars.groupby("rq_code").size().reindex(codes, fill_value=0)
+            emit("cutoff_probe", date=day, counts={code: int(n) for code, n in counts.items()})
+            if counts.eq(240).all() and bars.date.eq(day).all():
+                cutoff = day
+                _atomic_write_parquet(bars, args.root / "cutoff_probe.parquet", compression="zstd")
+                signed_json(cutoff_path, dict(date=day, check="both market index minute counts equal 240",
+                    codes=codes, timestamp_semantics="minute end, Asia/Shanghai naive"))
+                break
+        if cutoff is None:
+            raise ValueError("no complete trading date found")
+    days = [day for day in calendar if day <= cutoff]
+    pools = {}
+    for day in days:
+        path = args.root / "universes" / f"{day}.json"
+        if path.exists():
+            pools[day] = signed_json(path)
+        else:
+            raw = requests.request("all_instruments", lambda: requests.client.all_instruments(type="CS", date=day),
+                parameters=dict(type="CS", date=day), estimated_rows=6000)
+            pools[day] = daily_a_share_codes(raw, day)
+            if not pools[day] or not any(c.endswith(".XSHE") for c in pools[day]) or not any(c.endswith(".XSHG") for c in pools[day]):
+                raise ValueError(f"daily universe lacks one market: {day}")
+            signed_json(path, pools[day])
+        emit("universe", date=day, codes=len(pools[day]))
+    signed_json(args.root / "discovery.json", dict(cutoff_date=cutoff, dates=days,
+        daily_universes_sha256=canonical_hash(pools)))
+    return pools
+
+
+def prior_coverage(root):
+    manifest_path = root / "manifest.json"
+    manifest = read_json(manifest_path)
+    verify(root, expected_producer="wenjie", expected_run_id=PRIOR_RUN)
+    if manifest.get("complete") is not True or root.name != PRIOR_RUN:
+        raise ValueError("prior minute source is not the expected complete run")
+    files = {row["path"]: row for row in manifest["files"]}
+    for name in ("dates.json", "codes.json"):
+        if _sha256_file(root / name) != files[name]["sha256"]:
+            raise ValueError("prior universe identity differs")
+    days, codes = read_json(root / "dates.json"), read_json(root / "codes.json")
+    if len(days) != 176 or len(codes) != 2901 or any(not code.endswith(".XSHE") for code in codes):
+        raise ValueError("prior minute source coverage differs")
+    identity = dict(run_id=root.name, manifest_sha256=_sha256_file(manifest_path), path=str(root))
+    return {day: codes for day in days}, identity
+
+
+def dataset(args, requests, pools):
+    prior, identity = prior_coverage(args.prior_root)
+    return MinuteDataset.from_daily_universes(args.root, client=requests.client, daily_universes=pools,
+        prior_coverage=prior, prior_identity=identity, revision=args.revision,
+        window_check=requests.window_check, index_codes=INDICES, future_symbols=FUTURES)
+
+
+def market_day_check(ds, day):
+    dominant, info = read_json(ds.root / "dominant_contracts.json"), read_json(ds.root / "contract_information.json")
+    counts = {}
+    for group in ("indices", "futures"):
+        frame = pd.read_parquet(ds.root / group / f"{day}.parquet")
+        expected = list(ds.index_codes) if group == "indices" else [dominant[symbol][day] for symbol in ds.future_symbols]
+        observed = frame.groupby("rq_code").size().reindex(expected, fill_value=0)
+        counts[group] = {code: int(n) for code, n in observed.items()}
+    expiry = {symbol: dict(contract=dominant[symbol][day],
+        last_trading_date=info[dominant[symbol][day]]["last_trading_date"],
+        active=info[dominant[symbol][day]]["listed_date"][:10] <= day <= info[dominant[symbol][day]]["last_trading_date"])
+        for symbol in ds.future_symbols}
+    return dict(date=day, counts=counts, contracts=expiry,
+        passed=all(n == 240 for group in counts.values() for n in group.values()) and all(i["active"] for i in expiry.values()))
+
+
+def check_stock_day(args, ds, result):
+    day, market = result["date"], result["market"]
+    expected = sorted(code for code in set(ds.daily_universes[day])-set(ds.prior_coverage.get(day, []))
+                      if code.endswith("."+market))
+    if not expected:
+        return dict(date=day, market=market, passed=True, expected_codes=0, reused_only=True)
+    frame = pd.concat([pd.read_parquet(part["path"]) for part in result["parts"]], ignore_index=True)
+    audit, anomalies = audit_minute_bars(frame, expected_codes=[c.split(".")[0] for c in expected])
+    _, by_clock, _ = minute_price_diagnostics(frame)
+    missing = anomalies.code.astype(str).str.zfill(6).tolist()
+    suspended = {}
+    if missing:
+        ids = [code+"."+market for code in missing]
+        suspension = ds.request("is_suspended", lambda: ds.client.is_suspended(ids, day, day),
+            parameters=dict(codes=ids, start=day, end=day), estimated_rows=len(ids))
+        if suspension is not None and len(suspension):
+            suspended = {code.split(".")[0]: bool(suspension[code].iloc[0]) for code in ids if code in suspension}
+    anomalies["is_suspended"] = anomalies.code.map(suspended)
+    unexpected_missing = int(sum(not suspended.get(str(code).zfill(6), False) for code in anomalies.code))
+    usable = (audit["passed_units"] and audit["off_grid_bars"] == 0 and audit["overfull_codes"] == 0
+              and unexpected_missing / len(expected) <= .05)
+    check = dict(date=day, market=market, passed=bool(usable), unexpected_missing=unexpected_missing,
+                 **audit, **{k: v for k, v in result.items() if k not in {"date", "market", "rows"}})
+    # 空成交日的单位诊断可能为 NaN，JSON 用 null 保留未知状态。
+    check = json.loads(json.dumps(check, default=str).replace("NaN", "null"))
+    prefix = args.root / "checks" / market / day
+    _atomic_write_parquet(anomalies, prefix / "anomalies.parquet", compression="zstd")
+    _atomic_write_parquet(by_clock, prefix / "vwap-clock.parquet", compression="zstd")
+    signed_json(prefix / "summary.json", check)
+    return check
+
+
+def k3_compare(args, ds):
+    results = []
+    old_days = sorted(set(ds.dates) & set(ds.prior_coverage))
+    for day in [old_days[0], old_days[-1]] if old_days else []:
+        codes = ds.prior_coverage[day][:50]
+        path = args.root / "checks" / "K3" / f"{day}.json"
+        if path.exists():
+            results.append(signed_json(path))
+            continue
+        raw = ds.request("get_price", lambda: ds.client.get_price(codes, day, day, frequency="1m",
+            fields=list(MINUTE_FIELDS), adjust_type="none", skip_suspended=True),
+            parameters=dict(codes=codes, start=day, end=day, frequency="1m", fields=list(MINUTE_FIELDS),
+                            adjust_type="none", skip_suspended=True), estimated_rows=50*240)
+        new = normalize_price_bars(raw, frequency="1m").set_index(["rq_code", "timestamp"])
+        old = pd.read_parquet(args.prior_root / "stocks" / f"{day}.parquet")
+        old = old.loc[old.rq_code.isin(codes)].set_index(["rq_code", "timestamp"])
+        both = old.index.union(new.index)
+        differences = {}
+        for field in MINUTE_FIELDS:
+            left, right = old[field].reindex(both), new[field].reindex(both)
+            different = ~((left == right) | (left.isna() & right.isna()))
+            differences[field] = [dict(rq_code=c, timestamp=str(t)) for c, t in both[different]]
+        result = dict(date=day, codes=codes, same_keys=old.index.sort_values().equals(new.index.sort_values()), differences=differences)
+        signed_json(path, result)
+        results.append(result)
+    return results
+
+
+def factor_pool_coverage(args, ds):
+    sources = []
+    for path in args.factor_pool_catalog:
+        catalog = read_json(path)
+        sources.append((path, catalog.get("days", {})))
+    summary = []
+    for day in ds.dates:
+        required = set()
+        available = []
+        for path, days in sources:
+            if day in days:
+                required.update(str(c).zfill(6) for c in days[day]["requested_codes"])
+                available.append(str(path))
+        if not available:
+            continue
+        coverage = pd.read_parquet(ds.root / "coverage" / f"{day}.parquet")
+        observed = set(coverage.loc[coverage.status.eq("returned"), "rq_code"].str.split(".").str[0])
+        if day in ds.prior_coverage:
+            old = pd.read_parquet(args.prior_root / "stocks" / f"{day}.parquet", columns=["rq_code"])
+            observed.update(old.rq_code.str.split(".").str[0])
+        summary.append(dict(date=day, catalogs=available, required_codes=len(required),
+                            missing_codes=sorted(required-observed)))
+    result = dict(status="compared" if summary else "no_readable_factor_pool_catalog",
+        catalogs=[dict(path=str(p), sha256=_sha256_file(p)) for p, _ in sources], days=summary,
+        unverified_dates=sorted(set(ds.dates)-{r["date"] for r in summary}))
+    durable_json(ds.root / "checks" / "K2-factor-pools.json", result)
+    return dict(status=result["status"], compared_dates=len(summary),
+                missing_stock_days=sum(len(r["missing_codes"]) for r in summary))
+
+
+def run_download(args, requests):
+    pools = discover(args, requests)
+    ds = dataset(args, requests, pools)
+    if args.phase == "discover":
+        return dict(cutoff_date=ds.dates[-1], days=len(ds.dates), stock_days=sum(map(len, pools.values())))
+    if args.phase == "pilot":
+        days = [ds.dates[-1]]
+    else:
+        pilot = signed_json(args.root / "pilot.json")
+        if pilot["dataset_identity_sha256"] != canonical_hash(ds.identity):
+            raise ValueError("pilot identity differs")
+        if args.output_budget_bytes < pilot["estimated_total_bytes"]:
+            raise ValueError("first-day output estimate exceeds admission")
+        days = ds.dates
+    stopped = set(read_json(args.root / "stopped_markets.json")) if (args.root / "stopped_markets.json").exists() else set()
+    checks = []
+    for day in days:
+        capacity_check(args)
+        for market in ("XSHE", "XSHG"):
+            if market in stopped:
+                continue
+            result = ds.stock_day(day, market=market)
+            summary_path = args.root / "checks" / market / day / "summary.json"
+            check = signed_json(summary_path) if summary_path.exists() else check_stock_day(args, ds, result)
+            checks.append(check)
+            emit("stock_day", **check)
+            if not check["passed"]:
+                stopped.add(market)
+                durable_json(args.root / "stopped_markets.json", sorted(stopped))
+        ds.market_minutes(days=[day])
+        market_check = market_day_check(ds, day)
+        durable_json(args.root / "checks" / "market" / f"{day}.json", market_check)
+        emit("market_day", **market_check)
+    if args.phase == "pilot":
+        per_code = sum(c["bytes"] for c in checks if "bytes" in c) / max(1, sum(c["expected_codes"] for c in checks))
+        pending = sum(len(set(codes)-set(ds.prior_coverage.get(day, []))) for day, codes in pools.items())
+        result = dict(dataset_identity_sha256=canonical_hash(ds.identity), checks=checks,
+            estimated_total_bytes=int(per_code*pending*1.25+200_000_000),
+            estimate_note="stock-day bytes times remaining stock days, 25% variation plus 200 MB metadata/markets",
+            stopped_markets=sorted(stopped))
+        signed_json(args.root / "pilot.json", result)
+        return result
+    k3 = k3_compare(args, ds)
+    ds.coverage_index()
+    k2 = factor_pool_coverage(args, ds)
+    dominant = read_json(ds.root / "dominant_contracts.json")
+    rolls = {symbol: [day for previous, day in zip(ds.dates, ds.dates[1:])
+                      if dominant[symbol][day] != dominant[symbol][previous]] for symbol in ds.future_symbols}
+    result = dict(stopped_markets=sorted(stopped), K1_passed=not stopped, K3=k3,
+                  K2=k2, K4_roll_dates=rolls,
+                  coverage_index_sha256=_sha256_file(args.root / "coverage_index.json"))
+    durable_json(args.root / "checks" / "completion.json", result)
+    ds.manifest(complete=not stopped)
+    return result
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("phase", choices=("init", "discover", "pilot", "download", "seal"))
+    p.add_argument("--root", type=Path, required=True)
+    p.add_argument("--control", type=Path, required=True)
+    p.add_argument("--prior-root", type=Path, required=True)
+    p.add_argument("--revision", required=True)
+    p.add_argument("--account-baseline-bytes", type=int, required=True)
+    p.add_argument("--other-pending-bytes", type=int, required=True)
+    p.add_argument("--failure-reserve-bytes", type=int, default=12_000_000_000)
+    p.add_argument("--output-budget-bytes", type=int, default=12_000_000_000)
+    p.add_argument("--factor-pool-catalog", type=Path, action="append", default=[])
+    p.add_argument("--wait-for-quota", action="store_true")
+    a = p.parse_args(argv)
+    if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
+        p.error("revision differs from executing checkout")
+    if a.root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m") or a.root.name == PRIOR_RUN:
+        p.error("output is outside this task's new published run")
+    if any(v < 0 for v in (a.account_baseline_bytes, a.other_pending_bytes, a.failure_reserve_bytes)) or a.output_budget_bytes <= 0:
+        p.error("capacity values must be nonnegative with positive output budget")
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    a.control.mkdir(parents=True, exist_ok=True)
+    capacity_check(a)
+    if a.phase == "seal":
+        manifest = read_json(a.root / "manifest.json")
+        if not manifest["complete"] or manifest["revision"] != a.revision:
+            raise ValueError("complete manifest with this revision required")
+        result = publish(a.root, producer="wenjie", producer_host="dataserver-1", git_revision=a.revision,
+                         run_id=a.root.name)
+        emit("sealed", **result)
+        return 0
+    if (a.root / "_SUCCESS").exists():
+        raise ValueError("sealed minute dataset is immutable")
+    window = lambda: assert_download_window(now(), is_trading_day=is_trading_day)
+    window()
+    budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
+    stamp = now().isoformat()
+    try:
+        rq = load_paced_client(budget)
+        requests = RQDataRequests(a.root, client=rq, revision=a.revision, window_check=window)
+        if a.phase == "init":
+            window()
+            result = dict(initialized=True, quota=dict(rq.user.get_quota()),
+                          rqdatac_version=importlib.metadata.version("rqdatac"), interpreter=sys.executable)
+        else:
+            while True:
+                try:
+                    result = run_download(a, requests)
+                    break
+                except (QuotaWait, DownloadWindowClosed) as exc:
+                    if not a.wait_for_quota:
+                        raise
+                    moment = now()
+                    until = ((moment+timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
+                             if isinstance(exc, QuotaWait) else moment.replace(hour=9, minute=35, second=0, microsecond=0))
+                    while now() < until:
+                        durable_json(a.control / "wait.json", dict(phase=a.phase, reason=type(exc).__name__,
+                            at=now().isoformat(), until=until.isoformat()))
+                        time.sleep(min(30, max(0, (until-now()).total_seconds())))
+                    capacity_check(a)
+        emit("phase_complete", phase=a.phase, result=result)
+        durable_json(a.control / f"{a.phase}-result.json", result)
+        return 0
+    except (QuotaWait, DownloadWindowClosed) as exc:
+        durable_json(a.control / "wait.json", dict(phase=a.phase, reason=type(exc).__name__, at=now().isoformat()))
+        emit("wait", phase=a.phase, reason=type(exc).__name__)
+        return 75
+    except Exception as exc:
+        failure = dict(phase=a.phase, at=now().isoformat(), error_type=type(exc).__name__,
+                       error_module=type(exc).__module__, traceback=traceback.format_tb(exc.__traceback__))
+        durable_json(a.control / "failure.json", failure)
+        emit("failed", phase=a.phase, error_type=type(exc).__name__)
+        return 2
+    finally:
+        receipt = dict(phase=a.phase, started_at=stamp, ended_at=now().isoformat(), revision=a.revision, **budget.snapshot())
+        with (a.control / "network.jsonl").open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(receipt)+"\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

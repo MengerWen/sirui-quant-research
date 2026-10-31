@@ -7,7 +7,7 @@ import importlib.metadata
 import json
 from pathlib import Path
 import time
-from typing import Callable
+from typing import Callable, Mapping, Sequence
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -36,46 +36,58 @@ def canonical_hash(value) -> str:
 
 
 def normalize_index_future_instruments(instruments) -> dict:
-    """IC/IM 到期日即最后交易日；同时保留供应商到期和退市日期。"""
+    """中金所股指期货到期日即最后交易日。"""
     result = {}
     for item in instruments:
-        if item.exchange != "CFFEX" or item.underlying_symbol not in {"IC", "IM"}:
-            raise ValueError("only CFFEX IC/IM expiry semantics are supported")
+        if item.exchange != "CFFEX" or item.underlying_symbol not in {"IF", "IH", "IC", "IM"}:
+            raise ValueError("only CFFEX IF/IH/IC/IM expiry semantics are supported")
         maturity = pd.Timestamp(item.maturity_date).date().isoformat()
         delisted = pd.Timestamp(item.de_listed_date).date().isoformat()
         if maturity != delisted:
             raise ValueError(f"index future maturity and delisting dates differ: {item.order_book_id}")
         result[item.order_book_id] = dict(order_book_id=item.order_book_id,
             last_trading_date=maturity, maturity_date=maturity, de_listed_date=delisted,
-            last_trading_date_source="CFFEX IC/IM maturity_date, equal to de_listed_date",
+            last_trading_date_source="CFFEX index future maturity_date, equal to de_listed_date",
             listed_date=str(item.listed_date), contract_multiplier=float(item.contract_multiplier))
     return result
 
 
-class MinuteDataset:
-    def __init__(self, root: Path, *, client, panel: pd.DataFrame, signal_sha256: str,
-                 revision: str, window_check: Callable[[], None], version: str | None = None):
-        self.root, self.client, self.window_check = Path(root), client, window_check
-        self.revision = revision
-        self.stock_batch_size = 256
-        self.codes = sorted({to_rq_code(x) for x in panel["code"]})
-        self.dates = sorted(pd.to_datetime(panel["date"]).dt.strftime("%Y-%m-%d").unique())
-        self.version = version or importlib.metadata.version("rqdatac")
-        self.identity = dict(schema="rqdata-minute-dataset-v1", signal_sha256=signal_sha256,
-                             codes_sha256=canonical_hash(self.codes), dates_sha256=canonical_hash(self.dates),
-                             rqdatac_version=self.version, adjust_type="none")
+def daily_a_share_codes(instruments: pd.DataFrame, day: str) -> list[str]:
+    """筛选当日存续的沪深 A 股，上市日包含、退市日不包含。"""
+    work = instruments.rename(columns={"order_book_id": "rq_code"}).copy()
+    required = {"rq_code", "listed_date", "de_listed_date"}
+    if not required.issubset(work):
+        raise ValueError("daily instruments lack listing boundaries")
+    if work.rq_code.duplicated().any():
+        raise ValueError("duplicate daily instruments")
+    a_share = work.rq_code.str.match(r"^(?:[03]\d{5}\.XSHE|6\d{5}\.XSHG)$")
+    work = work.loc[a_share]
+    listed = pd.to_datetime(work.listed_date, errors="coerce", format="ISO8601")
+    raw_delisted = work.de_listed_date.astype(str)
+    open_end = raw_delisted.isin(["0000-00-00", "None", "NaT", "nan", ""])
+    delisted = pd.to_datetime(work.de_listed_date.where(~open_end), errors="coerce", format="ISO8601")
+    if listed.isna().any() or (delisted.isna() & ~open_end).any():
+        raise ValueError("invalid listing boundaries")
+    active = listed.le(pd.Timestamp(day)) & (open_end | delisted.gt(pd.Timestamp(day)))
+    return sorted(work.loc[active, "rq_code"].tolist())
+
+
+def minute_stock_code(value) -> str:
+    text = str(value)
+    if text.isdigit() and len(text) <= 6:
+        text = text.zfill(6)
+        text += ".XSHG" if text.startswith("6") else ".XSHE"
+    import re
+    if not re.fullmatch(r"(?:[03]\d{5}\.XSHE|6\d{5}\.XSHG)", text):
+        raise ValueError(f"not a Shanghai/Shenzhen A-share code: {text!r}")
+    return text
+
+
+class RQDataRequests:
+    def __init__(self, root: Path, *, client, revision: str, window_check):
+        self.root, self.client, self.revision = Path(root), client, revision
+        self.window_check, self.bytes_per_row = window_check, 128.0
         self.root.mkdir(parents=True, exist_ok=True)
-        if (self.root / "_SUCCESS").exists():
-            raise ValueError("sealed minute dataset is immutable")
-        identity_path = self.root / "identity.json"
-        if identity_path.exists() and json.loads(identity_path.read_text()) != self.identity:
-            raise ValueError("existing dataset identity differs")
-        if not identity_path.exists():
-            durable_json(identity_path, self.identity)
-            durable_json(self.root / "codes.json", self.codes)
-            durable_json(self.root / "dates.json", self.dates)
-        self.batches = BatchManifest(self.root / "batch_manifest.jsonl", schema_version="rqdata-minute-v1")
-        self.bytes_per_row = 128.0
 
     def _event(self, record: dict) -> None:
         with (self.root / "requests.jsonl").open("a", encoding="utf-8") as handle:
@@ -111,6 +123,75 @@ class MinuteDataset:
                          revision=self.revision))
         return value
 
+
+class MinuteDataset(RQDataRequests):
+    def __init__(self, root: Path, *, client, panel: pd.DataFrame, signal_sha256: str,
+                 revision: str, window_check: Callable[[], None], version: str | None = None,
+                 daily_universes: Mapping[str, Sequence[str]] | None = None,
+                 prior_coverage: Mapping[str, Sequence[str]] | None = None,
+                 prior_identity: dict | None = None,
+                 index_codes: Sequence[str] = ("000905.XSHG", "000852.XSHG"),
+                 future_symbols: Sequence[str] = ("IC", "IM")):
+        self.root, self.client, self.window_check = Path(root), client, window_check
+        self.revision = revision
+        self.stock_batch_size = 256
+        self.index_codes, self.future_symbols = tuple(index_codes), tuple(future_symbols)
+        if (not self.index_codes or len(set(self.index_codes)) != len(self.index_codes)
+                or not self.future_symbols or len(set(self.future_symbols)) != len(self.future_symbols)
+                or not set(self.future_symbols) <= {"IF", "IH", "IC", "IM"}):
+            raise ValueError("invalid market minute configuration")
+        self.daily_universes = ({day: sorted(set(map(minute_stock_code, codes)))
+                                 for day, codes in sorted(daily_universes.items())}
+                                if daily_universes is not None else None)
+        self.prior_coverage = {day: sorted(set(map(minute_stock_code, codes)))
+                               for day, codes in sorted((prior_coverage or {}).items())}
+        self.codes = sorted({(minute_stock_code if self.daily_universes is not None else to_rq_code)(x) for x in panel["code"]})
+        self.dates = sorted(pd.to_datetime(panel["date"]).dt.strftime("%Y-%m-%d").unique())
+        self.version = version or importlib.metadata.version("rqdatac")
+        self.identity = dict(schema="rqdata-minute-dataset-v1", signal_sha256=signal_sha256,
+                             codes_sha256=canonical_hash(self.codes), dates_sha256=canonical_hash(self.dates),
+                             rqdatac_version=self.version, adjust_type="none")
+        if self.daily_universes is not None:
+            if not self.dates or self.dates != list(self.daily_universes):
+                raise ValueError("daily universe dates differ")
+            if self.prior_coverage and not prior_identity:
+                raise ValueError("prior coverage requires sealed source identity")
+            self.identity = dict(schema="rqdata-minute-daily-universe-v1",
+                codes_sha256=canonical_hash(self.codes), dates_sha256=canonical_hash(self.dates),
+                daily_universes_sha256=canonical_hash(self.daily_universes),
+                prior_coverage_sha256=canonical_hash(self.prior_coverage), prior_identity=prior_identity,
+                cutoff_date=self.dates[-1], rqdatac_version=self.version, adjust_type="none",
+                index_codes=list(self.index_codes), future_symbols=list(self.future_symbols))
+        elif (self.index_codes, self.future_symbols) != (("000905.XSHG", "000852.XSHG"), ("IC", "IM")):
+            self.identity.update(index_codes=list(self.index_codes), future_symbols=list(self.future_symbols))
+        self.root.mkdir(parents=True, exist_ok=True)
+        if (self.root / "_SUCCESS").exists():
+            raise ValueError("sealed minute dataset is immutable")
+        identity_path = self.root / "identity.json"
+        if identity_path.exists() and json.loads(identity_path.read_text()) != self.identity:
+            raise ValueError("existing dataset identity differs")
+        if not identity_path.exists():
+            durable_json(identity_path, self.identity)
+            durable_json(self.root / "codes.json", self.codes)
+            durable_json(self.root / "dates.json", self.dates)
+        controls = {"codes.json": self.codes, "dates.json": self.dates}
+        if self.daily_universes is not None:
+            controls.update({"daily_universes.json": self.daily_universes, "prior_coverage.json": self.prior_coverage})
+        for name, value in controls.items():
+            path = self.root / name
+            if path.exists() and json.loads(path.read_text()) != value:
+                raise ValueError(f"dataset identity control differs: {name}")
+            if not path.exists():
+                durable_json(path, value)
+        self.batches = BatchManifest(self.root / "batch_manifest.jsonl", schema_version="rqdata-minute-v1")
+        self.bytes_per_row = 128.0
+
+    @classmethod
+    def from_daily_universes(cls, root: Path, *, daily_universes, **kwargs):
+        panel = pd.DataFrame([(day, code) for day, codes in daily_universes.items() for code in codes],
+                             columns=["date", "code"])
+        return cls(root, panel=panel, signal_sha256="", daily_universes=daily_universes, **kwargs)
+
     def _price_client(self):
         owner = self
 
@@ -121,8 +202,27 @@ class MinuteDataset:
                                      estimated_rows=len(codes) * 240)
         return AuditedPriceClient()
 
-    def stock_day(self, day: str) -> dict:
+    def stock_day(self, day: str, *, market: str | None = None) -> dict:
         started, cpu = time.perf_counter(), time.process_time()
+        if self.daily_universes is not None:
+            if market not in {"XSHE", "XSHG"}:
+                raise ValueError("daily stock fetch requires XSHE or XSHG market")
+            codes = sorted(set(self.daily_universes[day]) - set(self.prior_coverage.get(day, [])))
+            codes = [code for code in codes if code.endswith("." + market)]
+            parts = []
+            for number, batch in enumerate(_chunks(codes, self.stock_batch_size)):
+                record = fetch_minute_prices(self._price_client(), manifest=self.batches,
+                    root=self.root / "stocks" / market / f"{number:03d}", codes=batch,
+                    trade_date=day, batch_size=self.stock_batch_size,
+                    propagate_errors=(QuotaWait, DownloadWindowClosed))
+                frame = pd.read_parquet(record.path)
+                if len(frame) != record.rows or _sha256_file(record.path) != record.content_sha256:
+                    raise ValueError("minute shard durable reread differs")
+                parts.append(dict(path=str(record.path), rows=record.rows, bytes=Path(record.path).stat().st_size,
+                                  sha256=record.content_sha256, status=record.status))
+            return dict(date=day, market=market, requested_codes=len(codes), parts=parts,
+                rows=sum(p["rows"] for p in parts), bytes=sum(p["bytes"] for p in parts),
+                wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
         record = fetch_minute_prices(self._price_client(), manifest=self.batches, root=self.root / "stocks",
                                      codes=self.codes, trade_date=day, batch_size=self.stock_batch_size)
         check = pd.read_parquet(record.path)
@@ -226,29 +326,70 @@ class MinuteDataset:
             if item.status == "failed" or item.duplicate_primary_keys:
                 raise ValueError(item.error or "duplicate suspension reference")
 
-    def market_minutes(self) -> None:
+    def market_minutes(self, *, days: Sequence[str] | None = None) -> None:
         dominant_path = self.root / "dominant_contracts.json"
         if dominant_path.exists():
             dominant = json.loads(dominant_path.read_text())
         else:
             dominant = {}
-            for symbol in ("IC", "IM"):
+            for symbol in self.future_symbols:
                 response = self.request("futures.get_dominant", lambda symbol=symbol: self.client.futures.get_dominant(
                     symbol, self.dates[0], self.dates[-1], rule=0, rank=1),
                     parameters=dict(symbol=symbol, start=self.dates[0], end=self.dates[-1], rule=0, rank=1), estimated_rows=len(self.dates))
                 dominant[symbol] = {pd.Timestamp(day).date().isoformat(): str(code) for day, code in response.items()}
             durable_json(dominant_path, dominant)
+        if set(dominant) != set(self.future_symbols):
+            raise ValueError("dominant contract symbols differ")
         contracts = sorted({dominant[symbol][day] for symbol in dominant for day in self.dates})
         info_path = self.root / "contract_information.json"
         if not info_path.exists():
             raw = self.request("instruments", lambda: self.client.instruments(contracts),
                                parameters=dict(codes=contracts), estimated_rows=len(contracts))
             durable_json(info_path, normalize_index_future_instruments(raw))
-        for day in self.dates:
-            for group, codes in (("indices", ["000905.XSHG", "000852.XSHG"]),
-                                 ("futures", [dominant[symbol][day] for symbol in ("IC", "IM")])):
+        for day in self.dates if days is None else days:
+            if day not in self.dates:
+                raise ValueError("market minute date exceeds dataset")
+            for group, codes in (("indices", list(self.index_codes)),
+                                 ("futures", [dominant[symbol][day] for symbol in self.future_symbols])):
                 fetch_minute_prices(self._price_client(), manifest=self.batches, root=self.root / group,
-                                     codes=codes, trade_date=day)
+                                     codes=codes, trade_date=day,
+                                     propagate_errors=(QuotaWait, DownloadWindowClosed))
+
+    def coverage_index(self) -> dict:
+        if self.daily_universes is None:
+            raise ValueError("coverage index requires daily universes")
+        paths = []
+        for day in self.dates:
+            old = set(self.prior_coverage.get(day, []))
+            rows = []
+            records = [r for r in self.batches.records if r.dataset == "minute_price"
+                       and r.status in {"fetched", "cached"} and Path(r.path).name == day + ".parquet"
+                       and "stocks" in Path(r.path).relative_to(self.root).parts]
+            returned = {}
+            for r in records:
+                if _sha256_file(r.path) != r.content_sha256:
+                    raise ValueError("coverage shard content differs")
+                frame = pd.read_parquet(r.path, columns=["rq_code"])
+                for code, count in frame.groupby("rq_code").size().items():
+                    if code in returned:
+                        raise ValueError("overlapping minute coverage")
+                    returned[code] = (Path(r.path).relative_to(self.root).as_posix(), int(count))
+            for code in self.daily_universes[day]:
+                prior = code in old
+                path, count = returned.get(code, (None, 0))
+                if prior and count:
+                    raise ValueError("prior minute coverage downloaded twice")
+                rows.append(dict(date=day, rq_code=code,
+                    run_id=self.identity["prior_identity"]["run_id"] if prior else self.root.name,
+                    path=f"stocks/{day}.parquet" if prior else path,
+                    rows=None if prior else count, status="prior" if prior else "returned" if count else "missing"))
+            path = self.root / "coverage" / f"{day}.parquet"
+            _atomic_write_parquet(pd.DataFrame(rows), path, compression="zstd")
+            paths.append(dict(path=path.relative_to(self.root).as_posix(), sha256=_sha256_file(path), rows=len(rows)))
+        index = dict(schema="rqdata-minute-coverage-v1", dataset_identity_sha256=canonical_hash(self.identity),
+                     prior_identity=self.identity["prior_identity"], files=paths)
+        durable_json(self.root / "coverage_index.json", index)
+        return index
 
     def manifest(self, *, complete: bool = False) -> dict:
         files = []

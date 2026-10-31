@@ -330,6 +330,7 @@ class BatchManifest:
         provider: str = PROVIDER,
         compression: str = "snappy",
         strict_cache: bool = False,
+        propagate_errors: tuple[type[Exception], ...] = (),
     ) -> BatchRecord:
         output = Path(path)
         existing = self._latest.get((dataset, batch_key))
@@ -353,6 +354,7 @@ class BatchManifest:
             self.record(item)
             print(f"[cached] {dataset} {batch_key} rows={item.rows}", flush=True)
             return item
+        failure = None
         try:
             frame = fetcher()
             frame = _conform_frame(dataset, frame, provider=provider, schema_version=self.schema_version)
@@ -368,6 +370,8 @@ class BatchManifest:
             )
             print(f"[fetched] {dataset} {batch_key} rows={item.rows}", flush=True)
         except Exception as exc:
+            if isinstance(exc, propagate_errors):
+                failure = exc
             item = BatchRecord(
                 dataset=dataset,
                 batch_key=batch_key,
@@ -386,6 +390,8 @@ class BatchManifest:
             )
             print(f"[failed] {dataset} {batch_key}: {item.error}", flush=True)
         self.record(item)
+        if item.status == "failed" and propagate_errors and failure is not None:
+            raise failure
         return item
 
 
@@ -1179,10 +1185,13 @@ def normalize_circulating_market_cap(frame: pd.DataFrame) -> pd.DataFrame:
 def fetch_minute_prices(
     client: Any, *, manifest: BatchManifest, root: Path, codes: Sequence[str],
     trade_date: str, batch_size: int = 256, before_call: Callable[[int], None] | None = None,
+    propagate_errors: tuple[type[Exception], ...] = (),
 ) -> BatchRecord:
     """单日单分片；请求有界，已签收分片只在身份一致时复用。"""
     identity = _code_date_batch_key("minute_price", codes, trade_date, trade_date)
     output = root / f"{trade_date}.parquet"
+    if not codes or batch_size < 1:
+        raise ValueError("minute request requires codes and positive batch_size")
     previous = next((r for r in manifest.records if r.dataset == "minute_price" and r.path == str(output)), None)
     if output.exists() and (previous is None or previous.batch_key != identity or
                             previous.content_sha256 != _sha256_file(output)):
@@ -1203,7 +1212,8 @@ def fetch_minute_prices(
         return pd.concat(pieces, ignore_index=True)
 
     result = manifest.run(dataset="minute_price", batch_key=identity, path=output,
-                          fetcher=fetch, force=False, compression="zstd", strict_cache=True)
+                          fetcher=fetch, force=False, compression="zstd", strict_cache=True,
+                          propagate_errors=propagate_errors)
     if result.status == "failed" or result.duplicate_primary_keys:
         raise RQDataSchemaError(result.error or "duplicate minute keys")
     return result
