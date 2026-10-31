@@ -52,17 +52,24 @@ def frozen_test(contract, manifest, frozen, inputs, output, *, authorization, th
         selected = item['selection']
         unit = units[selected['unit_id']]
         models = []
+        active_candidates = []
+        candidates_by_id = {c['candidate_id']: c for c in unit['candidates']}
         for artifact in item['models']:
             name = artifact['name']
             if Path(name).name != name or sha256(root / name) != artifact['sha256']:
                 raise ContractError('冻结模型路径或内容不同')
             models.append(lgb.Booster(model_file=str(root / name)))
+            active_candidates.append(candidates_by_id[artifact['candidate_id']])
+        required_sides = (['long','short'] if selected['strategy'] == 'A'
+            else ['long' if selected['strategy'] == 'L' else 'short'])
+        if len(unit['candidates']) == 2 and [c['side'] for c in active_candidates] != required_sides:
+            raise ContractError('冻结模型没有覆盖该策略的实际方向')
         trees_before = [m.current_iteration() for m in models]
         daily = []
         for d in dates:
             block = inputs.block(d)
             predictions = [[m.predict(block.features, num_threads=16)] for m in models]
-            _, detail = evaluate_checkpoint(unit['candidates'][0], predictions[0], [block],
+            _, detail = evaluate_checkpoint(active_candidates[0], predictions[0], [block],
                 paired_scores=predictions[1] if len(models) == 2 else None, subsets=subsets)
             daily.extend(r for r in detail if r['strategy'] == selected['strategy'] and r['q'] == selected['q'])
         if [m.current_iteration() for m in models] != trees_before:

@@ -425,3 +425,28 @@ def test_cli_final_refit_refuses_without_threshold_before_model_loading(tmp_path
     with pytest.raises(ContractError):
         module.main(['final-refit','--request',str(request),'--output',str(tmp_path/'output')])
     assert not (tmp_path/'output').exists()
+
+
+def test_final_ranker_strategies_train_only_used_legs_and_share_models(contract,trees,tmp_path):
+    methods=[m['method_id'] for m in contract.science.methods.method_candidates()]
+    approval=authorization(contract,'search-stage-1',tree_ids=[trees[0]['tree_id']],method_ids=methods,screening_rule='合成流程测试')
+    manifest=build_stage_manifest(contract,stage=1,horizon='m10',tree_ids=approval['tree_ids'],method_ids=methods,approval=approval,input_hash='input')
+    unit=next(u for u in training_units(manifest) if len(u['candidates'])==2)
+    rows=[dict(horizon='m10',stage=1,subset='all',strategy=side,q=.1,unit_id=unit['unit_id'],
+        method_id=unit['method_id'],tree_id=unit['tree_id'],iteration=10,mean_bp=1.,sharpe=1.) for side in ['L','S','A']]
+    summary=dict(status='development_complete',contract_hash=contract.contract_hash(),input_hash='input',
+        manifest_hash=logical_hash(manifest),horizon='m10',stage=1,rows=rows)
+    selection=select_results(summary,0)
+    calls=[]
+    class CountedPath(FakePath):
+        def __init__(self,contract,candidate,*args,**kwargs):
+            calls.append(candidate['side'])
+            super().__init__(contract,candidate,*args,**kwargs)
+    dates=(CONFIG.parent/'open5m_calibration_dates_full_2024_2026q2_v1.txt').read_text().splitlines()
+    frozen=final_refit(contract,manifest,selection,block,[date.fromisoformat(d) for d in dates],tmp_path,
+        authorization=authorization(contract,'final-refit',sharpe_threshold=0,selection_hash=logical_hash(selection)),
+        threshold=0,development=summary,path_factory=CountedPath)
+    assert sorted(calls)==['long','short']
+    by_strategy={row['selection']['strategy']:row['models'] for row in frozen['models']}
+    assert len(by_strategy['L'])==len(by_strategy['S'])==1 and len(by_strategy['A'])==2
+    assert by_strategy['A'][0]==by_strategy['L'][0] and by_strategy['A'][1]==by_strategy['S'][0]

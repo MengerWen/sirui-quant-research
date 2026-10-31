@@ -248,6 +248,10 @@ def final_refit(contract, manifest, selection, block_for, calendar, output, *, a
         unit = units[row['unit_id']]
         paths = []
         for index, candidate in enumerate(unit['candidates']):
+            if len(unit['candidates']) == 2 and row['strategy'] in {'L','S'}:
+                side = 'long' if row['strategy'] == 'L' else 'short'
+                if candidate['side'] != side:
+                    continue
             if candidate['candidate_id'] not in candidates:
                 raise ContractError('选优身份不在清单')
             key = logical_hash(dict(unit=row['unit_id'], iteration=row['iteration']))[:24]
@@ -262,7 +266,7 @@ def final_refit(contract, manifest, selection, block_for, calendar, output, *, a
             detail = path.save(output / name)
             if hasattr(path, 'close'):
                 path.close()
-            saved_models[name] = dict(name=name, sha256=sha256(output / name), **detail)
+            saved_models[name] = dict(name=name, candidate_id=candidate['candidate_id'], sha256=sha256(output / name), **detail)
             paths.append(saved_models[name])
         frozen.append(dict(selection=row, models=paths))
     result = dict(status='frozen', contract_hash=contract.contract_hash(), input_hash=manifest['input_hash'],
