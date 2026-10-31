@@ -64,5 +64,13 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-MARKET-ABSORB-001；文本起始行225。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    见 4.3'
+status: reviewed

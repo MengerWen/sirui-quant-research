@@ -8,15 +8,58 @@ a_question:
 role: conditioner
 scope: stock
 logic:
-  mechanism: 推测：历史价格不确定性影响挂单者愿意承受的库存和报价风险，也影响执行者的紧迫性；同样的主动流可能在高风险环境中产生更大冲击，但与算法方向无关的新消息也会掩盖该信号。
-  observation: 主量同时保留截至T−1的20日复权收盘收益标准差，以及09:30–09:35固定3秒网格双边中间价收益平方和的平方根；当日开盘值再除以过去20个完整交易日同一开盘窗口同口径值的中位数，作为本族的历史相对形式。历史不足10日、历史中位数为0、当日网格有效覆盖不足90%时缺失，不把缺报价或封板造成的零变动视为低风险。
-  prediction: 不存在可靠的无条件单调方向。在深度和流量持续性相近时，历史高波动预计放大同一剩余流量的同向bp移动；若开盘异常波动来自与算法方向无关的双向新闻跳动，信号方向的可辨识性反而下降。保留波动原值，让树与方向、深度和已发生响应交互。
-  horizon: 10分钟、上午及收盘均作为状态；日内异常部分预计近端影响更强，历史尺度可能维持全天。
-  link_to_algo: Q2：控制单位压力对应的价格尺度；Q4：识别开盘环境偏离历史常态、原信号可能被新冲击覆盖的状态。
-  falsifier: 在流量、深度和方向一致性相近时，历史波动不改变后续压力响应尺度；且开盘异常波动并不改变算法方向被保留或被覆盖的程度。若只是缺失报价/涨跌停截断导致比值变化，则该测量没有抓到所声称的状态。
+  mechanism: '报告a：
+
+    推测：历史价格不确定性影响挂单者愿意承受的库存和报价风险，也影响执行者的紧迫性；同样的主动流可能在高风险环境中产生更大冲击，但与算法方向无关的新消息也会掩盖该信号。
+
+
+    报告b：
+
+    高波动提高流动性提供者的逆向选择风险和撤单动机，使盘口更不稳定；但它也会让同样几 bp 的价格移动更容易只是背景噪声。应把“平时就高波动”和“今天开盘突然异常”分开。'
+  observation: '报告a：
+
+    主量同时保留截至T−1的20日复权收盘收益标准差，以及09:30–09:35固定3秒网格双边中间价收益平方和的平方根；当日开盘值再除以过去20个完整交易日同一开盘窗口同口径值的中位数，作为本族的历史相对形式。历史不足10日、历史中位数为0、当日网格有效覆盖不足90%时缺失，不把缺报价或封板造成的零变动视为低风险。
+
+
+    报告b：
+
+    过去若干日真实波动/高低振幅相对自身历史的水平，以及 09:30–09:35 已发生的中间价或成交价波动相对该历史基准的倍数；另标记单次异常跳跃和涨跌停截断。'
+  prediction: '报告a：
+
+    不存在可靠的无条件单调方向。在深度和流量持续性相近时，历史高波动预计放大同一剩余流量的同向bp移动；若开盘异常波动来自与算法方向无关的双向新闻跳动，信号方向的可辨识性反而下降。保留波动原值，让树与方向、深度和已发生响应交互。
+
+
+    报告b：
+
+    在极高历史波动或开盘波动突然远超历史基准时，算法单的方向信息纯度下降，整体信号变弱；普通到中等波动是基准状态。'
+  horizon: '报告a：
+
+    10分钟、上午及收盘均作为状态；日内异常部分预计近端影响更强，历史尺度可能维持全天。
+
+
+    报告b：
+
+    10 分钟和上午最明显；极端事件日可延续至收盘。'
+  link_to_algo: '报告a：
+
+    Q2：控制单位压力对应的价格尺度；Q4：识别开盘环境偏离历史常态、原信号可能被新冲击覆盖的状态。
+
+
+    报告b：
+
+    Q2：波动状态改变单位余单的价格弹性。Q4：异常波动和跳跃可能说明新的公共信息/流动性事件正在主导价格，原算法单解释失效。'
+  falsifier: '报告a：
+
+    在流量、深度和方向一致性相近时，历史波动不改变后续压力响应尺度；且开盘异常波动并不改变算法方向被保留或被覆盖的程度。若只是缺失报价/涨跌停截断导致比值变化，则该测量没有抓到所声称的状态。
+
+
+    报告b：
+
+    在控制盘口深度和算法流大小后，历史/开盘异常波动对算法信号强度没有任何状态差异。'
 direction:
   target: algo_signal_strength
   sign: unknown
+  note: 报告a不预设无条件方向；报告b认为极端波动和极端约束时信号减弱。
 availability:
   decision_time: 09:35
   inputs:
@@ -24,6 +67,10 @@ availability:
   - 过去20日09:30–09:35报价
   - 当日09:30–09:35前已收到的报价
   - 当日开盘已知停牌及价格限制状态
+  - 前一交易日及更早日线高低收
+  - 历史分钟价格
+  - 09:30–09:35 已发生价格或快照
+  - 涨跌停状态
 data:
 - source: Doris股票日线、复权及证券状态
   fields:
@@ -48,15 +95,42 @@ data:
   point_in_time: true
   note: 网格只向后取已收到报价；一侧封板和数据缺口分别标注，不以零填充。
   status: per_inventory_1027
+- source: 公司股票日线
+  fields:
+  - high
+  - low
+  - close
+  status: per_inventory_1027
+  frequency: 1d
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: 使用当时已知版本，历史参考数据及退市覆盖待核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: RQData 股票 1m 或公司 L2
+  fields:
+  - 价格
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司股票参考数据
+  fields:
+  - 涨跌停状态
+  status: per_inventory_1027
 computed_forms:
 - raw
 - cs_rank
 - industry_relative
 - ts_zscore_own_history
 - other
+- vs_prior_window
 overlap:
-  nearest_existing: f80_algo_short_volatility；f87_algo_return_excess_kurtosis；f88_algo_realized_semivariance_balance；f93_algo_spread_normalized_realized_volatility；f94_algo_detected_jump_path_share
-  note: 旧库已经包含短期波动、峰度、半方差和跳跃状态，且不少状态乘了算法强度；本族明确释放未乘算法强度的状态，并增加T−1以前的同股常态基准。单纯更换采样网格或价差分母不是新信息，不另拆族。
+  nearest_existing: f80_algo_short_volatility；f87_algo_return_excess_kurtosis；f88_algo_realized_semivariance_balance；f93_algo_spread_normalized_realized_volatility；f94_algo_detected_jump_path_share；f81_algo_recent_jump；f47_voljump_c
+  note: '报告a：旧库已经包含短期波动、峰度、半方差和跳跃状态，且不少状态乘了算法强度；本族明确释放未乘算法强度的状态，并增加T−1以前的同股常态基准。单纯更换采样网格或价差分母不是新信息，不另拆族。
+
+    报告b：旧列只描述算法事件附近和当日开盘五分钟内的短波动；本族增加 T-1 以前的波动基准，并把今日开盘波动表示成相对异常程度。'
   measured_max_abs_corr: null
 cost: C2
 download_estimate: 无外部新数据；需补齐20日开盘报价聚合。若仅先做历史日波动，该族的日线实现为C0。
@@ -84,6 +158,22 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-VOL-STATE-001；文本起始行1734。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
+- type: inference
+  checked: 'no'
+  note: 推测；本族主要是冲击归一化和 regime 设计，不把高波动直接解释为知情交易。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 历史波动基准与开盘异常波动
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-VOL-REGIME-001；文本起始行841。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
 computed_forms_note: 主量同时保留截至T−1的20日复权收盘收益标准差，以及09:30–09:35固定3秒网格双边中间价收益平方和的平方根；当日开盘值再除以过去20个完整交易日同一开盘窗口同口径值的中位数，作为本族的历史相对形式。历史不足10日、历史中位数为0、当日网格有效覆盖不足90%时缺失，不把缺报价或封板造成的零变动视为低风险。
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过
+status: idea

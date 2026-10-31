@@ -30,6 +30,11 @@ data:
   - 算法强度
   - 事件时间
   status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -67,5 +72,13 @@ sources:
   note: 原报告族ID=FAM-CROWD-SYNC-001；文本起始行151。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 全市场算法方向 breadth、集中度、同步启动比例
-review: []
-status: idea
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    先算 4.2 的低成本变体'
+status: reviewed

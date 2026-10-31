@@ -7,15 +7,58 @@ a_question:
 role: conditioner
 scope: stock
 logic:
-  mechanism: 推测：执行者逐步消耗对侧挂单，挂单者的供给弹性决定单位追加需求推动的价格幅度；同样的剩余主动流，在已经表现出较低供给弹性的股票中更容易推动价格。
-  observation: 将09:30–09:35划为30个不重叠10秒箱。每箱x为识别加权算法主动净成交金额除以截至T−1的20日平均成交额，再乘100，单位为1% ADV；y为箱内双边中间价收益bp，减去同箱、当时行业成员中排除自身后的等权收益。主量为这些箱内x与y的协方差除以x方差，即带常数项的描述性响应斜率。至少20个有效报价箱、其中至少10个有算法主动成交，且x方差大于0，否则缺失。
-  prediction: 在后续算法方向保持、剩余流量和共同消息相近时，正斜率越大，买向信号对应的上涨和卖向信号对应的下跌越强；零或负斜率说明当时需求被承接、反向信息占优或代理失配，不应当解释为稳定的正向冲击系数。
-  horizon: 首先作用于09:35–09:45；若盘口供给状态持续，可延伸至11:29，至收盘的解释应弱于近端。
-  link_to_algo: Q2：用已发生的算法主动压力与价格共同变化，估计当前单位压力的可见推动能力；它不估计母单剩余金额，也不识别因果冲击。
-  falsifier: 在相近后续同向压力和市场/行业环境下，较高的正响应斜率并未对应更大的后续同向价格移动；或斜率只跟随共同消息、买卖价反弹、滞后报价而变化，剔除这些成分后关系消失。
+  mechanism: '报告a：
+
+    推测：执行者逐步消耗对侧挂单，挂单者的供给弹性决定单位追加需求推动的价格幅度；同样的剩余主动流，在已经表现出较低供给弹性的股票中更容易推动价格。
+
+
+    报告b：
+
+    同样大小的算法买入或卖出，在薄盘口、低容量股票里会造成更大的即时价格移动；在有大量对手盘的股票里则会被吸收。09:35 前已经实现的单位流量冲击是当前局部价格弹性的直接代理。'
+  observation: '报告a：
+
+    将09:30–09:35划为30个不重叠10秒箱。每箱x为识别加权算法主动净成交金额除以截至T−1的20日平均成交额，再乘100，单位为1% ADV；y为箱内双边中间价收益bp，减去同箱、当时行业成员中排除自身后的等权收益。主量为这些箱内x与y的协方差除以x方差，即带常数项的描述性响应斜率。至少20个有效报价箱、其中至少10个有算法主动成交，且x方差大于0，否则缺失。
+
+
+    报告b：
+
+    09:30–09:35 与算法净方向一致的价格变化，除以算法净成交金额相对 ADV 的比例；另一变体除以算法净量相对当时对侧深度的比例。价格变化需要扣除同期市场/行业共同收益。'
+  prediction: '报告a：
+
+    在后续算法方向保持、剩余流量和共同消息相近时，正斜率越大，买向信号对应的上涨和卖向信号对应的下跌越强；零或负斜率说明当时需求被承接、反向信息占优或代理失配，不应当解释为稳定的正向冲击系数。
+
+
+    报告b：
+
+    价格弹性太低表示算法流已被吸收，后续推动力弱；中等偏高表示单位余单能有效推动价格；极端弹性通常伴随跳跃、薄盘或接近涨跌停，可能意味着已透支，因此总体为倒 U 型。'
+  horizon: '报告a：
+
+    首先作用于09:35–09:45；若盘口供给状态持续，可延伸至11:29，至收盘的解释应弱于近端。
+
+
+    报告b：
+
+    10 分钟最直接，上午次之；到收盘应更多依赖 Q3 的价格留存而不是即时弹性。'
+  link_to_algo: '报告a：
+
+    Q2：用已发生的算法主动压力与价格共同变化，估计当前单位压力的可见推动能力；它不估计母单剩余金额，也不识别因果冲击。
+
+
+    报告b：
+
+    Q2：它直接回答“已经出现的单位算法流在当前状态下能把价格推多远”，从而作为剩余母单冲击系数的代理。'
+  falsifier: '报告a：
+
+    在相近后续同向压力和市场/行业环境下，较高的正响应斜率并未对应更大的后续同向价格移动；或斜率只跟随共同消息、买卖价反弹、滞后报价而变化，剔除这些成分后关系消失。
+
+
+    报告b：
+
+    单位算法流的已实现冲击与随后相同方向流量的边际价格移动没有任何关系。'
 direction:
   target: algo_signal_strength
-  sign: positive
+  sign: nonmonotonic
+  note: 报告a：斜率对收益单调为正；报告b：极端弹性时透支，后续延续下降。
 availability:
   decision_time: 09:35
   inputs:
@@ -24,6 +67,10 @@ availability:
   - 09:35前已收到的本股及同业双边报价
   - 前一交易日收盘以前20个交易日成交额
   - 不晚于当日开盘已生效的历史行业映射
+  - 09:30–09:35 算法成交方向与金额
+  - 09:30–09:35 价格
+  - 前一交易日及更早 ADV
+  - 同期行业/市场价格
 data:
 - source: Doris l2.trade及现有订单级算法识别中间结果
   fields:
@@ -52,14 +99,43 @@ data:
   point_in_time: true
   note: 双边报价缺失、交叉或超过一个正常快照间隔未更新的端点无效；这里的PIT是计算约束，首次到达仍待核。
   status: per_inventory_1027
+- source: 公司股票 L2
+  fields:
+  - 算法成交
+  - 成交价
+  - 盘口
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司日线
+  fields:
+  - 成交额
+  status: per_inventory_1027
+  frequency: 1d
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: 使用当时已知版本，历史参考数据及退市覆盖待核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: RQData 指数 1m 与行业映射
+  fields:
+  - 价格
+  status: to_check
 computed_forms:
 - raw
 - ts_zscore_own_history
 - industry_relative
 - other
+- ratio_to_adv
+- ratio_to_depth
+- cs_rank
 overlap:
-  nearest_existing: f95_algo_trade_count_impact_illiquidity；f92_algo_trade_direction_price_change_alignment；f70_algo_tradeflow8_align；f71_algo_tradeflow8_oppose；f90_algo_max_drawdown_strength
-  note: f95是即时成交冲击状态乘算法强度，f92是相邻成交价向一致性；这里改为金额口径的多箱斜率并剔除同业共同价格移动。若实际实现仅将f95换分母或改10秒窗口，则属于旧因子的变体，不能按本族声称新增响应机制。
+  nearest_existing: f95_algo_trade_count_impact_illiquidity；f92_algo_trade_direction_price_change_alignment；f70_algo_tradeflow8_align；f71_algo_tradeflow8_oppose；f90_algo_max_drawdown_strength；f60_algo_opponent_thin；f73_algo_depth_consuming；f74_algo_multilevel_sweep；f81_algo_recent_jump
+  note: '报告a：f95是即时成交冲击状态乘算法强度，f92是相邻成交价向一致性；这里改为金额口径的多箱斜率并剔除同业共同价格移动。若实际实现仅将f95换分母或改10秒窗口，则属于旧因子的变体，不能按本族声称新增响应机制。
+
+    报告b：旧列测订单是否吃深度、盘口是否薄；本族把实际价格位移除以已识别算法流量，得到响应系数。'
   measured_max_abs_corr: null
 cost: C3
 download_estimate: 无外部新数据；需要导出/补存订单级识别权重及对应开盘报价。若现有中间结果不可复用而必须重建订单，实施成本升为C3。 按逐单识别工件尚未证实留存的完整路径保守计C3；已留存并可直接复用时为C2聚合。仅现有汇总列的证据版是另一低成本变体，不与金额版混称。
@@ -84,6 +160,31 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-RESPONSE-SLOPE-001；文本起始行1501。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 单位算法流的已实现价格弹性
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-IMPACT-ELASTICITY-001；文本起始行746。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
 computed_forms_note: 将09:30–09:35划为30个不重叠10秒箱。每箱x为识别加权算法主动净成交金额除以截至T−1的20日平均成交额，再乘100，单位为1% ADV；y为箱内双边中间价收益bp，减去同箱、当时行业成员中排除自身后的等权收益。主量为这些箱内x与y的协方差除以x方差，即带常数项的描述性响应斜率。至少20个有效报价箱、其中至少10个有算法主动成交，且x方差大于0，否则缺失。
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过（等 4.1）
+status: idea

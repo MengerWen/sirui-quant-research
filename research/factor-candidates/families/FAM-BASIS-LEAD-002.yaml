@@ -1,5 +1,5 @@
 family_id: FAM-BASIS-LEAD-002
-dimension_id: DIM-FUT-BASIS
+dimension_id: DIM-FUT-LEAD
 name: 期指相对现货的开盘领先压力
 route: B
 role: predictor
@@ -66,5 +66,13 @@ sources:
   note: 原报告族ID=FAM-BASIS-LEAD-002；文本起始行50。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 期货收益减对应现货指数收益
-review: []
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    改归 DIM-FUT-LEAD；见 4.3'
 status: idea

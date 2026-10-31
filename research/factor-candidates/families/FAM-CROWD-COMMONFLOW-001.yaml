@@ -75,5 +75,13 @@ sources:
   note: 原报告族ID=FAM-CROWD-COMMONFLOW-001；文本起始行289。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 对当时可交易且数据覆盖合格的每只股票，计算09:30–09:35识别加权算法主动净成交金额/截至T−1的20日ADV；主量为全市场等权平均。买向股票数减卖向股票数再除有效股票数，是同族的广度形式。有效股票集合以09:35已知交易和覆盖状态确定；同步保存有效覆盖比例，数据中断不记为零流量。
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    先算 4.2 的低成本变体；见 4.3'
+status: reviewed

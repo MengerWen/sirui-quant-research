@@ -1,5 +1,5 @@
 family_id: FAM-VOL-LIMITROOM-001
-dimension_id: DIM-VOLATILITY-STATE
+dimension_id: DIM-PRICE-LIMIT
 name: 价格限制下的剩余移动空间
 route: A
 a_question:
@@ -70,5 +70,13 @@ sources:
   note: 原报告族ID=FAM-VOL-LIMITROOM-001；文本起始行1817。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 以09:35前最后有效成交价为参考，分别计算距当日有效涨停价的上涨空间bp和距跌停价的下跌空间bp；只使用在最近60秒内发生并已收到的成交。涨跌停价格按证券、日期、ST及上市阶段读取/计算，不能硬编码全市场10%或20%。两个距离是同一族的方向变体。无价格限制的交易日标为不适用，既不填零也不使用无限大。
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    改归 DIM-PRICE-LIMIT；09:35 前最后成交价也可用 09:35 标签的分钟线收盘价（C1）'
+status: reviewed

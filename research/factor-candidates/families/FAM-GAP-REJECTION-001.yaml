@@ -4,15 +4,58 @@ name: 开盘对隔夜定价的否决
 route: A
 a_question:
 - Q3
+- Q4
 role: predictor
 scope: stock
 logic:
-  mechanism: 推测。若有效连续竞价双边报价迅速跨过机械调整后的昨收，说明开盘重估遭到相反供需否决；部分原开盘方向交易者不再追价，反方向资金仍可能继续执行，形成短时延续。
-  observation: 比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
-  prediction: +1状态预期09:35后收益较高，-1状态预期较低；0只表示未发生完整否决，不自带看多或看空结论。假说是已出现的反方向交易尚未结束，不声称每次跨过昨收都会继续。
-  horizon: 重点09:35至09:45，其次11:29；若只有09:35前回补而之后无延续，则不适用于本任务。
-  link_to_algo: Q3。原跳空被推翻后，继续追随原跳空的算法单缺少价格确认，逆跳空的算法方向获得有效报价确认；保留状态与算法因子分别输入树，不用二者乘积。
-  falsifier: 控制相同的09:30至截止净收益及波动后，跨越参考昨收的状态与未来反向执行或收益没有差别，则本族只是普通早盘动量的重命名，没有独立的开盘定价否决机制。
+  mechanism: '报告a：
+
+    推测。若有效连续竞价双边报价迅速跨过机械调整后的昨收，说明开盘重估遭到相反供需否决；部分原开盘方向交易者不再追价，反方向资金仍可能继续执行，形成短时延续。
+
+
+    报告b：
+
+    隔夜信息先通过 09:25 开盘价形成跳空；连续竞价前五分钟决定这个跳空是被新增对手盘吸收、继续扩张，还是迅速回补。算法单发生在“跳空被市场接受”与“跳空正在纠错”两种状态下，含义不同。'
+  observation: '报告a：
+
+    比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
+
+
+    报告b：
+
+    先用个股开盘收益减市场和行业开盘收益得到特质 gap，再计算 09:25 开盘价到 09:35 前最后可用价格对该 gap 的保留、扩张或回补比例；机械除权除息必须剔除。'
+  prediction: '报告a：
+
+    +1状态预期09:35后收益较高，-1状态预期较低；0只表示未发生完整否决，不自带看多或看空结论。假说是已出现的反方向交易尚未结束，不声称每次跨过昨收都会继续。
+
+
+    报告b：
+
+    特质 gap 与算法方向一致，且前五分钟保留或继续扩张时，算法信号更强；gap 在前五分钟已经大幅反向回补时，同方向算法信号更弱。极端接近涨跌停时单独标记为截断状态。'
+  horizon: '报告a：
+
+    重点09:35至09:45，其次11:29；若只有09:35前回补而之后无延续，则不适用于本任务。
+
+
+    报告b：
+
+    10 分钟到收盘都相关；信息型 gap 更可能影响长持有期，流动性型 gap 的回补更集中在早盘。'
+  link_to_algo: '报告a：
+
+    Q3。原跳空被推翻后，继续追随原跳空的算法单缺少价格确认，逆跳空的算法方向获得有效报价确认；保留状态与算法因子分别输入树，不用二者乘积。
+
+
+    报告b：
+
+    Q3：判断算法流是在继续价格发现还是在追逐/承接已被否定的隔夜冲击。Q4：极端共同 gap、涨跌停截断等状态会改变算法信号含义。'
+  falsifier: '报告a：
+
+    控制相同的09:30至截止净收益及波动后，跨越参考昨收的状态与未来反向执行或收益没有差别，则本族只是普通早盘动量的重命名，没有独立的开盘定价否决机制。
+
+
+    报告b：
+
+    在剔除公司行动和市场/行业共同 gap 后，gap 的前五分钟保留程度与算法方向后续留存没有关系。'
 direction:
   target: return
   sign: positive
@@ -22,6 +65,11 @@ availability:
   - 前一交易日收盘及当日已生效机械调整参考
   - 当日09:25已确认竞价价
   - 当日09:30至09:35截止前已到达的有效盘口
+  - 前一交易日复权收盘价
+  - 当日 09:25 开盘价
+  - 09:30–09:35 已发生价格
+  - 同期宽基指数和行业开盘/早盘收益
+  - 当日已知除权除息信息
 data:
 - source: Doris日线及公司行动参考
   fields:
@@ -33,6 +81,8 @@ data:
   coverage: 沪深股票
   point_in_time: true
   status: per_inventory_1027
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 - source: Doris l2.snapshot / book_3s
   fields:
   - 快照时间
@@ -44,12 +94,51 @@ data:
   coverage: 沪深股票
   point_in_time: true
   status: to_check
+- source: 公司股票日线与复权/分红
+  fields:
+  - close
+  - 复权因子
+  - 分红
+  status: per_inventory_1027
+  frequency: 1d及参考数据
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: 使用当时已知版本，历史参考数据及退市覆盖待核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司集合竞价快照
+  fields:
+  - open
+  status: to_check
+  frequency: 逐快照
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司股票 L2 或 RQData 股票 1m
+  fields:
+  - 价格
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: RQData 指数 1m 与历史行业映射
+  fields:
+  - 价格
+  - 行业
+  status: to_check
 computed_forms:
 - raw
 - other
+- industry_relative
+- cs_rank
+- ts_zscore_own_history
 overlap:
-  nearest_existing: f77_algo_trend8_oppose；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f51_revcycle_c
-  note: 旧列测开盘内部趋势、反向事件或路径效率；本族以真实竞价价和调整后昨收界定被否决的隔夜状态。若只剩早盘收益效果，按falsifier否定独立机制
+  nearest_existing: f77_algo_trend8_oppose；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f51_revcycle_c；f76_algo_trend8_align；f81_algo_recent_jump
+  note: '报告a：旧列测开盘内部趋势、反向事件或路径效率；本族以真实竞价价和调整后昨收界定被否决的隔夜状态。若只剩早盘收益效果，按falsifier否定独立机制
+
+    报告b：旧列从 09:30 起观察本股短趋势；本族新增前收→09:25 的隔夜段，并剔除市场/行业共同跳空。'
   measured_max_abs_corr: null
 cost: C2
 download_estimate: 无；读取已有开盘价与截止前盘口。可用已验收分钟收盘替代价格观测的变体是C1，但最晚完成且已到达09:35标签，绝不用09:36。
@@ -86,6 +175,35 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-GAP-REJECTION-001；文本起始行1418。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。
-review: []
+- type: paper
+  doi: 10.1016/j.jcorpfin.2023.102471
+  url: https://doi.org/10.1016/j.jcorpfin.2023.102471
+  authors: Liu, Hope & Hu
+  year: '2023'
+  title: 'Earnings announcements in China: Overnight-intraday disparity'
+  checked: 'no'
+  note: 'Liu, Hope & Hu, 2023, Earnings announcements in China: Overnight-intraday disparity, Journal of Corporate
+    Finance, DOI 10.1016/j.jcorpfin.2023.102471
+
+    中国盈余公告样本；隔夜与日内反应存在明显差异，研究直接利用开盘竞价与连续交易的制度差异。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国盈余公告；隔夜和日内反应显著不同，支持 first-tradable-window 与 gap/事件时钟设计。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 个股特质跳空的五分钟吸收率
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-GAP-ABSORB-001；文本起始行688。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 比较已确认竞价价、有效参考昨收与截止时点前最近已到达的有效双边盘口中价。初始跳空绝对幅度须超过两个最小价格单位，以减少一跳噪声；低开且中价已回到参考昨收及以上时记+1，高开且中价已回到参考昨收及以下时记-1，其余为0。除权参考无效、无竞价成交、单边锁死盘口或最后快照陈旧超过15秒时缺失。跳空回补比例是同一逻辑的连续变体，不另立族。；特质隔夜
+  gap 与 09:25–09:35 保留/回补比例
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过
 status: idea

@@ -93,5 +93,13 @@ sources:
   note: 原报告族ID=FAM-EVENT-CONGESTION-001；文本起始行2282。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
 computed_forms_note: 在前一交易日15:00之后至当日09:35之前、已确认首次公开且已到达的记录中，按EVENT-AGE同一财报事件白名单统计出现新报告的不同上市公司数，再除以前一交易日已知的沪深A股公司总数。一个公司发布正文、摘要和附件仅计一次。保留原始比例及截至T-1过去60个交易日同口径历史标准化；当日09:35后发布的公司绝不纳入。
-review: []
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等数据）
+
+    同上'
 status: idea

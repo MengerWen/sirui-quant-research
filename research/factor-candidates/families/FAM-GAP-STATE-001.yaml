@@ -10,6 +10,7 @@ scope: stock
 logic:
   mechanism: 隔夜新闻与未成交需求在开盘集中体现；既有持仓者面对新的浮盈浮亏，可以卖出其可卖存量。相同正跳空可能来自新估值，也可能来自暂时竞价买压，两者对后续算法单的含义相反。
   observation: 用已确认竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。
+    数据来源采用当日日线 open 与开盘前已知有效参考昨收；T 日只读取 09:35 前已形成且收到的 open，其余日线数据截至 T-1。（第 2 轮审核修改，用户 2026-10-31 确认）
   prediction: 条件方向一是新信息尚未消化时，正跳空后的买方算法压力可能继续推高价格；条件方向二是暂时买压或存量获利盘兑现时，相同正跳空后的买方算法压力更易被抵消，价格可能回落。负跳空亦可能是信息延续或过度卖压回补。原始跳空本身不能给出无条件单调方向，本族用于控制算法信号是否仅在押开盘重估状态。
   horizon: 三个出场时点均需控制；本族不把多日动量文献直接当作09:35后方向依据。
   link_to_algo: Q2提供持仓者可卖存量面对的开盘估值状态；Q3区分算法单发生在已重估价格上还是原价格附近。它不识别真实持仓成本，也不将低开自动等同惜售。
@@ -22,7 +23,7 @@ availability:
   inputs:
   - 前一交易日收盘价
   - 当日开盘前已公开生效的公司行动与价格参考
-  - 当日09:25已收到的真实竞价价
+  - 当日09:35前已形成且已收到的日线open
   - 前一交易日有效行业归属
 data:
 - source: Doris股票日线及参考数据
@@ -35,18 +36,18 @@ data:
   frequency: 1d及事件
   coverage: 沪深股票
   point_in_time: true
-  note: 只读取T-1及更早日线，不从T日整行读取高低收量等未来字段
+  note: 只读取T-1及更早日线，不从T日整行读取高低收量等未来字段 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
   status: per_inventory_1027
-- source: Doris l2.snapshot / trade 开盘实际定价
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+- source: 公司股票日线开盘价
   fields:
-  - 已确认竞价价
-  - 竞价成交有效标记
-  frequency: 快照或逐笔
-  history_from: 2020-01-02（清单口径）
+  - open
+  frequency: 1d
+  history_from: 日线清单最早2000年
   coverage: 沪深股票
   point_in_time: true
-  note: 两市开盘成交来源仍需核验
-  status: to_check
+  status: per_inventory_1027
+  note: 依据 data-inventory-20261027.md；2026-10-30-round2-data-checks.md 两市日线 open 可读，深市样本与竞价成交价一致。只取已形成且已收到的当日open。
 computed_forms:
 - raw
 - industry_relative
@@ -56,7 +57,7 @@ overlap:
   nearest_existing: f76_algo_trend8_align；f78_algo_trend32_align；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength
   note: 旧列没有隔夜基准与机械除权调整；本族新增前收至真实开盘的独立价格段，并非更长的09:30后滑窗
   measured_max_abs_corr: null
-cost: C2
+cost: C0
 download_estimate: 无新增种类；开盘价从已有快照或逐笔核定。若已有开盘价实时验收缓存，可直接读取小表而无需重算逐笔。
 sources:
 - type: official
@@ -91,5 +92,13 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-GAP-STATE-001；文本起始行1336。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: idea
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过
+
+    成本改 C0，见 4.6'
+status: reviewed

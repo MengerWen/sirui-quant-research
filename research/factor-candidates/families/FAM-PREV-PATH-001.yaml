@@ -5,24 +5,70 @@ route: A
 a_question:
 - Q3
 - Q4
+- Q1
 role: control
 scope: stock
 logic:
-  mechanism: 推测。已有上涨或下跌会同时影响趋势跟随者、获利了结者和继续执行的机构。若算法单只是可见历史趋势的机械跟随，未控制历史收益会把趋势暴露误解释为独立的知情资金信息。
-  observation: 主量为T-1收盘相对T-2收盘的可比收益，使用当时已生效的分红送转和除权参考使两价可比；过去几日的累计收益及用前日连续竞价内的趋势与回撤描述其形成路径是本族变体；收盘竞价偏移另按下一族的基准需求机制解释，全部截至T-1。
-  prediction: 取值越高表示已有上涨暴露越大，越低表示已有下跌暴露越大；若当前算法信号只是追随旧价格趋势，控制本族后其独立方向解释应减弱。不预设09:35后收益的单调方向，因为未完成信息反应与库存回吐给出相反符号。
-  horizon: 用来解释10分钟、上午和收盘三个目标上的暴露；不把数周或数月动量结论直接搬到本周期。
-  link_to_algo: Q3检查所谓知情性是否只是历史趋势的代理；Q4检查状态切换是否源于过去涨跌与交易规则约束。此族是控制项，不自动认定昨日上涨使所有买卖方向的算法信号同时增强。
-  falsifier: 若不同历史路径下算法方向和后续价格关系不变，且控制该暴露不会改变对信号来源的解释，则历史趋势混淆这一解释缺少支持；不能用这种结果反推该控制量的数据无用。
+  mechanism: '报告a：
+
+    推测。已有上涨或下跌会同时影响趋势跟随者、获利了结者和继续执行的机构。若算法单只是可见历史趋势的机械跟随，未控制历史收益会把趋势暴露误解释为独立的知情资金信息。
+
+
+    报告b：
+
+    相同的前一日收盘涨幅可以来自全天平稳推进，也可以来自尾盘突然拉升、涨停封死或早盘冲高后回落。前者更符合持续执行或持续信息吸收，后者更可能已在某个局部时点集中完成价格调整。'
+  observation: '报告a：
+
+    主量为T-1收盘相对T-2收盘的可比收益，使用当时已生效的分红送转和除权参考使两价可比；过去几日的累计收益及用前日连续竞价内的趋势与回撤描述其形成路径是本族变体；收盘竞价偏移另按下一族的基准需求机制解释，全部截至T-1。
+
+
+    报告b：
+
+    将前一日复权收益拆成开盘到午间、午后到尾盘、最后若干分钟贡献，并记录日内高低点位置、收盘距最高/最低的距离以及近几日累计收益路径。'
+  prediction: '报告a：
+
+    取值越高表示已有上涨暴露越大，越低表示已有下跌暴露越大；若当前算法信号只是追随旧价格趋势，控制本族后其独立方向解释应减弱。不预设09:35后收益的单调方向，因为未完成信息反应与库存回吐给出相反符号。
+
+
+    报告b：
+
+    与今日算法方向一致、且前日收益由多个时段平稳累积的状态会增强今日算法信号；前日收益主要由尾盘单点跳升、冲高回落或连续极端上涨形成时，后续延续更弱，因此形状为非单调。'
+  horizon: '报告a：
+
+    用来解释10分钟、上午和收盘三个目标上的暴露；不把数周或数月动量结论直接搬到本周期。
+
+
+    报告b：
+
+    上午到收盘；路径衰竭主要影响较长持有期。'
+  link_to_algo: '报告a：
+
+    Q3检查所谓知情性是否只是历史趋势的代理；Q4检查状态切换是否源于过去涨跌与交易规则约束。此族是控制项，不自动认定昨日上涨使所有买卖方向的算法信号同时增强。
+
+
+    报告b：
+
+    Q1：平滑多时段推进更符合尚在进行的跨日执行。Q3：价格长期保留而非单点冲击，更符合信息逐步进入价格。'
+  falsifier: '报告a：
+
+    若不同历史路径下算法方向和后续价格关系不变，且控制该暴露不会改变对信号来源的解释，则历史趋势混淆这一解释缺少支持；不能用这种结果反推该控制量的数据无用。
+
+
+    报告b：
+
+    在前一日总收益相同的条件下，平滑推进、尾盘突拉和冲高回落对今日算法流的持续性没有差别。'
 direction:
   target: none
   sign: unknown
+  note: 报告a不预设方向；报告b认为温和趋势增强，极端单边且接近涨跌停时透支或反转。
 availability:
   decision_time: 09:35
   inputs:
   - T-1及更早日线收盘价
   - 截至T-1已生效且可知的除权除息与复权资料
   - 路径变体最晚使用T-1收盘前分钟线
+  - 前一交易日及更早复权日线
+  - 前一交易日分钟价格路径
 data:
 - source: 公司股票日线、分红、复权和交易日历
   fields:
@@ -35,15 +81,42 @@ data:
   coverage: stock
   point_in_time: true
   status: per_inventory_1027
+- source: 公司股票日线
+  fields:
+  - open
+  - high
+  - low
+  - close
+  - 复权因子
+  status: per_inventory_1027
+  frequency: 1d
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: 使用当时已知版本，历史参考数据及退市覆盖待核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: RQData 股票 1m
+  fields:
+  - open
+  - high
+  - low
+  - close
+  status: to_check
+  frequency: 1m或逐笔
+  history_from: 股票分钟2020年样本可得；L2清单自2020-01-02
+  coverage: 沪深股票
+  point_in_time: 分钟必须已完成且实际到达；标签与到达未全签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - raw
 - cs_rank
 - industry_relative
 - ts_zscore_own_history
 overlap:
-  nearest_existing: f78_algo_trend32_align；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength
-  note: 既有量只描述当日09:30至09:35内的秒级价格背景并与算法证据关联；本族添加截至前日的独立价格路径。历史窗口变体不另建族。 报告列名格式核对：f78_algo_trend8 → f78_algo_trend32_align；f79_algo_trend8
+  nearest_existing: f78_algo_trend32_align；f79_algo_trend32_oppose；f89_algo_contiguous_path_efficiency；f90_algo_max_drawdown_strength；f135_algo_max_runup_strength；f76_algo_trend8_align
+  note: '报告a：既有量只描述当日09:30至09:35内的秒级价格背景并与算法证据关联；本族添加截至前日的独立价格路径。历史窗口变体不另建族。 报告列名格式核对：f78_algo_trend8 → f78_algo_trend32_align；f79_algo_trend8
     → f79_algo_trend32_oppose。
+
+    报告b：旧列是今日 09:30–09:35 的短趋势与算法流关系；本族完全使用 T-1 及更早的价格路径。'
   measured_max_abs_corr: null
 cost: C0
 download_estimate: 无
@@ -58,5 +131,21 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-PREV-PATH-001；文本起始行631。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: specified
+- type: inference
+  checked: 'no'
+  note: 推测；跨日持续执行机制参考 Tóth et al. 2015，但具体前日路径分解为本项目设计。
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 前日收益形成路径与衰竭形态
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-PREVPATH-SHAPE-001；文本起始行434。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过
+status: reviewed

@@ -9,13 +9,55 @@ a_question:
 role: predictor
 scope: stock
 logic:
-  mechanism: 持续买入ETF的配置资金可能令做市或套利资金买入成分股进行库存对冲，卖出压力方向相反；也可能使用已有库存、其他ETF或期货对冲。因此ETF压力只表示潜在股票篮子需求，不是已确认的股票母单。
-  observation: 对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。
+  mechanism: '报告a：
+
+    持续买入ETF的配置资金可能令做市或套利资金买入成分股进行库存对冲，卖出压力方向相反；也可能使用已有库存、其他ETF或期货对冲。因此ETF压力只表示潜在股票篮子需求，不是已确认的股票母单。
+
+
+    报告b：
+
+    资金直接交易宽基或行业 ETF 时，ETF 做市、库存管理、申赎准备和套利对冲都可能带来一篮子股票的同步执行；若目标股算法流方向能被其所属高流动性 ETF 的共同压力很好解释，它的公司特质信息含量更低。'
+  observation: '报告a：
+
+    对每只可核历史成分的境内A股ETF，在[09:30,09:35)把主动买入成交金额减主动卖出成交金额，逐成交只计一次。对股票i，将各ETF差额乘i在该ETF中决策前最新公开且已生效的披露权益权重后求和，再除以i过去20个交易日平均成交额。分类不明成交不强分买卖；同时保留可分类成交覆盖率。股票不属于任何被覆盖ETF时记0，成分历史未知时记缺失。
     权重只是披露暴露映射，不是当日PCF买入量；只有名单而没有同口径历史权重时缺失。
-  prediction: 主假说为正方向：映射压力越偏买，个股09:35后受到的买方篮子压力越大、收益越高；越偏卖则相反。与个股算法买卖一致时可能解释同向执行来源，但不能仅凭一致性认定知情或非知情。
-  horizon: 主要10分钟至上午；只有ETF压力继续被转移到股票侧时才可能延长到收盘。
-  link_to_algo: Q1：外部篮子需求可能仍待执行；Q2：为个股增加同向或反向交易；Q3：提醒个股算法痕迹可能来自篮子对冲。这里没有把二级成交金额当真实母单余额，也不手写与个股算法方向的乘积。
-  falsifier: ETF主动压力之后股票篮子并无同向新增成交压力，或者压力被ETF价格回撤、期货对冲或库存消化且股票价格没有同向后续变化，则股票腿传导假说不成立；同时发生的共同新闻不能单独证明ETF因果领先。
+
+
+    报告b：
+
+    对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。'
+  prediction: '报告a：
+
+    主假说为正方向：映射压力越偏买，个股09:35后受到的买方篮子压力越大、收益越高；越偏卖则相反。与个股算法买卖一致时可能解释同向执行来源，但不能仅凭一致性认定知情或非知情。
+
+
+    报告b：
+
+    目标股算法流越能被 ETF 篮子压力解释，其作为特质知情流的信号强度越弱；在 ETF 压力与目标股算法方向相反时，目标股仍保持强算法流则更具有特质性。'
+  horizon: '报告a：
+
+    主要10分钟至上午；只有ETF压力继续被转移到股票侧时才可能延长到收盘。
+
+
+    报告b：
+
+    10 分钟和上午最强；持续 ETF 配置流可能延续到收盘。'
+  link_to_algo: '报告a：
+
+    Q1：外部篮子需求可能仍待执行；Q2：为个股增加同向或反向交易；Q3：提醒个股算法痕迹可能来自篮子对冲。这里没有把二级成交金额当真实母单余额，也不手写与个股算法方向的乘积。
+
+
+    报告b：
+
+    Q3：把“公司特质算法流”和“ETF/篮子机械流”分开。'
+  falsifier: '报告a：
+
+    ETF主动压力之后股票篮子并无同向新增成交压力，或者压力被ETF价格回撤、期货对冲或库存消化且股票价格没有同向后续变化，则股票腿传导假说不成立；同时发生的共同新闻不能单独证明ETF因果领先。
+
+
+    报告b：
+
+    ETF 隐含篮子方向与目标股算法流高度一致或完全相反时，目标股后续价格留存没有任何系统差别。'
 direction:
   target: return
   sign: positive
@@ -25,6 +67,9 @@ availability:
   - ETF[09:30,09:35)逐笔成交及可用方向；不晚于成交时的有效报价用于必要分类
   - 09:35前已公开且已生效的ETF成分权重，不能用今天收盘后或当前最新持仓回填历史
   - 股票T-20至T-1日成交额
+  - 当日有效的 ETF 成分和权重
+  - ETF 09:30–09:35 逐笔委托、成交、撤单和盘口
+  - 目标股 09:30–09:35 算法方向
 data:
 - source: Doris ETF l2.trade与官方快照
   fields:
@@ -53,15 +98,44 @@ data:
   point_in_time: true
   note: 所列是逻辑需求字段；精确列名、权重和发布时间可得性待核，不能视为已验证；PIT字段表示所要求的计算合同，不表示已验收。
   status: to_check
+- source: 公司 ETF 成分
+  fields:
+  - 成分股
+  - 权重
+  status: to_check
+- source: 公司 ETF L2
+  fields:
+  - order
+  - trade
+  - cancel
+  - snapshot
+  status: per_inventory_1027
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: ETF
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司股票 L2 与现有算法输出
+  fields:
+  - 算法方向
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - raw
 - ratio_to_adv
 - cs_rank
 - industry_relative
 - ts_zscore_own_history
+- other
 overlap:
-  nearest_existing: f110_taker_buy_pressure；f111_taker_sell_pressure；f127_algo_herding_follow
-  note: 旧列是同股算法识别证据下的主动压力/跟随；本族使用另一证券ETF的真实成交压力和历史成分网络。f110/f111不是金额，不用其乘成交额还原ETF流。
+  nearest_existing: f110_taker_buy_pressure；f111_taker_sell_pressure；f127_algo_herding_follow；f66_algo_ofi8_align；f70_algo_tradeflow8_align；f72_algo_aggressive
+  note: '报告a：旧列是同股算法识别证据下的主动压力/跟随；本族使用另一证券ETF的真实成交压力和历史成分网络。f110/f111不是金额，不用其乘成交额还原ETF流。
+
+    报告b：这些旧列只使用本股票自己的 OFI/成交流；本族使用 ETF 本身的跨证券订单流。'
   measured_max_abs_corr: null
 cost: C2
 download_estimate: 外部新下载无；新增公司ETF开盘逐笔及历史成分的批量读取。若未存带发布时间的历史权重，需要补齐这项参考数据；补齐前仅记录族，不以当前成分替代。
@@ -86,5 +160,51 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-ETF-PRESSURE-001；文本起始行2038。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: specified
+- type: paper
+  doi: 10.1111/jofi.12727
+  url: https://doi.org/10.1111/jofi.12727
+  authors: Ben-David, Franzoni & Moussawi
+  year: '2018'
+  title: Do ETFs Increase Volatility?
+  checked: 'no'
+  note: 'Ben-David, Franzoni & Moussawi, 2018, Do ETFs Increase Volatility?, Journal of Finance, DOI 10.1111/jofi.12727
+
+    美股；ETF 套利渠道可把非基本面流动性冲击传播到底层股票。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美国股票/ETF；支持 ETF 套利渠道把非基本面流动性冲击传播到底层证券。'
+- type: paper
+  doi: 10.1111/acfi.12437
+  url: https://doi.org/10.1111/acfi.12437
+  authors: Wang
+  year: '2019'
+  title: Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from the emerging
+    market in China
+  checked: 'no'
+  note: 'Wang, 2019, Do exchange-traded fund flows increase the volatility of the underlying index? Evidence from
+    the emerging market in China, Accounting & Finance, DOI 10.1111/acfi.12437
+
+    中国 70 只股票 ETF，日频；ETF 流与底层指数波动存在传导。
+
+    本轮书目核对：登记作者为Hua Wang、Liao Xu；报告简写Wang且未列Xu，原链接受限。保留原引文，待补全作者及核样本。
+
+    报告b文末的样本/支持范围原文：中国 70 只股票 ETF，日频；ETF 流和底层指数波动存在传导。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: ETF 压力对个股算法流的篮子解释度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-ETF-BASKET-001；文本起始行991。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等数据）
+
+    4.4；Doris 有 ETF 逐笔'
+status: idea
+computed_forms_note: 按 ETF 成分权重和 ETF 同时段活跃度映射到股票的篮子压力

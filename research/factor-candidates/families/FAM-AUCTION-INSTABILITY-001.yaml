@@ -8,12 +8,54 @@ a_question:
 role: conditioner
 scope: stock
 logic:
-  mechanism: 推测。竞价期间双向新增需求反复改变清算价，意味着开盘供需尚未收敛；随后识别到的拆单可能仍在回应暂时失衡，五分钟算法方向更容易被下一批对手单推翻。
-  observation: 将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。
-  prediction: 在相近算法方向强度、开盘净跳空与活跃度下，反复程度越高，算法单沿原方向推动价格并保持到出场的能力越弱；单边平稳移动的低值状态预期更有利于延续。价格从未变化且快照健康时可取零。
-  horizon: 09:35至09:45和11:29；收盘效应应弱于上午，除非分歧持续。
-  link_to_algo: Q3提供开盘重估是否反复的证据，Q4刻画原方向容易被推翻的状态；保留原始反复程度，由树与买卖算法信号交互。
-  falsifier: 在相近净跳空和成交容量下，高反复组的09:35后方向翻转并未增多、价格保留并未减弱，则不支持未收敛供需降低算法信号稳定性的解释；若差异仅来自丢帧或陈旧报价，则是数据问题而非机制。
+  mechanism: '报告a：
+
+    推测。竞价期间双向新增需求反复改变清算价，意味着开盘供需尚未收敛；随后识别到的拆单可能仍在回应暂时失衡，五分钟算法方向更容易被下一批对手单推翻。
+
+
+    报告b：
+
+    09:20–09:25 不可撤阶段中，新增委托需要接受更高的执行承诺；如果指示价格逐步移向最终开盘价并在尾段稳定，说明隔夜供需形成了较稳定的新均衡。若最后一分钟大幅来回跳动，开盘价更可能处在争夺和未完成价格发现中。'
+  observation: '报告a：
+
+    将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。
+
+
+    报告b：
+
+    使用 09:20–09:25 的虚拟/指示价格序列，量化最终开盘价之前的符号翻转次数、最后若干帧价格离散度。'
+  prediction: '报告a：
+
+    在相近算法方向强度、开盘净跳空与活跃度下，反复程度越高，算法单沿原方向推动价格并保持到出场的能力越弱；单边平稳移动的低值状态预期更有利于延续。价格从未变化且快照健康时可取零。
+
+
+    报告b：
+
+    竞价尾段越稳定且方向明确，随后与该方向一致的算法单信号越强；尾段频繁翻转，算法信号越弱。'
+  horizon: '报告a：
+
+    09:35至09:45和11:29；收盘效应应弱于上午，除非分歧持续。
+
+
+    报告b：
+
+    10 分钟和上午最强；如果对应隔夜信息，作用可延续到收盘。'
+  link_to_algo: '报告a：
+
+    Q3提供开盘重估是否反复的证据，Q4刻画原方向容易被推翻的状态；保留原始反复程度，由树与买卖算法信号交互。
+
+
+    报告b：
+
+    Q3：稳定竞价方向更符合隔夜信息已形成一致重估，随后同向算法流更可能继续吸收信息。Q4：竞价高度不稳定时，09:30 后算法单可能只是寻找新均衡过程的一部分。'
+  falsifier: '报告a：
+
+    在相近净跳空和成交容量下，高反复组的09:35后方向翻转并未增多、价格保留并未减弱，则不支持未收敛供需降低算法信号稳定性的解释；若差异仅来自丢帧或陈旧报价，则是数据问题而非机制。
+
+
+    报告b：
+
+    竞价尾段稳定度与随后同向算法流的留存/持续完全无关，或者所谓稳定度主要由数据快照频率机械产生。'
 direction:
   target: algo_signal_strength
   sign: negative
@@ -22,6 +64,9 @@ availability:
   inputs:
   - 当日09:20至09:25之前已到达的竞价快照
   - 截至前一交易日的20个有效交易日同窗快照
+  - 09:20–09:25 开盘集合竞价快照
+  - 09:25 最终开盘价
+  - 前一交易日复权收盘价
 data:
 - source: Doris l2.snapshot 开盘竞价投影
   fields:
@@ -33,14 +78,28 @@ data:
   point_in_time: true
   note: 字段语义与覆盖待核；重采样不能向前读取未来快照
   status: to_check
+- source: 公司开盘集合竞价快照
+  fields:
+  - 虚拟参考价
+  - 快照时间
+  - 最终竞价价
+  note: 字段路径已可读取；虚拟价及最终价业务语义仍需逐字段签收 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+  status: to_check
+  frequency: 逐快照
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
 computed_forms:
 - raw
 - ts_zscore_own_history
 - cs_rank
 - other
+- industry_relative
 overlap:
-  nearest_existing: f89_algo_contiguous_path_efficiency；f80_algo_short_volatility；f93_algo_spread_normalized_realized_volatility
-  note: 均涉及价格路径，但旧列是连续竞价短时状态并带算法证据归约；本族测开盘竞价虚拟清算价的折返，和竞价后段净修正具有不同机制
+  nearest_existing: f89_algo_contiguous_path_efficiency；f80_algo_short_volatility；f93_algo_spread_normalized_realized_volatility；f81_algo_recent_jump；f76_algo_trend8_align
+  note: '报告a：均涉及价格路径，但旧列是连续竞价短时状态并带算法证据归约；本族测开盘竞价虚拟清算价的折返，和竞价后段净修正具有不同机制
+
+    报告b：现有因子只从 09:30 连续竞价开始，本族完全位于开盘集合竞价阶段。'
   measured_max_abs_corr: null
 cost: C2
 download_estimate: 无新增种类；从现有库读取当日及历史竞价快照。
@@ -87,6 +146,51 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-AUCTION-INSTABILITY-001；文本起始行1076。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。
-review: []
-status: specified
+- type: paper
+  doi: 10.1093/rfs/13.3.627
+  url: https://doi.org/10.1093/rfs/13.3.627
+  authors: Madhavan & Panchapagesan
+  year: '2000'
+  title: 'Price Discovery in Auction Markets: A Look Inside the Black Box'
+  checked: 'no'
+  note: 'Madhavan & Panchapagesan, 2000, Price Discovery in Auction Markets: A Look Inside the Black Box, Review
+    of Financial Studies, DOI 10.1093/rfs/13.3.627
+
+    NYSE 开盘竞价订单级数据；研究开盘价格发现过程。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：NYSE 开盘竞价订单级数据；支持竞价价格发现机制。'
+- type: paper
+  doi: 10.1016/j.pacfin.2024.102577
+  url: https://doi.org/10.1016/j.pacfin.2024.102577
+  authors: Chu, Goodell & Li
+  year: '2024'
+  title: Are pre-opening periods important? Evidence from Chinese market lunch breaks
+  checked: 'no'
+  note: 'Chu, Goodell & Li, 2024, Are pre-opening periods important? Evidence from Chinese market lunch breaks,
+    Pacific-Basin Finance Journal, DOI 10.1016/j.pacfin.2024.102577
+
+    中国市场；比较早盘有预开盘竞价与午间再开盘，对隔夜公告的价格调整更快。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国市场；利用早盘竞价与午间再开盘差异，支持 pre-open 对隔夜信息的价格发现作用。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 不可撤阶段竞价价格发现稳定度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-AUCPRICE-STABILITY-001；文本起始行578。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+computed_forms_note: 将09:20至09:25之前的有效虚拟参考价按5秒网格向后对齐，只使用该网格时点之前已到达且不超过15秒的报价，取相邻价格变化绝对值之和减首尾净变化绝对值，转为bp；再除以过去20个有效交易日同窗、同样以各日起始虚拟价换算为bp的总绝对价变中位数。最后一笔实际竞价成交价只作独立终点核验，不与虚拟价重复采样；覆盖不足80%、中间缺口超过15秒或历史分母为零时缺失。；晚段指示价路径稳定度、翻转次数和最终价偏离
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等数据）
+
+    虚拟参考价字段的语义 `to_check`'
+status: reviewed

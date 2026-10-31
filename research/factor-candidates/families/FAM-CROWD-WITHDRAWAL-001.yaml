@@ -7,21 +7,66 @@ a_question:
 role: conditioner
 scope: market
 logic:
-  mechanism: 推测。许多股票同时发生算法相关报价退出，说明共同执行环境发生变化，但原f126识别的是冲击后抽离流动性，不能判定真实母单终止。若执行者退让，后续压力可能减少；若主要是被动对手盘撤供给，同样剩余主动流反而推得更远。
-  observation: 对每股旧因子f126_algo_shock_withdrawal的买卖侧值取平均，再与该股截至T−1最近20个有效交易日同口径90%分位比较；主量是超过自身历史阈值的股票占全市场有效股票数之比。历史不足10日或旧列不可观测的股票不进入分母，另存覆盖比例。连续的历史z-score市场均值是同族尺度形式。
-  prediction: 不指定统一单调符号。共同报价撤退更高且开盘末段同向主动执行也减速时，预期后续算法方向延续较弱；若主动压力仍持续而对侧供给退出，同样流量的后续同向价格幅度可能更强。双边f126均值不能区分这两种渠道，须与已发生执行速度、深度及补单状态由树共同解释。
-  horizon: 近端10分钟及上午；若只是瞬时撤换报价而快速重新执行，效应应很快消失，不预设持续到收盘。
-  link_to_algo: Q4：识别算法相关流动性广泛退出的市场状态，并区分执行退让与对手供给收缩两种含义；不是量化持仓拥挤度、去杠杆或母单停止的直接观测。
-  falsifier: 在分清开盘末段主动压力是否减速、对侧是否补回等可见状态后，撤退广度既不对应后续执行持续性变化，也不对应单位流量价格响应变化；或者广度完全是报价批量分发、缺失和识别版本造成，则这项共同退出状态没有所假设的经济含义。
+  mechanism: '报告a：
+
+    推测。许多股票同时发生算法相关报价退出，说明共同执行环境发生变化，但原f126识别的是冲击后抽离流动性，不能判定真实母单终止。若执行者退让，后续压力可能减少；若主要是被动对手盘撤供给，同样剩余主动流反而推得更远。
+
+
+    报告b：
+
+    当风险资本或执行意愿突然下降时，不只是成交方向同步，多个股票的挂单补充、算法续单和盘口承接会同时减少，撤单率则同步上升；此时原先依据正常流动性环境解释的算法单更容易失效。'
+  observation: '报告a：
+
+    对每股旧因子f126_algo_shock_withdrawal的买卖侧值取平均，再与该股截至T−1最近20个有效交易日同口径90%分位比较；主量是超过自身历史阈值的股票占全市场有效股票数之比。历史不足10日或旧列不可观测的股票不进入分母，另存覆盖比例。连续的历史z-score市场均值是同族尺度形式。
+
+
+    报告b：
+
+    将全市场股票按一分钟或更细时间箱聚合买卖两侧算法相关撤单强度、算法事件续发率下降和可见盘口深度下降，量化“很多股票同时停止续单并提高撤单”的程度。'
+  prediction: '报告a：
+
+    不指定统一单调符号。共同报价撤退更高且开盘末段同向主动执行也减速时，预期后续算法方向延续较弱；若主动压力仍持续而对侧供给退出，同样流量的后续同向价格幅度可能更强。双边f126均值不能区分这两种渠道，须与已发生执行速度、深度及补单状态由树共同解释。
+
+
+    报告b：
+
+    共同撤退越强，09:35 算法单信号整体越弱；如果同时是高算法拥挤状态，减弱应更明显。'
+  horizon: '报告a：
+
+    近端10分钟及上午；若只是瞬时撤换报价而快速重新执行，效应应很快消失，不预设持续到收盘。
+
+
+    报告b：
+
+    10 分钟到上午；若是全市场去杠杆，可持续到收盘。'
+  link_to_algo: '报告a：
+
+    Q4：识别算法相关流动性广泛退出的市场状态，并区分执行退让与对手供给收缩两种含义；不是量化持仓拥挤度、去杠杆或母单停止的直接观测。
+
+
+    报告b：
+
+    Q4：它测的不是哪边会涨，而是算法交易赖以执行和被市场承接的流动性环境是否正在共同撤退。'
+  falsifier: '报告a：
+
+    在分清开盘末段主动压力是否减速、对侧是否补回等可见状态后，撤退广度既不对应后续执行持续性变化，也不对应单位流量价格响应变化；或者广度完全是报价批量分发、缺失和识别版本造成，则这项共同退出状态没有所假设的经济含义。
+
+
+    报告b：
+
+    大范围同步撤单和深度收缩出现时，算法单信号的延续性与普通市场状态没有区别。'
 direction:
   target: algo_signal_strength
   sign: unknown
+  note: 报告a方向未知；报告b为 negative，共同流动性撤退使算法信号减弱。
 availability:
   decision_time: 09:35
   inputs:
   - 当日只消费09:35前事件的两市f126买卖侧值
   - 截至前一交易日最近20个有效交易日相同版本f126
   - 09:35已知数据覆盖状态
+  - 全市场 09:30–09:35 逐笔撤单
+  - 全市场 09:30–09:35 快照或现有盘口/算法事件输出
 data:
 - source: 现有两市算法因子历史表
   fields:
@@ -35,14 +80,28 @@ data:
   point_in_time: true
   note: 直接复用已截断的现有列，不把未来回填识别结果用于历史09:35。
   status: to_check
+- source: 公司股票 L2 cancel/order/snapshot
+  fields:
+  - 撤单时间
+  - 方向
+  - 盘口深度
+  status: per_inventory_1027
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - raw
 - ts_zscore_own_history
 - change_vs_prev_day
 - other
+- vs_prior_window
 overlap:
-  nearest_existing: f126_algo_shock_withdrawal；f118_withdraw_spread_widening；f119_withdraw_volatility_jump
-  note: 基础信号完全复用原列，没有声称新的单股撤单识别逻辑；新增部分仅为同股历史异常阈值和全市场共同撤退广度。f118/f119作为同族不同撤退语义的变体，不再拆族。
+  nearest_existing: f126_algo_shock_withdrawal；f118_withdraw_spread_widening；f119_withdraw_volatility_jump；cph01_cancel_phase_kernel_energy；cph02_cancel_phase_cross_cycle_coherence；f59_algo_queue_crowded
+  note: '报告a：基础信号完全复用原列，没有声称新的单股撤单识别逻辑；新增部分仅为同股历史异常阈值和全市场共同撤退广度。f118/f119作为同族不同撤退语义的变体，不再拆族。
+
+    报告b：旧列识别单股内部撤单节奏和队列拥挤；本族测不同股票之间是否在同一时刻共同撤退。'
   measured_max_abs_corr: null
 cost: C0
 download_estimate: 无；仅对每日09:35已计算的因子缓存做截面和历史聚合，不追加回放。C0指本轮新增处理成本，不代表原底层因子来自日线。
@@ -57,6 +116,34 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-CROWD-WITHDRAWAL-001；文本起始行361。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
+- type: paper
+  doi: 10.1016/j.finmar.2010.07.005
+  url: https://doi.org/10.1016/j.finmar.2010.07.005
+  authors: Khandani & Lo
+  year: '2011'
+  title: What happened to the quants in August 2007? Evidence from factors and transactions data
+  checked: 'no'
+  note: 'Khandani & Lo, 2011, What happened to the quants in August 2007? Evidence from factors and transactions
+    data, Journal of Financial Markets, DOI 10.1016/j.finmar.2010.07.005
+
+    美股 2007 年量化危机；交易数据支持共同去杠杆与做市风险资本撤退的机制。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：美股 2007 年，高频交易与组合数据；支持共同去杠杆/流动性撤退作为 regime，而非 A 股直接证据。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 跨股票共同撤退强度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-CROWD-RETREAT-002；文本起始行194。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
 computed_forms_note: 对每股旧因子f126_algo_shock_withdrawal的买卖侧值取平均，再与该股截至T−1最近20个有效交易日同口径90%分位比较；主量是超过自身历史阈值的股票占全市场有效股票数之比。历史不足10日或旧列不可观测的股票不进入分母，另存覆盖比例。连续的历史z-score市场均值是同族尺度形式。
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过
+status: reviewed

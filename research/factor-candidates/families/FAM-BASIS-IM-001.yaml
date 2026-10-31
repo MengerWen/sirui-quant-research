@@ -2,26 +2,58 @@ family_id: FAM-BASIS-IM-001
 dimension_id: DIM-FUT-BASIS
 name: 中证 1000 期指年化基差
 route: A
-a_question: [Q4]
+a_question:
+- Q4
 role: conditioner
 scope: market
 logic:
-  mechanism: 量化中性产品用 IM 空头对冲。贴水加深、快速走阔，说明对冲成本上升，中性产品承压，可能被动减仓。
-  observation: IM 主力合约相对中证 1000 的年化基差，看水平和相对前一日的变化。
+  mechanism: 量化中性产品用 IM 空头对冲。贴水加深、快速走阔时，已有空头按市值计是盈利的，但新开对冲和移仓的成本上升，中性产品的对冲成本变高、承压，可能被动减仓。（第 2 轮审核修改，用户 2026-10-31
+    确认）
+  observation: 用实际持有的 IM 主力合约相对中证 1000 计算年化基差，观察水平及相对前一日的变化；主力规则沿用米筐全期取数 PLAN（rule=0, rank=1），相对前一日变化使用同一实际合约，不用连续合约拼接。报告a未给到期前
+    N 个交易日的具体数值，换月天数待定；到期日不年化。分钟价格只取09:35前已完成且实际可得的共同端点。（第 2 轮审核修改，用户 2026-10-31 确认）
   prediction: 基差越深、走阔越快，当天算法单信号的多空收益越小，甚至反向。
   horizon: 当日到收盘
   link_to_algo: 算法单资金里有一部分来自中性产品调仓；这部分资金变成被动交易时，算法单信号的含义会变。
   falsifier: 按基差分档后，算法单信号的多空收益不随基差变化。
-direction: {target: algo_signal_strength, sign: negative}
+direction:
+  target: algo_signal_strength
+  sign: negative
 availability:
-  decision_time: "09:35"
-  inputs: [IM 主力合约 09:30–09:35 的 1 分钟线, 中证 1000 同时段的 1 分钟线, 前一交易日收盘基差]
+  decision_time: 09:35
+  inputs:
+  - IM 主力合约 09:30–09:35 的 1 分钟线
+  - 中证 1000 同时段的 1 分钟线
+  - 前一交易日收盘基差
 data:
-  - {source: "rqdata get_price 1m（期货、指数）", fields: [close, volume], frequency: 1m, history_from: "2022-07-22", coverage: market, point_in_time: true, status: to_check}
-computed_forms: [raw, change_vs_prev_day, ts_zscore_own_history]
-overlap: {nearest_existing: none, note: 现有因子库里没有期货信息}
+- source: rqdata get_price 1m（期货、指数）
+  fields:
+  - close
+  - volume
+  frequency: 1m
+  history_from: '2022-07-22'
+  coverage: market
+  point_in_time: true
+  status: to_check
+computed_forms:
+- raw
+- change_vs_prev_day
+- ts_zscore_own_history
+overlap:
+  nearest_existing: none
+  note: 现有因子库里没有期货信息
 cost: C1
 sources:
-  - {type: oral, who: 邹哥, date: "2026-10-27", note: 今年 7–8 月 alpha crash 期间，年化基差从 7–8 扩大到十几二十，算法单信号反向, checked: no}
+- type: oral
+  who: 邹哥
+  date: '2026-10-27'
+  note: 今年 7–8 月 alpha crash 期间，年化基差从 7–8 扩大到十几二十，算法单信号反向
+  checked: 'no'
+- type: research_report
+  who: 用户提供的GPT报告a
+  date: '2026-10-31'
+  title: 中证1000期指年化基差压力
+  url: ../sources/2026-10-31-round2-a.md
+  note: 既有族第88行起；实际合约、到期年化与换月口径；换月天数原文未给。
+  checked: 'no'
 status: idea
 review: []

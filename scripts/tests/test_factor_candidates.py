@@ -429,12 +429,18 @@ def test_real_reference_inventory_exactly_matches_formal_scope(market, scope_nam
     assert hashlib.sha256(json.dumps(source_columns, separators=(",", ":")).encode()).hexdigest() == authority["columns_sha256"]
 
 
-def test_seed_preserves_readme_example_and_user_priority():
+def test_basis_preserves_user_direction_and_priority_with_approved_contract():
     catalog = validator.load_catalog()
     readme = (catalog.root / "README.md").read_text(encoding="utf-8")
     example = readme.split("```yaml\n", 1)[1].split("```", 1)[0]
     seed_path = catalog.root / "families/FAM-BASIS-IM-001.yaml"
-    assert seed_path.read_text(encoding="utf-8") == example
+    seed = yaml.load(seed_path.read_text(encoding="utf-8"), Loader=validator.CandidateLoader)
+    initial = yaml.load(example, Loader=validator.CandidateLoader)
+    assert seed["direction"] == initial["direction"]
+    assert seed["logic"]["falsifier"] == initial["logic"]["falsifier"]
+    assert seed["sources"][0] == initial["sources"][0]
+    assert "rule=0, rank=1" in seed["logic"]["observation"]
+    assert "换月天数待定" in seed["logic"]["observation"]
     dimension = next(item for item in catalog.dimensions if item["dimension_id"] == "DIM-FUT-BASIS")
     assert dimension["status"] == "idea" and dimension["priority"] == "P0"
     assert "Q4" in dimension["routes"]

@@ -8,21 +8,67 @@ a_question:
 role: predictor
 scope: stock
 logic:
-  mechanism: 推测。受冲击成本和参与率约束的执行者分批成交；若09:35仍在执行，相对于该股正常成交容量越大的同向执行需求，后续同向压力越可能达到不能被普通对手盘轻易吸收的规模。可见成交规模也可能来自已结束的大任务，所以本族不识别真实母单余额。
-  observation: 对09:30至09:35前每笔真实成交，按主动方订单的正式算法union识别证据U乘成交额，主动买入取正、主动卖出取负，求和后除以截至T-1过去20个交易日的日成交额均值。主动方判定沿两市正式合同，不可靠的方向不强行填补。U为证据强度而非概率；同一订单多模板命中沿union取最大值，每笔成交仅累计一次；只有09:35前成熟的证据可用。本量不包含被动算法执行。停牌日不作零容量，20日中至少15个有效日，否则缺失。
-  prediction: 主量买正卖负；正值越大，假设后续仍有执行，则09:35后收益偏正，负值绝对值越大则偏负。极端大值可能是收尾，不能另宣称大值必然意味着剩余量更多；这个例外由执行速度、价格响应等状态另行刻画。
-  horizon: 10分钟至收盘；越长的效果要求后续执行确实持续。
-  link_to_algo: Q1提供已观察到的主动执行负载而非完整进度或剩余量估计；Q2比较同样主动算法成交证据在不同正常容量下的潜在推价力度。与当前算法方向和其他状态的交互交给模型。
-  falsifier: 若较大的有符号负载只对应09:35前已结束的执行，之后的同向识别成交不增加；或同向执行继续但其后价格没有对应方向响应，则剩余需求推动价格的解释不成立。
+  mechanism: '报告a：
+
+    推测。受冲击成本和参与率约束的执行者分批成交；若09:35仍在执行，相对于该股正常成交容量越大的同向执行需求，后续同向压力越可能达到不能被普通对手盘轻易吸收的规模。可见成交规模也可能来自已结束的大任务，所以本族不识别真实母单余额。
+
+
+    报告b：
+
+    母单执行者受参与率和市场容量约束。09:35 前已经成交的算法量只有放进该股通常能承载多少开盘成交、全天成交的尺度里，才能判断这是一笔小任务、正常任务还是已经大量占用流动性的异常任务。'
+  observation: '报告a：
+
+    对09:30至09:35前每笔真实成交，按主动方订单的正式算法union识别证据U乘成交额，主动买入取正、主动卖出取负，求和后除以截至T-1过去20个交易日的日成交额均值。主动方判定沿两市正式合同，不可靠的方向不强行填补。U为证据强度而非概率；同一订单多模板命中沿union取最大值，每笔成交仅累计一次；只有09:35前成熟的证据可用。本量不包含被动算法执行。停牌日不作零容量，20日中至少15个有效日，否则缺失。
+
+
+    报告b：
+
+    09:30–09:35 已识别算法成交金额分别除以过去若干交易日的日均成交额，以及过去若干交易日同一 09:30–09:35 时段的平均成交额；可同时保留全市场成交量的当前异常程度作为正常曲线修正。'
+  prediction: '报告a：
+
+    主量买正卖负；正值越大，假设后续仍有执行，则09:35后收益偏正，负值绝对值越大则偏负。极端大值可能是收尾，不能另宣称大值必然意味着剩余量更多；这个例外由执行速度、价格响应等状态另行刻画。
+
+
+    报告b：
+
+    对信号强度预计为倒 U 型：占正常容量很低时，母单可能太小；中等偏高时更符合尚在执行的大任务；极端高时可能已接近收尾或已经造成流动性冲击，后续延续反而下降。'
+  horizon: '报告a：
+
+    10分钟至收盘；越长的效果要求后续执行确实持续。
+
+
+    报告b：
+
+    10 分钟、上午和收盘都可能出现；越接近 Q1 的跨时段持续执行，越应在 11:29 和收盘体现。'
+  link_to_algo: '报告a：
+
+    Q1提供已观察到的主动执行负载而非完整进度或剩余量估计；Q2比较同样主动算法成交证据在不同正常容量下的潜在推价力度。与当前算法方向和其他状态的交互交给模型。
+
+
+    报告b：
+
+    Q1：给已执行算法量一个母单进度的容量标尺。Q2：同样的剩余量相对于正常成交容量越大，潜在冲击越大。'
+  falsifier: '报告a：
+
+    若较大的有符号负载只对应09:35前已结束的执行，之后的同向识别成交不增加；或同向执行继续但其后价格没有对应方向响应，则剩余需求推动价格的解释不成立。
+
+
+    报告b：
+
+    容量占用从很小到极端大时，后续算法持续性完全没有任何生命周期形状，且极端占用也不表现出完成或冲击饱和迹象。'
 direction:
   target: return
-  sign: positive
+  sign: nonmonotonic
+  note: 报告a：有符号负载对收益单调为正；报告b：按容量占用大小，对算法信号强度为倒 U 型。
 availability:
   decision_time: 09:35
   inputs:
   - 09:30至09:35前已实际收到的逐笔成交、主动方向与订单引用
   - 仅以09:35前证据生成的逐单union识别结果
   - T-1及更早20个交易日的日成交额和交易状态
+  - 09:30–09:35 已发生的算法成交金额
+  - 前一交易日及更早的日成交额
+  - 过去交易日 09:30–09:35 同时段成交额
 data:
 - source: 公司L2成交、委托及现有识别引擎的逐单归因工件；若只保留344/340列，须重新生成工件
   fields:
@@ -48,15 +94,46 @@ data:
   coverage: stock
   point_in_time: true
   status: per_inventory_1027
+- source: 公司股票 L2
+  fields:
+  - 成交价
+  - 成交量
+  - 算法识别结果
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司股票日线
+  fields:
+  - 成交额
+  status: per_inventory_1027
+  frequency: 1d
+  history_from: 股票日线最早2000年（清单）；参考表逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: 使用当时已知版本，历史参考数据及退市覆盖待核
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 公司历史 L2 或 RQData 股票 1m
+  fields:
+  - 历史同时段成交额
+  status: to_check
+  frequency: 1m或逐笔
+  history_from: 股票分钟2020年样本可得；L2清单自2020-01-02
+  coverage: 沪深股票
+  point_in_time: 分钟必须已完成且实际到达；标签与到达未全签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - ratio_to_adv
 - ts_zscore_own_history
 - cs_rank
 - industry_relative
 overlap:
-  nearest_existing: f54_algo_union_strength
-  note: f54是识别证据按有效新订单数归约，不是成交金额占比。本族增加真实成交金额关联与历史容量；不能用f54乘当期成交额代替。若以后已存在同口径的识别加权主动成交金额，则本族的ADV版本只属于该金额量的标准化变体。
+  nearest_existing: f54_algo_union_strength；f72_algo_aggressive；f73_algo_depth_consuming；f37_complete_c
+  note: '报告a：f54是识别证据按有效新订单数归约，不是成交金额占比。本族增加真实成交金额关联与历史容量；不能用f54乘当期成交额代替。若以后已存在同口径的识别加权主动成交金额，则本族的ADV版本只属于该金额量的标准化变体。
     报告列名格式核对：f54_algo_union_strength__side_buy → f54_algo_union_strength。
+
+    报告b：旧列测算法痕迹和窗口内完成特征；本族新增历史正常容量分母，不使用当日收盘后的总成交额。'
   measured_max_abs_corr: null
 cost: C3
 download_estimate: 无
@@ -82,5 +159,33 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EXEC-LOAD-001；文本起始行426。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: specified
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, Market Microstructure and Liquidity,
+    DOI 10.1142/S2382626615500094
+
+    约 40 万条欧洲 2010 年机构 metaorders；参与率、持续时间与冲击和冲击衰减相关。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 已执行量占正常开盘容量
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-PROGRESS-CAP-001；文本起始行241。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过（等 4.1）
+status: reviewed

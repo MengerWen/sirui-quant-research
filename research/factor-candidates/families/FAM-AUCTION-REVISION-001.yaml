@@ -4,15 +4,58 @@ name: 竞价后段重定价
 route: A
 a_question:
 - Q3
+- Q4
 role: predictor
 scope: stock
 logic:
-  mechanism: 推测。开盘前分批到达的投资者在竞价后段补充有价格约束的订单，使清算价格修正；若一部分信息解读或配置任务尚未结束，连续交易中的算法单可能继续执行同一方向的重估。后段报价承诺并不等于知情交易证明。
-  observation: 以09:20之后30秒内的第一帧有效虚拟参考价为起点，以已确认09:25竞价成交价为终点，计算终点相对起点的价格变化bp，向上为正。起点无有效虚拟价、最终无竞价成交或字段语义未核时为缺失。历史标准化只用截至T-1的同口径序列；不以最终价相对昨收替代本量。
-  prediction: 基线假说为数值越正，09:35之后收益越高；越负，收益越低。若后段重估已在09:35前全部吸收，则后续作用应消失，不能据竞价方向强行判定算法单知情。
-  horizon: 首先应在09:35至09:45出现，信息继续消化时可延续至11:29；仅有跨日效应不满足本任务。
-  link_to_algo: Q3。补充算法单出现之前的独立定价路径；算法买入与后段上修相遇，支持其延续新估值的解释；买入与后段下修相遇则需要另一种解释。两者关系交给树学习，不预先相乘。
-  falsifier: 在最终隔夜跳空、竞价成交规模和09:30至09:35已发生价格变化相近时，后段上修既没有后续同向交易压力，也没有更高的未来收益，或稳定反向，则本族的延迟重估机制被否定。
+  mechanism: '报告a：
+
+    推测。开盘前分批到达的投资者在竞价后段补充有价格约束的订单，使清算价格修正；若一部分信息解读或配置任务尚未结束，连续交易中的算法单可能继续执行同一方向的重估。后段报价承诺并不等于知情交易证明。
+
+
+    报告b：
+
+    09:20–09:25 不可撤阶段中，新增委托需要接受更高的执行承诺；如果指示价格逐步移向最终开盘价并在尾段稳定，说明隔夜供需形成了较稳定的新均衡。若最后一分钟大幅来回跳动，开盘价更可能处在争夺和未完成价格发现中。'
+  observation: '报告a：
+
+    以09:20之后30秒内的第一帧有效虚拟参考价为起点，以已确认09:25竞价成交价为终点，计算终点相对起点的价格变化bp，向上为正。起点无有效虚拟价、最终无竞价成交或字段语义未核时为缺失。历史标准化只用截至T-1的同口径序列；不以最终价相对昨收替代本量。
+
+
+    报告b：
+
+    使用 09:20–09:25 的虚拟/指示价格序列，量化最终开盘价之前的单向漂移比例，以及最终开盘价与 09:24–09:25 指示价中心的偏离。'
+  prediction: '报告a：
+
+    基线假说为数值越正，09:35之后收益越高；越负，收益越低。若后段重估已在09:35前全部吸收，则后续作用应消失，不能据竞价方向强行判定算法单知情。
+
+
+    报告b：
+
+    竞价尾段越稳定且方向明确，随后与该方向一致的算法单信号越强；最终价偏离晚段指示价越大，算法信号越弱。'
+  horizon: '报告a：
+
+    首先应在09:35至09:45出现，信息继续消化时可延续至11:29；仅有跨日效应不满足本任务。
+
+
+    报告b：
+
+    10 分钟和上午最强；如果对应隔夜信息，作用可延续到收盘。'
+  link_to_algo: '报告a：
+
+    Q3。补充算法单出现之前的独立定价路径；算法买入与后段上修相遇，支持其延续新估值的解释；买入与后段下修相遇则需要另一种解释。两者关系交给树学习，不预先相乘。
+
+
+    报告b：
+
+    Q3：稳定竞价方向更符合隔夜信息已形成一致重估，随后同向算法流更可能继续吸收信息。Q4：竞价高度不稳定时，09:30 后算法单可能只是寻找新均衡过程的一部分。'
+  falsifier: '报告a：
+
+    在最终隔夜跳空、竞价成交规模和09:30至09:35已发生价格变化相近时，后段上修既没有后续同向交易压力，也没有更高的未来收益，或稳定反向，则本族的延迟重估机制被否定。
+
+
+    报告b：
+
+    竞价尾段稳定度与随后同向算法流的留存/持续完全无关，或者所谓稳定度主要由数据快照频率机械产生。'
 direction:
   target: return
   sign: positive
@@ -22,6 +65,9 @@ availability:
   - 当日09:20至09:25已收到的竞价快照
   - 当日09:25已确认的竞价成交价
   - 截至前一交易日收盘的同口径历史
+  - 09:20–09:25 开盘集合竞价快照
+  - 09:25 最终开盘价
+  - 前一交易日复权收盘价
 data:
 - source: Doris l2.snapshot 开盘竞价投影
   fields:
@@ -42,16 +88,31 @@ data:
   frequency: 逐笔
   coverage: 沪深股票
   point_in_time: true
-  note: 沪市最终撮合记录位置待核，不由窄窗无记录推断无竞价
+  note: 沪市最终撮合记录位置待核，不由窄窗无记录推断无竞价 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
   status: to_check
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+- source: 公司开盘集合竞价快照
+  fields:
+  - 虚拟参考价
+  - 快照时间
+  - 最终竞价价
+  note: 字段路径已可读取；虚拟价及最终价业务语义仍需逐字段签收 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+  status: to_check
+  frequency: 逐快照
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
 computed_forms:
 - raw
 - cs_rank
 - industry_relative
 - ts_zscore_own_history
+- other
 overlap:
-  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f78_algo_trend32_align；f79_algo_trend32_oppose
-  note: 旧列在09:30至09:35内部以算法证据调节短时趋势；本族测09:20至09:25虚拟清算价到实际竞价价的修正，不是旧列换分母
+  nearest_existing: f76_algo_trend8_align；f77_algo_trend8_oppose；f78_algo_trend32_align；f79_algo_trend32_oppose；f81_algo_recent_jump
+  note: '报告a：旧列在09:30至09:35内部以算法证据调节短时趋势；本族测09:20至09:25虚拟清算价到实际竞价价的修正，不是旧列换分母
+
+    报告b：现有因子只从 09:30 连续竞价开始，本族完全位于开盘集合竞价阶段。'
   measured_max_abs_corr: null
 cost: C2
 download_estimate: 无新增数据种类；需读取已有竞价快照并核验两市字段，历史标准化另取过去20个有效交易日同窗快照。
@@ -111,5 +172,51 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-AUCTION-REVISION-001；文本起始行984。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: idea
+- type: paper
+  doi: 10.1093/rfs/13.3.627
+  url: https://doi.org/10.1093/rfs/13.3.627
+  authors: Madhavan & Panchapagesan
+  year: '2000'
+  title: 'Price Discovery in Auction Markets: A Look Inside the Black Box'
+  checked: 'no'
+  note: 'Madhavan & Panchapagesan, 2000, Price Discovery in Auction Markets: A Look Inside the Black Box, Review
+    of Financial Studies, DOI 10.1093/rfs/13.3.627
+
+    NYSE 开盘竞价订单级数据；研究开盘价格发现过程。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：NYSE 开盘竞价订单级数据；支持竞价价格发现机制。'
+- type: paper
+  doi: 10.1016/j.pacfin.2024.102577
+  url: https://doi.org/10.1016/j.pacfin.2024.102577
+  authors: Chu, Goodell & Li
+  year: '2024'
+  title: Are pre-opening periods important? Evidence from Chinese market lunch breaks
+  checked: 'no'
+  note: 'Chu, Goodell & Li, 2024, Are pre-opening periods important? Evidence from Chinese market lunch breaks,
+    Pacific-Basin Finance Journal, DOI 10.1016/j.pacfin.2024.102577
+
+    中国市场；比较早盘有预开盘竞价与午间再开盘，对隔夜公告的价格调整更快。
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：中国市场；利用早盘竞价与午间再开盘差异，支持 pre-open 对隔夜信息的价格发现作用。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 不可撤阶段竞价价格发现稳定度
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-AUCPRICE-STABILITY-001；文本起始行578。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等数据）
+
+    同上；并入 AUCPRICE-STABILITY 的单向漂移变体'
+status: reviewed
+computed_forms_note: 晚段指示价路径稳定度、翻转次数和最终价偏离

@@ -7,13 +7,55 @@ a_question:
 role: predictor
 scope: stock
 logic:
-  mechanism: 推测。按市场成交进度参与的执行者，在市场整体交易放缓时仍提高自身参与程度，说明其执行意愿没有随开盘脉冲一起消失；相反，自身成交占比先高后低可能意味着任务暂停、完成或转向被动等待。
-  observation: 分别在09:30至09:32前和09:33至09:35前，计算买正卖负的union识别加权主动成交金额除以该段全部真实成交额；主量为后段比例减前段比例。两段同用FAM-EXEC-LOAD-001的逐单归因和去重口径。任一段没有有效成交、识别证据未成熟或覆盖不合格时置缺失，不将无覆盖当零；中间一分钟不参与主量。
+  mechanism: '报告a：
+
+    推测。按市场成交进度参与的执行者，在市场整体交易放缓时仍提高自身参与程度，说明其执行意愿没有随开盘脉冲一起消失；相反，自身成交占比先高后低可能意味着任务暂停、完成或转向被动等待。
+
+
+    报告b：
+
+    一个仍在积极执行的母单通常会持续释放子单；如果最近一两分钟的算法执行速度相对于该股正常开盘成交曲线仍在上升，更像任务尚在展开，而不是已经进入尾声。'
+  observation: '报告a：
+
+    分别在09:30至09:32前和09:33至09:35前，计算买正卖负的union识别加权主动成交金额除以该段全部真实成交额；主量为后段比例减前段比例。两段同用FAM-EXEC-LOAD-001的逐单归因和去重口径。任一段没有有效成交、识别证据未成熟或覆盖不合格时置缺失，不将无覆盖当零；中间一分钟不参与主量。
     两段须采用可比的识别证据成熟规则并记录有效覆盖；不能把尾段右删失或待确认标签当作成交为零和执行减速。无法形成可比成熟口径时，本族缺失。
-  prediction: 数值越大表示买方相对参与程度上升或卖方退潮，后续收益偏正；越负表示卖方相对参与程度上升或买方退潮，后续收益偏负。买卖两侧各自的加速量可以作为同族变体，但不得把双边同时活跃误写成净买入。
-  horizon: 最直接是09:35后10分钟；上午或收盘方向须以执行没有重新减速为条件。
-  link_to_algo: Q1不估算总剩余金额，而是回答执行是否仍在补充新的同向压力；同一累计负载下，末段参与加速与前高后低代表不同执行阶段。
-  falsifier: 若相对参与加速之后紧接的是同方向成交消失或反向执行，并且并无后续同向价格响应，则加速代表未完成执行的假说被否定。仅市场总成交量同步变大而比例不变，不算支持本机制。
+
+
+    报告b：
+
+    将 09:30–09:35 分成前后若干已完成子窗口，比较算法成交金额增量占各子窗口历史正常成交额的比例；核心量是后段参与强度减前段参与强度，而不是简单比较原始成交量。'
+  prediction: '报告a：
+
+    数值越大表示买方相对参与程度上升或卖方退潮，后续收益偏正；越负表示卖方相对参与程度上升或买方退潮，后续收益偏负。买卖两侧各自的加速量可以作为同族变体，但不得把双边同时活跃误写成净买入。
+
+
+    报告b：
+
+    相对正常成交曲线的算法执行速度越加速，09:35 后同方向算法压力越可能继续，算法单信号越强；明显减速则更像进入收尾。'
+  horizon: '报告a：
+
+    最直接是09:35后10分钟；上午或收盘方向须以执行没有重新减速为条件。
+
+
+    报告b：
+
+    主要影响 10 分钟和上午；连续多分钟保持加速时可延续至收盘。'
+  link_to_algo: '报告a：
+
+    Q1不估算总剩余金额，而是回答执行是否仍在补充新的同向压力；同一累计负载下，末段参与加速与前高后低代表不同执行阶段。
+
+
+    报告b：
+
+    Q1：直接把“最近执行速度是否还在上升”作为母单剩余执行概率的代理。'
+  falsifier: '报告a：
+
+    若相对参与加速之后紧接的是同方向成交消失或反向执行，并且并无后续同向价格响应，则加速代表未完成执行的假说被否定。仅市场总成交量同步变大而比例不变，不算支持本机制。
+
+
+    报告b：
+
+    加速和减速状态在后续算法事件出现率、同方向成交或收益延续上没有任何差异。'
 direction:
   target: return
   sign: positive
@@ -22,6 +64,8 @@ availability:
   inputs:
   - 09:30至09:35前已实际收到的逐笔成交
   - 识别证据观察期在09:35前结束的逐单union及成交关联
+  - 09:30–09:35 内逐笔算法成交时间和金额
+  - 历史交易日相同分钟位置的成交额曲线
 data:
 - source: 公司L2及现有引擎逐单归因；与FAM-EXEC-LOAD-001共享工件
   fields:
@@ -36,13 +80,37 @@ data:
   coverage: stock
   point_in_time: true
   status: to_check
+- source: 公司股票 L2
+  fields:
+  - 成交时间
+  - 成交价
+  - 成交量
+  - 算法识别结果
+  status: to_check
+  frequency: tick
+  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
+  coverage: 沪深股票
+  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+- source: 历史股票 L2 或分钟线
+  fields:
+  - 分分钟成交额
+  status: to_check
+  frequency: 1m或逐笔
+  history_from: 股票分钟2020年样本可得；L2清单自2020-01-02
+  coverage: 沪深股票
+  point_in_time: 分钟必须已完成且实际到达；标签与到达未全签收
+  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
 computed_forms:
 - raw
 - vs_prior_window
 - ts_zscore_own_history
+- other
 overlap:
-  nearest_existing: f27_childseq_c；f37_complete_c；f109_taker_child_execution；dm12_persistent
-  note: 既有因子测同向子单序列、候选链内完成特征或五个分钟箱的持续性熵。本族测市场成交量归一后的前后段执行速率差；不将f37名称中的complete理解为已观察到真实母单完成。
+  nearest_existing: f27_childseq_c；f37_complete_c；f109_taker_child_execution；dm12_persistent；f30_longrun_c；f31_hcrun_c；dm11_recent
+  note: '报告a：既有因子测同向子单序列、候选链内完成特征或五个分钟箱的持续性熵。本族测市场成交量归一后的前后段执行速率差；不将f37名称中的complete理解为已观察到真实母单完成。
+
+    报告b：旧因子测窗口内持续、近期或完成形态；本族把这种时间形态相对于该股历史正常成交曲线做进度解释。'
   measured_max_abs_corr: null
 cost: C3
 download_estimate: 无
@@ -68,5 +136,33 @@ sources:
   url: ../sources/2026-10-31-round2-a.md
   note: 原报告族ID=FAM-EXEC-PACE-001；文本起始行501。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-review: []
-status: specified
+- type: paper
+  doi: 10.1142/S2382626615500094
+  url: https://doi.org/10.1142/S2382626615500094
+  authors: Bacry et al.
+  year: '2015'
+  title: Market Impacts and the Life Cycle of Investors Orders
+  checked: 'no'
+  note: 'Bacry et al., 2015, Market Impacts and the Life Cycle of Investors Orders, DOI 10.1142/S2382626615500094
+
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
+
+    报告b文末的样本/支持范围原文：欧洲市场，2010 年，约 40 万条真实机构 metaorders；支持参与率、持续时间、冲击和衰减的 Q1/Q2 机制。'
+- type: research_report
+  who: 用户提供的GPT报告b
+  date: '2026-10-31'
+  title: 算法执行速度相对正常成交曲线的加速
+  url: ../sources/2026-10-31-round2-b.text.md
+  note: 原报告族ID=FAM-PROGRESS-PACE-002；文本起始行289。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
+  checked: 'no'
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: '通过（等 4.1）
+
+    识别证据成熟度的偏差，见 4.1'
+status: reviewed
+computed_forms_note: 算法执行金额增量 / 历史同分钟正常成交额

@@ -1,0 +1,513 @@
+{
+  "review_commit": "3815ff97671728657161d6544197d923a044bcaa",
+  "merged": {
+    "FAM-PROGRESS-CAP-001": [
+      "FAM-EXEC-LOAD-001"
+    ],
+    "FAM-PROGRESS-PACE-002": [
+      "FAM-EXEC-PACE-001"
+    ],
+    "FAM-XDAY-PERSIST-001": [
+      "FAM-EXEC-CROSSDAY-001"
+    ],
+    "FAM-AUCPRICE-STABILITY-001": [
+      "FAM-AUCTION-INSTABILITY-001",
+      "FAM-AUCTION-REVISION-001"
+    ],
+    "FAM-AUCDEMAND-IMB-001": [
+      "FAM-AUCTION-IMBALANCE-001"
+    ],
+    "FAM-GAP-ABSORB-001": [
+      "FAM-GAP-REJECTION-001"
+    ],
+    "FAM-IMPACT-ELASTICITY-001": [
+      "FAM-RESPONSE-SLOPE-001"
+    ],
+    "FAM-VOL-REGIME-001": [
+      "FAM-VOL-STATE-001"
+    ],
+    "FAM-CROWD-RETREAT-002": [
+      "FAM-CROWD-WITHDRAWAL-001"
+    ],
+    "FAM-EVENT-FIRSTWINDOW-001": [
+      "FAM-EVENT-AGE-001"
+    ],
+    "FAM-ETF-BASKET-001": [
+      "FAM-ETF-PRESSURE-001"
+    ],
+    "FAM-PREVPATH-SHAPE-001": [
+      "FAM-PREV-PATH-001"
+    ],
+    "FAM-IND-FLOW-001": [
+      "FAM-INDUSTRY-ALGOFLOW-001"
+    ]
+  },
+  "changes": [
+    {
+      "family_id": "FAM-MARKET-GAP-001",
+      "field": "logic.observation",
+      "before": "基准使用中证全指第一根已完成分钟线的open与T-1指数收盘之比减1，单位bp；若该指数不在已拉取品种中，事先固定使用沪深300并明确只代表大盘股。不同宽基不能按当天表现择优切换。该量当天对所有股票相同。",
+      "after": "主量为 T-1 已确定的沪深 A 股名单里，各股机械调整后开盘跳空的等权截面中位数，用当日日线 open 和开盘前已知有效参考昨收，计算 (open / 有效参考昨收 - 1) × 10000，单位 bp。只使用 09:35 前已经形成且已收到的开盘价；当日其他日线字段不作输入。指数跳空保留为变体：报告a的中证全指首根已完成分钟线 open 相对 T-1 收盘，未拉取时事先固定沪深300；报告b的宽基指数隔夜开盘收益。市场值当天对所有股票相同；报告b逐目标剔除本股的口径不用于本主定义。（第 2 轮审核修改，用户 2026-10-31 确认）"
+    },
+    {
+      "family_id": "FAM-GAP-STATE-001",
+      "field": "logic.observation",
+      "before": "用已确认竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。",
+      "after": "用已确认竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。 数据来源采用当日日线 open 与开盘前已知有效参考昨收；T 日只读取 09:35 前已形成且收到的 open，其余日线数据截至 T-1。（第 2 轮审核修改，用户 2026-10-31 确认）"
+    },
+    {
+      "family_id": "FAM-XDAY-RETENTION-002",
+      "field": "logic.observation",
+      "before": "对过去若干交易日每次与今日同方向的开盘算法流，比较 09:30–09:35 已实现的同方向价格移动与当日 11:29、收盘或下一交易日开盘仍保留的比例，再对这些历史留存率做稳健汇总。",
+      "after": "历史留存率按买向、卖向分别计算，不按“与今日方向相同”筛选。用历史已有算法因子值确定各日买向、卖向，比较历史日 09:30–09:35 已实现的同方向价格移动与该日 11:29、收盘或下一交易日开盘仍保留的比例，再做稳健汇总。只使用截至 T-1 已完整可得的历史收益；输入为已有因子值、日线和分钟线价格，不恢复逐单成交。（第 2 轮审核修改，用户 2026-10-31 确认）"
+    },
+    {
+      "family_id": "FAM-INDUSTRY-LEADLAG-001",
+      "field": "logic.observation",
+      "before": "报告a：\n在T−1按过去20日平均成交额，为每股选同业中排除自身的前三只高流动性股票，按这些历史成交额加权形成固定同业篮子；不按当天涨幅选股。用截至T−1的60日日收益分别估计本股与篮子的市场beta，再在市场残差上估计本股对篮子的回归载荷。因子为该载荷乘篮子09:30–09:35的市场残差收益，再减本股同窗市场残差收益，单位bp。至少40个历史有效日、至少3个有效同业及同步价格，否则缺失；大盘基准使用同一时点可得的固定宽基指数或预先固定股票篮子。\n\n报告b：\n在每个行业内用前期成交额/流通市值确定若干稳定候选 leader，再用 09:30–09:35 的行业相对收益识别当日领先；目标股因子是 leader 的行业相对收益减目标股行业相对收益，并排除目标股自身。",
+      "after": "主定义（报告a）：\n在T−1按过去20日平均成交额，为每股选同业中排除自身的前三只高流动性股票，按这些历史成交额加权形成固定同业篮子；不按当天涨幅选股。用截至T−1的60日日收益分别估计本股与篮子的市场beta，再在市场残差上估计本股对篮子的回归载荷。因子为该载荷乘篮子09:30–09:35的市场残差收益，再减本股同窗市场残差收益，单位bp。至少40个历史有效日、至少3个有效同业及同步价格，否则缺失；大盘基准使用同一时点可得的固定宽基指数或预先固定股票篮子。\n\n变体（报告b）：\n在每个行业内用前期成交额/流通市值确定若干稳定候选 leader，再用 09:30–09:35 的行业相对收益识别当日领先；目标股因子是 leader 的行业相对收益减目标股行业相对收益，并排除目标股自身。 （第 2 轮审核修改，用户 2026-10-31 确认）"
+    },
+    {
+      "family_id": "FAM-BASIS-IM-001",
+      "field": "logic.mechanism",
+      "before": "量化中性产品用 IM 空头对冲。贴水加深、快速走阔，说明对冲成本上升，中性产品承压，可能被动减仓。",
+      "after": "量化中性产品用 IM 空头对冲。贴水加深、快速走阔时，已有空头按市值计是盈利的，但新开对冲和移仓的成本上升，中性产品的对冲成本变高、承压，可能被动减仓。（第 2 轮审核修改，用户 2026-10-31 确认）"
+    },
+    {
+      "family_id": "FAM-BASIS-IM-001",
+      "field": "logic.observation",
+      "before": "IM 主力合约相对中证 1000 的年化基差，看水平和相对前一日的变化。",
+      "after": "用实际持有的 IM 主力合约相对中证 1000 计算年化基差，观察水平及相对前一日的变化；主力规则沿用米筐全期取数 PLAN（rule=0, rank=1），相对前一日变化使用同一实际合约，不用连续合约拼接。报告a未给到期前 N 个交易日的具体数值，换月天数待定；到期日不年化。分钟价格只取09:35前已完成且实际可得的共同端点。（第 2 轮审核修改，用户 2026-10-31 确认）"
+    }
+  ],
+  "metadata_fills": [
+    {
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "data_index": 1,
+      "added": {
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核"
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "逐快照",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-IMBALANCE-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-INSTABILITY-001",
+      "data_index": 1,
+      "added": {
+        "frequency": "逐快照",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-REVISION-001",
+      "data_index": 1,
+      "added": {
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）"
+      }
+    },
+    {
+      "family_id": "FAM-AUCTION-REVISION-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "逐快照",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-CROWD-SYNC-001",
+      "data_index": 0,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-CROWD-WITHDRAWAL-001",
+      "data_index": 1,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-ETF-ARB-002",
+      "data_index": 0,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "ETF",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "ETF",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-ETF-PRESSURE-001",
+      "data_index": 4,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-LOAD-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-LOAD-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-LOAD-001",
+      "data_index": 4,
+      "added": {
+        "frequency": "1m或逐笔",
+        "history_from": "股票分钟2020年样本可得；L2清单自2020-01-02",
+        "coverage": "沪深股票",
+        "point_in_time": "分钟必须已完成且实际到达；标签与到达未全签收"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-PACE-001",
+      "data_index": 1,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-EXEC-PACE-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "1m或逐笔",
+        "history_from": "股票分钟2020年样本可得；L2清单自2020-01-02",
+        "coverage": "沪深股票",
+        "point_in_time": "分钟必须已完成且实际到达；标签与到达未全签收"
+      }
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "data_index": 0,
+      "added": {
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核"
+      }
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "1d及参考数据",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "逐快照",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "data_index": 4,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-GAP-STATE-001",
+      "data_index": 0,
+      "added": {
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核"
+      }
+    },
+    {
+      "family_id": "FAM-MKTOPEN-REGIME-001",
+      "data_index": 1,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-PREV-PATH-001",
+      "data_index": 1,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-PREV-PATH-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "1m或逐笔",
+        "history_from": "股票分钟2020年样本可得；L2清单自2020-01-02",
+        "coverage": "沪深股票",
+        "point_in_time": "分钟必须已完成且实际到达；标签与到达未全签收"
+      }
+    },
+    {
+      "family_id": "FAM-RESPONSE-SLOPE-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-RESPONSE-SLOPE-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-VOL-STATE-001",
+      "data_index": 2,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    },
+    {
+      "family_id": "FAM-VOL-STATE-001",
+      "data_index": 3,
+      "added": {
+        "frequency": "tick",
+        "history_from": "2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）",
+        "coverage": "沪深股票",
+        "point_in_time": "按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收"
+      }
+    },
+    {
+      "family_id": "FAM-XDAY-RETENTION-002",
+      "data_index": 0,
+      "added": {
+        "frequency": "1d",
+        "history_from": "股票日线最早2000年（清单）；参考表逐字段起点未核",
+        "coverage": "沪深股票",
+        "point_in_time": "使用当时已知版本，历史参考数据及退市覆盖待核"
+      }
+    }
+  ],
+  "missing": {
+    "FAM-AUCTION-WITHDRAWAL-001": [
+      "FAM-AUCTION-WITHDRAWAL-001: data[1].history_from: 缺少必填字段"
+    ],
+    "FAM-BASIS-LEAD-002": [
+      "FAM-BASIS-LEAD-002: data[0].frequency: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[0].history_from: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[0].coverage: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[0].point_in_time: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[1].frequency: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[1].history_from: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[1].coverage: 缺少必填字段",
+      "FAM-BASIS-LEAD-002: data[1].point_in_time: 缺少必填字段"
+    ],
+    "FAM-ETF-ARB-002": [
+      "FAM-ETF-ARB-002: data[1].frequency: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[1].history_from: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[1].coverage: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[1].point_in_time: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[2].frequency: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[2].history_from: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[2].coverage: 缺少必填字段",
+      "FAM-ETF-ARB-002: data[2].point_in_time: 缺少必填字段"
+    ],
+    "FAM-ETF-PRESSURE-001": [
+      "FAM-ETF-PRESSURE-001: data[2].frequency: 缺少必填字段",
+      "FAM-ETF-PRESSURE-001: data[2].history_from: 缺少必填字段",
+      "FAM-ETF-PRESSURE-001: data[2].coverage: 缺少必填字段",
+      "FAM-ETF-PRESSURE-001: data[2].point_in_time: 缺少必填字段"
+    ],
+    "FAM-EVENT-AGE-001": [
+      "FAM-EVENT-AGE-001: data[0].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[1].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[2].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[3].frequency: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[3].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[3].coverage: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[3].point_in_time: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[4].frequency: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[4].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[4].coverage: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[4].point_in_time: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[5].frequency: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[5].history_from: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[5].coverage: 缺少必填字段",
+      "FAM-EVENT-AGE-001: data[5].point_in_time: 缺少必填字段"
+    ],
+    "FAM-EVENT-CONGESTION-001": [
+      "FAM-EVENT-CONGESTION-001: data[0].history_from: 缺少必填字段",
+      "FAM-EVENT-CONGESTION-001: data[1].history_from: 缺少必填字段"
+    ],
+    "FAM-EXEC-CROSSDAY-001": [
+      "FAM-EXEC-CROSSDAY-001: data[1].frequency: 缺少必填字段",
+      "FAM-EXEC-CROSSDAY-001: data[1].history_from: 缺少必填字段",
+      "FAM-EXEC-CROSSDAY-001: data[1].coverage: 缺少必填字段",
+      "FAM-EXEC-CROSSDAY-001: data[1].point_in_time: 缺少必填字段"
+    ],
+    "FAM-GAP-REJECTION-001": [
+      "FAM-GAP-REJECTION-001: data[5].frequency: 缺少必填字段",
+      "FAM-GAP-REJECTION-001: data[5].history_from: 缺少必填字段",
+      "FAM-GAP-REJECTION-001: data[5].coverage: 缺少必填字段",
+      "FAM-GAP-REJECTION-001: data[5].point_in_time: 缺少必填字段"
+    ],
+    "FAM-INDUSTRY-ALGOFLOW-001": [
+      "FAM-INDUSTRY-ALGOFLOW-001: data[1].frequency: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[1].history_from: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[1].coverage: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[1].point_in_time: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[2].frequency: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[2].history_from: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[2].coverage: 缺少必填字段",
+      "FAM-INDUSTRY-ALGOFLOW-001: data[2].point_in_time: 缺少必填字段"
+    ],
+    "FAM-RESPONSE-SLOPE-001": [
+      "FAM-RESPONSE-SLOPE-001: data[4].frequency: 缺少必填字段",
+      "FAM-RESPONSE-SLOPE-001: data[4].history_from: 缺少必填字段",
+      "FAM-RESPONSE-SLOPE-001: data[4].coverage: 缺少必填字段",
+      "FAM-RESPONSE-SLOPE-001: data[4].point_in_time: 缺少必填字段"
+    ],
+    "FAM-VOL-STATE-001": [
+      "FAM-VOL-STATE-001: data[4].frequency: 缺少必填字段",
+      "FAM-VOL-STATE-001: data[4].history_from: 缺少必填字段",
+      "FAM-VOL-STATE-001: data[4].coverage: 缺少必填字段",
+      "FAM-VOL-STATE-001: data[4].point_in_time: 缺少必填字段"
+    ],
+    "FAM-XDAY-RETENTION-002": [
+      "FAM-XDAY-RETENTION-002: data[1].frequency: 缺少必填字段",
+      "FAM-XDAY-RETENTION-002: data[1].history_from: 缺少必填字段",
+      "FAM-XDAY-RETENTION-002: data[1].coverage: 缺少必填字段",
+      "FAM-XDAY-RETENTION-002: data[1].point_in_time: 缺少必填字段"
+    ]
+  },
+  "counts": {
+    "total": 44,
+    "statuses": {
+      "reviewed": 22,
+      "idea": 14,
+      "in_model": 8
+    }
+  },
+  "protected_hashes": {
+    "README.md": "078b1d031e285844217076f88ee15705f468ac5e1622febd0f41fa83c0a54fa8",
+    "dimensions.yaml": "44034c8e73906a6f70ecd0138230051b426cd1bae79b7d9c244c48b401263c10",
+    "sources/2026-10-31-round2-a.md": "0105f764e1d9f31ca5a924774113dfd5a9b84bcb3828067f2e65b74a510094d2",
+    "sources/2026-10-31-round2-b.text.md": "c72d40b76b798371c4fa612615f3fb2e646561c9acc81f55ac5b87402e5ead4e",
+    "reviews/2026-10-31-round2-claude-review.md": "f488760de69039ae39a6e90cafc4438935cc7c2ac05ab14cd43712b2fc51834b"
+  },
+  "a_validation": {
+    "pytest": {
+      "started_at": "2026-10-31T02:26:22.069737+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "-v",
+        "--tb=short",
+        "--basetemp",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round3-20261031\\a-fixtures",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 71272,
+      "exit_code": 0,
+      "wall_seconds": 10.079000000000178
+    },
+    "pytest_summary": "============================= 208 passed in 8.13s =============================",
+    "test_log_sha256": "89e5256f6a3c55c512060277655b42f510ac029410d586656c2b9896dc5b403a",
+    "catalog_dimensions": 72,
+    "catalog_families": 44,
+    "review_rows": 34,
+    "readme_unchanged": true
+  }
+}

@@ -153,5 +153,11 @@ computed_forms_note: '扫描10秒箱，按箱结束时已经可见的算法识�
   tick或报价缺失时缺失。
 
   已实现冲击的窗口内回撤率和价格留存率'
-review: []
-status: specified
+review:
+- round: 2
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 3815ff97671728657161d6544197d923a044bcaa
+  comments: 通过（等 4.1）
+status: reviewed
