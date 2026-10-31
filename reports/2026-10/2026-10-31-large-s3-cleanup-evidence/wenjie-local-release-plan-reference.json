@@ -1,0 +1,38 @@
+{
+  "account": "wenjie",
+  "plan": {
+    "path": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031-release-plan.json.gz",
+    "bytes": 853768,
+    "sha256": "cf44ca93b0b49a63c0736baee3c7567d93aa8f1864949530b844fb9d2833dd1a"
+  },
+  "late_metadata": {
+    "bytes": 721569,
+    "sha256": "4313196996a5fe7e4c8c69a5a07d4fc575e4ec28e2d2242874c2fd7ceccad9b0"
+  },
+  "roots": [
+    {
+      "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031",
+      "files": 7176,
+      "bytes": 48562573,
+      "allocated_bytes": 70836224
+    },
+    {
+      "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031-closeout",
+      "files": 23,
+      "bytes": 1922633,
+      "allocated_bytes": 1986560
+    },
+    {
+      "root": "/tmp/wenjie-large-s3-cleanup-20261031",
+      "files": 761,
+      "bytes": 28322472,
+      "allocated_bytes": 30326784
+    },
+    {
+      "root": "/home/wenjie/src/sirui-large-cleanup-20261031",
+      "files": 2677,
+      "bytes": 62183970,
+      "allocated_bytes": 67760128
+    }
+  ]
+}

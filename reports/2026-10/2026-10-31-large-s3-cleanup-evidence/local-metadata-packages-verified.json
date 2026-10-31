@@ -1,0 +1,21 @@
+{
+  "schema": "large-cleanup-metadata-package-verification-v1",
+  "accounts": [
+    {
+      "account": "wenjie",
+      "late_members": 24,
+      "full_member_hashes_passed": true,
+      "release_files": 10637,
+      "release_plan_sha256": "cf44ca93b0b49a63c0736baee3c7567d93aa8f1864949530b844fb9d2833dd1a",
+      "late_package_sha256": "4313196996a5fe7e4c8c69a5a07d4fc575e4ec28e2d2242874c2fd7ceccad9b0"
+    },
+    {
+      "account": "wangly",
+      "late_members": 28,
+      "full_member_hashes_passed": true,
+      "release_files": 5320,
+      "release_plan_sha256": "cd928682248949646210c5f2035894b854fdd96286c0fab7269ed6ad138687da",
+      "late_package_sha256": "1eab6548fa647466964d7cdb1b29fe440565aa668e56f55f583e53159b68b048"
+    }
+  ]
+}
