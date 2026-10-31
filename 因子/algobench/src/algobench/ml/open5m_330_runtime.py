@@ -17,6 +17,7 @@ deleting finished work or stepping past the guard.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import json
@@ -813,7 +814,7 @@ def assemble_training_block(
         ),
         "row_dates": row_dates,
         "max_daily_cross_section": max(group_sizes) if group_sizes else max(
-            row_dates.count(day) for day in set(row_dates)
+            Counter(row_dates).values()
         ),
     }
 
