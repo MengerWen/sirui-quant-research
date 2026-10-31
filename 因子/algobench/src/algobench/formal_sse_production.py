@@ -103,7 +103,8 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
 
 
-def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
+def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
+                f40_memo=None, on_phase=None):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import gc
     import resource
@@ -153,6 +154,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
     gc.disable()
     result = None
     try:
+        if on_phase: on_phase('public_input_begin')
         mark = timing.perf_counter()
         try:
             replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True)
@@ -162,16 +164,24 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
         public,diagnostic = build_public_input(events,window_spec=production_window(),
             channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
         input_seconds = timing.perf_counter()-mark
-        f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code)
+        if on_phase: on_phase('public_input_complete')
+        f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code,
+            matching_memo=f40_memo)
+        if on_phase: on_phase('main_engine_begin')
         with pair_shard_execution(settings), f40_execution(f40):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
+        if on_phase: on_phase('main_engine_complete')
         values = result.row.iloc[0].to_dict()
         mark = timing.perf_counter()
         for side in ('buy','sell'):
+            if on_phase: on_phase('cancel_phase_begin',side=side)
             part,_,_ = compute_phase_from_lifecycle(public.lifecycle,public.events,
                 window_spec=production_window(),direction=side)
             values.update({name+'__side_'+side:value for name,value in part.items()})
+            if on_phase: on_phase('cancel_phase_complete',side=side)
+        if on_phase: on_phase('depth_begin')
         depth,_ = public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay))
+        if on_phase: on_phase('depth_complete')
         values.update(depth)
         missing = set(names)-set(values)
         if missing:
@@ -181,8 +191,10 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
             raise ValueError('沪市因子输出包含无穷值')
         auxiliary_seconds = timing.perf_counter()-mark
         mark = timing.perf_counter()
+        if on_phase: on_phase('order_audit_begin')
         prepared,audit = verify_in_memory_order_audits(result.audit_tables,dict(result.proxy_bank_telemetry),
             date=item.date,code=item.code,window_token=production_window().output_token)
+        if on_phase: on_phase('order_audit_complete')
         fragments = []
         if audit_root is not None:
             from .formal_derived_fragments import write_raw_bank_audit_fragments
