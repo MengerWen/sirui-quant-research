@@ -85,3 +85,132 @@ review:
 
     先算 4.2 的低成本变体；见 4.3'
 status: reviewed
+variants:
+- variant_id: VAR-CROWD-COMMONFLOW-001-01
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f54买侧减卖侧的等权均值；每股买侧>卖侧为买向、<为卖向、相等为零，不把缺失/不可观测当零。
+  inputs: &id001
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  computed_form: raw
+  basis: PLAN C.5及审核4.2：“全市场f54买侧减卖侧的等权均值”；列名见existing-factors.md#f54和沪市附录。
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-02
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f133买侧减卖侧的等权均值；方向取差值符号，相等为零；本量是现有方向主动压力份额差，不是人民币净成交金额。
+  inputs: *id001
+  computed_form: raw
+  basis: PLAN C.5及审核4.2：“f133方向主动净额的等权均值”；existing-factors沪市附录f133为“本方向ΣU·M·x09/双方向总主动压力”，按真实列义登记方向差。
+  columns_sz:
+  - old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-03
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 用f54买侧减卖侧的符号确定每股方向；(买向股票数-卖向股票数)/有效股票数，相等为零方向并留在有效分母，缺失/不可观测剔除；记录有效覆盖率。
+  inputs: *id001
+  computed_form: raw
+  basis: PLAN C.5及审核4.2：“买向股票数减卖向股票数，除以有效股票数”；方向规则按PLAN要求明确。
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-04
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f54买侧减卖侧的等权均值；每股买侧>卖侧为买向、<为卖向、相等为零，不把缺失/不可观测当零。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: PLAN C.5及审核4.2：“全市场f54买侧减卖侧的等权均值”；列名见existing-factors.md#f54和沪市附录。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-05
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f54买侧减卖侧的等权均值；每股买侧>卖侧为买向、<为卖向、相等为零，不把缺失/不可观测当零。；与上一交易日同口径值比较，具体变化算子待定P16，不自行选差值或比值。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: change_vs_prev_day
+  basis: PLAN C.5及审核4.2：“全市场f54买侧减卖侧的等权均值”；列名见existing-factors.md#f54和沪市附录。；族computed_forms=change_vs_prev_day；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-06
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f133买侧减卖侧的等权均值；方向取差值符号，相等为零；本量是现有方向主动压力份额差，不是人民币净成交金额。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: PLAN C.5及审核4.2：“f133方向主动净额的等权均值”；existing-factors沪市附录f133为“本方向ΣU·M·x09/双方向总主动压力”，按真实列义登记方向差。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-07
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 全市场有效沪深A股f133买侧减卖侧的等权均值；方向取差值符号，相等为零；本量是现有方向主动压力份额差，不是人民币净成交金额。；与上一交易日同口径值比较，具体变化算子待定P17，不自行选差值或比值。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: change_vs_prev_day
+  basis: PLAN C.5及审核4.2：“f133方向主动净额的等权均值”；existing-factors沪市附录f133为“本方向ΣU·M·x09/双方向总主动压力”，按真实列义登记方向差。；族computed_forms=change_vs_prev_day；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+  - f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-08
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 用f54买侧减卖侧的符号确定每股方向；(买向股票数-卖向股票数)/有效股票数，相等为零方向并留在有效分母，缺失/不可观测剔除；记录有效覆盖率。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: PLAN C.5及审核4.2：“买向股票数减卖向股票数，除以有效股票数”；方向规则按PLAN要求明确。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- variant_id: VAR-CROWD-COMMONFLOW-001-09
+  family_id: FAM-CROWD-COMMONFLOW-001
+  definition: 用f54买侧减卖侧的符号确定每股方向；(买向股票数-卖向股票数)/有效股票数，相等为零方向并留在有效分母，缺失/不可观测剔除；记录有效覆盖率。；与上一交易日同口径值比较，具体变化算子待定P18，不自行选差值或比值。
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: change_vs_prev_day
+  basis: PLAN C.5及审核4.2：“买向股票数减卖向股票数，除以有效股票数”；方向规则按PLAN要求明确。；族computed_forms=change_vs_prev_day；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  columns_sz:
+  - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  columns_sse:
+  - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+  - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935

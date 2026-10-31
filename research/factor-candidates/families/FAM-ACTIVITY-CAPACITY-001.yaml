@@ -152,3 +152,53 @@ review:
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
 status: reviewed
+variants:
+- variant_id: VAR-ACTIVITY-CAPACITY-001-01
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。
+  inputs: &id001
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  computed_form: raw
+  basis: 族logic.observation报告a：“截至T-1过去20个交易日的日成交额均值，停牌日不作零容量，至少15个有效交易日”；报告a统一口径第5条。
+- variant_id: VAR-ACTIVITY-CAPACITY-001-02
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: ADV20除以T-1已知流通市值（T-1未复权收盘价×当时已生效流通股本），有效日条件沿主量；市值缺失或为0时缺失。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 流通股本、价格：最晚T-1收盘
+  computed_form: ratio_to_float_cap
+  basis: 族observation报告a：“按流通市值缩放”；报告a统一口径第5条。
+- variant_id: VAR-ACTIVITY-CAPACITY-001-03
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  computed_form: industry_relative
+  basis: 族logic.observation报告a：“截至T-1过去20个交易日的日成交额均值，停牌日不作零容量，至少15个有效交易日”；报告a统一口径第5条。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-ACTIVITY-CAPACITY-001-04
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: 族logic.observation报告a：“截至T-1过去20个交易日的日成交额均值，停牌日不作零容量，至少15个有效交易日”；报告a统一口径第5条。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-ACTIVITY-CAPACITY-001-05
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去W个交易日的日成交额均值；W及最少有效日待定P01，不与已明确20/15的ADV主量重复取相同参数。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation报告b：“过去若干交易日的日均成交额、换手率和成交笔数”；报告a不同历史窗口作变体。
+- variant_id: VAR-ACTIVITY-CAPACITY-001-06
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去W个交易日的日换手率均值；W及最少有效日待定P01，不与已明确20/15的ADV主量重复取相同参数。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation报告b：“过去若干交易日的日均成交额、换手率和成交笔数”；报告a不同历史窗口作变体。
+- variant_id: VAR-ACTIVITY-CAPACITY-001-07
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  definition: 截至T-1过去W个交易日的日成交笔数均值；W及最少有效日待定P01，不与已明确20/15的ADV主量重复取相同参数。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation报告b：“过去若干交易日的日均成交额、换手率和成交笔数”；报告a不同历史窗口作变体。

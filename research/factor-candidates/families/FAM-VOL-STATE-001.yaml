@@ -177,3 +177,39 @@ review:
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
 status: idea
+variants:
+- variant_id: VAR-VOL-STATE-001-01
+  family_id: FAM-VOL-STATE-001
+  definition: 截至T-1最近20个交易日的当时可比收盘收益标准差；自由度及最少有效收益数待定P10，不使用T日收盘或未来公司行动回修。
+  inputs: &id001
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  computed_form: raw
+  basis: 族observation报告a：“截至T-1的20日复权收盘收益标准差”。
+- variant_id: VAR-VOL-STATE-001-02
+  family_id: FAM-VOL-STATE-001
+  definition: 截至T-1最近20个交易日的当时可比收盘收益标准差；自由度及最少有效收益数待定P10，不使用T日收盘或未来公司行动回修。；减去T-1已生效且当时已公开的行业内剔除本股后的同口径中位数。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 历史行业成员：T-1已公开且已生效；同业主量按相同输入截止
+  computed_form: industry_relative
+  basis: 族observation报告a：“截至T-1的20日复权收盘收益标准差”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-VOL-STATE-001-03
+  family_id: FAM-VOL-STATE-001
+  definition: 截至T-1最近20个交易日的当时可比收盘收益标准差；自由度及最少有效收益数待定P10，不使用T日收盘或未来公司行动回修。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: 族observation报告a：“截至T-1的20日复权收盘收益标准差”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-VOL-STATE-001-04
+  family_id: FAM-VOL-STATE-001
+  definition: 截至T-1的历史真实波动相对自身历史水平；窗口、具体量与分母待定P11；仅登记日线历史部分。
+  inputs: *id001
+  computed_form: vs_prior_window
+  basis: 族observation报告b：“过去若干日真实波动/高低振幅相对自身历史的水平”。
+- variant_id: VAR-VOL-STATE-001-05
+  family_id: FAM-VOL-STATE-001
+  definition: 截至T-1的历史高低振幅相对自身历史水平；窗口、具体量与分母待定P11；仅登记日线历史部分。
+  inputs: *id001
+  computed_form: vs_prior_window
+  basis: 族observation报告b：“过去若干日真实波动/高低振幅相对自身历史的水平”。

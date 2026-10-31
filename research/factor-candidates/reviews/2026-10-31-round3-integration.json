@@ -509,5 +509,53 @@
     "catalog_families": 44,
     "review_rows": 34,
     "readme_unchanged": true
+  },
+  "local_artifact_closeout": {
+    "task_root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round3-20261031",
+    "deleted_files": 918.0,
+    "deleted_logical_bytes": 14293539.0,
+    "all_targets_absent": true,
+    "failed": [],
+    "actual_disk_allocation_change_measured": false,
+    "archive_added_bytes": 0,
+    "review_date": "2026-11-06",
+    "remaining": [
+      {
+        "Name": "a-tests.log",
+        "Length": 25243
+      },
+      {
+        "Name": "a-tests.log.json",
+        "Length": 798
+      },
+      {
+        "Name": "cleanup-preflight.json",
+        "Length": 268531
+      },
+      {
+        "Name": "code-identity.json",
+        "Length": 64930
+      },
+      {
+        "Name": "probe_b.py",
+        "Length": 10624
+      }
+    ]
+  },
+  "final_validation": {
+    "family_count": 44,
+    "statuses": {
+      "reviewed": 22,
+      "idea": 14,
+      "in_model": 8
+    },
+    "variant_count": 66,
+    "variant_fields_checked": true,
+    "review_commit_records": 34,
+    "protected_files_unchanged": true,
+    "local_branch": "main",
+    "temporary_worktrees_created": 0,
+    "server_factor_runs": 0,
+    "preregistrations_created": 0
   }
 }

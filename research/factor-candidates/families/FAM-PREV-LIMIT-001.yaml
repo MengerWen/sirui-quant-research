@@ -79,3 +79,24 @@ review:
 
     改归 DIM-PRICE-LIMIT'
 status: reviewed
+variants:
+- variant_id: VAR-PREV-LIMIT-001-01
+  family_id: FAM-PREV-LIMIT-001
+  definition: T-1收盘按最小价位单位等于实际涨停价记+1、等于实际跌停价记-1、其余0；无价格限制、复牌特殊安排或上下限不可验证时缺失。
+  inputs: &id001
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 实际涨跌停价、ST/板块/上市复牌状态：最晚T-1收盘
+  computed_form: raw
+  basis: 族observation主定义全文。
+- variant_id: VAR-PREV-LIMIT-001-02
+  family_id: FAM-PREV-LIMIT-001
+  definition: 截至T-1连续受实际涨跌停价格限制的交易日数；方向分支、方向切换和中断处理待定P06。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation：“连续受约束天数属于本族变体”。
+- variant_id: VAR-PREV-LIMIT-001-03
+  family_id: FAM-PREV-LIMIT-001
+  definition: 将T-1涨跌停状态与先前历史窗口的受限状态比较；先前窗口和算子待定P07。
+  inputs: *id001
+  computed_form: vs_prior_window
+  basis: 族computed_forms：vs_prior_window。

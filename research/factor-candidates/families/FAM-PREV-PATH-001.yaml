@@ -149,3 +149,51 @@ review:
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
 status: reviewed
+variants:
+- variant_id: VAR-PREV-PATH-001-01
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。
+  inputs: &id001
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  computed_form: raw
+  basis: 族observation报告a：“主量为T-1收盘相对T-2收盘的可比收益”；报告b第477行明确1日、3日、5日窗口变体。
+- variant_id: VAR-PREV-PATH-001-02
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘相对T-4收盘的3交易日可比累计收益，只用截至T-1已生效公司行动和有效价格。
+  inputs: *id001
+  computed_form: raw
+  basis: sources/2026-10-31-round2-b.text.md 第477行：“简单的1日、3日、5日收益本身应作为这个族的窗口变体”。
+- variant_id: VAR-PREV-PATH-001-03
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘相对T-6收盘的5交易日可比累计收益，只用截至T-1已生效公司行动和有效价格。
+  inputs: *id001
+  computed_form: raw
+  basis: sources/2026-10-31-round2-b.text.md 第477行：“简单的1日、3日、5日收益本身应作为这个族的窗口变体”。
+- variant_id: VAR-PREV-PATH-001-04
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  computed_form: industry_relative
+  basis: 族observation报告a：“主量为T-1收盘相对T-2收盘的可比收益”；报告b第477行明确1日、3日、5日窗口变体。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-PREV-PATH-001-05
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: 族observation报告a：“主量为T-1收盘相对T-2收盘的可比收益”；报告b第477行明确1日、3日、5日窗口变体。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-PREV-PATH-001-06
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘距T-1日内最高价的距离，只用T-1日线；距离方向、单位及分母待定P05。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation报告b：“收盘距最高/最低的距离”。
+- variant_id: VAR-PREV-PATH-001-07
+  family_id: FAM-PREV-PATH-001
+  definition: T-1收盘距T-1日内最低价的距离，只用T-1日线；距离方向、单位及分母待定P05。
+  inputs: *id001
+  computed_form: raw
+  basis: 族observation报告b：“收盘距最高/最低的距离”。

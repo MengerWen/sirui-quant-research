@@ -92,3 +92,41 @@ review:
 
     主口径改用截面中位数，见 4.6'
 status: reviewed
+variants:
+- variant_id: VAR-MARKET-GAP-001-01
+  family_id: FAM-MARKET-GAP-001
+  definition: T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。
+  inputs:
+  - 沪深A股固定名单、已知状态：最晚T-1收盘
+  - 各股有效参考昨收/机械调整：当日开盘前公开生效
+  - 各股T日日线open：最晚09:35已形成且实际收到
+  computed_form: raw
+  basis: 族observation；审核4.6、PLAN A.4：全部A股机械调整跳空等权中位数。
+- variant_id: VAR-MARKET-GAP-001-02
+  family_id: FAM-MARKET-GAP-001
+  definition: T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+  inputs:
+  - 沪深A股固定名单、已知状态：最晚T-1收盘
+  - 各股有效参考昨收/机械调整：当日开盘前公开生效
+  - 各股T日日线open：最晚09:35已形成且实际收到
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: ts_zscore_own_history
+  basis: 族observation；审核4.6、PLAN A.4：全部A股机械调整跳空等权中位数。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-MARKET-GAP-001-03
+  family_id: FAM-MARKET-GAP-001
+  definition: T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。；与上一交易日同口径值比较，具体变化算子待定P08，不自行选差值或比值。
+  inputs:
+  - 沪深A股固定名单、已知状态：最晚T-1收盘
+  - 各股有效参考昨收/机械调整：当日开盘前公开生效
+  - 各股T日日线open：最晚09:35已形成且实际收到
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  computed_form: change_vs_prev_day
+  basis: 族observation；审核4.6、PLAN A.4：全部A股机械调整跳空等权中位数。；族computed_forms=change_vs_prev_day；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+- variant_id: VAR-MARKET-GAP-001-04
+  family_id: FAM-MARKET-GAP-001
+  definition: 固定宽基指数首根已完成且实际收到分钟线open相对T-1收盘的跳空bp；指数身份待定P09，端点不得晚于09:35。
+  inputs:
+  - 固定指数T-1收盘：最晚T-1收盘
+  - 固定指数当日第一根分钟线open：已完成且实际到达，最晚09:35
+  computed_form: raw
+  basis: 族observation：“指数跳空保留为变体”；原报告a主定义的中证全指/沪深300固定退路。

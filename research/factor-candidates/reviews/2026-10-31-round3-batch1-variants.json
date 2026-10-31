@@ -1,0 +1,301 @@
+{
+  "counts": {
+    "FAM-ACTIVITY-CAPACITY-001": 7,
+    "FAM-ACTIVITY-ATTENTION-001": 4,
+    "FAM-ACTIVITY-GRAIN-001": 6,
+    "FAM-PREV-PATH-001": 7,
+    "FAM-PREV-LIMIT-001": 3,
+    "FAM-GAP-STATE-001": 3,
+    "FAM-MARKET-GAP-001": 4,
+    "FAM-VOL-STATE-001": 5,
+    "FAM-EXEC-CROSSDAY-001": 7,
+    "FAM-CROWD-WITHDRAWAL-001": 3,
+    "FAM-CROWD-COMMONFLOW-001": 9,
+    "FAM-CROWD-SYNC-001": 6,
+    "FAM-INDUSTRY-ALGOFLOW-001": 2
+  },
+  "variant_count": 66,
+  "columns_sz": 66,
+  "columns_sse": 66,
+  "pending_parameters": [
+    {
+      "parameter_id": "P01",
+      "family_id": "FAM-ACTIVITY-CAPACITY-001",
+      "parameter": "不同历史成交容量窗口及换手率/成交笔数的历史平均窗口、最少有效日",
+      "basis": "族observation报告a“不同历史窗口”；报告b“过去若干交易日的日均成交额、换手率和成交笔数”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P02",
+      "family_id": "FAM-ACTIVITY-GRAIN-001",
+      "parameter": "20日粒度标准化的最少有效值；族内20日覆盖统一60日窗口，不能照搬至少40值",
+      "basis": "families/FAM-ACTIVITY-GRAIN-001.yaml#logic.observation 报告a：截至T-2过去20个交易日",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P03",
+      "family_id": "FAM-ACTIVITY-GRAIN-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-ACTIVITY-GRAIN-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P04",
+      "family_id": "FAM-ACTIVITY-GRAIN-001",
+      "parameter": "过去若干日粒度量的汇总窗口/汇总算子与最少有效数",
+      "basis": "族observation报告b：“前一日及过去若干日的成交额除以成交笔数”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P05",
+      "family_id": "FAM-PREV-PATH-001",
+      "parameter": "收盘距前日最高/最低的距离单位、标准化分母与日内无振幅处理",
+      "basis": "族observation报告b：“收盘距最高/最低的距离”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P06",
+      "family_id": "FAM-PREV-LIMIT-001",
+      "parameter": "连续受限天数的方向分支、方向变化/停牌中断与最大回看范围",
+      "basis": "族observation：“连续受约束天数属于本族变体”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P07",
+      "family_id": "FAM-PREV-LIMIT-001",
+      "parameter": "vs_prior_window的比较窗口和比较算子",
+      "basis": "族computed_forms：vs_prior_window",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P08",
+      "family_id": "FAM-MARKET-GAP-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-MARKET-GAP-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P09",
+      "family_id": "FAM-MARKET-GAP-001",
+      "parameter": "指数跳空的固定指数身份（不能按当天表现择优）",
+      "basis": "族observation报告a原文指数及备用",
+      "candidates": "中证全指；未拉取时事先固定沪深300（报告a）"
+    },
+    {
+      "parameter_id": "P10",
+      "family_id": "FAM-VOL-STATE-001",
+      "parameter": "20日日收益标准差的自由度、所需最少有效收益数及不足/停牌处理",
+      "basis": "族observation报告a：“截至T-1的20日复权收盘收益标准差”；族内10日/90%约束明确用于开盘网格相对量，不能转用历史日线",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P11",
+      "family_id": "FAM-VOL-STATE-001",
+      "parameter": "报告b历史真实波动/高低振幅的具体量、汇总窗口与分母",
+      "basis": "族observation报告b：“过去若干日真实波动/高低振幅相对自身历史的水平”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P12",
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "parameter": "连续同号日数及方向序列持久度的回看/零值/缺失中断/汇总算法",
+      "basis": "族observation报告a：“连续同号日数及方向序列持久度只作本族变体”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P13",
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-EXEC-CROSSDAY-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P14",
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "parameter": "vs_prior_window前期对照窗口及比较算子",
+      "basis": "族computed_forms：vs_prior_window",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P15",
+      "family_id": "FAM-CROWD-WITHDRAWAL-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-WITHDRAWAL-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P16",
+      "family_id": "FAM-CROWD-COMMONFLOW-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-COMMONFLOW-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P17",
+      "family_id": "FAM-CROWD-COMMONFLOW-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-COMMONFLOW-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P18",
+      "family_id": "FAM-CROWD-COMMONFLOW-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-COMMONFLOW-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P19",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "同号股票占比的方向基准与零方向是否进入分母",
+      "basis": "审核4.2/PLAN C.5只写“同号股票占比”，未定义基准方向及零方向分母规则",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P20",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "截面集中度算法、使用f54的量/方向及归一分母",
+      "basis": "PLAN C.5：“集中度的具体算法原文没给的，列为待定参数”",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P21",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "自身历史标准化窗口、最少有效值与标准差口径",
+      "basis": "families/FAM-CROWD-SYNC-001.yaml#computed_forms；报告b未给数值",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P22",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-SYNC-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P23",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "自身历史标准化窗口、最少有效值与标准差口径",
+      "basis": "families/FAM-CROWD-SYNC-001.yaml#computed_forms；报告b未给数值",
+      "candidates": "原文未给候选值"
+    },
+    {
+      "parameter_id": "P24",
+      "family_id": "FAM-CROWD-SYNC-001",
+      "parameter": "change_vs_prev_day的变化算子与必要分母",
+      "basis": "families/FAM-CROWD-SYNC-001.yaml#computed_forms：change_vs_prev_day",
+      "candidates": "原文未给候选值"
+    }
+  ],
+  "readiness": {
+    "VAR-ACTIVITY-CAPACITY-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-04": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-05": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-06": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-CAPACITY-001-07": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-ATTENTION-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-ATTENTION-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-ATTENTION-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-ATTENTION-001-04": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-04": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-05": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-ACTIVITY-GRAIN-001-06": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-04": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-05": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-06": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-PATH-001-07": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-LIMIT-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-LIMIT-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-PREV-LIMIT-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-GAP-STATE-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-GAP-STATE-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-GAP-STATE-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-MARKET-GAP-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-MARKET-GAP-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-MARKET-GAP-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-MARKET-GAP-001-04": "指数分钟线不属于已就绪日线主分支；取数由其他任务进行，本轮未读其输出签收；中证全指不在六指数PLAN中",
+    "VAR-VOL-STATE-001-01": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-VOL-STATE-001-02": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-VOL-STATE-001-03": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-VOL-STATE-001-04": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-VOL-STATE-001-05": "日线/参考数据接口已就绪（清单）；逐字段全历史覆盖、当时可得版本未全验收",
+    "VAR-EXEC-CROSSDAY-001-01": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-02": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-03": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-04": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-05": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-06": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-EXEC-CROSSDAY-001-07": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-WITHDRAWAL-001-01": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-WITHDRAWAL-001-02": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-WITHDRAWAL-001-03": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-01": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-02": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-03": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-04": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-05": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-06": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-07": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-08": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-COMMONFLOW-001-09": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-01": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-02": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-03": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-04": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-05": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-CROWD-SYNC-001-06": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收",
+    "VAR-INDUSTRY-ALGOFLOW-001-01": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收；历史申万一级已登记存在，逐日PIT与覆盖仍待核",
+    "VAR-INDUSTRY-ALGOFLOW-001-02": "已有因子值可复用（用户已确认、正式列名已核）；两市全期生产覆盖和可观测标记未读取其他任务输出验收；历史申万一级已登记存在，逐日PIT与覆盖仍待核"
+  },
+  "input_columns": {
+    "f54": {
+      "sz": [
+        "old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+        "old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935"
+      ],
+      "sse": [
+        "f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935",
+        "f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    "f126": {
+      "sz": [
+        "old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+        "old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935"
+      ],
+      "sse": [
+        "f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935",
+        "f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935"
+      ]
+    },
+    "f133": {
+      "sz": [
+        "old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+        "old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935"
+      ],
+      "sse": [
+        "f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935",
+        "f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935"
+      ]
+    }
+  },
+  "variant_sha256": "c01b4da771e4aa347d20c8e452778a4dbabe27d4144cc372affa50bc2bf7a2d4",
+  "concrete_definition_count": 35,
+  "parameter_dependent_count": 31,
+  "validation": {
+    "catalog_passed": true,
+    "required_variant_fields_passed": true,
+    "existing_columns_match_scope_and_input_material": true,
+    "no_cs_rank_variants": true,
+    "no_factor_computation": true,
+    "no_preregistration": true
+  }
+}
