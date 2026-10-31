@@ -99,4 +99,6 @@
 
 已签收的 488 日保留至 2026-01-07，共 1,393,369 股票日；450 日整批对象核验为 29,451,928,547 字节。当前完整留存 31,963,902,132 字节，本批全期容量外推约 41.22 GB。2026-01-08、2026-01-09 的 raw 仅有 22 个未签收控制对象、957,507 字节，没有四来源签收、raw result 或 CPU 完成凭证；不能把这些载荷计入已完成覆盖。[停止状态取样](2026-10-29-szse-v6-production-evidence/production-488-status.json)。
 
-恢复入口复用原 `production-r07` 的 raw `--resume`、四来源验收、合并、摘要、审计和库存接口。它要求匹配的原 guard、空 scope、冻结 raw 身份和全部未签收状态，额外收紧共享派发预算至 40 GiB，单日在途；源配置、16 核和 100 GiB guard 保持原绑定。容量把已签收信用与未签收临时量分开，并核对原检查点 SHA；新入口增加任务前后 scope、anon/file 及逐进程 RSS 记录，RSS 不相加当作物理占用。控制检查 20 项通过，[检查记录](2026-10-29-szse-v6-production-evidence/memory-recovery-tests.json)。实际单日恢复及后续连续稳定性须取得独立现场回执后确认，当前不按原两日在途配置重启剩余全期。
+恢复入口复用原 `production-r07` 的 raw `--resume`、四来源验收、合并、摘要、审计和库存接口。它要求匹配的原 guard、空 scope、冻结 raw 身份和全部未签收状态，保留与源配置精确匹配的 80 GiB `SharedCompute` 账本，额外复用其租约实现 40 GiB 股票派发限制，单日在途；16 核、100 GiB guard 和原 512 MiB 日分桶保持原绑定。容量把已签收信用与未签收临时量分开，并核对原检查点 SHA；新入口增加任务前后 scope、anon/file 及逐进程 RSS 记录，RSS 不相加当作物理占用。控制检查 22 项通过，覆盖原账本匹配、附加字节限制、异常租约释放及原调度参数；准入检查实际经过 `ModelSources` 初始化再关闭工作池。[检查记录](2026-10-29-szse-v6-production-evidence/memory-recovery-tests-r02.json)。实际单日恢复及后续连续稳定性须取得独立现场回执后确认，当前不按原两日在途配置重启剩余全期。
+
+单日恢复首轮在 `ModelSources` 初始化时因共享账本与原配置不匹配退出，未派发股票任务；scope 墙钟 3.52 秒、CPU 2.15 秒，峰值 234,283,008 字节，限额与 OOM 事件均为 0。这一轮只属于启动失败成本，不计入完成覆盖或稳定性证据。[原生 guard、启动身份及堆栈](2026-10-29-szse-v6-production-evidence/memory-recovery-initialization-r01.json)。

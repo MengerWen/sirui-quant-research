@@ -49,6 +49,8 @@ def raw_resume_arguments(args, saved, resources, raw, hot, day):
     if not resources.get('persist_f40_matching_cache',True):argv.append('--no-persist-f40-matching-cache')
     if resources.get('worker_reclaim_threshold_mib',0):
         argv.extend(['--worker-reclaim-threshold-mib',str(resources['worker_reclaim_threshold_mib'])])
+    if resources.get('streaming_day_bucket_bytes',0):
+        argv.extend(['--streaming-day-bucket-bytes',str(resources['streaming_day_bucket_bytes'])])
     for code in saved.get('range_priority_codes',()):argv.extend(['--range-priority-code',code])
     argv.extend(['--object-publication-prefix',args.object_publication_prefix,
         '--object-publication-mount',str(args.object_publication_mount)])
@@ -95,6 +97,37 @@ def recovery_memory_budget(resources, requested_gib):
     if type(requested_gib) is not int or not 0 < requested_gib*1024**3 <= maximum:
         raise ValueError('recovery shared memory must fit the frozen source budget')
     return requested_gib*1024**3
+
+
+def bounded_recovery_compute(executor, *, workers, source_bytes, admission_bytes):
+    """保留源配置账本，并复用其租约实现收紧股票派发。"""
+    from snapshot.day_pipeline import SharedCompute
+    if not 0 < admission_bytes <= source_bytes:
+        raise ValueError('recovery admission must fit the matching source ledger')
+    if admission_bytes == source_bytes:
+        return SharedCompute(executor, workers=workers, memory_bytes=source_bytes)
+    class RecoveryCompute(SharedCompute):
+        def __init__(self):
+            super().__init__(executor, workers=workers, memory_bytes=source_bytes)
+            self.recovery_admission = SharedCompute(executor, workers=workers, memory_bytes=admission_bytes)
+
+        def _submit(self, fn, args, kwargs, size, wait):
+            if not self.recovery_admission._reserve(size, wait=wait):
+                return None
+            try:
+                future = super()._submit(fn, args, kwargs, size, wait)
+            except BaseException:
+                self.recovery_admission._release(size)
+                raise
+            if future is None:
+                self.recovery_admission._release(size)
+            else:
+                future.add_done_callback(lambda _:self.recovery_admission._release(size))
+            return future
+
+        def snapshot(self):
+            return {**super().snapshot(), 'recovery_admission':self.recovery_admission.snapshot()}
+    return RecoveryCompute()
 
 
 def recovery_capacity(*, account_bytes, quota_bytes, baseline, completed_retained,
@@ -282,25 +315,16 @@ def main():
             guard_manifest=dict(path=str(options.guard_manifest), sha256=guard_sha),
             source_memory_budget_bytes=execution['resource_configs']['scheduler']['streaming_memory_budget_bytes'],
             shared_memory_budget_bytes=memory, in_flight_dates=1)
-        if options.check_only:
-            record = dict(schema_version='corrected344-memory-recovery-admission-v1', status='admitted',
-                date=options.date, mathematical_revision=args.expected_revision, controller_revision=options.controller_revision,
-                controller_sha256=hashlib.sha256(controller).hexdigest(), original_run_identity_sha256=store.identity_hash,
-                guard_rebuild=rebuild_evidence, capacity_admission=capacity_evidence, performance_sample=False)
-            durable_json(options.receipt, record)
-            print(json.dumps(record,ensure_ascii=False),flush=True)
-            return 0
     from algobench.formal_model328_sources import resource_settings
     from algobench.formal_raw_bank_startup import raw_bank_scheduler_factory, close_idle_raw_bank_workers
-    from snapshot.day_pipeline import SharedCompute
     from algobench.formal_source_cpu import SourceCpuConsumer, worker_cpu_summary
     contexts=ExitStack()
     settings=resource_settings(execution['resource_configs'])
     base_factory=raw_bank_scheduler_factory()
     executor=contexts.enter_context(base_factory(settings).compute_executor_factory(
         max_workers=settings.streaming_compute_workers_after_extraction))
-    args.shared_compute=SharedCompute(executor,workers=settings.streaming_compute_workers_after_extraction,
-        memory_bytes=memory)
+    args.shared_compute=bounded_recovery_compute(executor, workers=settings.streaming_compute_workers_after_extraction,
+        source_bytes=settings.streaming_memory_budget_bytes, admission_bytes=memory)
     def measured_factory(settings, *, telemetry_sink):
         scheduler=base_factory(settings,telemetry_sink=telemetry_sink)
         register=scheduler.register
@@ -312,6 +336,21 @@ def main():
         return scheduler
     source_adapters(args,execution,manifest)
     sources=args._model_sources;day=options.date;attempt=args.attempt
+    if options.check_only:
+        record = dict(schema_version='corrected344-memory-recovery-admission-v1', status='admitted',
+            date=day, mathematical_revision=args.expected_revision, controller_revision=options.controller_revision,
+            controller_sha256=hashlib.sha256(controller).hexdigest(), original_run_identity_sha256=store.identity_hash,
+            guard_rebuild=rebuild_evidence, capacity_admission=capacity_evidence, performance_sample=False,
+            source_initialization_passed=True, compute=args.shared_compute.snapshot())
+        try:
+            sources.close()
+        finally:
+            contexts.close()
+            close_idle_raw_bank_workers()
+        record['scope_after_worker_shutdown'] = residency()
+        durable_json(options.receipt, record)
+        print(json.dumps(record,ensure_ascii=False),flush=True)
+        return 0
     from algobench.formal_factor_run_schedule import business_clock
     started = business_clock()
     sources.begin(day)

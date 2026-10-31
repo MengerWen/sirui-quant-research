@@ -1,0 +1,34 @@
+{
+  "schema_version": "corrected344-recovery-tests-v1",
+  "test_file": "scripts/tests/test_recover_corrected344_source_day.py",
+  "test_count": 22,
+  "summary": "22 passed in 2.85s",
+  "local_runner": {
+    "started_at": "2026-10-31T10:23:50.241296+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_recover_corrected344_source_day.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/green-r08-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 74268,
+    "exit_code": 0,
+    "wall_seconds": 4.625
+  },
+  "log_sha256": "055b685c921d493b0c52b41adf84b62a0ee2ff974baa64ea703c1717098356a6",
+  "source_sha256": "6f82c1b89943d0f0ed4ac7ee01071a49e8f5702b7bc9edeca67fa609d3de51fc",
+  "red_bucket_summary": "1 failed, 21 passed in 3.53s",
+  "source_shared_memory_gib": 80,
+  "additional_admission_gib": 40,
+  "actual_source_initialization": "pending server acceptance",
+  "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050"
+}

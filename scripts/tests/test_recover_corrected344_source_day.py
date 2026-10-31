@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 import sys
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
@@ -29,6 +31,7 @@ def test_resume_arguments_preserve_frozen_scheduler_and_stock_priority(monkeypat
     assert parsed.parser_threads == resources['scheduler']['parser_threads_per_stream']
     assert parsed.order_audit_storage == resources['order_audit_storage']
     assert parsed.stock_scoring_mode == resources['stock_scoring_mode']
+    assert parsed.streaming_day_bucket_bytes == resources['streaming_day_bucket_bytes']
     assert parsed.local_spool_root == tmp_path / 'hot/spool'
 
 
@@ -105,6 +108,42 @@ def test_recovery_capacity_separates_signed_credit_from_unsigned_temporary_bytes
     for changes in ({'unsigned_retained': 21}, {'completed_retained': 101}, {'account_bytes': 401}):
         with pytest.raises(ValueError):
             recovery.recovery_capacity(**{**values, **changes})
+
+
+def test_additional_admission_preserves_the_matching_source_ledger_and_releases_leases():
+    release, completed = threading.Event(), threading.Event()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        shared = recovery.bounded_recovery_compute(executor, workers=2, source_bytes=80, admission_bytes=40)
+        first = shared.try_submit(30, lambda:release.wait(2))
+        first.add_done_callback(lambda _:completed.set())
+        assert shared.workers == 2 and shared.memory_bytes == 80
+        assert shared.try_submit(20, lambda:None) is None
+        with pytest.raises(ValueError):
+            shared.try_submit(41, lambda:None)
+        release.set()
+        first.result(timeout=2)
+        assert completed.wait(2)
+        assert shared.try_submit(20, lambda:7).result(timeout=2) == 7
+        state = shared.snapshot()
+        assert state['memory_budget_bytes'] == 80
+        assert state['recovery_admission']['memory_budget_bytes'] == 40
+        assert state['recovery_admission']['peak_reserved_bytes'] <= 40
+
+
+def test_additional_admission_releases_failed_stock_reservations():
+    def failed():
+        raise RuntimeError('stock failed')
+    completed = threading.Event()
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        shared = recovery.bounded_recovery_compute(executor, workers=2, source_bytes=80, admission_bytes=40)
+        future = shared.try_submit(30, failed)
+        future.add_done_callback(lambda _:completed.set())
+        with pytest.raises(RuntimeError, match='stock failed'):
+            future.result(timeout=2)
+        assert completed.wait(2)
+        state = shared.snapshot()
+        assert state['active_tasks'] == state['reserved_bytes'] == 0
+        assert state['recovery_admission']['active_tasks'] == state['recovery_admission']['reserved_bytes'] == 0
 
 
 def test_raw_guard_interruption_requires_a_verified_frozen_guard():
