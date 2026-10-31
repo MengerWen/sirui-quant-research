@@ -1,0 +1,100 @@
+{
+  "schema_version": "s3fs-large-artifact-review-v1",
+  "executable": false,
+  "deletion_authorized": false,
+  "amounts": {
+    "first_priority_body_bytes": 82085566521,
+    "derived_episode_bytes": 47226295516,
+    "new_audit_bytes": 17926611633,
+    "old_f40_large_audit_bytes": 16932659372,
+    "optional_fact_bytes": 63138967063,
+    "optional_legacy_bytes": 26047774178,
+    "compression_source_bytes": 43096905126
+  },
+  "first_priority": [
+    {
+      "account": "wenjie",
+      "root": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/",
+      "category": "f40/f40_episode_cache/date=<601日>/<identity>/episodes.tar",
+      "objects": 601,
+      "bytes": 47226295516,
+      "keep": "63,138,967,063 字节 F40 原料归档、冻结参数、数值支持及签收身份",
+      "conditions": [
+        "核查最终消费者与恢复映射",
+        "验证同定义 episode 重建能力；不得默认承诺原字节恢复",
+        "旧归档/恢复合同完成迁移或明确结束",
+        "删除前生成精确键、属主和完整 SHA 白名单并复查引用"
+      ]
+    },
+    {
+      "account": "wenjie",
+      "root": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/",
+      "categories": [
+        "kernel/<date>/stocks.json.gz",
+        "structural/<date>/stocks.json.gz",
+        "f40/f40_stages/<episode|anchor|cost|match_1>/date=<date>/stock_audit.jsonl"
+      ],
+      "objects": 3606,
+      "bytes": 17926611633,
+      "conditions": [
+        "逐类保存有身份和科学计数的持久摘要并回读",
+        "保留必要异常样本，包括 2025-07-16 / 600930 对应诊断",
+        "签收、阶段复用与旧读取入口识别退役状态，拒绝任意缺失",
+        "冻结参数和数值支持维持原 SHA"
+      ]
+    },
+    {
+      "account": "wangly",
+      "root": "outputs/sirui/f40-full-period-20261024/calibration/",
+      "category": "f40_stages/match_1/date=<601日>/stock_audit.jsonl",
+      "objects": 601,
+      "bytes": 16932659372,
+      "conditions": [
+        "按 SHA 相同的现存登记清单重新取得全部目标身份",
+        "完成逐股审计摘要及旧 _day_stage 复用迁移",
+        "保留数值支持、冻结参数、必要异常与现有处置凭证",
+        "与当前 corrected344-v3 正式生产输入逐项对账"
+      ]
+    }
+  ],
+  "optional_lifecycle_decisions": [
+    {
+      "account": "wenjie",
+      "category": "new_calibration_f40_source_archives",
+      "objects": 601,
+      "bytes": 63138967063,
+      "condition": "明确结束基于当时紧凑事实修改 F40 定义和重演原计算的能力后，才能准备退役；不属于第一批"
+    },
+    {
+      "account": "wenjie",
+      "root": "outputs/sirui/sse-original-v2-20261013/",
+      "categories": [
+        "orders/",
+        "v2/",
+        "raw/"
+      ],
+      "bytes": 26047774178,
+      "condition": "原研究确认订单级还原、逐笔估计、旧输入重演及既有清理恢复合同到期；核查保留模型、结论与必要结果，不属于第一批"
+    }
+  ],
+  "lossless_compression": {
+    "source_bytes": 43096905126,
+    "scope": [
+      "新沪市 cost/supports.npz 的601份",
+      "深市旧F40已HEAD的1427份大型 supports.npz"
+    ],
+    "verified_saved_bytes": 0,
+    "conditions": [
+      "先做有界代表输入对照和迁移峰值预算",
+      "验证 schema、dtype、shape、值和读取兼容",
+      "有原字节恢复合同的对象恢复后核对原 SHA",
+      "全组迁移完成前不报告预计节省为实际收益"
+    ]
+  },
+  "global_gates": [
+    "优先保护正在运行的两账户任务及真实输入",
+    "不得整根删除 runtime 根、phases 根、workload 或旧正式根",
+    "后台摘要未提供内容水位，不据其计算即时可写容量",
+    "删除、摘要迁移、读取验收和净变化分别报告"
+  ]
+}

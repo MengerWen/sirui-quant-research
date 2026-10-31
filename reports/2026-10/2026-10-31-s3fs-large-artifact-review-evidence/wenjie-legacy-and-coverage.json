@@ -1,0 +1,3721 @@
+{
+  "legacy_registry": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:59:46.929680+00:00",
+    "seconds": 22.272398376837373,
+    "read_only": true,
+    "root": "outputs/sirui/sse-original-v2-20261013/",
+    "registry": {
+      "key": "outputs/sirui/sse-original-v2-20261013/storage.json",
+      "sha256": "90633f9597d8495c716389e92cde30ea944a0a0a0d0e4dff5735c19bf29ce911",
+      "objects": 2215,
+      "bytes": 27630110722
+    },
+    "head_threshold_bytes": 1048576,
+    "selected_objects": 1613,
+    "registered_selected_bytes": 27465920061,
+    "current_large_objects": 1613,
+    "current_large_bytes": 27465920061,
+    "unrechecked_small_registered_bytes": 164190661,
+    "changed": [],
+    "errors": [],
+    "groups": {
+      "orders-0001.parquet": {
+        "objects": 51,
+        "bytes": 1358720351
+      },
+      "orders-0002.parquet": {
+        "objects": 51,
+        "bytes": 1345694449
+      },
+      "orders-0000.parquet": {
+        "objects": 51,
+        "bytes": 1338597996
+      },
+      "orders-0003.parquet": {
+        "objects": 51,
+        "bytes": 1336956367
+      },
+      "orders-0006.parquet": {
+        "objects": 51,
+        "bytes": 1336714692
+      },
+      "orders-0005.parquet": {
+        "objects": 51,
+        "bytes": 1330029508
+      },
+      "orders-0004.parquet": {
+        "objects": 51,
+        "bytes": 1328789147
+      },
+      "orders-0008.parquet": {
+        "objects": 49,
+        "bytes": 1276127561
+      },
+      "orders-0007.parquet": {
+        "objects": 49,
+        "bytes": 1270879778
+      },
+      "orders-0009.parquet": {
+        "objects": 47,
+        "bytes": 1257648747
+      },
+      "orders-0010.parquet": {
+        "objects": 45,
+        "bytes": 1116337896
+      },
+      "orders-0011.parquet": {
+        "objects": 38,
+        "bytes": 949035125
+      },
+      "orders-0012.parquet": {
+        "objects": 36,
+        "bytes": 934194347
+      },
+      "orders-0013.parquet": {
+        "objects": 36,
+        "bytes": 885520211
+      },
+      "orders-0014.parquet": {
+        "objects": 33,
+        "bytes": 821262098
+      },
+      "orders-0015.parquet": {
+        "objects": 30,
+        "bytes": 755805159
+      },
+      "orders-0016.parquet": {
+        "objects": 26,
+        "bytes": 667135288
+      },
+      "orders-0017.parquet": {
+        "objects": 24,
+        "bytes": 602807234
+      },
+      "orders-0018.parquet": {
+        "objects": 19,
+        "bytes": 538807412
+      },
+      "orders-0019.parquet": {
+        "objects": 19,
+        "bytes": 451448443
+      },
+      "security-gaps.parquet": {
+        "objects": 2,
+        "bytes": 411903633
+      },
+      "channel_security-gaps.parquet": {
+        "objects": 2,
+        "bytes": 406968556
+      },
+      "orders-0020.parquet": {
+        "objects": 14,
+        "bytes": 386694785
+      },
+      "orders-0021.parquet": {
+        "objects": 14,
+        "bytes": 307250866
+      },
+      "orders-0022.parquet": {
+        "objects": 11,
+        "bytes": 283640377
+      },
+      "orders-0023.parquet": {
+        "objects": 9,
+        "bytes": 192942013
+      },
+      "first-appearance.parquet": {
+        "objects": 2,
+        "bytes": 168745256
+      },
+      "order-page-0003.parquet": {
+        "objects": 22,
+        "bytes": 162095116
+      },
+      "orders-0025.parquet": {
+        "objects": 6,
+        "bytes": 156110616
+      },
+      "orders-0024.parquet": {
+        "objects": 6,
+        "bytes": 152713458
+      },
+      "order-page-0002.parquet": {
+        "objects": 22,
+        "bytes": 145131603
+      },
+      "trade-page-0002.parquet": {
+        "objects": 22,
+        "bytes": 143513526
+      },
+      "channel_security-summary.json": {
+        "objects": 4,
+        "bytes": 135290897
+      },
+      "security-summary.json": {
+        "objects": 4,
+        "bytes": 135064817
+      },
+      "order-page-0005.parquet": {
+        "objects": 21,
+        "bytes": 133904956
+      },
+      "trade-page-0001.parquet": {
+        "objects": 22,
+        "bytes": 133656405
+      },
+      "trade-page-0003.parquet": {
+        "objects": 22,
+        "bytes": 131557407
+      },
+      "order-page-0006.parquet": {
+        "objects": 22,
+        "bytes": 129164153
+      },
+      "order-page-0001.parquet": {
+        "objects": 22,
+        "bytes": 127909802
+      },
+      "order-page-0004.parquet": {
+        "objects": 22,
+        "bytes": 126937853
+      },
+      "trade-page-0004.parquet": {
+        "objects": 22,
+        "bytes": 126460623
+      },
+      "orders-0026.parquet": {
+        "objects": 6,
+        "bytes": 106541807
+      },
+      "order-page-0007.parquet": {
+        "objects": 21,
+        "bytes": 104281055
+      },
+      "order-page-0009.parquet": {
+        "objects": 18,
+        "bytes": 99071731
+      },
+      "cancel-page-0002.parquet": {
+        "objects": 22,
+        "bytes": 98021755
+      },
+      "trade-page-0007.parquet": {
+        "objects": 20,
+        "bytes": 95795156
+      },
+      "order-page-0008.parquet": {
+        "objects": 20,
+        "bytes": 95223572
+      },
+      "cancel-page-0001.parquet": {
+        "objects": 22,
+        "bytes": 87866224
+      },
+      "order-page-0000.parquet": {
+        "objects": 22,
+        "bytes": 87482834
+      },
+      "trade-page-0005.parquet": {
+        "objects": 18,
+        "bytes": 85685863
+      },
+      "order-page-0010.parquet": {
+        "objects": 16,
+        "bytes": 85498745
+      },
+      "order-page-0011.parquet": {
+        "objects": 15,
+        "bytes": 80424832
+      },
+      "trade-page-0006.parquet": {
+        "objects": 17,
+        "bytes": 76707334
+      },
+      "order-page-0013.parquet": {
+        "objects": 14,
+        "bytes": 75321035
+      },
+      "order-page-0014.parquet": {
+        "objects": 12,
+        "bytes": 73031646
+      },
+      "order-page-0012.parquet": {
+        "objects": 15,
+        "bytes": 72735002
+      },
+      "cancel-page-0003.parquet": {
+        "objects": 22,
+        "bytes": 72060594
+      },
+      "trade-page-0008.parquet": {
+        "objects": 14,
+        "bytes": 68872613
+      },
+      "cancel-page-0006.parquet": {
+        "objects": 22,
+        "bytes": 63349642
+      },
+      "trade-page-0009.parquet": {
+        "objects": 14,
+        "bytes": 59667458
+      },
+      "trade-page-0000.parquet": {
+        "objects": 22,
+        "bytes": 59153905
+      },
+      "orders-0027.parquet": {
+        "objects": 2,
+        "bytes": 51085360
+      },
+      "trade-page-0010.parquet": {
+        "objects": 12,
+        "bytes": 49894991
+      },
+      "trade-page-0011.parquet": {
+        "objects": 9,
+        "bytes": 47710740
+      },
+      "order-page-0015.parquet": {
+        "objects": 8,
+        "bytes": 39466618
+      },
+      "order-page-0016.parquet": {
+        "objects": 6,
+        "bytes": 38413299
+      },
+      "trade-page-0012.parquet": {
+        "objects": 8,
+        "bytes": 37508558
+      },
+      "cancel-page-0005.parquet": {
+        "objects": 11,
+        "bytes": 35309091
+      },
+      "plan-7203a9394db809d27bb1aec75bebf3d5eba11d87fbd4e35d5bfdd75949ef28d0.json": {
+        "objects": 1,
+        "bytes": 32360571
+      },
+      "order-page-0018.parquet": {
+        "objects": 5,
+        "bytes": 31072413
+      },
+      "channel-gaps.parquet": {
+        "objects": 2,
+        "bytes": 29667524
+      },
+      "order-page-0017.parquet": {
+        "objects": 5,
+        "bytes": 29175592
+      },
+      "order-page-0019.parquet": {
+        "objects": 5,
+        "bytes": 28293580
+      },
+      "ashare-orders-0016.parquet": {
+        "objects": 1,
+        "bytes": 26687719
+      },
+      "trade-page-0013.parquet": {
+        "objects": 4,
+        "bytes": 25991431
+      },
+      "trade-page-0014.parquet": {
+        "objects": 4,
+        "bytes": 22759743
+      },
+      "order-page-0020.parquet": {
+        "objects": 4,
+        "bytes": 22413963
+      },
+      "order-page-0021.parquet": {
+        "objects": 4,
+        "bytes": 21946604
+      },
+      "order-page-0022.parquet": {
+        "objects": 3,
+        "bytes": 21792291
+      },
+      "cancel-page-0007.parquet": {
+        "objects": 8,
+        "bytes": 18200364
+      },
+      "bundle.json": {
+        "objects": 2,
+        "bytes": 15074535
+      },
+      "order-page-0024.parquet": {
+        "objects": 2,
+        "bytes": 13377230
+      },
+      "cancel-0001.parquet": {
+        "objects": 2,
+        "bytes": 13367623
+      },
+      "order-page-0025.parquet": {
+        "objects": 2,
+        "bytes": 12898538
+      },
+      "order-page-0023.parquet": {
+        "objects": 3,
+        "bytes": 12223592
+      },
+      "cancel-page-0000.parquet": {
+        "objects": 7,
+        "bytes": 12107000
+      },
+      "cancel-0003.parquet": {
+        "objects": 2,
+        "bytes": 11300716
+      },
+      "cancel-page-0004.parquet": {
+        "objects": 6,
+        "bytes": 11089067
+      },
+      "recovery-6617295ee683d1e927029b6254d31309efb4effc0dbf24d4dd2758ec7543aca0.tar.gz": {
+        "objects": 1,
+        "bytes": 11070813
+      },
+      "cancel-0004.parquet": {
+        "objects": 2,
+        "bytes": 10882603
+      },
+      "cancel-0002.parquet": {
+        "objects": 2,
+        "bytes": 10794881
+      },
+      "trade-page-0016.parquet": {
+        "objects": 2,
+        "bytes": 10047715
+      },
+      "orders-0028.parquet": {
+        "objects": 2,
+        "bytes": 9711195
+      },
+      "trade-page-0015.parquet": {
+        "objects": 2,
+        "bytes": 9578790
+      },
+      "aggregate-a970cd0991606005513497f667c4d924dc011653b532aab6accff65fe1a89890.json": {
+        "objects": 1,
+        "bytes": 7327489
+      },
+      "source-scope-8555f220aa6c98930d53ddcfbba0b15a8e65c62beb6693589dfdeb481052f08f.json": {
+        "objects": 1,
+        "bytes": 5770656
+      },
+      "cancel-0005.parquet": {
+        "objects": 2,
+        "bytes": 5251578
+      },
+      "cancel-page-0008.parquet": {
+        "objects": 1,
+        "bytes": 4532529
+      },
+      "cancel-0000.parquet": {
+        "objects": 2,
+        "bytes": 4460997
+      },
+      "details.jsonl.gz": {
+        "objects": 3,
+        "bytes": 3934418
+      },
+      "receipt.json": {
+        "objects": 1,
+        "bytes": 2518877
+      },
+      "summary.json": {
+        "objects": 2,
+        "bytes": 2304041
+      },
+      "receipt-cdc1ed2dcf311e8259bf0d75f70f5b8a553a30934e93455a4357afa236baa8c7.json": {
+        "objects": 1,
+        "bytes": 1615127
+      },
+      "2026-05-06-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1212619
+      },
+      "2026-06-30-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1210456
+      },
+      "2026-06-01-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1208379
+      },
+      "2025-10-09-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1122876
+      },
+      "2026-04-01-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1095590
+      },
+      "2026-01-05-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1062843
+      },
+      "2025-01-02-688000-688255.parquet": {
+        "objects": 1,
+        "bytes": 1055506
+      }
+    },
+    "directories": {
+      "orders/XSHE": {
+        "objects": 287,
+        "bytes": 7803455516
+      },
+      "v2/XSHE": {
+        "objects": 223,
+        "bytes": 5309319943
+      },
+      "v2/XSHG": {
+        "objects": 214,
+        "bytes": 5208505090
+      },
+      "orders/XSHG": {
+        "objects": 154,
+        "bytes": 4227921737
+      },
+      "raw/XSHE": {
+        "objects": 378,
+        "bytes": 1964787830
+      },
+      "raw/XSHG": {
+        "objects": 308,
+        "bytes": 1491598349
+      },
+      "order-ids/2026-06-30": {
+        "objects": 7,
+        "bytes": 757195726
+      },
+      "order-ids/2024-01-02": {
+        "objects": 5,
+        "bytes": 387387838
+      },
+      "cancel-ids/2026-06-30": {
+        "objects": 4,
+        "bytes": 87316224
+      },
+      "cancel-ids/2024-01-02": {
+        "objects": 2,
+        "bytes": 58044936
+      },
+      "cancel-ids/raw": {
+        "objects": 12,
+        "bytes": 56058398
+      },
+      "evidence/hot-cleanup-20261014": {
+        "objects": 3,
+        "bytes": 45046511
+      },
+      "orders-scope/XSHE": {
+        "objects": 1,
+        "bytes": 26687719
+      },
+      "evidence": {
+        "objects": 2,
+        "bytes": 13098145
+      },
+      "models/XSHG": {
+        "objects": 1,
+        "bytes": 8179196
+      },
+      "models/XSHE": {
+        "objects": 1,
+        "bytes": 6895339
+      },
+      "order-ids": {
+        "objects": 1,
+        "bytes": 2518877
+      },
+      "forward/2026-06-30": {
+        "objects": 1,
+        "bytes": 1321926
+      },
+      "forward/2026-04-01": {
+        "objects": 1,
+        "bytes": 1312156
+      },
+      "forward/2026-01-05": {
+        "objects": 1,
+        "bytes": 1300336
+      },
+      "snapshots/2026-05-06": {
+        "objects": 1,
+        "bytes": 1212619
+      },
+      "snapshots/2026-06-30": {
+        "objects": 1,
+        "bytes": 1210456
+      },
+      "snapshots/2026-06-01": {
+        "objects": 1,
+        "bytes": 1208379
+      },
+      "snapshots/2025-10-09": {
+        "objects": 1,
+        "bytes": 1122876
+      },
+      "snapshots/2026-04-01": {
+        "objects": 1,
+        "bytes": 1095590
+      },
+      "snapshots/2026-01-05": {
+        "objects": 1,
+        "bytes": 1062843
+      },
+      "snapshots/2025-01-02": {
+        "objects": 1,
+        "bytes": 1055506
+      }
+    },
+    "largest": [
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/security-gaps.parquet",
+        "bytes": 273902656,
+        "etag": "\"6fc661cc5c98c465bcfcb484bea7999b-17\"",
+        "modified": "Tue, 13 Oct 2026 15:44:35 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/channel_security-gaps.parquet",
+        "bytes": 270423349,
+        "etag": "\"be8e6b6a1fa8ebf660b2212fb217e4b2-17\"",
+        "modified": "Tue, 13 Oct 2026 15:44:35 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/security-gaps.parquet",
+        "bytes": 138000977,
+        "etag": "\"6d00e7a3a6c64dc83c9906bb5b027c38-9\"",
+        "modified": "Tue, 13 Oct 2026 15:44:18 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/channel_security-gaps.parquet",
+        "bytes": 136545207,
+        "etag": "\"3952cd39e8c14cc5f1ebe72d03f943e7-9\"",
+        "modified": "Tue, 13 Oct 2026 15:43:53 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/first-appearance.parquet",
+        "bytes": 113948538,
+        "etag": "\"42bb30604e0561e6802a3e896ef0f2b3-7\"",
+        "modified": "Tue, 13 Oct 2026 15:43:52 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/first-appearance.parquet",
+        "bytes": 54796718,
+        "etag": "\"39adc5aebdbd54e61a878cd951eb520a-4\"",
+        "modified": "Tue, 13 Oct 2026 15:43:56 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2024-10-08/b496c0e6790d5fdc/orders-0014.parquet",
+        "bytes": 39767009,
+        "etag": "\"aee4e4a72cb43a6f94df8abb61980f9c-1\"",
+        "modified": "Tue, 13 Oct 2026 21:25:21 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/channel_security-summary.json",
+        "bytes": 38600214,
+        "etag": "\"41319c53a05ed336b839eb4677292a13-1\"",
+        "modified": "Tue, 13 Oct 2026 22:32:55 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/channel_security-summary.json",
+        "bytes": 38587007,
+        "etag": "\"051ba441da23c43f7399fb894c60e36b-3\"",
+        "modified": "Tue, 13 Oct 2026 15:43:47 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/security-summary.json",
+        "bytes": 38545794,
+        "etag": "\"20eb3d36c89d96710b415d0d54bdc19b-1\"",
+        "modified": "Tue, 13 Oct 2026 22:32:11 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/security-summary.json",
+        "bytes": 38532827,
+        "etag": "\"3ab0809979d2296deb5a7bd0f37e6b6e-3\"",
+        "modified": "Tue, 13 Oct 2026 15:43:56 GMT",
+        "uid": null,
+        "mode": null
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2026-01-05/57dd07795faaaf53/orders-0016.parquet",
+        "bytes": 35958528,
+        "etag": "\"32cf696b0df691cf8ecc421f9fa4438e-1\"",
+        "modified": "Tue, 13 Oct 2026 21:52:53 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2026-01-05/57dd07795faaaf53/orders-0015.parquet",
+        "bytes": 35938999,
+        "etag": "\"dd308259e1d1541d654e12a13761f4bd-1\"",
+        "modified": "Tue, 13 Oct 2026 21:52:49 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2025-07-01/fa40f9b8ae695052/orders-0010.parquet",
+        "bytes": 35785138,
+        "etag": "\"9ca2bfe8aa070dad684f7722762d00f7-1\"",
+        "modified": "Tue, 13 Oct 2026 21:38:28 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      },
+      {
+        "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2025-10-09/ab9baf65301100b2/orders-0016.parquet",
+        "bytes": 35351353,
+        "etag": "\"9cfc05e4875575fdc75be7d9b6068505-1\"",
+        "modified": "Tue, 13 Oct 2026 21:46:17 GMT",
+        "uid": "1005",
+        "mode": "33204"
+      }
+    ],
+    "identities_sha256": "a548059de64739ab2b0911aaed5ab0bfe10982b20cbba5aa36350192bcd93014"
+  },
+  "delimiter_inventory": {
+    "event": "final",
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:59:48.049592+00:00",
+    "seconds": 129.41501024365425,
+    "method": "bounded-in-memory-delimiter-pages",
+    "read_only": true,
+    "inventory": [
+      {
+        "prefix": "outputs/sirui/sse-original-v2-20261013/",
+        "complete": true,
+        "pending": [],
+        "errors": [],
+        "pages": 240,
+        "objects": 3701,
+        "bytes": 27633952552,
+        "groups": {
+          "orders/": {
+            "bytes": 12031377253,
+            "objects": 488
+          },
+          "v2/": {
+            "bytes": 10518127099,
+            "objects": 537
+          },
+          "raw/": {
+            "bytes": 3498269826,
+            "objects": 1607
+          },
+          "order-ids/": {
+            "bytes": 1148060883,
+            "objects": 20
+          },
+          "cancel-ids/": {
+            "bytes": 202382801,
+            "objects": 27
+          },
+          "snapshots/": {
+            "bytes": 122681354,
+            "objects": 846
+          },
+          "evidence/": {
+            "bytes": 61833446,
+            "objects": 34
+          },
+          "orders-scope/": {
+            "bytes": 26687719,
+            "objects": 5
+          },
+          "models/": {
+            "bytes": 15074535,
+            "objects": 5
+          },
+          "forward/": {
+            "bytes": 3934418,
+            "objects": 7
+          },
+          "forward-performance-benchmark/": {
+            "bytes": 1907005,
+            "objects": 52
+          },
+          "(root)": {
+            "bytes": 1681415,
+            "objects": 6
+          },
+          "snapshot-audit/": {
+            "bytes": 967786,
+            "objects": 27
+          },
+          "snapshot-publication-audit/": {
+            "bytes": 967012,
+            "objects": 40
+          }
+        },
+        "types": {
+          "orders-0001.parquet": {
+            "bytes": 1358720351,
+            "objects": 51
+          },
+          "orders-0002.parquet": {
+            "bytes": 1345694449,
+            "objects": 51
+          },
+          "orders-0000.parquet": {
+            "bytes": 1338597996,
+            "objects": 51
+          },
+          "orders-0003.parquet": {
+            "bytes": 1336956367,
+            "objects": 51
+          },
+          "orders-0006.parquet": {
+            "bytes": 1336714692,
+            "objects": 51
+          },
+          "orders-0005.parquet": {
+            "bytes": 1330029508,
+            "objects": 51
+          },
+          "orders-0004.parquet": {
+            "bytes": 1328789147,
+            "objects": 51
+          },
+          "orders-0008.parquet": {
+            "bytes": 1276127561,
+            "objects": 49
+          },
+          "orders-0007.parquet": {
+            "bytes": 1270879778,
+            "objects": 49
+          },
+          "orders-0009.parquet": {
+            "bytes": 1257648747,
+            "objects": 47
+          },
+          "orders-0010.parquet": {
+            "bytes": 1116337896,
+            "objects": 45
+          },
+          "orders-0011.parquet": {
+            "bytes": 949035125,
+            "objects": 38
+          },
+          "orders-0012.parquet": {
+            "bytes": 934194347,
+            "objects": 36
+          },
+          "orders-0013.parquet": {
+            "bytes": 885520211,
+            "objects": 36
+          },
+          "orders-0014.parquet": {
+            "bytes": 821262098,
+            "objects": 33
+          },
+          "orders-0015.parquet": {
+            "bytes": 755805159,
+            "objects": 30
+          },
+          "orders-0016.parquet": {
+            "bytes": 667135288,
+            "objects": 26
+          },
+          "orders-0017.parquet": {
+            "bytes": 602807234,
+            "objects": 24
+          },
+          "orders-0018.parquet": {
+            "bytes": 538807412,
+            "objects": 19
+          },
+          "orders-0019.parquet": {
+            "bytes": 451448443,
+            "objects": 19
+          },
+          "security-gaps.parquet": {
+            "bytes": 411903633,
+            "objects": 2
+          },
+          "channel_security-gaps.parquet": {
+            "bytes": 406968556,
+            "objects": 2
+          },
+          "orders-0020.parquet": {
+            "bytes": 386694785,
+            "objects": 14
+          },
+          "orders-0021.parquet": {
+            "bytes": 307250866,
+            "objects": 14
+          },
+          "orders-0022.parquet": {
+            "bytes": 283640377,
+            "objects": 11
+          },
+          "orders-0023.parquet": {
+            "bytes": 192942013,
+            "objects": 9
+          },
+          "first-appearance.parquet": {
+            "bytes": 168745256,
+            "objects": 2
+          },
+          "order-page-0003.parquet": {
+            "bytes": 162095116,
+            "objects": 22
+          },
+          "orders-0025.parquet": {
+            "bytes": 156110616,
+            "objects": 6
+          },
+          "orders-0024.parquet": {
+            "bytes": 152713458,
+            "objects": 6
+          },
+          "order-page-0002.parquet": {
+            "bytes": 145131603,
+            "objects": 22
+          },
+          "trade-page-0002.parquet": {
+            "bytes": 143513526,
+            "objects": 22
+          },
+          "channel_security-summary.json": {
+            "bytes": 135290897,
+            "objects": 4
+          },
+          "security-summary.json": {
+            "bytes": 135064817,
+            "objects": 4
+          },
+          "order-page-0005.parquet": {
+            "bytes": 134899719,
+            "objects": 22
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/security-gaps.parquet",
+            "bytes": 273902656,
+            "etag": "\"6fc661cc5c98c465bcfcb484bea7999b-17\"",
+            "modified": "2026-10-13T15:44:35.559Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/channel_security-gaps.parquet",
+            "bytes": 270423349,
+            "etag": "\"be8e6b6a1fa8ebf660b2212fb217e4b2-17\"",
+            "modified": "2026-10-13T15:44:35.354Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/security-gaps.parquet",
+            "bytes": 138000977,
+            "etag": "\"6d00e7a3a6c64dc83c9906bb5b027c38-9\"",
+            "modified": "2026-10-13T15:44:18.501Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/channel_security-gaps.parquet",
+            "bytes": 136545207,
+            "etag": "\"3952cd39e8c14cc5f1ebe72d03f943e7-9\"",
+            "modified": "2026-10-13T15:43:53.933Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/first-appearance.parquet",
+            "bytes": 113948538,
+            "etag": "\"42bb30604e0561e6802a3e896ef0f2b3-7\"",
+            "modified": "2026-10-13T15:43:52.444Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2024-01-02/first-appearance.parquet",
+            "bytes": 54796718,
+            "etag": "\"39adc5aebdbd54e61a878cd951eb520a-4\"",
+            "modified": "2026-10-13T15:43:56.133Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2024-10-08/b496c0e6790d5fdc/orders-0014.parquet",
+            "bytes": 39767009,
+            "etag": "\"aee4e4a72cb43a6f94df8abb61980f9c-1\"",
+            "modified": "2026-10-13T21:25:21.742Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/channel_security-summary.json",
+            "bytes": 38600214,
+            "etag": "\"41319c53a05ed336b839eb4677292a13-1\"",
+            "modified": "2026-10-13T22:32:55.108Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/channel_security-summary.json",
+            "bytes": 38587007,
+            "etag": "\"051ba441da23c43f7399fb894c60e36b-3\"",
+            "modified": "2026-10-13T15:43:47.193Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/cancel-ids/2026-06-30/security-summary.json",
+            "bytes": 38545794,
+            "etag": "\"20eb3d36c89d96710b415d0d54bdc19b-1\"",
+            "modified": "2026-10-13T22:32:11.407Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/order-ids/2026-06-30/security-summary.json",
+            "bytes": 38532827,
+            "etag": "\"3ab0809979d2296deb5a7bd0f37e6b6e-3\"",
+            "modified": "2026-10-13T15:43:56.133Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2026-01-05/57dd07795faaaf53/orders-0016.parquet",
+            "bytes": 35958528,
+            "etag": "\"32cf696b0df691cf8ecc421f9fa4438e-1\"",
+            "modified": "2026-10-13T21:52:53.939Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2026-01-05/57dd07795faaaf53/orders-0015.parquet",
+            "bytes": 35938999,
+            "etag": "\"dd308259e1d1541d654e12a13761f4bd-1\"",
+            "modified": "2026-10-13T21:52:49.627Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2025-07-01/fa40f9b8ae695052/orders-0010.parquet",
+            "bytes": 35785138,
+            "etag": "\"9ca2bfe8aa070dad684f7722762d00f7-1\"",
+            "modified": "2026-10-13T21:38:28.147Z"
+          },
+          {
+            "key": "outputs/sirui/sse-original-v2-20261013/orders/XSHG/2025-10-09/ab9baf65301100b2/orders-0016.parquet",
+            "bytes": 35351353,
+            "etag": "\"9cfc05e4875575fdc75be7d9b6068505-1\"",
+            "modified": "2026-10-13T21:46:17.003Z"
+          }
+        ],
+        "last_modified": "2026-10-14T10:19:33.926Z",
+        "ordered_metadata_sha256": "ac3647c96f96971f59eb1a49e6023a0424d7ddeef51094eea5d76152bc81f1db"
+      },
+      {
+        "prefix": "outputs/sirui/sse-h2-h3-speed-20261027/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/sse-h2-h3-speed-20261027/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 0,
+        "objects": 0,
+        "bytes": 0,
+        "groups": {},
+        "types": {},
+        "largest": [],
+        "last_modified": null,
+        "ordered_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "prefix": "outputs/sirui/sse-visible-g1-overnight-20261017/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/sse-visible-g1-overnight-20261017/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 0,
+        "objects": 0,
+        "bytes": 0,
+        "groups": {},
+        "types": {},
+        "largest": [],
+        "last_modified": null,
+        "ordered_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "complete_small_older_calibration": [
+    {
+      "prefix": "outputs/sirui/sse-public340-calibration-20261026/",
+      "complete": true,
+      "error": null,
+      "seconds": 39.538977451622486,
+      "pages": 2,
+      "objects": 621,
+      "bytes": 86239224,
+      "next_token": null,
+      "last_key": "outputs/sirui/sse-public340-calibration-20261026/test-evidence/test-evidence.tar.gz",
+      "ordered_metadata_sha256": "695a4d023d895b73fba6faec690c395d6df3bb777d6e7edf701d43e41f62c27e",
+      "groups": {
+        "phases/": {
+          "objects": 4,
+          "bytes": 33484597
+        },
+        "test-evidence/": {
+          "objects": 4,
+          "bytes": 2975008
+        },
+        "h1-inventory/": {
+          "objects": 2,
+          "bytes": 645373
+        },
+        "phases/2025-01-09": {
+          "objects": 1,
+          "bytes": 117060
+        },
+        "phases/2025-01-07": {
+          "objects": 1,
+          "bytes": 115736
+        },
+        "phases/2025-01-08": {
+          "objects": 1,
+          "bytes": 113189
+        },
+        "phases/2025-01-14": {
+          "objects": 1,
+          "bytes": 112399
+        },
+        "phases/2025-01-10": {
+          "objects": 1,
+          "bytes": 112112
+        },
+        "phases/2025-01-03": {
+          "objects": 1,
+          "bytes": 110563
+        },
+        "phases/2025-01-02": {
+          "objects": 1,
+          "bytes": 103135
+        },
+        "phases/2024-08-13": {
+          "objects": 1,
+          "bytes": 103119
+        },
+        "phases/2025-01-13": {
+          "objects": 1,
+          "bytes": 103015
+        },
+        "phases/2024-09-13": {
+          "objects": 1,
+          "bytes": 102210
+        },
+        "phases/2025-01-06": {
+          "objects": 1,
+          "bytes": 101382
+        },
+        "phases/2024-08-22": {
+          "objects": 1,
+          "bytes": 100921
+        },
+        "phases/2024-08-14": {
+          "objects": 1,
+          "bytes": 100297
+        },
+        "phases/2024-08-27": {
+          "objects": 1,
+          "bytes": 99649
+        },
+        "phases/2024-09-10": {
+          "objects": 1,
+          "bytes": 99550
+        },
+        "phases/2024-07-19": {
+          "objects": 1,
+          "bytes": 99362
+        },
+        "phases/2024-09-19": {
+          "objects": 1,
+          "bytes": 99301
+        },
+        "phases/2024-07-17": {
+          "objects": 1,
+          "bytes": 98978
+        },
+        "phases/2024-09-06": {
+          "objects": 1,
+          "bytes": 98941
+        },
+        "phases/2024-07-16": {
+          "objects": 1,
+          "bytes": 98643
+        },
+        "phases/2024-09-23": {
+          "objects": 1,
+          "bytes": 98578
+        },
+        "phases/2024-07-23": {
+          "objects": 1,
+          "bytes": 98520
+        },
+        "phases/2024-08-30": {
+          "objects": 1,
+          "bytes": 98433
+        },
+        "phases/2024-09-11": {
+          "objects": 1,
+          "bytes": 98403
+        },
+        "phases/2024-07-02": {
+          "objects": 1,
+          "bytes": 98371
+        },
+        "phases/2024-08-20": {
+          "objects": 1,
+          "bytes": 98351
+        },
+        "phases/2024-08-16": {
+          "objects": 1,
+          "bytes": 98282
+        },
+        "phases/2024-07-31": {
+          "objects": 1,
+          "bytes": 98079
+        },
+        "phases/2024-08-21": {
+          "objects": 1,
+          "bytes": 97854
+        },
+        "phases/2024-07-30": {
+          "objects": 1,
+          "bytes": 97427
+        },
+        "phases/2024-09-03": {
+          "objects": 1,
+          "bytes": 97003
+        },
+        "phases/2024-08-15": {
+          "objects": 1,
+          "bytes": 96780
+        },
+        "phases/2024-07-29": {
+          "objects": 1,
+          "bytes": 96575
+        },
+        "phases/2024-03-06": {
+          "objects": 1,
+          "bytes": 96238
+        },
+        "phases/2024-09-18": {
+          "objects": 1,
+          "bytes": 96198
+        },
+        "phases/2024-08-07": {
+          "objects": 1,
+          "bytes": 95882
+        },
+        "phases/2024-08-23": {
+          "objects": 1,
+          "bytes": 95800
+        },
+        "phases/2024-09-04": {
+          "objects": 1,
+          "bytes": 95463
+        },
+        "phases/2024-07-03": {
+          "objects": 1,
+          "bytes": 95363
+        },
+        "phases/2024-09-12": {
+          "objects": 1,
+          "bytes": 95254
+        },
+        "phases/2024-09-05": {
+          "objects": 1,
+          "bytes": 95228
+        },
+        "phases/2024-06-26": {
+          "objects": 1,
+          "bytes": 95100
+        },
+        "phases/2024-07-26": {
+          "objects": 1,
+          "bytes": 95051
+        },
+        "phases/2024-07-04": {
+          "objects": 1,
+          "bytes": 95020
+        },
+        "phases/2024-08-26": {
+          "objects": 1,
+          "bytes": 94851
+        },
+        "phases/2024-07-01": {
+          "objects": 1,
+          "bytes": 94428
+        },
+        "phases/2024-08-12": {
+          "objects": 1,
+          "bytes": 94330
+        },
+        "phases/2024-08-29": {
+          "objects": 1,
+          "bytes": 93744
+        },
+        "phases/2024-06-20": {
+          "objects": 1,
+          "bytes": 93724
+        },
+        "phases/2024-09-20": {
+          "objects": 1,
+          "bytes": 93699
+        },
+        "phases/2024-06-27": {
+          "objects": 1,
+          "bytes": 93660
+        },
+        "phases/2024-06-18": {
+          "objects": 1,
+          "bytes": 93504
+        },
+        "phases/2024-06-19": {
+          "objects": 1,
+          "bytes": 93379
+        },
+        "phases/2024-07-08": {
+          "objects": 1,
+          "bytes": 93375
+        },
+        "phases/2025-01-15": {
+          "objects": 1,
+          "bytes": 92723
+        },
+        "phases/2024-07-24": {
+          "objects": 1,
+          "bytes": 92528
+        },
+        "phases/2024-07-25": {
+          "objects": 1,
+          "bytes": 92488
+        },
+        "phases/2024-09-24": {
+          "objects": 1,
+          "bytes": 92485
+        },
+        "phases/2024-08-08": {
+          "objects": 1,
+          "bytes": 92397
+        },
+        "phases/2024-06-28": {
+          "objects": 1,
+          "bytes": 91864
+        },
+        "phases/2024-12-31": {
+          "objects": 1,
+          "bytes": 91684
+        },
+        "phases/2024-08-28": {
+          "objects": 1,
+          "bytes": 91293
+        },
+        "phases/2024-07-09": {
+          "objects": 1,
+          "bytes": 90948
+        },
+        "phases/2024-08-19": {
+          "objects": 1,
+          "bytes": 90948
+        },
+        "phases/2024-12-25": {
+          "objects": 1,
+          "bytes": 90940
+        },
+        "phases/2024-07-05": {
+          "objects": 1,
+          "bytes": 90624
+        },
+        "phases/2024-07-22": {
+          "objects": 1,
+          "bytes": 90483
+        },
+        "phases/2024-07-10": {
+          "objects": 1,
+          "bytes": 90355
+        },
+        "phases/2024-08-05": {
+          "objects": 1,
+          "bytes": 90341
+        },
+        "phases/2024-05-16": {
+          "objects": 1,
+          "bytes": 90324
+        },
+        "phases/2024-06-13": {
+          "objects": 1,
+          "bytes": 90306
+        },
+        "phases/2025-01-21": {
+          "objects": 1,
+          "bytes": 90078
+        },
+        "phases/2024-06-24": {
+          "objects": 1,
+          "bytes": 90060
+        },
+        "phases/2024-07-15": {
+          "objects": 1,
+          "bytes": 90039
+        },
+        "phases/2024-09-26": {
+          "objects": 1,
+          "bytes": 89931
+        },
+        "phases/2025-02-06": {
+          "objects": 1,
+          "bytes": 89763
+        },
+        "phases/2024-07-18": {
+          "objects": 1,
+          "bytes": 89705
+        },
+        "phases/2025-04-03": {
+          "objects": 1,
+          "bytes": 88781
+        },
+        "phases/2024-05-30": {
+          "objects": 1,
+          "bytes": 88741
+        },
+        "phases/2024-05-21": {
+          "objects": 1,
+          "bytes": 88585
+        },
+        "phases/2024-06-17": {
+          "objects": 1,
+          "bytes": 88516
+        },
+        "phases/2024-06-14": {
+          "objects": 1,
+          "bytes": 88446
+        },
+        "phases/2024-03-08": {
+          "objects": 1,
+          "bytes": 88415
+        },
+        "phases/2024-08-09": {
+          "objects": 1,
+          "bytes": 88266
+        },
+        "phases/2025-05-21": {
+          "objects": 1,
+          "bytes": 88154
+        },
+        "phases/2024-05-28": {
+          "objects": 1,
+          "bytes": 88115
+        },
+        "phases/2024-06-11": {
+          "objects": 1,
+          "bytes": 87838
+        },
+        "phases/2024-12-27": {
+          "objects": 1,
+          "bytes": 87828
+        },
+        "phases/2024-09-02": {
+          "objects": 1,
+          "bytes": 87679
+        },
+        "phases/2024-03-07": {
+          "objects": 1,
+          "bytes": 87674
+        },
+        "phases/2024-06-12": {
+          "objects": 1,
+          "bytes": 87516
+        },
+        "phases/2025-04-16": {
+          "objects": 1,
+          "bytes": 87455
+        },
+        "phases/2024-11-26": {
+          "objects": 1,
+          "bytes": 87371
+        },
+        "phases/2024-10-18": {
+          "objects": 1,
+          "bytes": 87343
+        },
+        "phases/2024-05-31": {
+          "objects": 1,
+          "bytes": 87334
+        },
+        "phases/2024-08-02": {
+          "objects": 1,
+          "bytes": 87299
+        },
+        "phases/2025-02-19": {
+          "objects": 1,
+          "bytes": 87255
+        },
+        "phases/2024-03-29": {
+          "objects": 1,
+          "bytes": 87165
+        },
+        "phases/2024-12-20": {
+          "objects": 1,
+          "bytes": 87084
+        },
+        "phases/2024-06-21": {
+          "objects": 1,
+          "bytes": 87030
+        },
+        "phases/2024-06-05": {
+          "objects": 1,
+          "bytes": 86903
+        },
+        "phases/2024-05-22": {
+          "objects": 1,
+          "bytes": 86896
+        },
+        "phases/2024-01-16": {
+          "objects": 1,
+          "bytes": 86867
+        },
+        "phases/2025-04-02": {
+          "objects": 1,
+          "bytes": 86864
+        },
+        "phases/2024-05-27": {
+          "objects": 1,
+          "bytes": 86847
+        },
+        "phases/2025-12-09": {
+          "objects": 1,
+          "bytes": 86768
+        },
+        "phases/2025-01-17": {
+          "objects": 1,
+          "bytes": 86679
+        },
+        "phases/2025-05-28": {
+          "objects": 1,
+          "bytes": 86434
+        },
+        "phases/2025-05-20": {
+          "objects": 1,
+          "bytes": 86377
+        },
+        "phases/2025-06-06": {
+          "objects": 1,
+          "bytes": 86346
+        },
+        "phases/2025-01-22": {
+          "objects": 1,
+          "bytes": 86328
+        },
+        "phases/2025-07-08": {
+          "objects": 1,
+          "bytes": 86279
+        },
+        "phases/2024-05-15": {
+          "objects": 1,
+          "bytes": 86230
+        },
+        "phases/2024-03-12": {
+          "objects": 1,
+          "bytes": 86203
+        },
+        "phases/2026-02-11": {
+          "objects": 1,
+          "bytes": 86155
+        },
+        "phases/2024-09-09": {
+          "objects": 1,
+          "bytes": 86133
+        },
+        "phases/2024-06-25": {
+          "objects": 1,
+          "bytes": 86091
+        },
+        "phases/2024-10-17": {
+          "objects": 1,
+          "bytes": 85841
+        },
+        "phases/2024-08-01": {
+          "objects": 1,
+          "bytes": 85785
+        },
+        "phases/2024-06-03": {
+          "objects": 1,
+          "bytes": 85724
+        },
+        "phases/2024-10-16": {
+          "objects": 1,
+          "bytes": 85637
+        },
+        "phases/2025-12-24": {
+          "objects": 1,
+          "bytes": 85609
+        },
+        "phases/2024-05-17": {
+          "objects": 1,
+          "bytes": 85471
+        },
+        "phases/2025-07-15": {
+          "objects": 1,
+          "bytes": 85440
+        },
+        "phases/2024-03-13": {
+          "objects": 1,
+          "bytes": 85439
+        },
+        "phases/2025-06-17": {
+          "objects": 1,
+          "bytes": 85416
+        },
+        "phases/2024-12-26": {
+          "objects": 1,
+          "bytes": 85405
+        },
+        "phases/2025-04-17": {
+          "objects": 1,
+          "bytes": 85380
+        },
+        "phases/2024-01-11": {
+          "objects": 1,
+          "bytes": 85221
+        },
+        "phases/2025-12-05": {
+          "objects": 1,
+          "bytes": 85131
+        },
+        "phases/2024-01-22": {
+          "objects": 1,
+          "bytes": 85034
+        },
+        "phases/2024-06-06": {
+          "objects": 1,
+          "bytes": 84993
+        },
+        "phases/2025-06-24": {
+          "objects": 1,
+          "bytes": 84956
+        },
+        "phases/2024-03-26": {
+          "objects": 1,
+          "bytes": 84939
+        },
+        "phases/2025-12-19": {
+          "objects": 1,
+          "bytes": 84885
+        },
+        "phases/2024-11-14": {
+          "objects": 1,
+          "bytes": 84878
+        },
+        "phases/2024-03-15": {
+          "objects": 1,
+          "bytes": 84875
+        },
+        "phases/2024-04-23": {
+          "objects": 1,
+          "bytes": 84749
+        },
+        "phases/2025-11-27": {
+          "objects": 1,
+          "bytes": 84706
+        },
+        "phases/2024-05-24": {
+          "objects": 1,
+          "bytes": 84645
+        },
+        "phases/2024-11-27": {
+          "objects": 1,
+          "bytes": 84560
+        },
+        "phases/2025-12-04": {
+          "objects": 1,
+          "bytes": 84551
+        },
+        "phases/2025-11-28": {
+          "objects": 1,
+          "bytes": 84488
+        },
+        "phases/2025-02-12": {
+          "objects": 1,
+          "bytes": 84463
+        },
+        "phases/2024-03-11": {
+          "objects": 1,
+          "bytes": 84348
+        },
+        "phases/2024-04-09": {
+          "objects": 1,
+          "bytes": 84259
+        },
+        "phases/2024-12-24": {
+          "objects": 1,
+          "bytes": 84244
+        },
+        "phases/2025-01-23": {
+          "objects": 1,
+          "bytes": 84237
+        },
+        "phases/2025-02-14": {
+          "objects": 1,
+          "bytes": 84210
+        },
+        "phases/2025-10-15": {
+          "objects": 1,
+          "bytes": 84186
+        },
+        "phases/2024-02-02": {
+          "objects": 1,
+          "bytes": 84174
+        },
+        "phases/2024-07-12": {
+          "objects": 1,
+          "bytes": 84160
+        },
+        "phases/2025-04-22": {
+          "objects": 1,
+          "bytes": 84122
+        },
+        "phases/2024-03-21": {
+          "objects": 1,
+          "bytes": 84097
+        },
+        "phases/2024-12-05": {
+          "objects": 1,
+          "bytes": 84095
+        },
+        "phases/2024-02-21": {
+          "objects": 1,
+          "bytes": 84073
+        },
+        "phases/2025-02-21": {
+          "objects": 1,
+          "bytes": 84042
+        },
+        "phases/2025-04-25": {
+          "objects": 1,
+          "bytes": 84033
+        },
+        "phases/2025-09-25": {
+          "objects": 1,
+          "bytes": 84023
+        },
+        "phases/2025-03-05": {
+          "objects": 1,
+          "bytes": 83968
+        },
+        "phases/2024-03-22": {
+          "objects": 1,
+          "bytes": 83952
+        },
+        "phases/2024-06-04": {
+          "objects": 1,
+          "bytes": 83919
+        },
+        "phases/2024-04-19": {
+          "objects": 1,
+          "bytes": 83858
+        },
+        "phases/2025-12-18": {
+          "objects": 1,
+          "bytes": 83848
+        },
+        "phases/2024-11-29": {
+          "objects": 1,
+          "bytes": 83836
+        },
+        "phases/2024-01-12": {
+          "objects": 1,
+          "bytes": 83835
+        },
+        "phases/2025-02-27": {
+          "objects": 1,
+          "bytes": 83705
+        },
+        "phases/2025-05-16": {
+          "objects": 1,
+          "bytes": 83675
+        },
+        "phases/2025-03-28": {
+          "objects": 1,
+          "bytes": 83627
+        },
+        "phases/2026-02-12": {
+          "objects": 1,
+          "bytes": 83625
+        },
+        "phases/2025-04-23": {
+          "objects": 1,
+          "bytes": 83624
+        },
+        "phases/2026-06-12": {
+          "objects": 1,
+          "bytes": 83608
+        },
+        "phases/2025-03-13": {
+          "objects": 1,
+          "bytes": 83604
+        },
+        "phases/2026-04-07": {
+          "objects": 1,
+          "bytes": 83596
+        },
+        "phases/2024-03-05": {
+          "objects": 1,
+          "bytes": 83586
+        },
+        "phases/2025-02-20": {
+          "objects": 1,
+          "bytes": 83567
+        },
+        "phases/2024-01-04": {
+          "objects": 1,
+          "bytes": 83543
+        },
+        "phases/2025-01-24": {
+          "objects": 1,
+          "bytes": 83490
+        },
+        "phases/2024-04-03": {
+          "objects": 1,
+          "bytes": 83461
+        },
+        "phases/2024-04-24": {
+          "objects": 1,
+          "bytes": 83424
+        },
+        "phases/2025-03-03": {
+          "objects": 1,
+          "bytes": 83364
+        },
+        "phases/2024-11-28": {
+          "objects": 1,
+          "bytes": 83340
+        },
+        "phases/2024-04-02": {
+          "objects": 1,
+          "bytes": 83296
+        },
+        "phases/2025-05-15": {
+          "objects": 1,
+          "bytes": 83260
+        },
+        "phases/2025-06-12": {
+          "objects": 1,
+          "bytes": 83242
+        },
+        "phases/2025-04-18": {
+          "objects": 1,
+          "bytes": 83224
+        },
+        "phases/2025-03-06": {
+          "objects": 1,
+          "bytes": 83194
+        },
+        "phases/2024-04-08": {
+          "objects": 1,
+          "bytes": 83171
+        },
+        "phases/2025-05-27": {
+          "objects": 1,
+          "bytes": 83134
+        },
+        "phases/2025-03-14": {
+          "objects": 1,
+          "bytes": 83107
+        },
+        "phases/2025-07-17": {
+          "objects": 1,
+          "bytes": 83065
+        },
+        "phases/2025-09-16": {
+          "objects": 1,
+          "bytes": 82999
+        },
+        "phases/2025-03-26": {
+          "objects": 1,
+          "bytes": 82995
+        },
+        "phases/2024-03-28": {
+          "objects": 1,
+          "bytes": 82962
+        },
+        "phases/2024-03-27": {
+          "objects": 1,
+          "bytes": 82947
+        },
+        "phases/2024-07-11": {
+          "objects": 1,
+          "bytes": 82941
+        },
+        "phases/2024-04-25": {
+          "objects": 1,
+          "bytes": 82814
+        },
+        "phases/2024-12-12": {
+          "objects": 1,
+          "bytes": 82767
+        },
+        "phases/2024-01-10": {
+          "objects": 1,
+          "bytes": 82759
+        },
+        "phases/2024-11-25": {
+          "objects": 1,
+          "bytes": 82702
+        },
+        "phases/2024-11-22": {
+          "objects": 1,
+          "bytes": 82697
+        },
+        "phases/2025-02-13": {
+          "objects": 1,
+          "bytes": 82654
+        },
+        "phases/2025-12-16": {
+          "objects": 1,
+          "bytes": 82643
+        },
+        "phases/2025-07-11": {
+          "objects": 1,
+          "bytes": 82605
+        },
+        "phases/2025-03-24": {
+          "objects": 1,
+          "bytes": 82566
+        },
+        "phases/2026-04-03": {
+          "objects": 1,
+          "bytes": 82558
+        },
+        "phases/2025-06-26": {
+          "objects": 1,
+          "bytes": 82550
+        },
+        "phases/2024-11-21": {
+          "objects": 1,
+          "bytes": 82526
+        },
+        "phases/2025-06-25": {
+          "objects": 1,
+          "bytes": 82465
+        },
+        "phases/2025-02-07": {
+          "objects": 1,
+          "bytes": 82406
+        },
+        "phases/2025-06-11": {
+          "objects": 1,
+          "bytes": 82403
+        },
+        "phases/2024-10-15": {
+          "objects": 1,
+          "bytes": 82401
+        },
+        "phases/2024-01-17": {
+          "objects": 1,
+          "bytes": 82375
+        },
+        "phases/2025-04-24": {
+          "objects": 1,
+          "bytes": 82370
+        },
+        "phases/2025-07-22": {
+          "objects": 1,
+          "bytes": 82358
+        },
+        "phases/2024-01-31": {
+          "objects": 1,
+          "bytes": 82303
+        },
+        "phases/2025-03-19": {
+          "objects": 1,
+          "bytes": 82250
+        },
+        "phases/2026-06-04": {
+          "objects": 1,
+          "bytes": 82236
+        },
+        "phases/2025-07-07": {
+          "objects": 1,
+          "bytes": 82225
+        },
+        "phases/2026-04-15": {
+          "objects": 1,
+          "bytes": 82219
+        },
+        "phases/2026-05-07": {
+          "objects": 1,
+          "bytes": 82183
+        },
+        "phases/2026-06-11": {
+          "objects": 1,
+          "bytes": 82109
+        },
+        "phases/2024-08-06": {
+          "objects": 1,
+          "bytes": 82108
+        },
+        "phases/2025-06-20": {
+          "objects": 1,
+          "bytes": 82087
+        },
+        "phases/2025-07-10": {
+          "objects": 1,
+          "bytes": 81995
+        },
+        "phases/2025-09-26": {
+          "objects": 1,
+          "bytes": 81986
+        },
+        "phases/2024-01-02": {
+          "objects": 1,
+          "bytes": 81971
+        },
+        "phases/2024-01-26": {
+          "objects": 1,
+          "bytes": 81963
+        },
+        "phases/2025-07-04": {
+          "objects": 1,
+          "bytes": 81960
+        },
+        "phases/2026-03-20": {
+          "objects": 1,
+          "bytes": 81951
+        },
+        "phases/2025-03-20": {
+          "objects": 1,
+          "bytes": 81859
+        },
+        "phases/2025-08-06": {
+          "objects": 1,
+          "bytes": 81858
+        },
+        "phases/2025-11-05": {
+          "objects": 1,
+          "bytes": 81847
+        },
+        "phases/2024-04-18": {
+          "objects": 1,
+          "bytes": 81811
+        },
+        "phases/2024-04-11": {
+          "objects": 1,
+          "bytes": 81802
+        },
+        "phases/2025-05-09": {
+          "objects": 1,
+          "bytes": 81790
+        },
+        "phases/2025-08-22": {
+          "objects": 1,
+          "bytes": 81789
+        },
+        "phases/2025-08-13": {
+          "objects": 1,
+          "bytes": 81749
+        },
+        "phases/2024-05-10": {
+          "objects": 1,
+          "bytes": 81740
+        },
+        "phases/2025-12-10": {
+          "objects": 1,
+          "bytes": 81711
+        },
+        "phases/2025-06-05": {
+          "objects": 1,
+          "bytes": 81624
+        },
+        "phases/2025-02-18": {
+          "objects": 1,
+          "bytes": 81596
+        },
+        "phases/2025-03-27": {
+          "objects": 1,
+          "bytes": 81557
+        },
+        "phases/2026-01-15": {
+          "objects": 1,
+          "bytes": 81533
+        },
+        "phases/2025-12-03": {
+          "objects": 1,
+          "bytes": 81475
+        },
+        "phases/2025-12-25": {
+          "objects": 1,
+          "bytes": 81459
+        },
+        "phases/2024-01-25": {
+          "objects": 1,
+          "bytes": 81451
+        },
+        "phases/2025-04-15": {
+          "objects": 1,
+          "bytes": 81443
+        },
+        "phases/2025-02-26": {
+          "objects": 1,
+          "bytes": 81437
+        },
+        "phases/2026-02-13": {
+          "objects": 1,
+          "bytes": 81409
+        },
+        "phases/2025-01-16": {
+          "objects": 1,
+          "bytes": 81406
+        },
+        "phases/2026-06-03": {
+          "objects": 1,
+          "bytes": 81358
+        },
+        "phases/2025-02-05": {
+          "objects": 1,
+          "bytes": 81353
+        },
+        "phases/2024-03-25": {
+          "objects": 1,
+          "bytes": 81344
+        },
+        "phases/2025-09-23": {
+          "objects": 1,
+          "bytes": 81343
+        },
+        "phases/2025-12-30": {
+          "objects": 1,
+          "bytes": 81337
+        },
+        "phases/2024-03-14": {
+          "objects": 1,
+          "bytes": 81332
+        },
+        "phases/2024-05-29": {
+          "objects": 1,
+          "bytes": 81332
+        },
+        "phases/2025-06-18": {
+          "objects": 1,
+          "bytes": 81282
+        },
+        "phases/2025-05-29": {
+          "objects": 1,
+          "bytes": 81276
+        },
+        "phases/2026-05-27": {
+          "objects": 1,
+          "bytes": 81254
+        },
+        "phases/2024-03-20": {
+          "objects": 1,
+          "bytes": 81246
+        },
+        "phases/2025-10-23": {
+          "objects": 1,
+          "bytes": 81241
+        },
+        "phases/2024-05-08": {
+          "objects": 1,
+          "bytes": 81240
+        },
+        "phases/2026-06-17": {
+          "objects": 1,
+          "bytes": 81222
+        },
+        "phases/2025-09-22": {
+          "objects": 1,
+          "bytes": 81177
+        },
+        "phases/2024-02-23": {
+          "objects": 1,
+          "bytes": 81165
+        },
+        "phases/2024-09-25": {
+          "objects": 1,
+          "bytes": 81100
+        },
+        "phases/2025-09-18": {
+          "objects": 1,
+          "bytes": 80973
+        },
+        "phases/2025-10-17": {
+          "objects": 1,
+          "bytes": 80961
+        },
+        "phases/2025-10-27": {
+          "objects": 1,
+          "bytes": 80832
+        },
+        "phases/2025-11-11": {
+          "objects": 1,
+          "bytes": 80832
+        },
+        "phases/2025-12-01": {
+          "objects": 1,
+          "bytes": 80817
+        },
+        "phases/2025-07-01": {
+          "objects": 1,
+          "bytes": 80746
+        },
+        "phases/2024-04-01": {
+          "objects": 1,
+          "bytes": 80686
+        },
+        "phases/2026-01-28": {
+          "objects": 1,
+          "bytes": 80615
+        },
+        "phases/2025-11-26": {
+          "objects": 1,
+          "bytes": 80490
+        },
+        "phases/2024-05-20": {
+          "objects": 1,
+          "bytes": 80466
+        },
+        "phases/2025-11-06": {
+          "objects": 1,
+          "bytes": 80448
+        },
+        "phases/2025-12-12": {
+          "objects": 1,
+          "bytes": 80392
+        },
+        "phases/2024-02-22": {
+          "objects": 1,
+          "bytes": 80317
+        },
+        "phases/2025-05-23": {
+          "objects": 1,
+          "bytes": 80305
+        },
+        "phases/2026-03-18": {
+          "objects": 1,
+          "bytes": 80242
+        },
+        "phases/2026-03-11": {
+          "objects": 1,
+          "bytes": 80238
+        },
+        "phases/2024-01-05": {
+          "objects": 1,
+          "bytes": 80221
+        },
+        "phases/2025-06-04": {
+          "objects": 1,
+          "bytes": 80179
+        },
+        "phases/2025-07-02": {
+          "objects": 1,
+          "bytes": 80131
+        },
+        "phases/2025-03-10": {
+          "objects": 1,
+          "bytes": 80123
+        },
+        "phases/2025-03-04": {
+          "objects": 1,
+          "bytes": 80078
+        },
+        "phases/2025-12-23": {
+          "objects": 1,
+          "bytes": 80055
+        },
+        "phases/2025-06-03": {
+          "objects": 1,
+          "bytes": 80054
+        },
+        "phases/2024-04-12": {
+          "objects": 1,
+          "bytes": 79993
+        },
+        "phases/2024-12-16": {
+          "objects": 1,
+          "bytes": 79954
+        },
+        "phases/2024-11-15": {
+          "objects": 1,
+          "bytes": 79941
+        },
+        "phases/2025-05-08": {
+          "objects": 1,
+          "bytes": 79914
+        },
+        "phases/2024-11-05": {
+          "objects": 1,
+          "bytes": 79909
+        },
+        "phases/2025-09-30": {
+          "objects": 1,
+          "bytes": 79894
+        },
+        "phases/2024-12-04": {
+          "objects": 1,
+          "bytes": 79890
+        },
+        "phases/2026-06-09": {
+          "objects": 1,
+          "bytes": 79830
+        },
+        "phases/2025-10-29": {
+          "objects": 1,
+          "bytes": 79828
+        },
+        "phases/2026-01-09": {
+          "objects": 1,
+          "bytes": 79822
+        },
+        "phases/2026-05-25": {
+          "objects": 1,
+          "bytes": 79816
+        },
+        "phases/2025-06-27": {
+          "objects": 1,
+          "bytes": 79798
+        },
+        "phases/2024-01-15": {
+          "objects": 1,
+          "bytes": 79718
+        },
+        "phases/2024-12-09": {
+          "objects": 1,
+          "bytes": 79711
+        },
+        "phases/2025-11-07": {
+          "objects": 1,
+          "bytes": 79701
+        },
+        "phases/2025-06-10": {
+          "objects": 1,
+          "bytes": 79686
+        },
+        "input-equality/cleanup": {
+          "objects": 6,
+          "bytes": 79681
+        },
+        "phases/2026-04-22": {
+          "objects": 1,
+          "bytes": 79666
+        },
+        "phases/2025-12-17": {
+          "objects": 1,
+          "bytes": 79584
+        },
+        "phases/2025-07-03": {
+          "objects": 1,
+          "bytes": 79569
+        },
+        "phases/2025-10-22": {
+          "objects": 1,
+          "bytes": 79519
+        },
+        "phases/2024-10-28": {
+          "objects": 1,
+          "bytes": 79508
+        },
+        "phases/2026-06-25": {
+          "objects": 1,
+          "bytes": 79501
+        },
+        "phases/2024-12-30": {
+          "objects": 1,
+          "bytes": 79498
+        },
+        "phases/2024-03-01": {
+          "objects": 1,
+          "bytes": 79481
+        },
+        "phases/2026-04-10": {
+          "objects": 1,
+          "bytes": 79458
+        },
+        "phases/2024-12-13": {
+          "objects": 1,
+          "bytes": 79403
+        },
+        "phases/2025-12-26": {
+          "objects": 1,
+          "bytes": 79391
+        },
+        "phases/2024-11-07": {
+          "objects": 1,
+          "bytes": 79377
+        },
+        "phases/2024-11-11": {
+          "objects": 1,
+          "bytes": 79375
+        },
+        "phases/2025-04-30": {
+          "objects": 1,
+          "bytes": 79363
+        },
+        "phases/2025-02-11": {
+          "objects": 1,
+          "bytes": 79354
+        },
+        "phases/2024-12-17": {
+          "objects": 1,
+          "bytes": 79344
+        },
+        "phases/2026-02-04": {
+          "objects": 1,
+          "bytes": 79342
+        },
+        "phases/2024-06-07": {
+          "objects": 1,
+          "bytes": 79339
+        },
+        "phases/2024-05-09": {
+          "objects": 1,
+          "bytes": 79336
+        },
+        "phases/2024-11-20": {
+          "objects": 1,
+          "bytes": 79330
+        },
+        "phases/2024-12-11": {
+          "objects": 1,
+          "bytes": 79302
+        },
+        "phases/2026-06-30": {
+          "objects": 1,
+          "bytes": 79281
+        },
+        "phases/2024-10-21": {
+          "objects": 1,
+          "bytes": 79277
+        },
+        "phases/2026-03-13": {
+          "objects": 1,
+          "bytes": 79245
+        },
+        "phases/2024-11-06": {
+          "objects": 1,
+          "bytes": 79231
+        },
+        "phases/2026-04-16": {
+          "objects": 1,
+          "bytes": 79230
+        },
+        "phases/2025-07-09": {
+          "objects": 1,
+          "bytes": 79210
+        },
+        "phases/2026-03-30": {
+          "objects": 1,
+          "bytes": 79193
+        },
+        "phases/2024-05-23": {
+          "objects": 1,
+          "bytes": 79184
+        },
+        "phases/2025-05-22": {
+          "objects": 1,
+          "bytes": 79173
+        },
+        "phases/2024-10-23": {
+          "objects": 1,
+          "bytes": 79147
+        },
+        "phases/2026-02-10": {
+          "objects": 1,
+          "bytes": 79095
+        },
+        "phases/2025-12-31": {
+          "objects": 1,
+          "bytes": 79085
+        },
+        "phases/2026-01-05": {
+          "objects": 1,
+          "bytes": 79055
+        },
+        "phases/2026-05-20": {
+          "objects": 1,
+          "bytes": 79027
+        },
+        "phases/2025-09-05": {
+          "objects": 1,
+          "bytes": 78959
+        },
+        "phases/2025-11-21": {
+          "objects": 1,
+          "bytes": 78936
+        },
+        "phases/2025-07-31": {
+          "objects": 1,
+          "bytes": 78914
+        },
+        "phases/2025-02-17": {
+          "objects": 1,
+          "bytes": 78909
+        },
+        "phases/2026-04-27": {
+          "objects": 1,
+          "bytes": 78884
+        },
+        "phases/2024-04-10": {
+          "objects": 1,
+          "bytes": 78878
+        },
+        "phases/2026-05-29": {
+          "objects": 1,
+          "bytes": 78848
+        },
+        "phases/2025-04-01": {
+          "objects": 1,
+          "bytes": 78844
+        },
+        "phases/2025-11-14": {
+          "objects": 1,
+          "bytes": 78843
+        },
+        "phases/2025-07-24": {
+          "objects": 1,
+          "bytes": 78810
+        },
+        "phases/2025-03-25": {
+          "objects": 1,
+          "bytes": 78773
+        },
+        "phases/2025-11-25": {
+          "objects": 1,
+          "bytes": 78758
+        },
+        "phases/2024-01-08": {
+          "objects": 1,
+          "bytes": 78728
+        },
+        "phases/2024-12-06": {
+          "objects": 1,
+          "bytes": 78707
+        },
+        "phases/2025-12-29": {
+          "objects": 1,
+          "bytes": 78703
+        },
+        "phases/2024-01-29": {
+          "objects": 1,
+          "bytes": 78701
+        },
+        "phases/2026-06-05": {
+          "objects": 1,
+          "bytes": 78675
+        },
+        "phases/2024-10-22": {
+          "objects": 1,
+          "bytes": 78674
+        },
+        "phases/2025-08-08": {
+          "objects": 1,
+          "bytes": 78654
+        },
+        "phases/2025-06-19": {
+          "objects": 1,
+          "bytes": 78625
+        },
+        "phases/2026-05-14": {
+          "objects": 1,
+          "bytes": 78599
+        },
+        "phases/2024-03-04": {
+          "objects": 1,
+          "bytes": 78585
+        },
+        "phases/2025-11-19": {
+          "objects": 1,
+          "bytes": 78561
+        },
+        "phases/2025-07-29": {
+          "objects": 1,
+          "bytes": 78559
+        },
+        "phases/2026-06-22": {
+          "objects": 1,
+          "bytes": 78533
+        },
+        "phases/2025-04-14": {
+          "objects": 1,
+          "bytes": 78513
+        },
+        "phases/2024-04-22": {
+          "objects": 1,
+          "bytes": 78479
+        },
+        "phases/2024-12-02": {
+          "objects": 1,
+          "bytes": 78418
+        },
+        "phases/2026-05-21": {
+          "objects": 1,
+          "bytes": 78414
+        },
+        "phases/2025-09-10": {
+          "objects": 1,
+          "bytes": 78397
+        },
+        "phases/2025-09-09": {
+          "objects": 1,
+          "bytes": 78392
+        },
+        "phases/2026-06-23": {
+          "objects": 1,
+          "bytes": 78376
+        },
+        "phases/2024-12-03": {
+          "objects": 1,
+          "bytes": 78373
+        },
+        "phases/2025-12-08": {
+          "objects": 1,
+          "bytes": 78373
+        },
+        "phases/2025-05-14": {
+          "objects": 1,
+          "bytes": 78341
+        },
+        "phases/2025-02-28": {
+          "objects": 1,
+          "bytes": 78328
+        },
+        "phases/2025-10-20": {
+          "objects": 1,
+          "bytes": 78316
+        },
+        "phases/2025-08-07": {
+          "objects": 1,
+          "bytes": 78308
+        },
+        "phases/2026-06-18": {
+          "objects": 1,
+          "bytes": 78285
+        },
+        "phases/2024-05-14": {
+          "objects": 1,
+          "bytes": 78270
+        },
+        "phases/2026-02-03": {
+          "objects": 1,
+          "bytes": 78267
+        },
+        "phases/2025-11-10": {
+          "objects": 1,
+          "bytes": 78236
+        },
+        "phases/2025-01-27": {
+          "objects": 1,
+          "bytes": 78205
+        },
+        "phases/2025-10-30": {
+          "objects": 1,
+          "bytes": 78200
+        },
+        "phases/2025-10-21": {
+          "objects": 1,
+          "bytes": 78189
+        },
+        "phases/2024-10-14": {
+          "objects": 1,
+          "bytes": 78180
+        },
+        "phases/2025-02-10": {
+          "objects": 1,
+          "bytes": 78168
+        },
+        "phases/2024-05-13": {
+          "objects": 1,
+          "bytes": 78164
+        },
+        "phases/2025-09-04": {
+          "objects": 1,
+          "bytes": 78094
+        },
+        "phases/2026-03-23": {
+          "objects": 1,
+          "bytes": 78036
+        },
+        "phases/2025-06-23": {
+          "objects": 1,
+          "bytes": 78030
+        },
+        "phases/2026-01-20": {
+          "objects": 1,
+          "bytes": 78027
+        },
+        "phases/2026-04-17": {
+          "objects": 1,
+          "bytes": 78011
+        },
+        "phases/2025-10-28": {
+          "objects": 1,
+          "bytes": 77983
+        },
+        "phases/2026-04-21": {
+          "objects": 1,
+          "bytes": 77965
+        },
+        "phases/2025-03-07": {
+          "objects": 1,
+          "bytes": 77950
+        },
+        "phases/2026-04-23": {
+          "objects": 1,
+          "bytes": 77896
+        },
+        "phases/2026-01-29": {
+          "objects": 1,
+          "bytes": 77792
+        },
+        "phases/2025-04-28": {
+          "objects": 1,
+          "bytes": 77747
+        },
+        "phases/2025-09-19": {
+          "objects": 1,
+          "bytes": 77727
+        },
+        "phases/2025-03-18": {
+          "objects": 1,
+          "bytes": 77721
+        },
+        "phases/2025-03-17": {
+          "objects": 1,
+          "bytes": 77709
+        },
+        "phases/2024-01-09": {
+          "objects": 1,
+          "bytes": 77707
+        },
+        "phases/2025-10-24": {
+          "objects": 1,
+          "bytes": 77673
+        },
+        "phases/2026-01-16": {
+          "objects": 1,
+          "bytes": 77666
+        },
+        "phases/2024-01-03": {
+          "objects": 1,
+          "bytes": 77642
+        },
+        "phases/2025-09-24": {
+          "objects": 1,
+          "bytes": 77613
+        },
+        "phases/2025-09-02": {
+          "objects": 1,
+          "bytes": 77599
+        },
+        "phases/2025-12-11": {
+          "objects": 1,
+          "bytes": 77583
+        },
+        "phases/2024-04-26": {
+          "objects": 1,
+          "bytes": 77552
+        },
+        "phases/2025-06-09": {
+          "objects": 1,
+          "bytes": 77552
+        },
+        "phases/2024-04-15": {
+          "objects": 1,
+          "bytes": 77546
+        },
+        "phases/2025-03-12": {
+          "objects": 1,
+          "bytes": 77542
+        },
+        "phases/2024-11-19": {
+          "objects": 1,
+          "bytes": 77482
+        },
+        "phases/2025-02-25": {
+          "objects": 1,
+          "bytes": 77468
+        },
+        "phases/2025-06-16": {
+          "objects": 1,
+          "bytes": 77460
+        },
+        "phases/2026-03-09": {
+          "objects": 1,
+          "bytes": 77424
+        },
+        "phases/2024-11-01": {
+          "objects": 1,
+          "bytes": 77410
+        },
+        "phases/2025-10-16": {
+          "objects": 1,
+          "bytes": 77392
+        },
+        "phases/2025-07-21": {
+          "objects": 1,
+          "bytes": 77386
+        },
+        "phases/2025-11-13": {
+          "objects": 1,
+          "bytes": 77381
+        },
+        "phases/2026-04-30": {
+          "objects": 1,
+          "bytes": 77343
+        },
+        "phases/2025-01-20": {
+          "objects": 1,
+          "bytes": 77331
+        },
+        "phases/2024-12-23": {
+          "objects": 1,
+          "bytes": 77325
+        },
+        "phases/2025-08-01": {
+          "objects": 1,
+          "bytes": 77318
+        },
+        "phases/2026-06-29": {
+          "objects": 1,
+          "bytes": 77305
+        },
+        "phases/2026-03-31": {
+          "objects": 1,
+          "bytes": 77295
+        },
+        "phases/2025-09-03": {
+          "objects": 1,
+          "bytes": 77293
+        },
+        "phases/2025-05-19": {
+          "objects": 1,
+          "bytes": 77286
+        },
+        "phases/2025-04-29": {
+          "objects": 1,
+          "bytes": 77261
+        },
+        "phases/2026-06-15": {
+          "objects": 1,
+          "bytes": 77233
+        },
+        "phases/2025-10-13": {
+          "objects": 1,
+          "bytes": 77232
+        },
+        "phases/2025-07-14": {
+          "objects": 1,
+          "bytes": 77214
+        },
+        "phases/2025-07-30": {
+          "objects": 1,
+          "bytes": 77181
+        },
+        "phases/2025-08-25": {
+          "objects": 1,
+          "bytes": 77028
+        },
+        "phases/2026-05-08": {
+          "objects": 1,
+          "bytes": 77019
+        },
+        "phases/2025-03-21": {
+          "objects": 1,
+          "bytes": 76996
+        },
+        "phases/2026-01-26": {
+          "objects": 1,
+          "bytes": 76949
+        },
+        "phases/2026-05-12": {
+          "objects": 1,
+          "bytes": 76940
+        },
+        "phases/2025-08-15": {
+          "objects": 1,
+          "bytes": 76925
+        },
+        "phases/2026-03-26": {
+          "objects": 1,
+          "bytes": 76920
+        },
+        "phases/2025-12-22": {
+          "objects": 1,
+          "bytes": 76914
+        },
+        "phases/2026-06-01": {
+          "objects": 1,
+          "bytes": 76831
+        },
+        "phases/2025-10-14": {
+          "objects": 1,
+          "bytes": 76818
+        },
+        "phases/2025-06-13": {
+          "objects": 1,
+          "bytes": 76779
+        },
+        "phases/2024-02-28": {
+          "objects": 1,
+          "bytes": 76735
+        },
+        "phases/2026-03-12": {
+          "objects": 1,
+          "bytes": 76728
+        },
+        "phases/2026-03-19": {
+          "objects": 1,
+          "bytes": 76697
+        },
+        "phases/2025-09-15": {
+          "objects": 1,
+          "bytes": 76596
+        },
+        "phases/2026-06-10": {
+          "objects": 1,
+          "bytes": 76591
+        },
+        "phases/2026-04-01": {
+          "objects": 1,
+          "bytes": 76580
+        },
+        "phases/2026-06-08": {
+          "objects": 1,
+          "bytes": 76579
+        },
+        "phases/2024-11-12": {
+          "objects": 1,
+          "bytes": 76537
+        },
+        "phases/2026-01-06": {
+          "objects": 1,
+          "bytes": 76533
+        },
+        "phases/2026-03-04": {
+          "objects": 1,
+          "bytes": 76496
+        },
+        "phases/2024-11-08": {
+          "objects": 1,
+          "bytes": 76488
+        },
+        "phases/2024-09-27": {
+          "objects": 1,
+          "bytes": 76469
+        },
+        "phases/2025-08-20": {
+          "objects": 1,
+          "bytes": 76463
+        },
+        "phases/2024-11-04": {
+          "objects": 1,
+          "bytes": 76458
+        },
+        "phases/2025-07-16": {
+          "objects": 1,
+          "bytes": 76454
+        },
+        "phases/2024-02-07": {
+          "objects": 1,
+          "bytes": 76429
+        },
+        "phases/2026-02-26": {
+          "objects": 1,
+          "bytes": 76428
+        },
+        "phases/2026-02-25": {
+          "objects": 1,
+          "bytes": 76417
+        },
+        "phases/2025-11-17": {
+          "objects": 1,
+          "bytes": 76403
+        },
+        "phases/2024-03-18": {
+          "objects": 1,
+          "bytes": 76386
+        },
+        "phases/2025-07-18": {
+          "objects": 1,
+          "bytes": 76381
+        },
+        "phases/2026-02-27": {
+          "objects": 1,
+          "bytes": 76377
+        },
+        "phases/2026-05-26": {
+          "objects": 1,
+          "bytes": 76348
+        },
+        "phases/2025-05-26": {
+          "objects": 1,
+          "bytes": 76324
+        },
+        "phases/2026-03-16": {
+          "objects": 1,
+          "bytes": 76290
+        },
+        "phases/2025-05-30": {
+          "objects": 1,
+          "bytes": 76267
+        },
+        "phases/2024-10-24": {
+          "objects": 1,
+          "bytes": 76152
+        },
+        "phases/2025-10-10": {
+          "objects": 1,
+          "bytes": 76149
+        },
+        "phases/2024-11-18": {
+          "objects": 1,
+          "bytes": 76133
+        },
+        "phases/2025-09-11": {
+          "objects": 1,
+          "bytes": 76121
+        },
+        "phases/2025-12-15": {
+          "objects": 1,
+          "bytes": 76120
+        },
+        "phases/2025-08-05": {
+          "objects": 1,
+          "bytes": 76061
+        },
+        "phases/2025-09-12": {
+          "objects": 1,
+          "bytes": 76059
+        },
+        "phases/2024-10-31": {
+          "objects": 1,
+          "bytes": 76038
+        },
+        "phases/2026-01-14": {
+          "objects": 1,
+          "bytes": 76037
+        },
+        "phases/2025-09-29": {
+          "objects": 1,
+          "bytes": 76034
+        },
+        "phases/2026-04-13": {
+          "objects": 1,
+          "bytes": 76004
+        },
+        "phases/2024-01-23": {
+          "objects": 1,
+          "bytes": 75997
+        },
+        "phases/2024-01-19": {
+          "objects": 1,
+          "bytes": 75969
+        },
+        "phases/2025-05-13": {
+          "objects": 1,
+          "bytes": 75912
+        },
+        "phases/2025-03-31": {
+          "objects": 1,
+          "bytes": 75892
+        },
+        "phases/2024-11-13": {
+          "objects": 1,
+          "bytes": 75875
+        },
+        "phases/2024-02-29": {
+          "objects": 1,
+          "bytes": 75808
+        },
+        "phases/2026-03-17": {
+          "objects": 1,
+          "bytes": 75806
+        },
+        "phases/2026-03-27": {
+          "objects": 1,
+          "bytes": 75790
+        },
+        "phases/2025-11-18": {
+          "objects": 1,
+          "bytes": 75741
+        },
+        "phases/2026-06-26": {
+          "objects": 1,
+          "bytes": 75729
+        },
+        "phases/2024-01-30": {
+          "objects": 1,
+          "bytes": 75617
+        },
+        "phases/2025-11-20": {
+          "objects": 1,
+          "bytes": 75614
+        },
+        "phases/2025-11-03": {
+          "objects": 1,
+          "bytes": 75595
+        },
+        "phases/2024-05-06": {
+          "objects": 1,
+          "bytes": 75589
+        },
+        "phases/2024-12-10": {
+          "objects": 1,
+          "bytes": 75563
+        },
+        "phases/2026-03-02": {
+          "objects": 1,
+          "bytes": 75559
+        },
+        "phases/2025-11-24": {
+          "objects": 1,
+          "bytes": 75553
+        },
+        "phases/2024-10-25": {
+          "objects": 1,
+          "bytes": 75530
+        },
+        "phases/2025-08-27": {
+          "objects": 1,
+          "bytes": 75514
+        },
+        "phases/2026-04-20": {
+          "objects": 1,
+          "bytes": 75503
+        },
+        "phases/2026-01-08": {
+          "objects": 1,
+          "bytes": 75478
+        },
+        "phases/2025-11-04": {
+          "objects": 1,
+          "bytes": 75413
+        },
+        "phases/2025-07-25": {
+          "objects": 1,
+          "bytes": 75277
+        },
+        "phases/2025-04-10": {
+          "objects": 1,
+          "bytes": 75270
+        },
+        "phases/2025-06-30": {
+          "objects": 1,
+          "bytes": 75193
+        },
+        "phases/2026-04-29": {
+          "objects": 1,
+          "bytes": 75166
+        },
+        "phases/2024-10-11": {
+          "objects": 1,
+          "bytes": 75043
+        },
+        "phases/2025-04-11": {
+          "objects": 1,
+          "bytes": 74988
+        },
+        "phases/2026-05-28": {
+          "objects": 1,
+          "bytes": 74977
+        },
+        "phases/2024-02-27": {
+          "objects": 1,
+          "bytes": 74831
+        },
+        "phases/2025-04-21": {
+          "objects": 1,
+          "bytes": 74809
+        },
+        "phases/2024-12-19": {
+          "objects": 1,
+          "bytes": 74780
+        },
+        "phases/2024-01-18": {
+          "objects": 1,
+          "bytes": 74778
+        },
+        "phases/2026-02-02": {
+          "objects": 1,
+          "bytes": 74775
+        },
+        "phases/2025-02-24": {
+          "objects": 1,
+          "bytes": 74764
+        },
+        "phases/2026-05-15": {
+          "objects": 1,
+          "bytes": 74745
+        },
+        "phases/2026-01-30": {
+          "objects": 1,
+          "bytes": 74742
+        },
+        "phases/2024-12-18": {
+          "objects": 1,
+          "bytes": 74726
+        },
+        "phases/2026-02-06": {
+          "objects": 1,
+          "bytes": 74712
+        },
+        "phases/2024-02-01": {
+          "objects": 1,
+          "bytes": 74701
+        },
+        "phases/2025-04-09": {
+          "objects": 1,
+          "bytes": 74693
+        },
+        "phases/2026-02-05": {
+          "objects": 1,
+          "bytes": 74689
+        },
+        "phases/2026-03-03": {
+          "objects": 1,
+          "bytes": 74654
+        },
+        "phases/2026-01-12": {
+          "objects": 1,
+          "bytes": 74651
+        },
+        "phases/2025-04-08": {
+          "objects": 1,
+          "bytes": 74638
+        },
+        "phases/2026-01-27": {
+          "objects": 1,
+          "bytes": 74617
+        },
+        "phases/2025-05-07": {
+          "objects": 1,
+          "bytes": 74593
+        },
+        "phases/2026-03-25": {
+          "objects": 1,
+          "bytes": 74558
+        },
+        "phases/2025-08-14": {
+          "objects": 1,
+          "bytes": 74544
+        },
+        "phases/2025-10-09": {
+          "objects": 1,
+          "bytes": 74531
+        },
+        "phases/2026-02-24": {
+          "objects": 1,
+          "bytes": 74496
+        },
+        "phases/2025-09-17": {
+          "objects": 1,
+          "bytes": 74472
+        },
+        "phases/2026-03-24": {
+          "objects": 1,
+          "bytes": 74462
+        },
+        "phases/2026-03-05": {
+          "objects": 1,
+          "bytes": 74459
+        },
+        "phases/2025-09-08": {
+          "objects": 1,
+          "bytes": 74440
+        },
+        "phases/2025-10-31": {
+          "objects": 1,
+          "bytes": 74392
+        },
+        "phases/2026-03-06": {
+          "objects": 1,
+          "bytes": 74311
+        },
+        "phases/2025-08-04": {
+          "objects": 1,
+          "bytes": 74288
+        },
+        "phases/2025-08-11": {
+          "objects": 1,
+          "bytes": 74211
+        },
+        "phases/2025-08-12": {
+          "objects": 1,
+          "bytes": 74193
+        },
+        "phases/2026-04-24": {
+          "objects": 1,
+          "bytes": 74135
+        },
+        "phases/2026-03-10": {
+          "objects": 1,
+          "bytes": 74106
+        },
+        "phases/2025-08-28": {
+          "objects": 1,
+          "bytes": 74078
+        },
+        "phases/2025-12-02": {
+          "objects": 1,
+          "bytes": 74070
+        },
+        "phases/2026-04-28": {
+          "objects": 1,
+          "bytes": 74050
+        },
+        "phases/2025-05-12": {
+          "objects": 1,
+          "bytes": 73932
+        },
+        "phases/2026-04-14": {
+          "objects": 1,
+          "bytes": 73855
+        },
+        "phases/2026-05-11": {
+          "objects": 1,
+          "bytes": 73722
+        },
+        "phases/2026-06-24": {
+          "objects": 1,
+          "bytes": 73706
+        },
+        "phases/2026-04-08": {
+          "objects": 1,
+          "bytes": 73665
+        },
+        "phases/2025-11-12": {
+          "objects": 1,
+          "bytes": 73660
+        },
+        "phases/2024-04-29": {
+          "objects": 1,
+          "bytes": 73652
+        },
+        "phases/2025-08-26": {
+          "objects": 1,
+          "bytes": 73639
+        },
+        "phases/2026-05-19": {
+          "objects": 1,
+          "bytes": 73615
+        },
+        "phases/2026-04-02": {
+          "objects": 1,
+          "bytes": 73590
+        },
+        "phases/2025-03-11": {
+          "objects": 1,
+          "bytes": 73439
+        },
+        "phases/2025-05-06": {
+          "objects": 1,
+          "bytes": 73424
+        },
+        "phases/2026-06-16": {
+          "objects": 1,
+          "bytes": 73405
+        },
+        "phases/2025-08-18": {
+          "objects": 1,
+          "bytes": 73403
+        },
+        "phases/2024-10-30": {
+          "objects": 1,
+          "bytes": 73367
+        },
+        "phases/2025-08-19": {
+          "objects": 1,
+          "bytes": 73330
+        },
+        "phases/2025-08-29": {
+          "objects": 1,
+          "bytes": 73278
+        },
+        "phases/2025-04-07": {
+          "objects": 1,
+          "bytes": 73210
+        },
+        "phases/2024-02-20": {
+          "objects": 1,
+          "bytes": 73193
+        },
+        "phases/2024-04-16": {
+          "objects": 1,
+          "bytes": 73098
+        },
+        "phases/2024-05-07": {
+          "objects": 1,
+          "bytes": 73060
+        },
+        "phases/2025-09-01": {
+          "objects": 1,
+          "bytes": 73024
+        },
+        "phases/2024-02-26": {
+          "objects": 1,
+          "bytes": 72993
+        },
+        "phases/2024-10-10": {
+          "objects": 1,
+          "bytes": 72890
+        },
+        "phases/2026-05-18": {
+          "objects": 1,
+          "bytes": 72838
+        },
+        "phases/2024-10-29": {
+          "objects": 1,
+          "bytes": 72689
+        },
+        "phases/2024-01-24": {
+          "objects": 1,
+          "bytes": 72550
+        },
+        "phases/2026-05-13": {
+          "objects": 1,
+          "bytes": 72546
+        },
+        "phases/2026-04-09": {
+          "objects": 1,
+          "bytes": 72454
+        },
+        "phases/2026-05-06": {
+          "objects": 1,
+          "bytes": 72371
+        },
+        "phases/2024-02-06": {
+          "objects": 1,
+          "bytes": 72340
+        },
+        "phases/2026-01-23": {
+          "objects": 1,
+          "bytes": 72333
+        },
+        "phases/2025-08-21": {
+          "objects": 1,
+          "bytes": 72285
+        },
+        "phases/2024-03-19": {
+          "objects": 1,
+          "bytes": 72218
+        },
+        "phases/2026-01-13": {
+          "objects": 1,
+          "bytes": 72057
+        },
+        "phases/2025-07-28": {
+          "objects": 1,
+          "bytes": 71992
+        },
+        "phases/2025-07-23": {
+          "objects": 1,
+          "bytes": 71962
+        },
+        "phases/2026-01-07": {
+          "objects": 1,
+          "bytes": 71936
+        },
+        "phases/2024-04-17": {
+          "objects": 1,
+          "bytes": 71735
+        },
+        "phases/2024-02-08": {
+          "objects": 1,
+          "bytes": 71654
+        },
+        "phases/2026-05-22": {
+          "objects": 1,
+          "bytes": 71571
+        },
+        "phases/2026-01-22": {
+          "objects": 1,
+          "bytes": 71455
+        },
+        "phases/2024-10-09": {
+          "objects": 1,
+          "bytes": 71429
+        },
+        "phases/2024-02-05": {
+          "objects": 1,
+          "bytes": 71317
+        },
+        "phases/2026-01-21": {
+          "objects": 1,
+          "bytes": 70885
+        },
+        "phases/2026-06-02": {
+          "objects": 1,
+          "bytes": 70799
+        },
+        "phases/2024-04-30": {
+          "objects": 1,
+          "bytes": 70320
+        },
+        "phases/2026-01-19": {
+          "objects": 1,
+          "bytes": 70105
+        },
+        "phases/2026-02-09": {
+          "objects": 1,
+          "bytes": 70097
+        },
+        "phases/2024-10-08": {
+          "objects": 1,
+          "bytes": 68485
+        },
+        "phases/2024-09-30": {
+          "objects": 1,
+          "bytes": 66280
+        },
+        "phases/2024-02-19": {
+          "objects": 1,
+          "bytes": 65878
+        },
+        "input-equality/": {
+          "objects": 4,
+          "bytes": 32049
+        }
+      },
+      "types": {
+        ".json": {
+          "objects": 18,
+          "bytes": 34354910
+        },
+        ".parquet": {
+          "objects": 601,
+          "bytes": 49022516
+        },
+        ".md": {
+          "objects": 1,
+          "bytes": 291
+        },
+        ".gz": {
+          "objects": 1,
+          "bytes": 2861507
+        }
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+          "bytes": 33450604,
+          "etag": "\"24cdc50d048c22e1fe91ed5077bdf2a8\"",
+          "modified": "2026-10-26T09:20:59.376Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/test-evidence/test-evidence.tar.gz",
+          "bytes": 2861507,
+          "etag": "\"f7e494ee43657360271c724b913f5f8f\"",
+          "modified": "2026-10-26T06:53:32.508Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/h1-inventory/result.json",
+          "bytes": 643363,
+          "etag": "\"b479b8c05b24c8681627a46c033b953e\"",
+          "modified": "2026-10-26T06:58:11.469Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-09/phases.parquet",
+          "bytes": 117060,
+          "etag": "\"249c812e59b539cf46488b24bf83c054\"",
+          "modified": "2026-10-26T08:55:57.111Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-07/phases.parquet",
+          "bytes": 115736,
+          "etag": "\"347f2b8d6a79a1c3949988d24b25bf16\"",
+          "modified": "2026-10-26T08:55:49.321Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-08/phases.parquet",
+          "bytes": 113189,
+          "etag": "\"c60586a5d86f2074eff9ccf7175a524e\"",
+          "modified": "2026-10-26T08:55:53.321Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-14/phases.parquet",
+          "bytes": 112399,
+          "etag": "\"d0067fb92a0a3e2cc8e095dce53e1522\"",
+          "modified": "2026-10-26T08:56:08.652Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-10/phases.parquet",
+          "bytes": 112112,
+          "etag": "\"7fb24ebc8ee89450e3e81237ed220394\"",
+          "modified": "2026-10-26T08:56:00.981Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-03/phases.parquet",
+          "bytes": 110563,
+          "etag": "\"0131fe749c09682dac22a20e0848b10f\"",
+          "modified": "2026-10-26T08:55:40.888Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-02/phases.parquet",
+          "bytes": 103135,
+          "etag": "\"4b90467c99cdd5041275171e767eebbe\"",
+          "modified": "2026-10-26T08:31:06.182Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-13/phases.parquet",
+          "bytes": 103119,
+          "etag": "\"44a6d157e766a8f6ac292291bc3a1cbe\"",
+          "modified": "2026-10-26T08:49:13.908Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-13/phases.parquet",
+          "bytes": 103015,
+          "etag": "\"755c8b377331bce180a08224def63e8e\"",
+          "modified": "2026-10-26T08:56:04.843Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-13/phases.parquet",
+          "bytes": 102210,
+          "etag": "\"ee200c9616acb2a3ce4c36facfaa1ebd\"",
+          "modified": "2026-10-26T08:50:49.771Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2025-01-06/phases.parquet",
+          "bytes": 101382,
+          "etag": "\"95728e55d0a7acec784e7219e2fb0dca\"",
+          "modified": "2026-10-26T08:55:45.455Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/test-evidence/manifest.json",
+          "bytes": 101328,
+          "etag": "\"91dc733103a6809d1735c574aff57161\"",
+          "modified": "2026-10-26T06:53:32.967Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-22/phases.parquet",
+          "bytes": 100921,
+          "etag": "\"930bc40447c73580d228b362d656a8d1\"",
+          "modified": "2026-10-26T08:49:43.770Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-14/phases.parquet",
+          "bytes": 100297,
+          "etag": "\"ba77a0dccba949d7901ded7a0af0bcc9\"",
+          "modified": "2026-10-26T08:49:16.972Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-27/phases.parquet",
+          "bytes": 99649,
+          "etag": "\"3353a41a634ab6a6882ed2af15f259d0\"",
+          "modified": "2026-10-26T08:49:55.654Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-10/phases.parquet",
+          "bytes": 99550,
+          "etag": "\"2bdd9becb6666b6c61dc106a550fb99d\"",
+          "modified": "2026-10-26T08:50:36.691Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-19/phases.parquet",
+          "bytes": 99362,
+          "etag": "\"46fc227c4d7fc565b9c2b33ef69d0b83\"",
+          "modified": "2026-10-26T08:48:07.508Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-19/phases.parquet",
+          "bytes": 99301,
+          "etag": "\"105d6fc5c25cf6ba13d7964246751811\"",
+          "modified": "2026-10-26T08:50:58.342Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-17/phases.parquet",
+          "bytes": 98978,
+          "etag": "\"69a19cd6f711ceaa7e55fa3e5987a9c8\"",
+          "modified": "2026-10-26T08:47:59.234Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-06/phases.parquet",
+          "bytes": 98941,
+          "etag": "\"467ec3c0d0f7f042b10e886bc5debf83\"",
+          "modified": "2026-10-26T08:50:29.147Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-16/phases.parquet",
+          "bytes": 98643,
+          "etag": "\"5b4ee17bfdce7bddff3810aee58c1b17\"",
+          "modified": "2026-10-26T08:47:55.156Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-23/phases.parquet",
+          "bytes": 98578,
+          "etag": "\"75dbb954b132af5376fa55f335f6e7af\"",
+          "modified": "2026-10-26T08:51:07.840Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-23/phases.parquet",
+          "bytes": 98520,
+          "etag": "\"c22f11025e5d8dc578d2aec85adb8d42\"",
+          "modified": "2026-10-26T08:48:14.942Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-30/phases.parquet",
+          "bytes": 98433,
+          "etag": "\"488a01f25a18682cda95c2010f5a5501\"",
+          "modified": "2026-10-26T08:50:06.664Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-11/phases.parquet",
+          "bytes": 98403,
+          "etag": "\"dc24ff40af8f379eef64e8ec7d9fa724\"",
+          "modified": "2026-10-26T08:50:40.926Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-02/phases.parquet",
+          "bytes": 98371,
+          "etag": "\"bc29b1db76641f04ce267b1c5cceeb35\"",
+          "modified": "2026-10-26T08:47:17.933Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-20/phases.parquet",
+          "bytes": 98351,
+          "etag": "\"3dd3c8ea9b17db553be9df55c4e63564\"",
+          "modified": "2026-10-26T08:49:35.506Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-16/phases.parquet",
+          "bytes": 98282,
+          "etag": "\"212cba0e30c668be2454a22679be06e7\"",
+          "modified": "2026-10-26T08:49:25.326Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-31/phases.parquet",
+          "bytes": 98079,
+          "etag": "\"d82efbad6563eb7196e993206888fbd0\"",
+          "modified": "2026-10-26T08:48:38.138Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-08-21/phases.parquet",
+          "bytes": 97854,
+          "etag": "\"c77f8cb81492e75856418162f6aadd61\"",
+          "modified": "2026-10-26T08:49:39.728Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-07-30/phases.parquet",
+          "bytes": 97427,
+          "etag": "\"db9d5b454e5d48a21aab7da057954487\"",
+          "modified": "2026-10-26T08:48:33.707Z"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261026/phases/2024-09-03/phases.parquet",
+          "bytes": 97003,
+          "etag": "\"56ac8be25eecc07287507979bb5c1af6\"",
+          "modified": "2026-10-26T08:50:17.008Z"
+        }
+      ]
+    }
+  ]
+}

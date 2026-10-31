@@ -1,0 +1,25 @@
+{
+  "task": "双账户 S3FS 大型材料盘点与清理准备",
+  "date_shanghai": "2026-10-31",
+  "authorization": "只读盘点、用途核查和清理准备；不删除、不迁移正文、不停止业务、不更新服务器",
+  "review_plan_is_executable": false,
+  "metadata_only": true,
+  "raw_company_data_downloaded": false,
+  "file_budget": 10,
+  "logical_byte_budget": 4194304,
+  "consumers": [
+    "用户审阅大型材料的空间和保留能力",
+    "后续按明确范围准备签收迁移与删除白名单"
+  ],
+  "retention": "仓库 main 保留报告及对象元数据证据；执行清理前重新核对现场；被正式处置回执替代时复查保留用途",
+  "server_scratch_created": false,
+  "local_temporary_payloads_created": false,
+  "method_reuse": {
+    "client": "cleanup_s3_retired_trials.client",
+    "object_metadata": "cleanup_wangly_s3.Objects.account/page/head/request",
+    "registered_inventory": "既有 storage.json / storage-after-retirement.json 按内容 SHA 定位，选取已登记对象 HEAD",
+    "traversal": "指定任务前缀采用 delimiter 分页；只读编排在内存汇总，不另建生产清理器"
+  },
+  "units": "bytes; GB=10^9 bytes",
+  "net_release_bytes": 0
+}

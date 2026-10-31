@@ -1,0 +1,1489 @@
+{
+  "large_registered_object_heads": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T03:01:47.161435+00:00",
+    "seconds": 142.4554329290986,
+    "read_only": true,
+    "root": "outputs/sirui/f40-full-period-20261024/",
+    "registry": {
+      "key": "outputs/sirui/f40-full-period-20261024/storage-after-retirement.json",
+      "sha256": "ed228be63b73d26587be963c5238455e6591f36d13f560e7bd0d10f2d5ef1016",
+      "objects": 13407,
+      "bytes": 45372706319
+    },
+    "head_threshold_bytes": 1048576,
+    "selected_objects": 2633,
+    "registered_selected_bytes": 44228793135,
+    "current_large_objects": 2633,
+    "current_large_bytes": 44228793135,
+    "unrechecked_small_registered_bytes": 1143913184,
+    "changed": [],
+    "errors": [],
+    "groups": {
+      "supports.npz": {
+        "objects": 1427,
+        "bytes": 26603644050
+      },
+      "stock_audit.jsonl": {
+        "objects": 601,
+        "bytes": 16932659372
+      },
+      "manifest.json": {
+        "objects": 601,
+        "bytes": 679789949
+      },
+      "resource_measurements.json": {
+        "objects": 1,
+        "bytes": 5507660
+      },
+      "runtime_parameters.json": {
+        "objects": 1,
+        "bytes": 3133605
+      },
+      "calibration_bundle.json": {
+        "objects": 1,
+        "bytes": 2050086
+      },
+      "8c99790c2d6670483d051dc4260532e87640072747955f8f0e7730d7b612117d-calibration-bundle.json": {
+        "objects": 1,
+        "bytes": 2008413
+      }
+    },
+    "directories": {
+      "calibration/f40_stages": {
+        "objects": 2028,
+        "bytes": 43536303422
+      },
+      "calibration/f40_episode_cache": {
+        "objects": 601,
+        "bytes": 679789949
+      },
+      "calibration": {
+        "objects": 3,
+        "bytes": 10691351
+      },
+      "calibration/identity_history": {
+        "objects": 1,
+        "bytes": 2008413
+      }
+    },
+    "largest": [
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-01-13/supports.npz",
+        "bytes": 75169252,
+        "etag": "\"006d927b3bad746f02a0de02ba032819\"",
+        "modified": "Sat, 24 Oct 2026 00:03:02 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-03-09/supports.npz",
+        "bytes": 71921524,
+        "etag": "\"45e809b08fa41e5d7778fbd71badf5d0\"",
+        "modified": "Sat, 24 Oct 2026 00:17:46 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-05-11/supports.npz",
+        "bytes": 71553332,
+        "etag": "\"3f0035fe96387ae780ab4f7d8e360912\"",
+        "modified": "Sat, 24 Oct 2026 00:34:15 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-01-12/supports.npz",
+        "bytes": 70122628,
+        "etag": "\"5437659480e1ae47c2fcbcf711b16c3b\"",
+        "modified": "Sat, 24 Oct 2026 00:02:26 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2025-10-13/supports.npz",
+        "bytes": 69907828,
+        "etag": "\"4c3ee7a79cc85d3b6d6fab09fb98e6e9\"",
+        "modified": "Fri, 23 Oct 2026 23:37:41 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-03-23/supports.npz",
+        "bytes": 69170948,
+        "etag": "\"8f822f69ba52013b35a40bc0465d1b89\"",
+        "modified": "Sat, 24 Oct 2026 00:21:37 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-06-08/supports.npz",
+        "bytes": 68717124,
+        "etag": "\"581edfc98fc7f4866ca2029dfbe25728\"",
+        "modified": "Sat, 24 Oct 2026 00:42:20 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-05-06/supports.npz",
+        "bytes": 68522932,
+        "etag": "\"12a409bbc6d46a031cd670e8897d02cd\"",
+        "modified": "Sat, 24 Oct 2026 00:33:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2024-12-10/supports.npz",
+        "bytes": 68199188,
+        "etag": "\"012ebb6472baaf0a7fe71424023b4638\"",
+        "modified": "Fri, 23 Oct 2026 22:27:19 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-01-26/supports.npz",
+        "bytes": 67321172,
+        "etag": "\"6f7f3dfafe395d879eded946ecd762a3\"",
+        "modified": "Sat, 24 Oct 2026 00:07:09 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-06-23/supports.npz",
+        "bytes": 66422660,
+        "etag": "\"f1b5877212972e46660948004186f2b6\"",
+        "modified": "Sat, 24 Oct 2026 00:46:07 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-06-25/supports.npz",
+        "bytes": 66369412,
+        "etag": "\"feb84cff0ca09b07ad7c889e18b18686\"",
+        "modified": "Sat, 24 Oct 2026 00:46:54 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-03-02/supports.npz",
+        "bytes": 65725508,
+        "etag": "\"f18429a2fade4132847c5b9496e4884f\"",
+        "modified": "Sat, 24 Oct 2026 00:15:55 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-06-22/supports.npz",
+        "bytes": 65620612,
+        "etag": "\"d644045e3c48a696362ee8ca54601008\"",
+        "modified": "Sat, 24 Oct 2026 00:45:45 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      {
+        "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/date=2026-04-27/supports.npz",
+        "bytes": 65438020,
+        "etag": "\"2520e8972333201cff438fdb64213190\"",
+        "modified": "Sat, 24 Oct 2026 00:31:17 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    ],
+    "identities_sha256": "2b1aefbf2244ef0c6ab965c8263fafe94e1868f0f88632bd0f40d0142a48f19a"
+  },
+  "stage_breakdown": {
+    "source_registry_sha256": "ed228be63b73d26587be963c5238455e6591f36d13f560e7bd0d10f2d5ef1016",
+    "threshold_bytes": 1048576,
+    "categories": {
+      "anchor/supports.npz": {
+        "objects": 225,
+        "bytes": 258738692
+      },
+      "cost/supports.npz": {
+        "objects": 601,
+        "bytes": 25309730564
+      },
+      "episode/supports.npz": {
+        "objects": 601,
+        "bytes": 1035174794
+      },
+      "match_1/stock_audit.jsonl": {
+        "objects": 601,
+        "bytes": 16932659372
+      }
+    }
+  },
+  "delimiter_inventory": {
+    "event": "final",
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T03:01:14.858153+00:00",
+    "seconds": 216.05592985451221,
+    "method": "bounded-in-memory-delimiter-pages",
+    "read_only": true,
+    "inventory": [
+      {
+        "prefix": "outputs/sirui/f40-full-period-20261024/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/f40_episode_cache/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/daily_measurements/cost/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/daily_measurements/anchor/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/daily_measurements/episode/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/daily_measurements/match_1/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/anchor/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/cost/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/episode/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/",
+            "token": "b3V0cHV0cy9zaXJ1aS9mNDAtZnVsbC1wZXJpb2QtMjAyNjEwMjQvY2FsaWJyYXRpb24vZjQwX3N0YWdlcy9tYXRjaF8xL2RhdGU9MjAyNC0wNi0wMy9bbWluaW9fY2FjaGU6djIscmV0dXJuOl0=",
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 110,
+        "objects": 469,
+        "bytes": 2474638318,
+        "groups": {
+          "calibration/f40_stages/": {
+            "bytes": 2450172781,
+            "objects": 398
+          },
+          "calibration/": {
+            "bytes": 11507093,
+            "objects": 16
+          },
+          "(root)": {
+            "bytes": 9297007,
+            "objects": 29
+          },
+          "calibration/identity_history/": {
+            "bytes": 2534699,
+            "objects": 6
+          },
+          "calibration/cache_retirement/": {
+            "bytes": 1051504,
+            "objects": 3
+          },
+          "algobench/": {
+            "bytes": 73901,
+            "objects": 13
+          },
+          "calibration/f40_stage_timings/": {
+            "bytes": 1333,
+            "objects": 3
+          },
+          "calibration/daily_measurements/": {
+            "bytes": 0,
+            "objects": 1
+          }
+        },
+        "types": {
+          "stock_audit.jsonl": {
+            "bytes": 2449965841,
+            "objects": 99
+          },
+          "hot-retirement-plan.json": {
+            "bytes": 6764520,
+            "objects": 1
+          },
+          "resource_measurements.json": {
+            "bytes": 5507660,
+            "objects": 1
+          },
+          "runtime_parameters.json": {
+            "bytes": 3133605,
+            "objects": 1
+          },
+          "calibration_bundle.json": {
+            "bytes": 2050086,
+            "objects": 1
+          },
+          "8c99790c2d6670483d051dc4260532e87640072747955f8f0e7730d7b612117d-calibration-bundle.json": {
+            "bytes": 2008413,
+            "objects": 1
+          },
+          "storage-after-retirement.json": {
+            "bytes": 1444093,
+            "objects": 1
+          },
+          "plan.json": {
+            "bytes": 952150,
+            "objects": 1
+          },
+          "formal-r04.log": {
+            "bytes": 593483,
+            "objects": 1
+          },
+          "formal.log": {
+            "bytes": 425276,
+            "objects": 1
+          },
+          "resource_control_authority.json": {
+            "bytes": 339513,
+            "objects": 1
+          },
+          "f40_stages.json": {
+            "bytes": 334000,
+            "objects": 1
+          },
+          "receipt.json": {
+            "bytes": 215486,
+            "objects": 100
+          },
+          "identity.json": {
+            "bytes": 131972,
+            "objects": 1
+          },
+          "76dd44c8c4714a108e2dfbec16df1084332db25cb4df61595f00e4831ae04bcc.json": {
+            "bytes": 131621,
+            "objects": 1
+          },
+          "1274bb85f7c28da82c902975f4e5bbb187144b9c009483a73aa1ef19d9f39b06.json": {
+            "bytes": 131614,
+            "objects": 1
+          },
+          "89e1422d795321346aeca92850fc89540eaeecf7d6f4252d2dea6c3aa4fb9ac0.json": {
+            "bytes": 131614,
+            "objects": 1
+          },
+          "e7c858e90c1f964ea815800a50d1e96b9b70974f51fedb7e5eba33a85e0f0a6a.json": {
+            "bytes": 131437,
+            "objects": 1
+          },
+          "supports.npz": {
+            "bytes": 90808,
+            "objects": 99
+          },
+          "formal-r05.log": {
+            "bytes": 27822,
+            "objects": 1
+          },
+          "cache-apply.log": {
+            "bytes": 15690,
+            "objects": 1
+          },
+          "f40-retained-inventory-20261024_20261024T095045Z_eabf2a929e3c4b4cb3174605daf3a54e.json": {
+            "bytes": 8676,
+            "objects": 1
+          },
+          "f40-full-period-20261024-r04_20261024T025646Z_4b0e7a2a15064d0db47256be53fa2920.json": {
+            "bytes": 7981,
+            "objects": 1
+          },
+          "f40-full-period-20261024-r03_20261024T024516Z_6908857a37c3469cace6e3646d8e145d.json": {
+            "bytes": 7954,
+            "objects": 1
+          },
+          "f40-full-period-20261024-r05_20261024T081239Z_2c628212829f4ebca63906bb18a22932.json": {
+            "bytes": 7778,
+            "objects": 1
+          },
+          "f40-full-period-20261024_20261023T181910Z_405a1d34827e45e7b2b754285389ef1e.json": {
+            "bytes": 7465,
+            "objects": 1
+          },
+          "f40-full-period-20261024-r02_20261024T021535Z_51466a3f180a43d49f5197fc4be9332f.json": {
+            "bytes": 7456,
+            "objects": 1
+          },
+          "f40-leaf-inventory-20261024_20261024T022331Z_638a8f73a15c48959a93c6d1e3f9dacc.json": {
+            "bytes": 6949,
+            "objects": 1
+          },
+          "f40-direct-inventory-20261024_20261024T022849Z_7752ad21d8dc4ed38524111d0165d58d.json": {
+            "bytes": 6932,
+            "objects": 1
+          },
+          "f40-cache-retirement-apply-20261024_20261024T092439Z_b72f902cc998402f9977a0ec5719e871.json": {
+            "bytes": 6453,
+            "objects": 1
+          },
+          "f40-cache-retirement-plan-20261024_20261024T091314Z_dd263717da9441b7a20bf45979ed1aa2.json": {
+            "bytes": 6257,
+            "objects": 1
+          },
+          "finalization-tests-r03.log": {
+            "bytes": 3849,
+            "objects": 1
+          },
+          "finalization-tests.log": {
+            "bytes": 3335,
+            "objects": 1
+          },
+          "retained-inventory.log": {
+            "bytes": 3314,
+            "objects": 1
+          },
+          "inventory-admission-r04.json": {
+            "bytes": 3193,
+            "objects": 1
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-19/stock_audit.jsonl",
+            "bytes": 26977068,
+            "etag": "\"841fcbe035ea2f5c3cd5fae21e5e456a\"",
+            "modified": "2026-10-24T01:07:59.250Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-29/stock_audit.jsonl",
+            "bytes": 26642077,
+            "etag": "\"2770fec93962f73a5ff8a02a6c27bc8f\"",
+            "modified": "2026-10-24T01:24:56.830Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-22/stock_audit.jsonl",
+            "bytes": 26459131,
+            "etag": "\"254770009126c8aee6765d2006a582f2\"",
+            "modified": "2026-10-24T01:23:18.540Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-05-06/stock_audit.jsonl",
+            "bytes": 26448737,
+            "etag": "\"b7ff7e90995a70994bbe2aa1a4effdfc\"",
+            "modified": "2026-10-24T01:25:39.109Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-07/stock_audit.jsonl",
+            "bytes": 26424357,
+            "etag": "\"8fb26b2484d3d5fd2d1b1f804d7b873f\"",
+            "modified": "2026-10-24T01:07:18.814Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-16/stock_audit.jsonl",
+            "bytes": 26341241,
+            "etag": "\"d644d2a7bec028a5649186d243d685d1\"",
+            "modified": "2026-10-24T01:21:47.315Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-06/stock_audit.jsonl",
+            "bytes": 26282578,
+            "etag": "\"196d883435e13b29385282bf7c0bacdf\"",
+            "modified": "2026-10-24T01:06:53.482Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-26/stock_audit.jsonl",
+            "bytes": 26265516,
+            "etag": "\"ec0d8e240f51f06bd7aa261eb45763f8\"",
+            "modified": "2026-10-24T01:24:34.072Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-18/stock_audit.jsonl",
+            "bytes": 26167551,
+            "etag": "\"7ee6cb0f016f7e0234daac5e692c301e\"",
+            "modified": "2026-10-24T01:22:30.875Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-30/stock_audit.jsonl",
+            "bytes": 26136943,
+            "etag": "\"e2d8c7a9b363b8867254e8408ae127ec\"",
+            "modified": "2026-10-24T01:25:17.348Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-04-17/stock_audit.jsonl",
+            "bytes": 26131488,
+            "etag": "\"2b13f5605a9405e51eae8d6373c41a0a\"",
+            "modified": "2026-10-24T01:22:07.306Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-08/stock_audit.jsonl",
+            "bytes": 26129803,
+            "etag": "\"f013bfd2bbb0487ba6906c1171c675fd\"",
+            "modified": "2026-10-24T01:07:40.511Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-29/stock_audit.jsonl",
+            "bytes": 26041364,
+            "etag": "\"67a8ce6976d31c55152d0f8187f72474\"",
+            "modified": "2026-10-24T01:10:27.403Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-02-05/stock_audit.jsonl",
+            "bytes": 26020034,
+            "etag": "\"cb25c2248321f4f9bdbd98f017f367cc\"",
+            "modified": "2026-10-24T01:06:30.793Z"
+          },
+          {
+            "key": "outputs/sirui/f40-full-period-20261024/calibration/f40_stages/match_1/date=2024-05-13/stock_audit.jsonl",
+            "bytes": 25735320,
+            "etag": "\"97e413a9615d747569a85d52ff92af7e\"",
+            "modified": "2026-10-24T01:27:34.257Z"
+          }
+        ],
+        "last_modified": "2026-10-24T10:13:25.862Z",
+        "ordered_metadata_sha256": "4e860f4f834b70bd6be21d6a307622528e8b4389d001b8bffe08b19dd37b5aee"
+      },
+      {
+        "prefix": "outputs/sirui/published/structural-calibration-grouped-v1/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/published/structural-calibration-grouped-v1/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 0,
+        "objects": 0,
+        "bytes": 0,
+        "groups": {},
+        "types": {},
+        "largest": [],
+        "last_modified": null,
+        "ordered_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/day_receipts/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_days/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/cancel-buy24/days/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/cancel-sell24/days/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/model328/audits/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/depth24/days/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/model328/manifests/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/model328/shards/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/old256/days/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/old256/runs/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r05/source_states/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 31,
+        "objects": 93,
+        "bytes": 899602,
+        "groups": {
+          "factor-bank/attempts/": {
+            "bytes": 675725,
+            "objects": 83
+          },
+          "factor-bank/": {
+            "bytes": 223877,
+            "objects": 4
+          },
+          "(root)": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank/cancel-buy24/": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank/cancel-sell24/": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank/depth24/": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank/model328/": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank/old256/": {
+            "bytes": 0,
+            "objects": 1
+          }
+        },
+        "types": {
+          "execution_identity.json": {
+            "bytes": 654813,
+            "objects": 3
+          },
+          "run_identity.json": {
+            "bytes": 217955,
+            "objects": 1
+          },
+          "production_progress.json": {
+            "bytes": 5481,
+            "objects": 1
+          },
+          "cancel_sell.json": {
+            "bytes": 4240,
+            "objects": 16
+          },
+          "cancel_buy.json": {
+            "bytes": 4224,
+            "objects": 16
+          },
+          "model328.json": {
+            "bytes": 4192,
+            "objects": 16
+          },
+          "depth.json": {
+            "bytes": 4144,
+            "objects": 16
+          },
+          "old.json": {
+            "bytes": 4112,
+            "objects": 16
+          },
+          "attempt_registry.json": {
+            "bytes": 441,
+            "objects": 1
+          },
+          "corrected344-production-20261024T1547Z": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "factor-bank": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "cancel-buy24": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "cancel-sell24": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "depth24": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "model328": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "old256": {
+            "bytes": 0,
+            "objects": 1
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r04/execution_identity.json",
+            "bytes": 218271,
+            "etag": "\"4b3826e376c902c5faf835dec802fb1b\"",
+            "modified": "2026-10-24T17:23:31.840Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r05/execution_identity.json",
+            "bytes": 218271,
+            "etag": "\"724749c1da93ea0b7d1535226e11f992\"",
+            "modified": "2026-10-24T18:38:29.837Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r03/execution_identity.json",
+            "bytes": 218271,
+            "etag": "\"769d0e13ff966fbffc89853c19eacee3\"",
+            "modified": "2026-10-24T16:51:15.362Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/run_identity.json",
+            "bytes": 217955,
+            "etag": "\"c12a31a12de9bae9458914304e79b9ba\"",
+            "modified": "2026-10-24T15:59:43.408Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+            "bytes": 5481,
+            "etag": "\"b11bfc02f02e732e31ea33f7d8bf45f2\"",
+            "modified": "2026-10-26T04:02:58.400Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempt_registry.json",
+            "bytes": 441,
+            "etag": "\"a7c5db4192f406f7bc134b14874d3042\"",
+            "modified": "2026-10-24T18:38:31.293Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-02/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"9dba2310318b8c11504a019bf3f33362\"",
+            "modified": "2026-10-24T15:55:28.353Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-05/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"86aa328d1ace14ccfad3a9c9f11959d0\"",
+            "modified": "2026-10-24T16:14:38.841Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-08/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"6b1ff2b9ff4aea24b0ba85e318650eec\"",
+            "modified": "2026-10-24T16:19:38.147Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-04/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"1231156b25219490234dabb42219b305\"",
+            "modified": "2026-10-24T16:09:29.560Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-03/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"813da424b5a33fdeb55e4010ea36dc4f\"",
+            "modified": "2026-10-24T16:04:48.130Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-09/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"fc60a5ed5d7e196800878f4425866dd5\"",
+            "modified": "2026-10-24T16:24:27.830Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-10/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"d7cad93e1e4c1cbbe255b9d4fecd6815\"",
+            "modified": "2026-10-24T16:29:14.302Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r04/source_states/2024-01-16/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"fd576fad12efba6c1a061d2850268f18\"",
+            "modified": "2026-10-24T17:29:10.859Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/production-r01/source_states/2024-01-11/cancel_sell.json",
+            "bytes": 265,
+            "etag": "\"ae7a599a6cd860c81719393ad7ab8f56\"",
+            "modified": "2026-10-24T16:33:46.585Z"
+          }
+        ],
+        "last_modified": "2026-10-26T04:02:58.400Z",
+        "ordered_metadata_sha256": "5cca0b6451bfcda69e490525d1a54fc0d710b148bd3be92af0e78c03aa98936d"
+      },
+      {
+        "prefix": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/",
+        "complete": true,
+        "pending": [],
+        "errors": [],
+        "pages": 442,
+        "objects": 744,
+        "bytes": 226375029,
+        "groups": {
+          "baseline-r03/": {
+            "bytes": 30379837,
+            "objects": 117
+          },
+          "optimized-r06/": {
+            "bytes": 27385627,
+            "objects": 87
+          },
+          "optimized-r04/": {
+            "bytes": 27385338,
+            "objects": 87
+          },
+          "optimized-r03/": {
+            "bytes": 27380118,
+            "objects": 87
+          },
+          "optimized-r02/": {
+            "bytes": 27379601,
+            "objects": 87
+          },
+          "optimized-r07/": {
+            "bytes": 27377890,
+            "objects": 87
+          },
+          "optimized-r01/": {
+            "bytes": 27373949,
+            "objects": 92
+          },
+          "profile-main-r01/": {
+            "bytes": 26684700,
+            "objects": 87
+          },
+          "selection/": {
+            "bytes": 3312634,
+            "objects": 3
+          },
+          "optimized-r05/": {
+            "bytes": 860597,
+            "objects": 5
+          },
+          "baseline-r02/": {
+            "bytes": 854738,
+            "objects": 4
+          },
+          "(root)": {
+            "bytes": 0,
+            "objects": 1
+          }
+        },
+        "types": {
+          "scheduler_2025-11-18_2025-11-18.progress.jsonl": {
+            "bytes": 97265264,
+            "objects": 8
+          },
+          "telemetry.json": {
+            "bytes": 69177620,
+            "objects": 32
+          },
+          "scheduler_2025-11-18_2025-11-18.jsonl": {
+            "bytes": 33721595,
+            "objects": 8
+          },
+          "benchmark_startup.json": {
+            "bytes": 6662506,
+            "objects": 10
+          },
+          "manifest.json": {
+            "bytes": 4375325,
+            "objects": 41
+          },
+          "complete_process_sample.json": {
+            "bytes": 4168921,
+            "objects": 6
+          },
+          "temporary-payload-cleanup.json": {
+            "bytes": 3297775,
+            "objects": 1
+          },
+          "run_identity.json": {
+            "bytes": 2811589,
+            "objects": 18
+          },
+          "BENCHMARK_BUSINESS_RESULT.json": {
+            "bytes": 1355209,
+            "objects": 7
+          },
+          "effective_config.json": {
+            "bytes": 1112776,
+            "objects": 8
+          },
+          "result.json": {
+            "bytes": 885294,
+            "objects": 8
+          },
+          "receipt.json": {
+            "bytes": 485439,
+            "objects": 40
+          },
+          "ORDER_AUDIT_RELEASE.json": {
+            "bytes": 336415,
+            "objects": 8
+          },
+          "2025-11-18.json": {
+            "bytes": 218866,
+            "objects": 16
+          },
+          "ARCHIVED_ATTEMPT.json": {
+            "bytes": 98229,
+            "objects": 8
+          },
+          "acceptance.json": {
+            "bytes": 71953,
+            "objects": 32
+          },
+          "FACTOR_BANK_RESULT.json": {
+            "bytes": 70745,
+            "objects": 8
+          },
+          "benchmark_guard.json": {
+            "bytes": 62966,
+            "objects": 7
+          },
+          "panel_invariants.parquet": {
+            "bytes": 43600,
+            "objects": 8
+          },
+          "universe_accounting.parquet": {
+            "bytes": 29576,
+            "objects": 8
+          },
+          "query_telemetry.jsonl": {
+            "bytes": 28230,
+            "objects": 8
+          },
+          "stage_metrics.parquet": {
+            "bytes": 20235,
+            "objects": 8
+          },
+          "availability.manifest.json": {
+            "bytes": 14832,
+            "objects": 8
+          },
+          "fastest-verified-selection.json": {
+            "bytes": 13644,
+            "objects": 1
+          },
+          "complete_2025-11-18_2025-11-18.json": {
+            "bytes": 8420,
+            "objects": 8
+          },
+          "COMMIT.json": {
+            "bytes": 7000,
+            "objects": 40
+          },
+          "scheduler_2025-11-18_2025-11-18.progress.checkpoint.json": {
+            "bytes": 4908,
+            "objects": 8
+          },
+          "completion_timing.json": {
+            "bytes": 4067,
+            "objects": 8
+          },
+          "ORDER_AUDIT_RELEASE_COMPLETE.json": {
+            "bytes": 3776,
+            "objects": 8
+          },
+          "PROFILE_INSTRUMENTATION.json": {
+            "bytes": 2445,
+            "objects": 1
+          },
+          "old.json": {
+            "bytes": 2391,
+            "objects": 10
+          },
+          "cancel_sell.json": {
+            "bytes": 2114,
+            "objects": 8
+          },
+          "cancel_buy.json": {
+            "bytes": 2106,
+            "objects": 8
+          },
+          "model328.json": {
+            "bytes": 2090,
+            "objects": 8
+          },
+          "depth.json": {
+            "bytes": 2066,
+            "objects": 8
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/baseline-r03/old256/runs/2025-11-18/baseline-r03/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12165658,
+            "etag": "\"dbebadb20f7b67e96d53e137da50f113\"",
+            "modified": "2026-10-16T09:02:29.785Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r01/old256/runs/2025-11-18/optimized-r01/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12157821,
+            "etag": "\"6c95593c2970d23c8d910842c676900c\"",
+            "modified": "2026-10-16T09:21:41.065Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/old256/runs/2025-11-18/optimized-r02/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12157588,
+            "etag": "\"ac76ce090d3ffdbe3a7a9d71337961e6\"",
+            "modified": "2026-10-16T10:11:26.975Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r04/old256/runs/2025-11-18/optimized-r04/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12157207,
+            "etag": "\"6ab40d89804381b0afd84eab76c81b99\"",
+            "modified": "2026-10-16T11:27:23.975Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/profile-main-r01/old256/runs/2025-11-18/profile-main-r01/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12157080,
+            "etag": "\"fd2af66a95c5a8f52e87501fd65440e8\"",
+            "modified": "2026-10-16T11:05:10.549Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r06/old256/runs/2025-11-18/optimized-r06/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12156816,
+            "etag": "\"195f6a245d977a90dcf7ece331a16687\"",
+            "modified": "2026-10-16T11:58:06.081Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r03/old256/runs/2025-11-18/optimized-r03/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12156566,
+            "etag": "\"2c248d3581a51fab34cb9fdea20a6e9a\"",
+            "modified": "2026-10-16T10:47:55.971Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r07/old256/runs/2025-11-18/optimized-r07/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.progress.jsonl",
+            "bytes": 12156528,
+            "etag": "\"8b4fa8a0b598178988c5ab3603d4e379\"",
+            "modified": "2026-10-16T12:31:57.470Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r02/old256/runs/2025-11-18/optimized-r02/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4216315,
+            "etag": "\"01454992e45aa18c56e74013a0f3dc24\"",
+            "modified": "2026-10-16T10:11:27.477Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r04/old256/runs/2025-11-18/optimized-r04/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4216296,
+            "etag": "\"abb1b2d3e404ee47008b757642b9dca6\"",
+            "modified": "2026-10-16T11:27:26.521Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r06/old256/runs/2025-11-18/optimized-r06/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4216155,
+            "etag": "\"1bd315c60d0a5714e2ea1033760bf508\"",
+            "modified": "2026-10-16T11:58:08.478Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r01/old256/runs/2025-11-18/optimized-r01/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4215867,
+            "etag": "\"c511454207e946c3f766934005117df7\"",
+            "modified": "2026-10-16T09:21:42.353Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r03/old256/runs/2025-11-18/optimized-r03/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4215198,
+            "etag": "\"d3af86d4afed774dc092cfc66cf473e3\"",
+            "modified": "2026-10-16T10:47:58.143Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/optimized-r07/old256/runs/2025-11-18/optimized-r07/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4214625,
+            "etag": "\"d77d9d23ed52679f246389d2988e5be7\"",
+            "modified": "2026-10-16T12:31:58.489Z"
+          },
+          {
+            "key": "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/baseline-r03/old256/runs/2025-11-18/baseline-r03/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-18_2025-11-18.jsonl",
+            "bytes": 4214562,
+            "etag": "\"b89a951c92638947db16da6a317a81dc\"",
+            "modified": "2026-10-16T09:02:30.919Z"
+          }
+        ],
+        "last_modified": "2026-10-16T13:06:18.026Z",
+        "ordered_metadata_sha256": "2f53b4f5a568fb426b53d649013682486c651d63bb0400c253931937c3d37aaa"
+      },
+      {
+        "prefix": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 0,
+        "objects": 0,
+        "bytes": 0,
+        "groups": {},
+        "types": {},
+        "largest": [],
+        "last_modified": null,
+        "ordered_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "prefix": "outputs/sirui/szse-t1-structural-20261026/",
+        "complete": false,
+        "pending": [],
+        "errors": [
+          {
+            "prefix": "outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_evidence/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_logs/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/daily_supports/",
+            "token": null,
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          },
+          {
+            "prefix": "outputs/sirui/szse-t1-structural-20261026/structural-601-v8-r01/capacity_checks/",
+            "token": "b3V0cHV0cy9zaXJ1aS9zenNlLXQxLXN0cnVjdHVyYWwtMjAyNjEwMjYvc3RydWN0dXJhbC02MDEtdjgtcjAxL2NhcGFjaXR5X2NoZWNrcy8yMDI0LTExLTA0Lmpzb25bbWluaW9fY2FjaGU6djIsaWQ6OTIzYWM0YzAtNjBmMC00YzI0LTkzMGMtZjUyOGMxMDhlMDczLHA6MSxzOjBd",
+            "error": "对象请求失败：HTTP 0，TimeoutError"
+          }
+        ],
+        "pages": 67,
+        "objects": 468,
+        "bytes": 1101775402,
+        "groups": {
+          "z1-check-2024-10-08-r02/": {
+            "bytes": 297556615,
+            "objects": 16
+          },
+          "z1-check-2024-10-30-r01/": {
+            "bytes": 268789760,
+            "objects": 16
+          },
+          "z1-check-2026-03-19-r01/": {
+            "bytes": 263935440,
+            "objects": 16
+          },
+          "z2-pipeline-1-r01/": {
+            "bytes": 41158334,
+            "objects": 37
+          },
+          "z2-pipeline-2-r01/": {
+            "bytes": 41153763,
+            "objects": 37
+          },
+          "z2-speed-subset-2024-10-08-r01/": {
+            "bytes": 18866183,
+            "objects": 12
+          },
+          "z2-compute-subset-2024-10-08-r01/": {
+            "bytes": 18866180,
+            "objects": 12
+          },
+          "z2-subset-2024-10-08-r01/": {
+            "bytes": 18866163,
+            "objects": 12
+          },
+          "z2-compute-profile-2026-03-19-r02/": {
+            "bytes": 18615759,
+            "objects": 12
+          },
+          "z2-compute-subset-2026-03-19-r01/": {
+            "bytes": 18615730,
+            "objects": 12
+          },
+          "z2-speed-subset-2026-03-19-r01/": {
+            "bytes": 18615704,
+            "objects": 12
+          },
+          "z2-subset-2026-03-19-r01/": {
+            "bytes": 18615704,
+            "objects": 12
+          },
+          "z2-compute-subset-2024-10-30-r01/": {
+            "bytes": 17104519,
+            "objects": 12
+          },
+          "z2-speed-subset-2024-10-30-r01/": {
+            "bytes": 17104508,
+            "objects": 12
+          },
+          "z2-subset-2024-10-30-r01/": {
+            "bytes": 17104490,
+            "objects": 12
+          },
+          "structural-601-v8/": {
+            "bytes": 5078236,
+            "objects": 5
+          },
+          "structural-601-v8-r01/": {
+            "bytes": 1728314,
+            "objects": 219
+          },
+          "(root)": {
+            "bytes": 0,
+            "objects": 1
+          },
+          "z1-check-2024-10-08-r01/": {
+            "bytes": 0,
+            "objects": 1
+          }
+        },
+        "types": {
+          "f40_sources.tar": {
+            "bytes": 684994806,
+            "objects": 3
+          },
+          "day_pack.arrow": {
+            "bytes": 349659562,
+            "objects": 17
+          },
+          "z1-check.json": {
+            "bytes": 32254732,
+            "objects": 3
+          },
+          "subset-check.json": {
+            "bytes": 12994116,
+            "objects": 10
+          },
+          "scheduler_progress.jsonl.gz": {
+            "bytes": 6717005,
+            "objects": 4
+          },
+          "scheduler_manifest.jsonl": {
+            "bytes": 5789362,
+            "objects": 4
+          },
+          "runtime_parameters.json": {
+            "bytes": 3079393,
+            "objects": 1
+          },
+          "f40_sources.json": {
+            "bytes": 2248124,
+            "objects": 3
+          },
+          "calibration_bundle.json": {
+            "bytes": 1995791,
+            "objects": 1
+          },
+          "FROZEN_STRUCTURAL_CORE_BUNDLE.json": {
+            "bytes": 1449298,
+            "objects": 1
+          },
+          "run_summary.json": {
+            "bytes": 109146,
+            "objects": 16
+          },
+          "receipt.json": {
+            "bytes": 51740,
+            "objects": 17
+          },
+          "capacity-stop-evidence.json": {
+            "bytes": 46394,
+            "objects": 1
+          },
+          "run_identity.json": {
+            "bytes": 37665,
+            "objects": 3
+          },
+          "reference_validation.json": {
+            "bytes": 33343,
+            "objects": 3
+          },
+          "day_summary.json": {
+            "bytes": 32608,
+            "objects": 4
+          },
+          "storage_admission.json": {
+            "bytes": 28371,
+            "objects": 16
+          },
+          "input_receipt.json": {
+            "bytes": 14260,
+            "objects": 4
+          },
+          "business_correctness.json": {
+            "bytes": 14228,
+            "objects": 16
+          },
+          "bound-kernel-resume-verified.json": {
+            "bytes": 12373,
+            "objects": 1
+          },
+          "manifest.json": {
+            "bytes": 11956,
+            "objects": 16
+          },
+          "progress-archive-prepared.json": {
+            "bytes": 9552,
+            "objects": 1
+          },
+          "progress-originals-release-plan.json": {
+            "bytes": 9103,
+            "objects": 1
+          },
+          "progress-released-and-admitted.json": {
+            "bytes": 7045,
+            "objects": 1
+          },
+          "progress-conditional-release-plan.json": {
+            "bytes": 6679,
+            "objects": 1
+          },
+          "progress-originals-release-receipt.json": {
+            "bytes": 6053,
+            "objects": 1
+          },
+          "scratch_inventory.json": {
+            "bytes": 5005,
+            "objects": 13
+          },
+          "T1_PARAMETER_DELIVERY.json": {
+            "bytes": 2754,
+            "objects": 1
+          },
+          "2024-10-08.json": {
+            "bytes": 2730,
+            "objects": 3
+          },
+          "2026-03-19.json": {
+            "bytes": 2024,
+            "objects": 2
+          },
+          "admission.json": {
+            "bytes": 1954,
+            "objects": 2
+          },
+          "scheduler_progress.jsonl.archive.json": {
+            "bytes": 1560,
+            "objects": 4
+          },
+          "progress.json": {
+            "bytes": 1451,
+            "objects": 13
+          },
+          "STRUCTURAL_COLLECTION_COMPLETE.json": {
+            "bytes": 1096,
+            "objects": 1
+          },
+          "collection_timing.json": {
+            "bytes": 1045,
+            "objects": 4
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2024-10-08-r02/daily_supports/date=2024-10-08/f40_sources.tar",
+            "bytes": 241328139,
+            "etag": "\"51b2dea50ba55b4f1ca9b94fdbf91d1b-15\"",
+            "modified": "2026-10-26T04:40:09.929Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2024-10-30-r01/daily_supports/date=2024-10-30/f40_sources.tar",
+            "bytes": 224009095,
+            "etag": "\"da6993695872a2276e2dec3932f999fa-14\"",
+            "modified": "2026-10-26T04:45:31.545Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2026-03-19-r01/daily_supports/date=2026-03-19/f40_sources.tar",
+            "bytes": 219657572,
+            "etag": "\"f5d424ef88f1ae0c70f8901d189d1c6b-14\"",
+            "modified": "2026-10-26T04:50:34.222Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2024-10-08-r02/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 44768378,
+            "etag": "\"41d20ff1131fa80730fdb2f132732cf8\"",
+            "modified": "2026-10-26T04:40:21.038Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2024-10-30-r01/daily_supports/date=2024-10-30/day_pack.arrow",
+            "bytes": 33310906,
+            "etag": "\"a78c58880f348723f9d14d63ca3e1bc2\"",
+            "modified": "2026-10-26T04:45:35.475Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z1-check-2026-03-19-r01/daily_supports/date=2026-03-19/day_pack.arrow",
+            "bytes": 32628314,
+            "etag": "\"4b25fc927f4dcb9aa68f21752df518dd\"",
+            "modified": "2026-10-26T04:50:44.317Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-compute-subset-2024-10-08-r01/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 17562034,
+            "etag": "\"9c23a6203a14423c55f265a36c9518f6\"",
+            "modified": "2026-10-26T13:40:11.593Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-pipeline-1-r01/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 17562034,
+            "etag": "\"553266d78627a38a85ec561f1fda2b81\"",
+            "modified": "2026-10-26T13:44:16.730Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-speed-subset-2024-10-08-r01/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 17562034,
+            "etag": "\"15bd0897b31bb05f03c1b3e3140965da\"",
+            "modified": "2026-10-26T12:51:28.477Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-pipeline-2-r01/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 17562034,
+            "etag": "\"553266d78627a38a85ec561f1fda2b81\"",
+            "modified": "2026-10-26T13:46:58.041Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-subset-2024-10-08-r01/daily_supports/date=2024-10-08/day_pack.arrow",
+            "bytes": 17562034,
+            "etag": "\"329ca142050d2684b8e9386df29e04a9\"",
+            "modified": "2026-10-26T05:30:00.388Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-compute-profile-2026-03-19-r02/daily_supports/date=2026-03-19/day_pack.arrow",
+            "bytes": 17290474,
+            "etag": "\"bc48a00855984b734ff4a38c2abaa4fb\"",
+            "modified": "2026-10-26T13:20:52.481Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-compute-subset-2026-03-19-r01/daily_supports/date=2026-03-19/day_pack.arrow",
+            "bytes": 17290474,
+            "etag": "\"9e7cb3842b903e110b7e63c38699b967\"",
+            "modified": "2026-10-26T13:41:50.952Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-pipeline-1-r01/daily_supports/date=2026-03-19/day_pack.arrow",
+            "bytes": 17290474,
+            "etag": "\"424ac800608d969138d5242457d5f8ae\"",
+            "modified": "2026-10-26T13:45:01.393Z"
+          },
+          {
+            "key": "outputs/sirui/szse-t1-structural-20261026/z2-speed-subset-2026-03-19-r01/daily_supports/date=2026-03-19/day_pack.arrow",
+            "bytes": 17290474,
+            "etag": "\"a1e29b5c52ad3a6a57a5d6696d0e9fb5\"",
+            "modified": "2026-10-26T12:53:07.511Z"
+          }
+        ],
+        "last_modified": "2026-10-26T18:20:29.035Z",
+        "ordered_metadata_sha256": "c6c1a71fcc1a83e9f20490c59c9dd1d3520a73d2e748e69a8354f4d9ec9450ed"
+      }
+    ]
+  }
+}

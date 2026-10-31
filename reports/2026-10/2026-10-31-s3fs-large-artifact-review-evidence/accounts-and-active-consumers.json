@@ -1,0 +1,296 @@
+{
+  "wenjie": {
+    "current": {
+      "account": "wenjie",
+      "utc": "2026-10-31T03:03:33.601366+00:00",
+      "account_summary": {
+        "name": "wenjie",
+        "size": 351376637392,
+        "objects": 235949,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 124732,
+          "BETWEEN_1024_B_AND_64_KB": 88906,
+          "BETWEEN_10_MB_AND_64_MB": 4965,
+          "BETWEEN_128_MB_AND_512_MB": 215,
+          "BETWEEN_1_MB_AND_10_MB": 16204,
+          "BETWEEN_256_KB_AND_512_KB": 6971,
+          "BETWEEN_512_KB_AND_1_MB": 9603,
+          "BETWEEN_64_KB_AND_256_KB": 19252,
+          "BETWEEN_64_MB_AND_128_MB": 1149,
+          "GREATER_THAN_512_MB": 8,
+          "LESS_THAN_1024_B": 88676
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 235949
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 644245094400,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".cache": 0,
+          ".cache/": 0,
+          ".venvs": 5702372844,
+          ".venvs/": 0,
+          "bin": 66144008,
+          "bin/": 0,
+          "data/": 0,
+          "outputs": 345113003016,
+          "outputs/": 0,
+          "python-envs": 163568796,
+          "python-envs/": 0,
+          "scratch": 59134966,
+          "scratch/": 0,
+          "sirui-quant-research": 190880428,
+          "sirui-quant-research-a4f9d35": 32379764,
+          "sirui-quant-research-a4f9d35/": 0,
+          "sirui-quant-research-zero-pair": 29054485,
+          "sirui-quant-research-zero-pair/": 0,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+          "sirui-quant-research/": 0,
+          "tmp/": 0
+        },
+        "created": "2026-07-13T07:29:58.833312257Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "git_head": "7c6964dd80bd51e603d8d4d714973a1f2497ab45",
+      "branch": "main",
+      "source_sha256": {
+        "cleanup_s3_retired_trials.py": "c6454f0d32bdc7172d963ced69efd7e360da732e4b963e83142ce28e581ed267",
+        "cleanup_wangly_s3.py": "6cbded84f9e8607cf906ee7d709f2e9be9585bb1a22ff1c898e2531d32f70999"
+      }
+    },
+    "active": {
+      "account": "wenjie",
+      "snapshot_utc": "2026-10-31T03:01:07.670019+00:00",
+      "processes": [
+        {
+          "pid": 425806,
+          "argv": [
+            "python",
+            "scripts/run_guarded.py",
+            "--name",
+            "sse-h4-three-r01",
+            "--memory-max",
+            "100G",
+            "--cpu-quota",
+            "1600%",
+            "--manifest-out",
+            "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/run-guard.txt",
+            "--watchdog-timeout",
+            "600",
+            "--watchdog-check-interval",
+            "30",
+            "--watchdog-cpu-progress",
+            "--",
+            "python",
+            "scripts/run_sse_public340_factor_production.py",
+            "run",
+            "--expected-revision",
+            "7c6964dd80bd51e603d8d4d714973a1f2497ab45",
+            "--control",
+            "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01",
+            "--hot",
+            "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01",
+            "--output",
+            "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01",
+            "--date",
+            "2024-02-22",
+            "--date",
+            "2024-10-29",
+            "--date",
+            "2026-06-10",
+            "--attempt",
+            "three-day-r01",
+            ""
+          ],
+          "cwd": "/home/wenjie/src/sirui-quant-research"
+        }
+      ],
+      "scopes": "  guard-sse-h4-three-r01-32521181.scope loaded active running [systemd-run] /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wenjie/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/guard-scratch/guard-tmp/guard-sse-h4-three-r01-32521181.scope-6h4nnqoa/exit-code --ready-file /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/guard-scratch/guard-tmp/guard-sse-h4-three-r01-32521181.scope-6h4nnqoa/ready --start-file /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/guard-scratch/guard-tmp/guard-sse-h4-three-r01-32521181.scope-6h4nnqoa/start --release-file /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/guard-scratch/guard-tmp/guard-sse-h4-three-r01-32521181.scope-6h4nnqoa/release --command-timing-file /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/guard-scratch/guard-tmp/guard-sse-h4-three-r01-32521181.scope-6h4nnqoa/command-timing.json --timeout 600 --guard-pid 425806 -- python scripts/run_sse_public340_factor_production.py run --expected-revision 7c6964dd80bd51e603d8d4d714973a1f2497ab45 --control /home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01 --hot /tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01 --output /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01 --date 2024-02-22 --date 2024-10-29 --date 2026-06-10 --attempt three-day-r01\n  init.scope                            loaded active running System and Service Manager\n"
+    }
+  },
+  "wangly": {
+    "current": {
+      "account": "wangly",
+      "utc": "2026-10-31T03:03:34.252735+00:00",
+      "account_summary": {
+        "name": "wangly",
+        "size": 296566544977,
+        "objects": 317989,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 132145,
+          "BETWEEN_1024_B_AND_64_KB": 92261,
+          "BETWEEN_10_MB_AND_64_MB": 5574,
+          "BETWEEN_128_MB_AND_512_MB": 107,
+          "BETWEEN_1_MB_AND_10_MB": 31998,
+          "BETWEEN_256_KB_AND_512_KB": 3099,
+          "BETWEEN_512_KB_AND_1_MB": 16401,
+          "BETWEEN_64_KB_AND_256_KB": 20384,
+          "BETWEEN_64_MB_AND_128_MB": 149,
+          "GREATER_THAN_512_MB": 4,
+          "LESS_THAN_1024_B": 148012
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 317989
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 290847283219,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "git_head": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+      "branch": "main",
+      "source_sha256": {
+        "cleanup_s3_retired_trials.py": "c6454f0d32bdc7172d963ced69efd7e360da732e4b963e83142ce28e581ed267",
+        "cleanup_wangly_s3.py": "6cbded84f9e8607cf906ee7d709f2e9be9585bb1a22ff1c898e2531d32f70999"
+      }
+    },
+    "active": {
+      "account": "wangly",
+      "snapshot_utc": "2026-10-31T03:01:25.606904+00:00",
+      "process_count": 21,
+      "representatives": [
+        {
+          "pid": 1145213,
+          "argv": [
+            "/usr/bin/python3.14",
+            "-c",
+            "import subprocess,json,datetime; from pathlib import Path; p=Path('/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z'); code=subprocess.call(['/usr/bin/python3.14', '/home/wangly/src/sirui-quant-research/scripts/run_guarded.py', '--memory-max', '100G', '--memory-swap-max', '0', '--cpu-quota', '1600%', '--lock-name', 'heavy_task', '--trading-window', 'freeze', '--watchdog-cpu-progress', '--watchdog-timeout', '600', '--watchdog-check-interval', '30', '--watchdog-path', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z', '--name', 'szse-v6-production-run-r11', '--manifest-out', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11-guard.path', '--log', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11.log', '--', '/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python', '/home/wangly/src/sirui-quant-research/scripts/run_corrected344_factor_production.py', 'run', '--method', 'v3', '--input-preflight', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json', '--accepted-preflight', '/home/wangly/.local/state/sirui/szse-z3-speed-20261027/v6-formal-d-20261029-r04-inputs/input-preflight.json', '--state-root', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z', '--resource-config', '/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_speed_v6.json', '--output-root', '/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank', '--scratch-root', '/tmp/wangly-corrected344-v3-production-20261029T160636Z/scratch', '--hot-root', '/tmp/wangly-corrected344-v3-production-20261029T160636Z', '--expected-revision', 'afb6f96dd0d422c5104b38d131f4e38143d90050', '--attempt', 'production-r07', '--overlap-days', '2', '--complete-process-sample', '/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/v6-formal-d-20261029-r04/complete_process_sample.json', '--expected-sample-sha256', '0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e', '--account-baseline', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json', '--object-publication-prefix', 'sirui-wangly/wangly', '--object-publication-mount', '/home/wangly/hdd-store', '--selected-execution-compatibility', '/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json', '--resume-existing', '--resume-existing', '--resume-existing']); (p/'controller-r11-exit.json').write_text(json.dumps(dict(exit_codes=[code],utc=datetime.datetime.now(datetime.timezone.utc).isoformat()))+'\\n'); raise SystemExit(code)"
+          ],
+          "cwd": "/home/wangly/src/sirui-quant-research"
+        },
+        {
+          "pid": 1145219,
+          "argv": [
+            "/usr/bin/python3.14",
+            "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+            "--memory-max",
+            "100G",
+            "--memory-swap-max",
+            "0",
+            "--cpu-quota",
+            "1600%",
+            "--lock-name",
+            "heavy_task",
+            "--trading-window",
+            "freeze",
+            "--watchdog-cpu-progress",
+            "--watchdog-timeout",
+            "600",
+            "--watchdog-check-interval",
+            "30",
+            "--watchdog-path",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+            "--name",
+            "szse-v6-production-run-r11",
+            "--manifest-out",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11-guard.path",
+            "--log",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11.log",
+            "--",
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "/home/wangly/src/sirui-quant-research/scripts/run_corrected344_factor_production.py",
+            "run",
+            "--method",
+            "v3",
+            "--input-preflight",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+            "--accepted-preflight",
+            "/home/wangly/.local/state/sirui/szse-z3-speed-20261027/v6-formal-d-20261029-r04-inputs/input-preflight.json",
+            "--state-root",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+            "--resource-config",
+            "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_speed_v6.json",
+            "--output-root",
+            "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+            "--scratch-root",
+            "/tmp/wangly-corrected344-v3-production-20261029T160636Z/scratch",
+            "--hot-root",
+            "/tmp/wangly-corrected344-v3-production-20261029T160636Z",
+            "--expected-revision",
+            "afb6f96dd0d422c5104b38d131f4e38143d90050",
+            "--attempt",
+            "production-r07",
+            "--overlap-days",
+            "2",
+            "--complete-process-sample",
+            "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/v6-formal-d-20261029-r04/complete_process_sample.json",
+            "--expected-sample-sha256",
+            "0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e",
+            "--account-baseline",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json",
+            "--object-publication-prefix",
+            "sirui-wangly/wangly",
+            "--object-publication-mount",
+            "/home/wangly/hdd-store",
+            "--selected-execution-compatibility",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json",
+            "--resume-existing",
+            "--resume-existing",
+            "--resume-existing"
+          ],
+          "cwd": "/home/wangly/src/sirui-quant-research"
+        }
+      ],
+      "active_scope_names": [
+        "guard-szse-v6-production-run-r11-8e0e0660.scope",
+        "init.scope"
+      ]
+    }
+  }
+}

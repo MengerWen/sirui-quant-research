@@ -1,0 +1,838 @@
+{
+  "account": "wenjie",
+  "snapshot_utc": "2026-10-31T03:00:45.205488+00:00",
+  "seconds": 155.5912684071809,
+  "root": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/",
+  "read_only": true,
+  "dates": 601,
+  "categories": {
+    "kernel_stock_audits": {
+      "objects": 601,
+      "bytes": 1271195041,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-08/stocks.json.gz",
+          "bytes": 2181168,
+          "etag": "\"7ab976d473907b302d641a6e28e3b8dd\"",
+          "modified": "Thu, 29 Oct 2026 20:01:09 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-01/stocks.json.gz",
+          "bytes": 2179358,
+          "etag": "\"f7c9470c5c129564686ea7d274c08ae3\"",
+          "modified": "Thu, 29 Oct 2026 19:58:36 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-09/stocks.json.gz",
+          "bytes": 2177997,
+          "etag": "\"a1b109fd2525b65ffeae14930b13c6d5\"",
+          "modified": "Thu, 29 Oct 2026 20:04:00 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-16/stocks.json.gz",
+          "bytes": 2176072,
+          "etag": "\"18fd75c7dc5d98cc3fb2220c351e4e16\"",
+          "modified": "Thu, 29 Oct 2026 20:04:12 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-05/stocks.json.gz",
+          "bytes": 2175895,
+          "etag": "\"49b42ffa9c9d94a567d17d581b6ea696\"",
+          "modified": "Thu, 29 Oct 2026 20:00:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-22/stocks.json.gz",
+          "bytes": 2175568,
+          "etag": "\"87a7501c659db958b0d3640e31633335\"",
+          "modified": "Thu, 29 Oct 2026 20:06:45 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-25/stocks.json.gz",
+          "bytes": 2175539,
+          "etag": "\"a156f87cbd7e21fdc12c17131b48a368\"",
+          "modified": "Thu, 29 Oct 2026 20:09:39 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/2026-06-26/stocks.json.gz",
+          "bytes": 2175411,
+          "etag": "\"4bff3d73698a8dcff153d87b0f6cba15\"",
+          "modified": "Thu, 29 Oct 2026 20:09:36 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "d88c948c6e3ea8c11ef3322fb22b66f0c795654f37235a5181ca26eb7feabb8c"
+    },
+    "structural_stock_audits": {
+      "objects": 601,
+      "bytes": 2051149167,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-08/stocks.json.gz",
+          "bytes": 3550693,
+          "etag": "\"af60dd8b698632a8f80750dfd4c8e5e5\"",
+          "modified": "Fri, 30 Oct 2026 07:11:54 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-22/stocks.json.gz",
+          "bytes": 3538226,
+          "etag": "\"f9f40ea632927a63cd5ff1c8d24e0a64\"",
+          "modified": "Fri, 30 Oct 2026 07:18:55 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-05/stocks.json.gz",
+          "bytes": 3537316,
+          "etag": "\"4c8330fae09ef27db17b5284272e261e\"",
+          "modified": "Fri, 30 Oct 2026 07:12:04 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-09/stocks.json.gz",
+          "bytes": 3534783,
+          "etag": "\"df16fb265f5eb865559ed842007df5d6\"",
+          "modified": "Fri, 30 Oct 2026 07:12:04 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-26/stocks.json.gz",
+          "bytes": 3534040,
+          "etag": "\"538a2f93e623af1acf2d8b3ac33694f7\"",
+          "modified": "Fri, 30 Oct 2026 07:23:18 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-01/stocks.json.gz",
+          "bytes": 3533635,
+          "etag": "\"97ed996dfba907efd0ccb038b694b563\"",
+          "modified": "Fri, 30 Oct 2026 07:08:32 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-23/stocks.json.gz",
+          "bytes": 3533317,
+          "etag": "\"c3a565833a9443b56d013f3941336036\"",
+          "modified": "Fri, 30 Oct 2026 07:23:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/2026-06-15/stocks.json.gz",
+          "bytes": 3532888,
+          "etag": "\"73e2626542d8ba24a668d273857d2ad4\"",
+          "modified": "Fri, 30 Oct 2026 07:15:23 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "8e68e58132d6f38a3158d9f4b1efa90bd0692266e2cf1bca49dcb96bf5c8255a"
+    },
+    "episode_supports": {
+      "objects": 601,
+      "bytes": 669321562,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-05-11/supports.npz",
+          "bytes": 1575162,
+          "etag": "\"879e4491f13b5224340583b8402dc72a\"",
+          "modified": "Fri, 30 Oct 2026 07:35:55 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-03-09/supports.npz",
+          "bytes": 1562314,
+          "etag": "\"79560673920a7972f1bb5998841cad7c\"",
+          "modified": "Fri, 30 Oct 2026 07:35:07 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-05-06/supports.npz",
+          "bytes": 1549626,
+          "etag": "\"b9cee33bb0a36f08ee0d5226e0013a76\"",
+          "modified": "Fri, 30 Oct 2026 07:35:51 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-04-08/supports.npz",
+          "bytes": 1545962,
+          "etag": "\"8297fe9995b923d7327a510c769dd2fd\"",
+          "modified": "Fri, 30 Oct 2026 07:35:30 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2025-10-13/supports.npz",
+          "bytes": 1537818,
+          "etag": "\"cc6a2fd00fe8d494aad9b09ef3452967\"",
+          "modified": "Fri, 30 Oct 2026 07:33:16 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-08/supports.npz",
+          "bytes": 1534538,
+          "etag": "\"3872ac79b16968fce9b27254227a6a89\"",
+          "modified": "Fri, 30 Oct 2026 07:36:21 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-01-26/supports.npz",
+          "bytes": 1527530,
+          "etag": "\"f0cf10d66e1372362bb53fd79e1ecc13\"",
+          "modified": "Fri, 30 Oct 2026 07:34:41 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-23/supports.npz",
+          "bytes": 1525786,
+          "etag": "\"7f57a96c519932f9d54d325ab6f5063d\"",
+          "modified": "Fri, 30 Oct 2026 07:36:32 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "ebd8efd498cb93f86446da008845370af79365d5d20727cf0744c1fb60d50067"
+    },
+    "episode_audits": {
+      "objects": 601,
+      "bytes": 234359271,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-09/stock_audit.jsonl",
+          "bytes": 396358,
+          "etag": "\"2539ca5ece1b568d70ea12f530a39dad\"",
+          "modified": "Fri, 30 Oct 2026 07:36:20 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-11/stock_audit.jsonl",
+          "bytes": 396223,
+          "etag": "\"cce6ff756a17b59ee744184df846f40c\"",
+          "modified": "Fri, 30 Oct 2026 07:36:22 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-05/stock_audit.jsonl",
+          "bytes": 396198,
+          "etag": "\"32e6daeedbacd10c85e27cf2dc11dd22\"",
+          "modified": "Fri, 30 Oct 2026 07:36:19 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-02/stock_audit.jsonl",
+          "bytes": 396123,
+          "etag": "\"2dc5c52e0ef2a2c1fb10dae9815be346\"",
+          "modified": "Fri, 30 Oct 2026 07:36:13 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-04/stock_audit.jsonl",
+          "bytes": 396120,
+          "etag": "\"bad71b288ccc63e59e37210e63a05152\"",
+          "modified": "Fri, 30 Oct 2026 07:36:18 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-03/stock_audit.jsonl",
+          "bytes": 396105,
+          "etag": "\"6064ff1b41d27fe0844e3db0a674d9ef\"",
+          "modified": "Fri, 30 Oct 2026 07:36:16 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-08/stock_audit.jsonl",
+          "bytes": 396102,
+          "etag": "\"98d8de064a2c4bea15d8ef71dcfe5b7e\"",
+          "modified": "Fri, 30 Oct 2026 07:36:21 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/episode/date=2026-06-10/stock_audit.jsonl",
+          "bytes": 396084,
+          "etag": "\"418a4670dd9dfa2bd190a095bfe7cdee\"",
+          "modified": "Fri, 30 Oct 2026 07:36:21 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "e2fde87267ba7781447b3967616a9e6e9cb51aafbcfe67131dee323fcf3f76f5"
+    },
+    "anchor_supports": {
+      "objects": 601,
+      "bytes": 400276980,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-29/supports.npz",
+          "bytes": 946292,
+          "etag": "\"39044d63691fff246bad25f9e3bbc8cc\"",
+          "modified": "Fri, 30 Oct 2026 08:08:40 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-25/supports.npz",
+          "bytes": 936932,
+          "etag": "\"c255f72dff60ca11a496c7d36c2fa2fc\"",
+          "modified": "Fri, 30 Oct 2026 08:08:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-30/supports.npz",
+          "bytes": 932660,
+          "etag": "\"8d4130030fa67486cec0ed5bb549daf7\"",
+          "modified": "Fri, 30 Oct 2026 08:08:41 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-26/supports.npz",
+          "bytes": 929476,
+          "etag": "\"76cf5260f4eb53466de0adf94ae7bc13\"",
+          "modified": "Fri, 30 Oct 2026 08:08:34 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-24/supports.npz",
+          "bytes": 899812,
+          "etag": "\"2aea8b35d1cdeadb9c108522e8be016f\"",
+          "modified": "Fri, 30 Oct 2026 08:08:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-18/supports.npz",
+          "bytes": 895908,
+          "etag": "\"3b64880482173ca1b99f37b7fd9808f5\"",
+          "modified": "Fri, 30 Oct 2026 08:08:27 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-23/supports.npz",
+          "bytes": 894116,
+          "etag": "\"f419180647b509a6bef5754ce12974d9\"",
+          "modified": "Fri, 30 Oct 2026 08:08:32 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-22/supports.npz",
+          "bytes": 892052,
+          "etag": "\"32f00286dd7862b93dcb59ac15e3dd4b\"",
+          "modified": "Fri, 30 Oct 2026 08:08:29 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "f5c0c9b392645d0cbe1916a12a99316066998123ab696b2050f1e7e146c82ec1"
+    },
+    "anchor_audits": {
+      "objects": 601,
+      "bytes": 293691844,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-09/stock_audit.jsonl",
+          "bytes": 496949,
+          "etag": "\"30e8274610dcb98538427cff089e3fbe\"",
+          "modified": "Fri, 30 Oct 2026 08:07:59 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-11/stock_audit.jsonl",
+          "bytes": 496890,
+          "etag": "\"8d1697d289cdcea08e78b35d9a3f266e\"",
+          "modified": "Fri, 30 Oct 2026 08:08:01 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-05/stock_audit.jsonl",
+          "bytes": 496774,
+          "etag": "\"6259b152c2df885dcef49b5df2c895c7\"",
+          "modified": "Fri, 30 Oct 2026 08:07:39 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-02/stock_audit.jsonl",
+          "bytes": 496729,
+          "etag": "\"56ce2c19b1377942037a1f4a5caf0bce\"",
+          "modified": "Fri, 30 Oct 2026 08:07:35 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-04/stock_audit.jsonl",
+          "bytes": 496725,
+          "etag": "\"ebbe4f716a7da248423e96c1099aecfb\"",
+          "modified": "Fri, 30 Oct 2026 08:07:37 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-08/stock_audit.jsonl",
+          "bytes": 496702,
+          "etag": "\"018f3d0339d0ab01c5a20fcf8f9ccbc4\"",
+          "modified": "Fri, 30 Oct 2026 08:07:43 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-12/stock_audit.jsonl",
+          "bytes": 496662,
+          "etag": "\"8b4b04259875680563c0692578156474\"",
+          "modified": "Fri, 30 Oct 2026 08:08:02 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/anchor/date=2026-06-10/stock_audit.jsonl",
+          "bytes": 496623,
+          "etag": "\"bf68c059c741137bc93c004bd2645ccb\"",
+          "modified": "Fri, 30 Oct 2026 08:08:00 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "130d21b7c6dea7231f227b68488ee29a803640595f2fbaaac84c0159dfd295e0"
+    },
+    "cost_supports": {
+      "objects": 601,
+      "bytes": 16493261076,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-03-09/supports.npz",
+          "bytes": 47303316,
+          "etag": "\"a2223b0a5626cd0994f4c9648461e201\"",
+          "modified": "Fri, 30 Oct 2026 08:26:01 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-05-06/supports.npz",
+          "bytes": 46427060,
+          "etag": "\"54ef79537c19bec9729ecb24d201fd38\"",
+          "modified": "Fri, 30 Oct 2026 08:27:41 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-05-11/supports.npz",
+          "bytes": 45831108,
+          "etag": "\"11b9d4e896a3bb92fb64e114e40fb5a3\"",
+          "modified": "Fri, 30 Oct 2026 08:27:41 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-03-23/supports.npz",
+          "bytes": 45417460,
+          "etag": "\"4c7e1f3cf2cd201111f5a06cf82013a3\"",
+          "modified": "Fri, 30 Oct 2026 08:26:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-08/supports.npz",
+          "bytes": 44859956,
+          "etag": "\"d6144bf91b46fc06a055bf25552f076a\"",
+          "modified": "Fri, 30 Oct 2026 08:28:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-22/supports.npz",
+          "bytes": 44826244,
+          "etag": "\"0f854358ea283ef259076b7fd9a5876d\"",
+          "modified": "Fri, 30 Oct 2026 08:29:15 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-15/supports.npz",
+          "bytes": 44578724,
+          "etag": "\"e99d801a18e66c6ef7d53d2482c0983d\"",
+          "modified": "Fri, 30 Oct 2026 08:28:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-01-26/supports.npz",
+          "bytes": 44493044,
+          "etag": "\"db5beceb004efbe197adee6c7216a719\"",
+          "modified": "Fri, 30 Oct 2026 08:24:54 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "976a4526c3feb2a5b8be70b2ca82963b66c8bd2cd5c9e9b6e0722e1bdbc63d3e"
+    },
+    "cost_audits": {
+      "objects": 601,
+      "bytes": 302235194,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-08/stock_audit.jsonl",
+          "bytes": 512120,
+          "etag": "\"e802ed14a32ae6a0bcdf3a752059afb5\"",
+          "modified": "Fri, 30 Oct 2026 08:28:56 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-09/stock_audit.jsonl",
+          "bytes": 511814,
+          "etag": "\"9d7a99563f898a52d42fa59cd428bff5\"",
+          "modified": "Fri, 30 Oct 2026 08:28:53 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-05/stock_audit.jsonl",
+          "bytes": 511671,
+          "etag": "\"b7d65a0023a28be8d480e2143de6b29e\"",
+          "modified": "Fri, 30 Oct 2026 08:28:40 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-02/stock_audit.jsonl",
+          "bytes": 511633,
+          "etag": "\"c626268d3223edeae523e55f47b5a9b0\"",
+          "modified": "Fri, 30 Oct 2026 08:28:38 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-11/stock_audit.jsonl",
+          "bytes": 511526,
+          "etag": "\"e700803454668f5b1561d115757f3aea\"",
+          "modified": "Fri, 30 Oct 2026 08:28:56 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-04/stock_audit.jsonl",
+          "bytes": 511456,
+          "etag": "\"5de6247a9ad3d9b40d7749d14a7d1845\"",
+          "modified": "Fri, 30 Oct 2026 08:28:38 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-12/stock_audit.jsonl",
+          "bytes": 511376,
+          "etag": "\"b040f49f1afdd1b38de353aa25f1a072\"",
+          "modified": "Fri, 30 Oct 2026 08:28:56 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/cost/date=2026-06-16/stock_audit.jsonl",
+          "bytes": 511339,
+          "etag": "\"864541fd290f4d1929605bd2fb411127\"",
+          "modified": "Fri, 30 Oct 2026 08:29:12 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "db18d8275b308958d82efafda3a1ad3bf8b3e92656de2346dc62329ba0a4f63c"
+    },
+    "match_1_supports": {
+      "objects": 601,
+      "bytes": 545896,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2024-10-23/supports.npz",
+          "bytes": 1208,
+          "etag": "\"e34cff0c16c0c1c65474a9c4f0f5fca3\"",
+          "modified": "Fri, 30 Oct 2026 12:35:17 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2024-10-30/supports.npz",
+          "bytes": 1128,
+          "etag": "\"2ca17956b1f070793788cc390f905734\"",
+          "modified": "Fri, 30 Oct 2026 10:55:43 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-05-26/supports.npz",
+          "bytes": 1096,
+          "etag": "\"e68773d22d5fb5ea378f2522f4b9ebb3\"",
+          "modified": "Fri, 30 Oct 2026 17:45:24 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-06-10/supports.npz",
+          "bytes": 1080,
+          "etag": "\"7723f19976d150e3e8549a24031f1a07\"",
+          "modified": "Fri, 30 Oct 2026 17:47:42 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2024-11-11/supports.npz",
+          "bytes": 1064,
+          "etag": "\"09a574435a29216c7c590da3799027a9\"",
+          "modified": "Fri, 30 Oct 2026 10:56:36 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2025-10-13/supports.npz",
+          "bytes": 1064,
+          "etag": "\"d36d93fb811de7c99e090ff24fbf6e02\"",
+          "modified": "Fri, 30 Oct 2026 17:20:08 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2025-12-11/supports.npz",
+          "bytes": 1064,
+          "etag": "\"9b5eef248bf6f43067f388bb155c34b0\"",
+          "modified": "Fri, 30 Oct 2026 17:26:13 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-01-07/supports.npz",
+          "bytes": 1064,
+          "etag": "\"e0268af7764f73b1ca2ddf1a9fc85ce0\"",
+          "modified": "Fri, 30 Oct 2026 17:28:57 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "3eb3ef4cbbda32e1ebb77f54bef8eaae1badde099d10c040b1631b29cc3fea88"
+    },
+    "match_1_audits": {
+      "objects": 601,
+      "bytes": 13773981116,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-04-27/stock_audit.jsonl",
+          "bytes": 28195827,
+          "etag": "\"6622295e4c8da198b926d8f46ff767ce\"",
+          "modified": "Fri, 30 Oct 2026 17:41:50 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-05-18/stock_audit.jsonl",
+          "bytes": 28079169,
+          "etag": "\"8bca779023f6fae6c4df9e097803b0e6\"",
+          "modified": "Fri, 30 Oct 2026 17:44:21 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-06-01/stock_audit.jsonl",
+          "bytes": 28026244,
+          "etag": "\"e01a039980029eab660581aa0c75ea4f\"",
+          "modified": "Fri, 30 Oct 2026 17:46:40 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-05-11/stock_audit.jsonl",
+          "bytes": 27902423,
+          "etag": "\"12f5a27db6e3eb361da41657dd17eebe\"",
+          "modified": "Fri, 30 Oct 2026 17:43:04 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-05-06/stock_audit.jsonl",
+          "bytes": 27886194,
+          "etag": "\"0353e8c132a13882c1f4e1a3ac60c67d\"",
+          "modified": "Fri, 30 Oct 2026 17:43:01 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-03-23/stock_audit.jsonl",
+          "bytes": 27835438,
+          "etag": "\"1d47f11cc7952362ae8e0b97707b195d\"",
+          "modified": "Fri, 30 Oct 2026 17:37:52 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-06-26/stock_audit.jsonl",
+          "bytes": 27763047,
+          "etag": "\"caaeb4b49c0a1513f8dd56f338e7e584\"",
+          "modified": "Fri, 30 Oct 2026 17:49:56 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_stages/match_1/date=2026-05-15/stock_audit.jsonl",
+          "bytes": 27738900,
+          "etag": "\"2b479e0ef84f48a80b2db8609b5fd188\"",
+          "modified": "Fri, 30 Oct 2026 17:44:22 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "f0380b88449dec46bb3aa87caa3c44f7a8f2b0c6abdfaa087f6bafeb52689587"
+    },
+    "episode_archives": {
+      "objects": 601,
+      "bytes": 47226295516,
+      "failures": [],
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-05-11/81c85489bffea416b3669e35f3796697a7a7d37106c1174403dff8e476a85915/episodes.tar",
+          "bytes": 131708457,
+          "etag": "\"fc02b6bae1c300699775d11ad8d59ba5-8\"",
+          "modified": "Fri, 30 Oct 2026 08:06:31 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-03-09/cfee0c99a99e5a120a9fe30d825db1159b4c3b02b6e7774caf4e68203e829d8e/episodes.tar",
+          "bytes": 131541089,
+          "etag": "\"3a26a1bc25dc2431de000e9e04f8d370-8\"",
+          "modified": "Fri, 30 Oct 2026 08:03:56 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-06-23/9b6a9edb1477b30ac439a77741a4227166ddeaa593c62aa7d08d605674997b1b/episodes.tar",
+          "bytes": 129786633,
+          "etag": "\"2b41e4c29b80108844beef3c1e96ad0e-8\"",
+          "modified": "Fri, 30 Oct 2026 08:08:27 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-05-06/0df1decbf75a34b1adee357413ecbf5d81e98f4b23f5ddf1d7eac74cf0ddb8f8/episodes.tar",
+          "bytes": 127881003,
+          "etag": "\"3693033793a19697e8c70f8c8826f727-8\"",
+          "modified": "Fri, 30 Oct 2026 08:06:09 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-06-08/70142edb73fcc40c43e1f76c50d223fade520a6e4597a4b9ee7e65015cd3ad29/episodes.tar",
+          "bytes": 127479281,
+          "etag": "\"6e21cad4f0408ef20d793298a4a59dda-8\"",
+          "modified": "Fri, 30 Oct 2026 08:07:40 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-06-15/b4282148f511135e9a38fa29039b956b5151ffed632e541d3f2c821c97701e8b/episodes.tar",
+          "bytes": 127249907,
+          "etag": "\"ccd10e7d1d699e50df19d1968d2296ce-8\"",
+          "modified": "Fri, 30 Oct 2026 08:08:00 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-06-22/0b3bf9f098de02333ad3f620cbbf0a94abfb0a8bd8b67a7588d28fef8bf66999/episodes.tar",
+          "bytes": 126162262,
+          "etag": "\"475196cd99ce6779162f813a04a81162-8\"",
+          "modified": "Fri, 30 Oct 2026 08:08:25 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/f40_episode_cache/date=2026-06-25/c451b59ab00bf2e6da2d232709c5e74379cc0fce5a293222d9ef5b7cb7d6750a/episodes.tar",
+          "bytes": 125929844,
+          "etag": "\"e5f9c115df4ded2c4fe5acd6a3d5e042-8\"",
+          "modified": "Fri, 30 Oct 2026 08:08:26 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        }
+      ],
+      "identities_sha256": "902b8b0e74117a4d44b8a319464922e74261b127a0ab6fc63a2a9e76ee518b49"
+    }
+  },
+  "runtime_sources": {
+    "kernel": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72",
+      "bytes": 14382
+    },
+    "structural": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_STRUCTURAL_BUNDLE.json",
+      "sha256": "14fb892fe7468a2e98142ab9108cc3291ece4f407c5843774897a8ee96c39d2a",
+      "bytes": 1529025
+    }
+  },
+  "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+  "totals": {
+    "rows": {
+      "f40_source_archives": 63138967063,
+      "structural_day_supports": 39292309658,
+      "kernel_day_supports": 1709050498,
+      "kernel_stock_audits": 1271195041,
+      "structural_stock_audits": 2051149167,
+      "episode_supports": 669321562,
+      "episode_audits": 234359271,
+      "anchor_supports": 400276980,
+      "anchor_audits": 293691844,
+      "cost_supports": 16493261076,
+      "cost_audits": 302235194,
+      "match_1_supports": 545896,
+      "match_1_audits": 13773981116,
+      "episode_archives": 47226295516
+    },
+    "total_measured": 186856639882,
+    "remaining_from_completed_ledger": 1866578878,
+    "success_audits_bytes": 17926611633,
+    "first_batch_body_bytes": 65152907149,
+    "with_facts": 128291874212
+  }
+}
