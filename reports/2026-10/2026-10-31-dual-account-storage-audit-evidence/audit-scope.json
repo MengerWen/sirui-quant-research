@@ -1,0 +1,14 @@
+{
+  "task": "双账户存储只读盘点与清理准备",
+  "date_shanghai": "2026-10-31",
+  "accounts": ["wenjie", "wangly"],
+  "scope": "本账户系统盘、属主匹配的热暂存、S3 账户摘要及明确任务前缀",
+  "authorization": "只读扫描和准备清理清单；不删除、不停止业务、不更新服务器源码、不修改配额或策略",
+  "consumers": ["用户审阅清理候选", "后续获授权的逐项清理与引用复查"],
+  "retention_source": "仓库 main 中的盘点报告及有界元数据证据",
+  "file_budget": 12,
+  "logical_byte_budget": 2097152,
+  "review_event": "执行清理前重新核对现场；清单被正式替代时复查保留用途",
+  "temporary_payloads": "不下载公司原始数据，不复制大载荷，不创建服务器盘点目录或临时检出",
+  "expiry": "本清单不自动授权删除任何候选对象"
+}

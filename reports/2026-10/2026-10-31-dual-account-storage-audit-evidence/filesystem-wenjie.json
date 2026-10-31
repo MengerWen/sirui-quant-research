@@ -1,0 +1,770 @@
+{
+  "schema_version": "storage-audit-filesystem-v1",
+  "snapshot": {
+    "snapshot_utc": "2026-10-31T02:28:15.226948+00:00",
+    "account": "wenjie",
+    "uid": 1005,
+    "read_only": true,
+    "quota": {
+      "returncode": 0,
+      "stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6407384  10000000 10000000          120515       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "home_mount": {
+      "returncode": 0,
+      "stdout": "TARGET SOURCE    FSTYPE OPTIONS\n/      /dev/sdi2 ext4   rw,relatime,quota,usrquota,grpquota,stripe=64\n",
+      "stderr": ""
+    },
+    "s3_mount": {
+      "returncode": 0,
+      "stdout": "TARGET                 SOURCE FSTYPE    OPTIONS\n/home/wenjie/hdd-store s3fs   fuse.s3fs rw,relatime,user_id=0,group_id=0,allow_other\n",
+      "stderr": ""
+    },
+    "tmp_mount": {
+      "returncode": 0,
+      "stdout": "TARGET SOURCE FSTYPE OPTIONS\n/tmp   tmpfs  tmpfs  rw,nosuid,nodev,size=393808372k,nr_inodes=1048576,inode64,usrquota\n",
+      "stderr": ""
+    },
+    "processes": {
+      "returncode": 0,
+      "stdout": "    PID    PPID     ELAPSED %CPU   RSS COMMAND\n  77727       1 106-17:22:03 0.0 11072 systemd\n  77729   77727 106-17:22:03 0.0  2028 (sd-pam)\n  77858       1 106-17:22:03 0.0  6844 code-125df4672b\n 230255  230202       00:00  0.0  7576 sshd-session\n 230258  230255       00:00  2.3 13812 python3.14\n 230270  230258       00:00  0.0  7684 timeout\n 230271  230270       00:00  0.0  5336 ps\n1171539       1 73-19:31:43  0.0 10328 code-a5b5009513\n1982990   77727 106-11:04:36 0.0  1604 dbus-daemon\n",
+      "stderr": ""
+    },
+    "scopes": {
+      "returncode": 0,
+      "stdout": "guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e.scope loaded failed failed  [systemd-run] /home/wenjie/hdd-store/.venvs/sirui/bin/python /home/wenjie/hdd-store/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/exit-code --release-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-guard_oom_20260717T093947Z-c807687bf901-guard-oom-1424815e-5ir2wvf8/release --timeout 600 -- python -c \"import time; chunks=[]\\nwhile True:\\n    chunks.append(bytearray(16 * 1024 * 1024))\\n    time.sleep(0.02)\"\ninit.scope                                                             loaded active running System and Service Manager\n",
+      "stderr": ""
+    },
+    "home_usage": {
+      "returncode": 0,
+      "stdout": "21897216\t/home/wenjie/src/lightgbm-cuda-overlay\n357167104\t/home/wenjie/src/LightGBM-v4.7.0\n88199168\t/home/wenjie/src/buildtools-local\n66772992\t/home/wenjie/src/sirui-ml-v2-build-tools\n32768\t/home/wenjie/src/sirui-ml-v2-local\n236576768\t/home/wenjie/src/nccl-local\n21938176\t/home/wenjie/src/lightgbm-cuda-wheel-stage\n29880320\t/home/wenjie/src/build-wheels\n933060608\t/home/wenjie/src/sirui-quant-research\n1755635712\t/home/wenjie/src\n128057344\t/home/wenjie/.gitdirs/sirui-quant-research.git\n128061440\t/home/wenjie/.gitdirs\n8192\t/home/wenjie/.mc/certs\n12288\t/home/wenjie/.mc/share\n32768\t/home/wenjie/.mc\n1273856\t/home/wenjie/sirui-notebook-cache/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05\n1277952\t/home/wenjie/sirui-notebook-cache\n4096\t/home/wenjie/ \\\n20480\t/home/wenjie/.claude/remote\n24576\t/home/wenjie/.claude\n4096\t/home/wenjie/.venvs\n1344851968\t/home/wenjie/.vscode-server/cli\n1309401088\t/home/wenjie/.vscode-server/extensions\n413814784\t/home/wenjie/.vscode-server/data\n3171893248\t/home/wenjie/.vscode-server\n987136\t/home/wenjie/.cache/sirui-ml-single-fit\n4673536\t/home/wenjie/.cache/pip\n12288\t/home/wenjie/.cache/Microsoft\n1017384960\t/home/wenjie/.cache/sirui-f40\n192512\t/home/wenjie/.cache/sirui-ml-single-fit-test\n7294976\t/home/wenjie/.cache/uv\n8192\t/home/wenjie/.cache/copilot\n446464\t/home/wenjie/.cache/sirui-ml-audit\n36864\t/home/wenjie/.cache/matplotlib\n8192\t/home/wenjie/.cache/git\n9654272\t/home/wenjie/.cache/sse-oldfactor-visibility-20261007\n1040719872\t/home/wenjie/.cache\n4096\t/home/wenjie/\\;\n65536\t/home/wenjie/.triton/cache\n69632\t/home/wenjie/.triton\n244948992\t/home/wenjie/.local/state\n48848896\t/home/wenjie/.local/bin\n53248\t/home/wenjie/.local/share\n293855232\t/home/wenjie/.local\n4096\t/home/wenjie/.copilot/ide\n20480\t/home/wenjie/.copilot/logs\n32768\t/home/wenjie/.copilot\n20480\t/home/wenjie/.config/Code\n4096\t/home/wenjie/.config/sirui\n4096\t/home/wenjie/.config/procps\n5840896\t/home/wenjie/.config/mihomo\n8192\t/home/wenjie/.config/uv\n8192\t/home/wenjie/.config/htop\n4096\t/home/wenjie/.config/matplotlib\n5894144\t/home/wenjie/.config\n282624\t/home/wenjie/.dotnet/corefx\n286720\t/home/wenjie/.dotnet\n126976\t/home/wenjie/lib/sirui-result-transfer\n131072\t/home/wenjie/lib\n4096\t/home/wenjie/cd\n8192\t/home/wenjie/.jupyter\n73728\t/home/wenjie/.nv/ComputeCache\n77824\t/home/wenjie/.nv\n77824\t/home/wenjie/sirui-ml-runs/factor-pca-scripts\n81920\t/home/wenjie/sirui-ml-runs\n4096\t/home/wenjie/.ipython\n4096\t/home/wenjie/.ssh/agent\n24576\t/home/wenjie/.ssh\n4096\t/home/wenjie/echo\n4096\t/home/wenjie/.codex/ipc\n12288\t/home/wenjie/.codex/packages\n512000\t/home/wenjie/.codex/skills\n28672\t/home/wenjie/.codex/tmp\n107212800\t/home/wenjie/.codex/.tmp\n129265664\t/home/wenjie/.codex\n6528421888\t/home/wenjie\n",
+      "stderr": ""
+    },
+    "tmp_usage": {
+      "top_level_owned_entries": 140,
+      "nonzero_entries": [
+        {
+          "path": "/tmp/wenjie-sse-h2-h3-speed-20261027",
+          "allocated_bytes": 626450432
+        },
+        {
+          "path": "/tmp/wenjie-sirui-server-environment",
+          "allocated_bytes": 548278272
+        },
+        {
+          "path": "/tmp/wenjie-sse-calibration-60s-20261025",
+          "allocated_bytes": 60653568
+        },
+        {
+          "path": "/tmp/wenjie-sse-calibration-60s-numba",
+          "allocated_bytes": 49434624
+        },
+        {
+          "path": "/tmp/wenjie-sse-formal-17e9a303-20261029-01a18845",
+          "allocated_bytes": 26943488
+        },
+        {
+          "path": "/tmp/wenjie-factor-speed-20261026",
+          "allocated_bytes": 19214336
+        },
+        {
+          "path": "/tmp/wenjie-sse-calibration-speed-numba",
+          "allocated_bytes": 10063872
+        },
+        {
+          "path": "/tmp/pytest-of-wenjie",
+          "allocated_bytes": 450560
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-resume-launch.log",
+          "allocated_bytes": 151552
+        },
+        {
+          "path": "/tmp/wenjie-sse-calibration-speed-profile",
+          "allocated_bytes": 24576
+        },
+        {
+          "path": "/tmp/wenjie-g1-response-opt-tests",
+          "allocated_bytes": 16384
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-run-launch.log",
+          "allocated_bytes": 8192
+        },
+        {
+          "path": "/tmp/wenjie-queue-tests-launch.log",
+          "allocated_bytes": 8192
+        },
+        {
+          "path": "/tmp/sirui-doris-sql-1005.json",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-acceptance-launch.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-final-launch.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-market-r2-launch.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wenjie-open5m-queue-market-launch.log",
+          "allocated_bytes": 4096
+        }
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "boundary": "one du invocation; hardlinks counted once across targets; not predicted deletion savings"
+    },
+    "repository": {
+      "revision": {
+        "returncode": 0,
+        "stdout": "97e47f5fa1e9a1d3f530de583f6928d349bf92c7\n",
+        "stderr": ""
+      },
+      "status": {
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "worktrees": {
+        "returncode": 0,
+        "stdout": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 97e47f5fa1e9a1d3f530de583f6928d349bf92c7\nbranch refs/heads/main\n\nworktree /tmp/wenjie-sse-formal-17e9a303-20261029-01a18845\nHEAD 17e9a30313398c4799b308644e207b0b60343889\ndetached\n\n",
+        "stderr": ""
+      }
+    }
+  },
+  "details": {
+    "snapshot_utc": "2026-10-31T02:28:59.867184+00:00",
+    "account": "wenjie",
+    "read_only": true,
+    "details": {
+      "/home/wenjie/.cache/sirui-f40": {
+        "returncode": 0,
+        "stdout": "4096\t/home/wenjie/.cache/sirui-f40/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01\n4096\t/home/wenjie/.cache/sirui-f40/startup-f25429c6\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-fa266e9e\n1691648\t/home/wenjie/.cache/sirui-f40/continuity-f6deae99/pytest\n1695744\t/home/wenjie/.cache/sirui-f40/continuity-f6deae99\n12288\t/home/wenjie/.cache/sirui-f40/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r02/progress\n16384\t/home/wenjie/.cache/sirui-f40/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r02\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-4a69de0a\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01/progress\n28672\t/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01/numba\n49152\t/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/canary-e6f414e2-20260422-000001-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n28672\t/home/wenjie/.cache/sirui-f40/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n49152\t/home/wenjie/.cache/sirui-f40/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r01\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02/progress\n24576\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02/numba\n45056\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02\n4096\t/home/wenjie/.cache/sirui-f40/history-recovery-20260912\n4206592\t/home/wenjie/.cache/sirui-f40/rawbank-details-20260917-r01/days\n4222976\t/home/wenjie/.cache/sirui-f40/rawbank-details-20260917-r01\n4096\t/home/wenjie/.cache/sirui-f40/historical-factor-cleanup-20260914/evidence\n73728\t/home/wenjie/.cache/sirui-f40/historical-factor-cleanup-20260914/repo\n81920\t/home/wenjie/.cache/sirui-f40/historical-factor-cleanup-20260914\n24576\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r01/guard-evidence\n12288\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r01/scratch\n57344\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-fa266e9e-20260422-e8c16q24p1-pub16-direct-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-fa266e9e-20260422-e8c16q24p1-pub16-direct-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-fa266e9e-20260422-e8c16q24p1-pub16-direct-r01\n4096\t/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days02/telemetry\n8192\t/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days02\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01/numba\n40960\t/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01/matching-events\n8192\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01/numba\n16384\t/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01\n24576\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r02/guard-evidence\n12288\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r02/scratch\n57344\t/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r02\n4096\t/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-d3950ebf\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-58849cc6\n4096\t/home/wenjie/.cache/sirui-f40/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/numba\n40960\t/home/wenjie/.cache/sirui-f40/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/szse-invariance-20261010\n4096\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-c54c066c\n4096\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-a890b681\n4096\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-f8e08cbf\n4096\t/home/wenjie/.cache/sirui-f40/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/matching-events\n28672\t/home/wenjie/.cache/sirui-f40/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/numba\n36864\t/home/wenjie/.cache/sirui-f40/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02\n4096\t/home/wenjie/.cache/sirui-f40/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n16384\t/home/wenjie/.cache/sirui-f40/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/numba\n36864\t/home/wenjie/.cache/sirui-f40/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01/matching-events\n24576\t/home/wenjie/.cache/sirui-f40/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01/numba\n32768\t/home/wenjie/.cache/sirui-f40/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01\n4096\t/home/wenjie/.cache/sirui-f40/canary-9e5ac574-20260422-000001-optimized-r02\n4096\t/home/wenjie/.cache/sirui-f40/startup-e6f414e2\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01/progress\n28672\t/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01/numba\n49152\t/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01\n24576\t/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/guard-evidence\n1593344\t/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-6482b8a2\n1005268992\t/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib\n192512\t/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin\n69632\t/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/share\n1005555712\t/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r19/telemetry\n8192\t/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r19\n4096\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-reference-r03\n24576\t/home/wenjie/.cache/sirui-f40/optimization-tests-c6929c11/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36\n28672\t/home/wenjie/.cache/sirui-f40/optimization-tests-c6929c11\n4096\t/home/wenjie/.cache/sirui-f40/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/progress\n28672\t/home/wenjie/.cache/sirui-f40/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/numba\n49152\t/home/wenjie/.cache/sirui-f40/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01\n77824\t/home/wenjie/.cache/sirui-f40/startup-9e5ac574/pytest\n81920\t/home/wenjie/.cache/sirui-f40/startup-9e5ac574\n4096\t/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-reference-r04\n1691648\t/home/wenjie/.cache/sirui-f40/continuity-e2bad2fa/pytest\n1695744\t/home/wenjie/.cache/sirui-f40/continuity-e2bad2fa\n12288\t/home/wenjie/.cache/sirui-f40/production-preparation-20260912/inventory-parts\n16384\t/home/wenjie/.cache/sirui-f40/production-preparation-20260912\n4096\t/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-optimized-r03\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-269cbcff\n4096\t/home/wenjie/.cache/sirui-f40/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/optimization-20260911\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-6c18a83a\n4096\t/home/wenjie/.cache/sirui-f40/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/progress\n20480\t/home/wenjie/.cache/sirui-f40/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01\n4096\t/home/wenjie/.cache/sirui-f40/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r18/telemetry\n8192\t/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r18\n4096\t/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-optimized-r04\n4096\t/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01/progress\n28672\t/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01/numba\n49152\t/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01\n4096\t/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days01/telemetry\n8192\t/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days01\n40960\t/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/guard-evidence\n385024\t/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/policy\n512000\t/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02\n4096\t/home/wenjie/.cache/sirui-f40/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-b70c913b\n4096\t/home/wenjie/.cache/sirui-f40/linux-tests-563cbaf0/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36\n8192\t/home/wenjie/.cache/sirui-f40/linux-tests-563cbaf0\n4096\t/home/wenjie/.cache/sirui-f40/f40-memory-c6c3c10-heavy01/telemetry\n8192\t/home/wenjie/.cache/sirui-f40/f40-memory-c6c3c10-heavy01\n4096\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/matching-events\n12288\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/progress\n24576\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/numba\n45056\t/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01\n4096\t/home/wenjie/.cache/sirui-f40/__pycache__\n1017384960\t/home/wenjie/.cache/sirui-f40\n",
+        "stderr": ""
+      },
+      "/home/wenjie/.vscode-server/data": {
+        "returncode": 0,
+        "stdout": "36864\t/home/wenjie/.vscode-server/data/User/History\n12316672\t/home/wenjie/.vscode-server/data/User/globalStorage\n58507264\t/home/wenjie/.vscode-server/data/User/workspaceStorage\n70864896\t/home/wenjie/.vscode-server/data/User\n320032768\t/home/wenjie/.vscode-server/data/agent-host/sdk-cache\n320036864\t/home/wenjie/.vscode-server/data/agent-host\n143360\t/home/wenjie/.vscode-server/data/clp/a17c70f498447142e2d0b40a2c8593b2.zh-cn\n675840\t/home/wenjie/.vscode-server/data/clp/5b0b321b159f69c74a0e0361d5dec4ec.zh-cn\n143360\t/home/wenjie/.vscode-server/data/clp/a02a194e6eec6fab3a926af48a2db03f.zh-cn\n258048\t/home/wenjie/.vscode-server/data/clp/7d3970334613eea704823c76d6198ba3.zh-cn\n143360\t/home/wenjie/.vscode-server/data/clp/08e3eb26a94cfe99087efc53c5a0cebc.zh-cn\n630784\t/home/wenjie/.vscode-server/data/clp/75539731208fa508a5b042c8fe051beb.zh-cn\n1998848\t/home/wenjie/.vscode-server/data/clp\n1167360\t/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/.trash\n1171456\t/home/wenjie/.vscode-server/data/CachedExtensionVSIXs\n2363392\t/home/wenjie/.vscode-server/data/CachedProfilesData/__default__profile__\n2367488\t/home/wenjie/.vscode-server/data/CachedProfilesData\n4096\t/home/wenjie/.vscode-server/data/Machine\n2203648\t/home/wenjie/.vscode-server/data/logs/20260929T110912\n139264\t/home/wenjie/.vscode-server/data/logs/20260920T075525\n1150976\t/home/wenjie/.vscode-server/data/logs/20260930T145623\n1822720\t/home/wenjie/.vscode-server/data/logs/20260919T091322\n622592\t/home/wenjie/.vscode-server/data/logs/20261007T220424\n7770112\t/home/wenjie/.vscode-server/data/logs/20260920T075526\n1052672\t/home/wenjie/.vscode-server/data/logs/20261010T173416\n65536\t/home/wenjie/.vscode-server/data/logs/20260929T141212\n2441216\t/home/wenjie/.vscode-server/data/logs/20261007T220423\n73728\t/home/wenjie/.vscode-server/data/logs/20260930T145622\n17346560\t/home/wenjie/.vscode-server/data/logs\n413814784\t/home/wenjie/.vscode-server/data\n",
+        "stderr": ""
+      },
+      "/home/wenjie/.vscode-server/extensions": {
+        "returncode": 0,
+        "stdout": "20480\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/schemas\n8192\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/languages\n17506304\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/python_files\n8192\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/syntaxes\n36864\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/images\n12288\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/.eslintplugin\n36724736\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/python-env-tools\n581632\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/resources\n10993664\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/out\n569344\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/l10n\n606208\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/dist\n68599808\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64\n2588672\t/home/wenjie/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407/translations\n2650112\t/home/wenjie/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407\n131072\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/docs\n86016\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/analysis\n1146880\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/images\n815104\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/files\n94208\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/api\n45056\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/build\n36724736\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/python-env-tools\n573440\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/l10n\n1003520\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/dist\n368640\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/.github\n41517056\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64\n4096\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/.noConfigDebugAdapterEndpoints\n39608320\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/bundled\n24576\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/.config\n12288\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/resources\n118784\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/l10n\n5689344\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64/dist\n45576192\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64\n4022272\t/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1007.21434/vendor\n667648\t/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1007.21434/out\n4722688\t/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1007.21434\n36864\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/syntaxes\n564707328\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/webview\n45056\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/resources\n458067968\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin\n2547712\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/out\n1025429504\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64\n20480\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1/typings\n53248\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1/images\n266240\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1/grammars\n167936\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1/skills\n115576832\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1/dist\n120889344\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1\n1309401088\t/home/wenjie/.vscode-server/extensions\n",
+        "stderr": ""
+      },
+      "/home/wenjie/.vscode-server/cli/servers": {
+        "returncode": 0,
+        "stdout": "672116736\t/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server\n672120832\t/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7\n672104448\t/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server\n672108544\t/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf\n1344237568\t/home/wenjie/.vscode-server/cli/servers\n",
+        "stderr": ""
+      },
+      "/home/wenjie/.codex/.tmp": {
+        "returncode": 0,
+        "stdout": "4096\t/home/wenjie/.codex/.tmp/git-cl2dGI/refs\n4096\t/home/wenjie/.codex/.tmp/git-cl2dGI/objects\n16384\t/home/wenjie/.codex/.tmp/git-cl2dGI\n26775552\t/home/wenjie/.codex/.tmp/plugins/.git\n98304\t/home/wenjie/.codex/.tmp/plugins/.agents\n80302080\t/home/wenjie/.codex/.tmp/plugins/plugins\n107188224\t/home/wenjie/.codex/.tmp/plugins\n107212800\t/home/wenjie/.codex/.tmp\n",
+        "stderr": ""
+      },
+      "/home/wenjie/.local/state/sirui": {
+        "returncode": 0,
+        "stdout": "2002944\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-on2-r01\n3420160\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-r02\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r02-control\n1916928\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-on-r01\n2547712\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-on-r01\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-control-r01\n4669440\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r01\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-three-off-r01-control\n4530176\t/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r02\n2310144\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-off-r01\n36864\t/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-control-r02\n3362816\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-on3-r01\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r04\n311296\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r02-control\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r05\n3080192\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-on-r01\n81920\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-r01-control\n6553600\t/home/wenjie/.local/state/sirui/pair-shards-20261026/inputs\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r03\n2940928\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-off-r01\n1912832\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-off-r01\n294912\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r01-control\n1540096\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r02\n1519616\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r01\n4096\t/home/wenjie/.local/state/sirui/pair-shards-20261026/baseline-001391-r01\n3223552\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-on-r01-control\n4673536\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-001391-auto-r02\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-on-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-three-on-r01-control\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r01\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-002195-off-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-001391-on-r01-control\n24576\t/home/wenjie/.local/state/sirui/pair-shards-20261026/input-order-probe-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-threshold-002426-on-r01-control\n24576\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-001391-off-r01\n147456\t/home/wenjie/.local/state/sirui/pair-shards-20261026/final-comparisons-r01\n69632\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-on3-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-001391-off-r01-control\n73728\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-auto-r02-control\n24576\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-001391-on-r01\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-off-r01-control\n1404928\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-off-r01\n77824\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-off-r01-control\n24576\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-three-off-r01\n3231744\t/home/wenjie/.local/state/sirui/pair-shards-20261026/heavy-300059-batch3-r01\n8192\t/home/wenjie/.local/state/sirui/pair-shards-20261026/guard-runtime\n20480\t/home/wenjie/.local/state/sirui/pair-shards-20261026/linux-unit-r02\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-eligible-002426-on2-r01-control\n24576\t/home/wenjie/.local/state/sirui/pair-shards-20261026/priority-three-on-r01\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/ordinary-000001-on3-r01-control\n28672\t/home/wenjie/.local/state/sirui/pair-shards-20261026/medium-000158-off-r01-control\n58490880\t/home/wenjie/.local/state/sirui/pair-shards-20261026\n4096\t/home/wenjie/.local/state/sirui/sse-calibration-speed/control-staging\n8192\t/home/wenjie/.local/state/sirui/sse-calibration-speed/guard-runtime\n3043328\t/home/wenjie/.local/state/sirui/sse-calibration-speed\n12288\t/home/wenjie/.local/state/sirui/s3-cleanup-20261024\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-datetime-r03\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-copy-stock-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r01\n86016\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-3-query-budget\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sse17-allocator-bounded-r01\n65536\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-table-prefetch-3-query-budget\n311296\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-side-r01\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-cycles-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-f40-schedule-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-boundary-cpu-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-input-profile-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-event-order-600584-r01\n57344\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-sh7-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/normalize-r01\n167936\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-3-query-budget\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-object-r01\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-impact-boundary-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-day-cycles-r02\n1122304\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-pair-603322-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-table-3\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-3\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f16-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02\n77824\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-b100-3-query-budget\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-ref-1-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-f40-stock-profile-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-event-order-603322-r02\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-object-600584-r01\n53248\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/doris-profile-r01\n200704\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/anchor-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-cache-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-normalize-stock-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-paging-v2-3\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-event-order-603322-r01\n45056\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-clock-provenance-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-warm-2-r01\n311296\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-page-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02\n843776\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01\n126976\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-boundary-cpu-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component-4-r01\n385024\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/baseline-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-4\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-event-order-600584-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component--r01\n311296\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-input-r03\n454656\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/overlap-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-pair-600839-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-f40-cycles-r01\n172032\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/full-day-profile-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-prepared-encoding-r01\n114688\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-paging-v2-3-query-budget\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-provenance-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02\n98304\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-3-query-budget\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01\n73728\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/profile-b8192-r01\n73728\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-4-query-budget\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/codec-r02\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-object-600584-r02\n454656\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-batch-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-input-r02\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-object-603322-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-day-cycles-r01\n45056\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-clock-profile-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-ref-2-r01\n77824\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-parser-one-3-query-budget\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-copy-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/codec-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-pair-600120-r02\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-b100-3\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-warm-1-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-priority-component-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-component-2-r01\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-r4-r01\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-source-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-side-borrow-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-certified-public-stock-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-day-cycles-r01\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-pair-600584-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-impact-boundary-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-native-r01\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-table-prefetch-3\n1675264\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01\n110592\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-paging-v2-4-query-budget\n282624\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-f40-boundary-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-h2-prefix-r02\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-six-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-3\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-3\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-object-603322-r02\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-h2-prefix-r01\n73728\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/full-day-profile-r01\n69632\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-table-3-query-budget\n73728\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/profile-b65536-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-python-f40-profile-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-parser-one-3\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-datetime-r02\n1679360\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-copy-dispatch-r02\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-final-interim-r01\n73728\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/profile-b1024-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-thin-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-input-profile-r02\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-python-base-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-input-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-public-copy-f40-dispatch-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/gateway-szse-query-budget\n12288\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/guard-runtime\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-4\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-f40-encoding-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-side-serial-r01\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-raw6-r01\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-ref-0-r01\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-three-day-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-paging-v2-4\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01\n282624\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-three-day-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r02\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sse17-allocator-default-r01\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-f40-schedule-r02\n8192\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-overlap3-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/paging-v2-r01\n20480\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r03\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-overlap3-r02\n311296\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-thin-r02\n286720\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-parser-one-r02\n167936\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sql-4-query-budget\n4096\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r13-f40-prepare-warm-0-r01\n16384\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r12-pair-600120-r01\n311296\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01\n368640\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/r11-position-r01\n364544\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027/sh6-batch-r02\n101376000\t/home/wenjie/.local/state/sirui/sse-h2-h3-speed-20261027\n393216\t/home/wenjie/.local/state/sirui/factor-computation-h0-20261026/hot-cleanup-r01\n24576\t/home/wenjie/.local/state/sirui/factor-computation-h0-20261026/archive-r01\n28672\t/home/wenjie/.local/state/sirui/factor-computation-h0-20261026/release-r01\n4521984\t/home/wenjie/.local/state/sirui/factor-computation-h0-20261026\n1732608\t/home/wenjie/.local/state/sirui/artifact-retirements\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/universe-uncached-r02-data\n32768\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c2-r01-guard\n12288\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-r01-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-overlap-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c1-r01-guard\n339968\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-overlap-r01-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/universe-uncached-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/inventory-parallel-r01-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-warm-r03\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/final-linux-r01\n32768\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c1-r02-guard\n339968\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-serial-r02-data\n192512\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-overlap-r01-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/inventory-serial-r01-data\n32768\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c3-r01-guard\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/universe-cached-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-r02\n192512\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-warm-r03-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/v3-sql-linux-r01\n335872\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c2-r01\n192512\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-r02-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/universe-cached-r01-data\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-serial-r02\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-serial-r01\n335872\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c3-r01\n24576\t/home/wenjie/.local/state/sirui/factor-speed-20261026/inventory-serial-r01\n8192\t/home/wenjie/.local/state/sirui/factor-speed-20261026/guard-runtime\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/pipeline-linux-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/kernel-overlap-r01\n24576\t/home/wenjie/.local/state/sirui/factor-speed-20261026/inventory-parallel-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/universe-uncached-r02\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-linux-r01\n331776\t/home/wenjie/.local/state/sirui/factor-speed-20261026/sql-c1-r02\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/production-linux-r01\n16384\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-serial-r01\n8192\t/home/wenjie/.local/state/sirui/factor-speed-20261026/prefetch-serial-r01-data\n2768896\t/home/wenjie/.local/state/sirui/factor-speed-20261026\n4096\t/home/wenjie/.local/state/sirui/sse-p75-60s-20261025/control-staging\n8192\t/home/wenjie/.local/state/sirui/sse-p75-60s-20261025/guard-runtime\n901120\t/home/wenjie/.local/state/sirui/sse-p75-60s-20261025\n237568\t/home/wenjie/.local/state/sirui/pre-factor-method-r2-20261026\n65536\t/home/wenjie/.local/state/sirui/storage-principles\n393216\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/test-evidence-prepare-r02\n16384\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/source-gap-tests-r01\n389120\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inventory-r02\n327680\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/input-equality\n16384\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/daily-audit-tests-r03\n16384\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/daily-audit-tests-r02\n16384\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inputs-r01\n40542208\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/phases\n679936\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inventory\n24576\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/scope-binding-tests-r01\n36864\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/test-evidence-release-r01\n40960\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/sse-phases-r01\n204800\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/sse-phases-r02\n24576\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/production-audit-tests-r01\n122880\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/test-evidence\n16384\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/daily-audit-tests-r01\n393216\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-inventory-r01\n397312\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/test-evidence-prepare-r01\n20480\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/h1-phase-probe-r01\n43683840\t/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026\n10043392\t/home/wenjie/.local/state/sirui/wenjie-preformal-cleanup-20261029\n40960\t/home/wenjie/.local/state/sirui/pre-factor-method-20261026\n4096\t/home/wenjie/.local/state/sirui/sse-marketability-f26-research-20261025/control-staging\n180224\t/home/wenjie/.local/state/sirui/sse-marketability-f26-research-20261025\n17743872\t/home/wenjie/.local/state/sirui/storage-cleanup-20261025\n8192\t/home/wenjie/.local/state/sirui/sse-calibration-20261024/guard-runtime\n86016\t/home/wenjie/.local/state/sirui/sse-calibration-20261024\n244936704\t/home/wenjie/.local/state/sirui\n",
+        "stderr": ""
+      },
+      "/tmp/wenjie-sse-h2-h3-speed-20261027": {
+        "returncode": 0,
+        "stdout": "8204288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-sh7-r01/heavy-baseline\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-sh7-r01/kernel\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-sh7-r01/anchor-resource-ledger\n8208384\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-sh7-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-day-cycles-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-cycles-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-three-day-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-603322-r02/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-603322-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-600584-r02/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-600584-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-603322-r01/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-603322-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-600584-r01/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-600584-r01\n32768\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-event-order-build-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-cost-batches-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-2-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-2-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-2-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-2-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-1-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-1-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-1-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-1-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-0-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-0-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-0-r01/telemetry\n24772608\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-0-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-603322-r02/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-603322-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-600584-r02/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-600584-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-603322-r01/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-603322-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-600584-r01/ledger\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-600584-r01\n69632\t/tmp/wenjie-sse-h2-h3-speed-20261027/r13-object-build-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r02\n28672\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-retirement-inventory\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-day-cycles-r01\n57344\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-retirement-inventory\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-cycles-r01\n917504\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-retirement-inventory\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-three-day-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-h2-prefix-r02/ledger\n40960\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-h2-prefix-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-h2-prefix-r01/ledger\n40960\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-h2-prefix-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600120-r02/ledger\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600120-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600839-r01/ledger\n36864\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600839-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600120-r01/ledger\n36864\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600120-r01\n77824\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-component-r02/603322\n2912256\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-component-r02/600584\n2990080\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-component-r02\n32768\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-build-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600584-r01/ledger\n36864\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-600584-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-603322-r01/ledger\n36864\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-603322-r01\n77824\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r02/603322\n2912256\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r02/600584\n2990080\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-solver-only-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r01/600839\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-typed-r01\n40960\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-assignment-build-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-native-r01\n294912\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-pair-build-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-boundary-r01/telemetry\n24793088\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-boundary-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02/structural\n49152\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02/function-profiles\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02/f40-temp\n57344\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r02\n1175552\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r01/capacity-discovery-trji4g_i\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r01/f40-temp\n1175552\t/tmp/wenjie-sse-h2-h3-speed-20261027/r12-boundary-cpu-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/guard-runtime/trading-events\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/guard-runtime\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-identity-lease-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-dispatch-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-parser-one-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-parser-one-3\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-provenance-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01/telemetry\n73703424\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01/telemetry\n73703424\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-anchor-one-r02\n954368\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600839\n11636736\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584\n12591104\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-anchor-one-r01\n10993664\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01/profiles\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01/telemetry\n84697088\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepared-encoding-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-f40-dispatch-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-5\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-dispatch-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-raw6-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-encoding-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/cycle-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-four-day-r01\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-day-dispatch-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-2\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-1\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-day-dispatch-r01/cycle-0\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-day-dispatch-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-dispatch-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-r4-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-liquidity-r01\n323584\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r03/600839\n4444160\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r03/600584\n4767744\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r03\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-six-r01\n323584\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r02/600839\n4444160\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r02/600584\n4767744\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r02\n323584\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r01/600839\n4444160\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r01/600584\n4767744\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-shared-b100-current-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-cycles-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r03\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r02/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-input-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r03/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r03\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r02/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r02\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-input-profile-r02/603322\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-input-profile-r02/600839\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-input-profile-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-input-profile-r01/600839\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-public-input-profile-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-table-prefetch-3\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-datetime-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-table-3\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-borrow-r01/telemetry\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-borrow-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-serial-r01/telemetry\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-side-serial-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-r01\n3776512\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r02/test_complete_main_and_depth_c1\n3776512\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r02/test_complete_main_and_depth_c0\n7553024\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_changed_source_during_ini0\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_verified_source_cache_reu1\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_verified_source_cache_reu0\n176128\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_f40_fork_pool_preserves_a0\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_sse_archive_stages_signed0\n1806336\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_complete_main_and_depth_c1\n1806336\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01/test_complete_main_and_depth_c0\n3796992\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-thin-test-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-b100-3\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-page-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-object-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-position-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-workload-r11-3\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component-4-r01/telemetry\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component-4-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component-2-r01/telemetry\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component-2-r01\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component--r01/telemetry\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-component--r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f16-r01\n9183232\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-f40-profile-r01/profiles\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-f40-profile-r01/telemetry\n9203712\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-f40-profile-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-inventory-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/r11-python-base-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-final-interim-r01\n9285632\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-stock-profile-r01/profiles\n20480\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-stock-profile-r01/telemetry\n82984960\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-stock-profile-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-source-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-overlap3-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01/structural-reduction-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01/f40-temp\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-cache-r01\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/structural-benchmark-ledger/8969464283829812\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/structural-benchmark-ledger/8969453438950827\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/structural-benchmark-ledger/8968470668521962\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/structural-benchmark-ledger/8964916744917182\n16384\t/tmp/wenjie-sse-h2-h3-speed-20261027/structural-benchmark-ledger\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-schedule-r02/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-schedule-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-schedule-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-f40-schedule-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r02/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-batch-r01\n4440064\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01/kernel\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01/ledger\n4444160\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01\n241664\t/tmp/wenjie-sse-h2-h3-speed-20261027/native-build-d0908cbc\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-native-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-native-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-native-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-native-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-native-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r02/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/codec-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/normalize-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/normalize-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/normalize-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/normalize-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/normalize-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/paging-v2-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/paging-v2-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/paging-v2-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/paging-v2-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/paging-v2-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-paging-v2-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-paging-v2-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/function-profiles\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r02\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r01/kernel\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r01/f40-temp\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/full-day-profile-r01\n8081408\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-tools/bin\n155648\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-tools/py_spy-0.4.2.dist-info\n8237056\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-tools\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/cpu-fork-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/cpu-fork-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/cpu-fork-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/cpu-fork-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/cpu-fork-r01\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b1024-r01/profile\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b1024-r01/kernel\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b1024-r01\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b8192-r01/profile\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b8192-r01/kernel\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b8192-r01\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b65536-r01/profile\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b65536-r01/kernel\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b65536-r01\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/overlap-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/overlap-r01/kernel\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/overlap-r01/resource-ledgers\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/overlap-r01/f40-temp\n8192\t/tmp/wenjie-sse-h2-h3-speed-20261027/overlap-r01\n2220032\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/profile\n12587008\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2\n12587008\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1\n12587008\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/kernel\n39981056\t/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01\n176128\t/tmp/wenjie-sse-h2-h3-speed-20261027/tests/f40-fork-unit-r01\n16384\t/tmp/wenjie-sse-h2-h3-speed-20261027/tests/projection-unit-r03\n749568\t/tmp/wenjie-sse-h2-h3-speed-20261027/tests/native-io-r04\n942080\t/tmp/wenjie-sse-h2-h3-speed-20261027/tests\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-4\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/sql-3\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/baseline-r01/structural\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/baseline-r01/kernel\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/baseline-r01/f40-temp\n0\t/tmp/wenjie-sse-h2-h3-speed-20261027/baseline-r01\n12288\t/tmp/wenjie-sse-h2-h3-speed-20261027/unit-r01/test_daily_pack_keeps_every_st0\n4096\t/tmp/wenjie-sse-h2-h3-speed-20261027/unit-r01/test_v2_rejects_parent_scope0\n16384\t/tmp/wenjie-sse-h2-h3-speed-20261027/unit-r01\n11825152\t/tmp/wenjie-sse-h2-h3-speed-20261027/numba/algobench_1bf2748d126b428d2fb1dda154af8d78b6db2b36\n11825152\t/tmp/wenjie-sse-h2-h3-speed-20261027/numba\n626450432\t/tmp/wenjie-sse-h2-h3-speed-20261027\n",
+        "stderr": ""
+      }
+    },
+    "obsolete_extensions": {
+      "/home/wenjie/.vscode-server/extensions/.obsolete": "{\"openai.codex-audio-26.917.62051\":true,\"ms-python.python-2026.4.0-linux-x64\":true,\"openai.chatgpt-26.917.62051-linux-x64\":true,\"openai.codex-audio-26.1002.51308\":true,\"openai.chatgpt-26.1002.51308-linux-x64\":true}"
+    },
+    "git_objects": {
+      "returncode": 0,
+      "stdout": "count: 80\nsize: 612.00 KiB\nin-pack: 54008\npacks: 2\nsize-pack: 316.27 MiB\nprune-packable: 45\ngarbage: 2\nsize-garbage: 5.75 MiB\n",
+      "stderr": "warning: garbage found: .git/objects/pack/tmp_pack_xcmgoM\nwarning: garbage found: .git/objects/pack/tmp_pack_jY2ikr\n"
+    },
+    "candidate_files": {
+      "/home/wenjie/.codex/.tmp": [
+        {
+          "path": "/home/wenjie/.codex/.tmp/git-cl2dGI",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789373864505462800
+        },
+        {
+          "path": "/home/wenjie/.codex/.tmp/plugins",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1791624897177211600
+        },
+        {
+          "path": "/home/wenjie/.codex/.tmp/plugins.sha",
+          "bytes": 41,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1791624897643957800,
+          "magic_hex": "303732323932316435353432"
+        },
+        {
+          "path": "/home/wenjie/.codex/.tmp/plugins.sync.lock",
+          "bytes": 0,
+          "allocated_bytes": 0,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1784013591274656500,
+          "magic_hex": ""
+        }
+      ],
+      "/home/wenjie/.cache/sirui-f40": [
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/__pycache__",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789208739181904000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/analyze_run_phases_20260912.py",
+          "bytes": 4337,
+          "allocated_bytes": 8192,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789153986390389800,
+          "magic_hex": "222222e58886e6aeb5e8afbb"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/audit-memory-20260916.ARCHIVED.md",
+          "bytes": 238,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1791455365440418300,
+          "magic_hex": "2320e5b7b2e5bd92e6a1a30a"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/benchmark-rawbank-identity-categorical.py",
+          "bytes": 2551,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789083805500166100,
+          "magic_hex": "696d706f7274206172677061"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/benchmark_rawbank_gpu_reduction.py",
+          "bytes": 3181,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789073406972704800,
+          "magic_hex": "696d706f72742066636e746c"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/benchmark_sparse_assignment_probe.py",
+          "bytes": 2014,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789071174073693000,
+          "magic_hex": "696d706f727420706174686c"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-optimized-r03",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191618800
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-reference-r03",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191463000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-9e5ac574-20260422-000001-optimized-r02",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191384300
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-optimized-r04",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191692500
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-reference-r04",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191546000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/canary-e6f414e2-20260422-000001-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191138000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/continuity-e2bad2fa",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389132736808000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/continuity-f6deae99",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389150073388800
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/day-prescan-20260916-r01.ARCHIVED.md",
+          "bytes": 235,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1791455368198501400,
+          "magic_hex": "2320e5b7b2e5bd92e6a1a30a"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789565554408178000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789160206144847600
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789150554240992500
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789138260911269000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789157192643163100
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789157462887230700
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789172233846916900
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789176291335433700
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789154117397462500
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 5,
+          "mode": 16893,
+          "mtime_ns": 1789149130158067200
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/exactness-categorical-fe20caea.py",
+          "bytes": 9643,
+          "allocated_bytes": 12288,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789083769681387300,
+          "magic_hex": "222222537461626c652c206e"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1789112115191193900
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389326718306000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days02",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389347175686700
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/f40-memory-c6c3c10-heavy01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389376484419300
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r01",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789456287691686000
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r02",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 4,
+          "mode": 16893,
+          "mtime_ns": 1789456329459599600
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/formal_sparse_assignment_probe.py",
+          "bytes": 6215,
+          "allocated_bytes": 8192,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 1,
+          "mode": 33204,
+          "mtime_ns": 1789071174070934800,
+          "magic_hex": "22222252656374616e67756c"
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r18",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1788931567738130200
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r19",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 3,
+          "mode": 16893,
+          "mtime_ns": 1789389404491730000
+        }
+      ],
+      "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs": [
+        {
+          "path": "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs/.trash",
+          "bytes": 4096,
+          "allocated_bytes": 4096,
+          "uid": 1005,
+          "dev": 2178,
+          "nlink": 2,
+          "mode": 16893,
+          "mtime_ns": 1791625207443326000
+        }
+      ]
+    },
+    "references": {
+      "/home/wenjie/.cache/sirui-f40": {
+        "no_live_reference_found": true
+      },
+      "/home/wenjie/.codex/.tmp": {
+        "no_live_reference_found": true
+      },
+      "/home/wenjie/.vscode-server/data/CachedExtensionVSIXs": {
+        "no_live_reference_found": true
+      },
+      "/tmp/wenjie-sse-h2-h3-speed-20261027": {
+        "no_live_reference_found": true
+      },
+      "/tmp/wenjie-sse-calibration-60s-20261025": {
+        "no_live_reference_found": true
+      },
+      "/tmp/wenjie-sse-calibration-60s-numba": {
+        "no_live_reference_found": true
+      },
+      "/tmp/wenjie-sse-formal-17e9a303-20261029-01a18845": {
+        "no_live_reference_found": true
+      }
+    }
+  },
+  "packages": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:32:48.201178+00:00",
+    "packages": {
+      "/home/wenjie/.vscode-server/data/agent-host/sdk-cache": {
+        "uid": 1005,
+        "dev": 2178,
+        "mode": 16893,
+        "bytes": 4096,
+        "mtime_ns": 1787190391412766000,
+        "symlink": false,
+        "children": [
+          "claude"
+        ]
+      },
+      "/home/wenjie/.codex/.tmp/plugins": {
+        "uid": 1005,
+        "dev": 2178,
+        "mode": 16893,
+        "bytes": 4096,
+        "mtime_ns": 1791624897177211600,
+        "symlink": false,
+        "children": [
+          "README.md",
+          ".git",
+          ".agents",
+          ".gitignore",
+          "plugins"
+        ]
+      },
+      "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/pyvenv.cfg": {
+        "uid": 1005,
+        "dev": 2178,
+        "mode": 33204,
+        "bytes": 125,
+        "mtime_ns": 1786517345614969900,
+        "symlink": false,
+        "configuration": "home = /usr/bin\nimplementation = CPython\nuv = 0.11.28\nversion_info = 3.14.4\ninclude-system-site-packages = false\nseed = true\n"
+      }
+    },
+    "installed_servers": [
+      {
+        "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7",
+        "product": {
+          "nameShort": "Code",
+          "version": "1.143.1",
+          "commit": "e646868227c3e3a9e3f24277c8c7220be42c0be7",
+          "date": "2026-10-22T17:23:22Z",
+          "quality": "stable"
+        }
+      },
+      {
+        "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+        "product": {
+          "nameShort": "Code",
+          "version": "1.144.0",
+          "commit": "2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+          "date": "2026-10-27T20:18:03Z",
+          "quality": "stable"
+        }
+      }
+    ]
+  },
+  "candidate_file_identities": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:34:44.105050+00:00",
+    "files": [
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.git/objects/pack/tmp_pack_xcmgoM",
+        "uid": 1005,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 1622015,
+        "allocated_bytes": 1622016,
+        "mtime_ns": 1793288112729255000,
+        "sha256": "e601077868c32bc53af90fb158c8f0ab6dfaffc90b1df832a65cb66fc9cc98a0",
+        "pack_header_hex": "5041434b0000000200000075",
+        "pack_trailer_sha1": "230999928d490870031c203eb953d90ef3d87eae",
+        "computed_pack_sha1": "eef205703434e4d0345cbc9e4add55c8dfd93cc6",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/home/wenjie/src/sirui-quant-research/.git/objects/pack/tmp_pack_jY2ikr",
+        "uid": 1005,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 4407295,
+        "allocated_bytes": 4407296,
+        "mtime_ns": 1793288248581820200,
+        "sha256": "031ed673a478f743ff83bad7e8e160a69943924334f8b0545ab84d69b6c0a5c7",
+        "pack_header_hex": "5041434b0000000200000075",
+        "pack_trailer_sha1": "559c638b65f22de3091ff4bec7c6a0ae3b384f63",
+        "computed_pack_sha1": "fa28717483c1b6a3eee84a471f3c7b28d352902b",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      }
+    ]
+  },
+  "final_state": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:37:08.898526+00:00",
+    "read_only": true,
+    "quota": {
+      "returncode": 0,
+      "stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6413060  10000000 10000000          120718       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "active_scopes": {
+      "returncode": 0,
+      "stdout": "init.scope loaded active running System and Service Manager\n",
+      "stderr": ""
+    },
+    "git_revision": {
+      "returncode": 0,
+      "stdout": "8ea9b90a7a28786b7a7dcc0a7eb351e179531499\n",
+      "stderr": ""
+    },
+    "runtime_parameters": {
+      "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json": {
+        "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+        "bytes": 1626530,
+        "etag": "\"03eb66d27dee08322d160b81d5ce7220\"",
+        "modified": "Fri, 30 Oct 2026 19:13:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    }
+  },
+  "listing_process_closeout": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:40:21.336316+00:00",
+    "recursive_mc_listing_processes": []
+  }
+}

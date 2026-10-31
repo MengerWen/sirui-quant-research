@@ -1,0 +1,322 @@
+{
+  "schema_version": "storage-audit-candidate-assessment-v1",
+  "date_shanghai": "2026-10-31",
+  "status": "review_only_not_executable_deletion_plan",
+  "authorization": "只读扫描及准备清理",
+  "priority_candidates": [
+    {
+      "account": "wenjie",
+      "path": "/home/wenjie/src/sirui-quant-research/.git/objects/pack/tmp_pack_xcmgoM",
+      "uid": 1005,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 1622015,
+      "allocated_bytes": 1622016,
+      "mtime_ns": 1793288112729255000,
+      "sha256": "e601077868c32bc53af90fb158c8f0ab6dfaffc90b1df832a65cb66fc9cc98a0",
+      "pack_header_hex": "5041434b0000000200000075",
+      "pack_trailer_sha1": "230999928d490870031c203eb953d90ef3d87eae",
+      "computed_pack_sha1": "eef205703434e4d0345cbc9e4add55c8dfd93cc6",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wenjie",
+      "path": "/home/wenjie/src/sirui-quant-research/.git/objects/pack/tmp_pack_jY2ikr",
+      "uid": 1005,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 4407295,
+      "allocated_bytes": 4407296,
+      "mtime_ns": 1793288248581820200,
+      "sha256": "031ed673a478f743ff83bad7e8e160a69943924334f8b0545ab84d69b6c0a5c7",
+      "pack_header_hex": "5041434b0000000200000075",
+      "pack_trailer_sha1": "559c638b65f22de3091ff4bec7c6a0ae3b384f63",
+      "computed_pack_sha1": "fa28717483c1b6a3eee84a471f3c7b28d352902b",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_8vBdZV",
+      "uid": 1007,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 2949119,
+      "allocated_bytes": 2949120,
+      "mtime_ns": 1793287142828759300,
+      "sha256": "fd413cc645e740ae678469296b0f5361d5aba9ebcb66e553c70637e5d0375fab",
+      "pack_header_hex": "5041434b0000000200000077",
+      "pack_trailer_sha1": "0989fbb1e5f044caf3fa35eb059b48a2bcb4ff32",
+      "computed_pack_sha1": "e6a4106135c75550d6bb87096fd8c5a973cb9582",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_gtu7Qv",
+      "uid": 1007,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 3948543,
+      "allocated_bytes": 3948544,
+      "mtime_ns": 1793291968339753000,
+      "sha256": "d88ebbc36120a83d50146e0ad396c887dd4139dac28e5a2d01ee166a9991b570",
+      "pack_header_hex": "5041434b00000002000000d8",
+      "pack_trailer_sha1": "e1c39bd1c62f7b3ece30f051c01e7fe90df8c237",
+      "computed_pack_sha1": "2f713b67c1be2a3708078992af69ae14111a70d9",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_jYI8nn",
+      "uid": 1007,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 6447103,
+      "allocated_bytes": 6447104,
+      "mtime_ns": 1793328062248566500,
+      "sha256": "f976434859422593f05753f716c75a952357bd0e8919aac88133a934b05e0bdc",
+      "pack_header_hex": "5041434b0000000200000249",
+      "pack_trailer_sha1": "5604b0113ceceabfeede9ccf86e37df0547ffdfa",
+      "computed_pack_sha1": "30fa4bc75c6e15e6217dc4b7e97df3824d75d123",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_43QQbA",
+      "uid": 1007,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 3481599,
+      "allocated_bytes": 3481600,
+      "mtime_ns": 1793286956916952800,
+      "sha256": "d95d8d4a2a60f63c12fe58a66840bd681f3c5f50ef356676cc8d4d3993102888",
+      "pack_header_hex": "5041434b000000020000050e",
+      "pack_trailer_sha1": "909fed480f34b2bf1cbd49bd85817616025f194e",
+      "computed_pack_sha1": "4088f76a0a37b233bfc1ae8734419ea03fe5483e",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_oSkLgA",
+      "uid": 1007,
+      "dev": 2178,
+      "mode": 33060,
+      "nlink": 1,
+      "bytes": 6995967,
+      "allocated_bytes": 6995968,
+      "mtime_ns": 1793292319707646700,
+      "sha256": "32f879df6eec6bd299564f3bd7e7e1ee25a2ce1fa4a19b724bc662282f6548a8",
+      "pack_header_hex": "5041434b00000002000000d8",
+      "pack_trailer_sha1": "36c33591c64ee498ce35cc7901efa563316e4322",
+      "computed_pack_sha1": "b2ec1fb0f9933761c0785c0e241de2878bca056f",
+      "valid_pack_sha1": false,
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_invalid_unindexed_pack",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    },
+    {
+      "account": "wangly",
+      "path": "/tmp/.tmptNd3zC/vscode-server-linux-x64.tar.gz",
+      "uid": 1007,
+      "dev": 36,
+      "mode": 33204,
+      "nlink": 1,
+      "bytes": 68643984,
+      "allocated_bytes": 68644864,
+      "mtime_ns": 1793325057819268400,
+      "sha256": "8843ebdda62371935e038fd68d8a4c85fd90d98584b80299cf5d83a7e36966cc",
+      "stable_identity": true,
+      "no_live_reference_found": true,
+      "classification": "priority_incomplete_installer",
+      "deletion_authorized": false,
+      "execution_preconditions": [
+        "重新核对规范绝对路径、符号链接及文件系统边界、属主、设备、SHA及不增长",
+        "重新核对进程引用与本任务白名单",
+        "保留当前源码、正常 Git 对象及可用当前/回退安装",
+        "仅在后续清理授权内逐项执行"
+      ]
+    }
+  ],
+  "priority_totals": {
+    "wenjie_ext4_allocated_bytes": 6029312,
+    "wangly_ext4_allocated_bytes": 23822336,
+    "wangly_tmpfs_allocated_bytes": 68644864
+  },
+  "conditional_candidates": [
+    {
+      "account": "wenjie",
+      "classification": "metadata_duplicate_candidate",
+      "targets": [
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/f40-facts.tar.zst",
+          "bytes": 192938420,
+          "etag": "52853df81e82628ba8d6855d02759f2b",
+          "modified": "2026-10-25T03:13:21.997+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/supports.npz",
+          "bytes": 55383157,
+          "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+          "modified": "2026-10-25T03:13:18.418+08:00"
+        }
+      ],
+      "comparison_sources": [
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/f40-facts.tar.zst",
+          "bytes": 192938420,
+          "etag": "52853df81e82628ba8d6855d02759f2b",
+          "modified": "2026-10-25T03:10:03.399+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/supports.npz",
+          "bytes": 55383157,
+          "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+          "modified": "2026-10-25T03:09:59.115+08:00"
+        }
+      ],
+      "complete_sha_verified": false,
+      "requirements": [
+        "完整 SHA-256 与保留源一致",
+        "保留源回读、旧读取合同与恢复映射通过",
+        "确认剩余研究与复验用途"
+      ]
+    },
+    {
+      "account": "wangly",
+      "classification": "baseline_telemetry_retirement_candidate",
+      "targets": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-baseline-r02/old256/runs/2026-06-15/speed-baseline-r02/panel_win0930_0935/shards/date=2026-06-15.telemetry.json.gz",
+          "bytes": 119245355,
+          "etag": "6b60a8175a52d1564f827da91a46ad03",
+          "modified": "2026-10-27T12:34:11.951+08:00"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-baseline-r02/old256/runs/2026-03-19/speed-baseline-r02/panel_win0930_0935/shards/date=2026-03-19.telemetry.json.gz",
+          "bytes": 116493652,
+          "etag": "3fa5f61aa399ee54fd0557f0e34f37d0",
+          "modified": "2026-10-27T12:27:40.136+08:00"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-baseline-r02/old256/runs/2024-03-20/speed-baseline-r02/panel_win0930_0935/shards/date=2024-03-20.telemetry.json.gz",
+          "bytes": 108338230,
+          "etag": "ca996c3af19d7f0b60fa80df26fb3afa",
+          "modified": "2026-10-27T12:22:07.024+08:00"
+        }
+      ],
+      "requirements": [
+        "原基线复验及保留义务明确结束",
+        "摘要保留科学、查询、资源、慢股及异常信息",
+        "历史读取入口迁移与完整回读验收；不删除面板、参数、manifest"
+      ]
+    },
+    {
+      "account": "wangly",
+      "classification": "old_qualification_telemetry_retirement_candidate",
+      "targets": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/qualification/factor-bank/old256/runs/2026-04-22/qualification-r01/panel_win0930_0935/shards/date=2026-04-22.telemetry.json.gz",
+          "bytes": 163791694,
+          "etag": "fc36050e18c62c16d67b110645b9983c-1",
+          "modified": "2026-10-12T21:50:54.36+08:00"
+        }
+      ],
+      "requirements": [
+        "核对旧资格运行终态与研究/恢复义务；必要失败和唯一异常原文继续保留",
+        "摘要及旧读取入口验收",
+        "只限定验收允许退役的遥测正文；不扩大至103 MB manifest或整个旧结果根"
+      ]
+    }
+  ],
+  "conditional_s3_payload_bytes": 756190508,
+  "net_savings_certified": false,
+  "deleted_files": 0,
+  "server_business_stopped": false,
+  "server_code_updated": false,
+  "full_bucket_recursive_scan": false,
+  "protected_contracts": [
+    "wangly 当前 corrected344 v3 生产及输入、环境、scope",
+    "权威 accepted-detail-summaries、trial-retirements、order-audit-releases",
+    "wenjie 正式沪市参数及必要支持/恢复证据，沿用原复查约定",
+    "当前及回退 IDE、旧专用 Python 环境、源码历史及未完成归档成果"
+  ],
+  "local_lifecycle": {
+    "new_files": 7,
+    "total_byte_budget": 2097152,
+    "temporary_files": 0,
+    "source": "Git main 中的报告及本证据目录",
+    "consumer": "清理审阅及后续执行前复查"
+  }
+}

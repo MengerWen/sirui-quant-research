@@ -1,0 +1,2504 @@
+{
+  "schema_version": "storage-audit-object-metadata-v1",
+  "account_and_initial_discovery": {
+    "snapshot_utc": "2026-10-31T02:27:02.230805+00:00",
+    "account": "wenjie",
+    "read_only": true,
+    "client_source": {
+      "/home/wenjie/src/sirui-quant-research/scripts/cleanup_s3_retired_trials.py": "c6454f0d32bdc7172d963ced69efd7e360da732e4b963e83142ce28e581ed267",
+      "/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py": "6cbded84f9e8607cf906ee7d709f2e9be9585bb1a22ff1c898e2531d32f70999"
+    },
+    "account_summary": {
+      "name": "wenjie",
+      "size": 351376637392,
+      "objects": 235949,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 124732,
+        "BETWEEN_1024_B_AND_64_KB": 88906,
+        "BETWEEN_10_MB_AND_64_MB": 4965,
+        "BETWEEN_128_MB_AND_512_MB": 215,
+        "BETWEEN_1_MB_AND_10_MB": 16204,
+        "BETWEEN_256_KB_AND_512_KB": 6971,
+        "BETWEEN_512_KB_AND_1_MB": 9603,
+        "BETWEEN_64_KB_AND_256_KB": 19252,
+        "BETWEEN_64_MB_AND_128_MB": 1149,
+        "GREATER_THAN_512_MB": 8,
+        "LESS_THAN_1024_B": 88676
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 235949
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 644245094400,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".cache": 0,
+        ".cache/": 0,
+        ".venvs": 5702372844,
+        ".venvs/": 0,
+        "bin": 66144008,
+        "bin/": 0,
+        "data/": 0,
+        "outputs": 345113003016,
+        "outputs/": 0,
+        "python-envs": 163568796,
+        "python-envs/": 0,
+        "scratch": 59134966,
+        "scratch/": 0,
+        "sirui-quant-research": 190880428,
+        "sirui-quant-research-a4f9d35": 32379764,
+        "sirui-quant-research-a4f9d35/": 0,
+        "sirui-quant-research-zero-pair": 29054485,
+        "sirui-quant-research-zero-pair/": 0,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+        "sirui-quant-research/": 0,
+        "tmp/": 0
+      },
+      "created": "2026-07-13T07:29:58.833312257Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "discover": {
+      "outputs/sirui/": {
+        "error": "StorageError",
+        "message": "对象请求失败：HTTP 0，TimeoutError"
+      },
+      "scratch/sirui/": {
+        "rows": [
+          {
+            "key": "scratch/sirui/",
+            "bytes": 0,
+            "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+            "modified": "2026-07-17T09:37:19.352Z"
+          },
+          {
+            "key": "scratch/sirui/.last_contribution_run_root",
+            "bytes": 129,
+            "etag": "\"e02a6efae2b2237464a46142fde68a11\"",
+            "modified": "2026-08-29T08:48:56.567Z"
+          }
+        ],
+        "children": [
+          "scratch/sirui/.locks/",
+          "scratch/sirui/calibration-benchmarks/",
+          "scratch/sirui/calibration-date-selection/",
+          "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/",
+          "scratch/sirui/guard-tmp/",
+          "scratch/sirui/l2-three-second-gate-audit/",
+          "scratch/sirui/locks/",
+          "scratch/sirui/ml-causal-328-20260921-r01-train/",
+          "scratch/sirui/ml-causal-328-20260921-r02-train/",
+          "scratch/sirui/ml-causal-328-20260921-r03-test/",
+          "scratch/sirui/ml-causal-328-20260921-r03-train/",
+          "scratch/sirui/ml-no-rf-formal-input-v13/",
+          "scratch/sirui/ml-no-rf-lifecycle/",
+          "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/",
+          "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/",
+          "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/",
+          "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/",
+          "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/",
+          "scratch/sirui/new-factor-prescreen-30s-a-20260903-171a471/",
+          "scratch/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/",
+          "scratch/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/",
+          "scratch/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/",
+          "scratch/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/",
+          "scratch/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/",
+          "scratch/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/",
+          "scratch/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/",
+          "scratch/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/",
+          "scratch/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/",
+          "scratch/sirui/new-factor-prescreen-30s-q-20260903-c077b69/",
+          "scratch/sirui/new-factor-prescreen-30s-r-20260903-ba87164/",
+          "scratch/sirui/new-factor-prescreen-30s-s-20260903-e084277/",
+          "scratch/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/",
+          "scratch/sirui/new-factor-prescreen-cold-a-20260903-5312df8/",
+          "scratch/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/",
+          "scratch/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/",
+          "scratch/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/",
+          "scratch/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/",
+          "scratch/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/",
+          "scratch/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/",
+          "scratch/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/",
+          "scratch/sirui/old-factor-bank/",
+          "scratch/sirui/old-factor-sse-visibility-20261007/",
+          "scratch/sirui/open5m-cancel-lag/",
+          "scratch/sirui/open5m_factor_contribution_smoke/",
+          "scratch/sirui/open5m_l3_audit/",
+          "scratch/sirui/sse-adapter-roundtrip-20261008/"
+        ],
+        "complete": true,
+        "next_token": null
+      }
+    }
+  },
+  "targeted_discovery": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:30:25.039558+00:00",
+    "discovery": {
+      "outputs/sirui/sse-": {
+        "rows": [],
+        "children": [
+          "outputs/sirui/sse-adapter-20261023/",
+          "outputs/sirui/sse-adapter-closure-20261023/",
+          "outputs/sirui/sse-adapter-roundtrip-20261008/",
+          "outputs/sirui/sse-calibration-speed-20261025/",
+          "outputs/sirui/sse-clock-runtime-20261010/",
+          "outputs/sirui/sse-clock-sequence-20261010/",
+          "outputs/sirui/sse-clock-v2-seal-20261010/",
+          "outputs/sirui/sse-clock-validation-20261010/",
+          "outputs/sirui/sse-factor-error-audit-20261016/",
+          "outputs/sirui/sse-fintechhi-20260923-001/",
+          "outputs/sirui/sse-formal-reference-20261010/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/",
+          "outputs/sirui/sse-hidden-remainder-20261008/",
+          "outputs/sirui/sse-input-handoff-20261024/",
+          "outputs/sirui/sse-marketability-f26-research-20261025/",
+          "outputs/sirui/sse-native-certification-20261022/",
+          "outputs/sirui/sse-native-certification-r2-20261022/",
+          "outputs/sirui/sse-native-certification-r3-20261022/",
+          "outputs/sirui/sse-old-bank-engineering-20261009/",
+          "outputs/sirui/sse-opening-gap-clock-20261010/",
+          "outputs/sirui/sse-origin-review-20260929-001/",
+          "outputs/sirui/sse-origin-review-20260929-002/",
+          "outputs/sirui/sse-origin-review-20260929-003/",
+          "outputs/sirui/sse-origin-review-20260929-004/",
+          "outputs/sirui/sse-origin-review-20260929-005/",
+          "outputs/sirui/sse-origin-review-20260929-006/",
+          "outputs/sirui/sse-origin-review-20260929-007/",
+          "outputs/sirui/sse-origin-review-20260929-008/",
+          "outputs/sirui/sse-origin-review-20260929-009/",
+          "outputs/sirui/sse-origin-review-20260929-010/",
+          "outputs/sirui/sse-origin-review-20260929-011/",
+          "outputs/sirui/sse-origin-review-20260929-012/",
+          "outputs/sirui/sse-origin-review-20260929-013/",
+          "outputs/sirui/sse-origin-review-20260929-013b/",
+          "outputs/sirui/sse-origin-review-20260929-014/",
+          "outputs/sirui/sse-origin-review-20260929-015/",
+          "outputs/sirui/sse-origin-review-20260929-016/",
+          "outputs/sirui/sse-origin-review-20260929-017/",
+          "outputs/sirui/sse-origin-review-20260929-018/",
+          "outputs/sirui/sse-origin-review-20260929-018b/",
+          "outputs/sirui/sse-origin-review-20260929-019/",
+          "outputs/sirui/sse-origin-review-20260929-020/",
+          "outputs/sirui/sse-origin-review-20260929-warm/",
+          "outputs/sirui/sse-origin-review-20261007-021/",
+          "outputs/sirui/sse-original-v2-20261013/",
+          "outputs/sirui/sse-p75-60s-20261025/",
+          "outputs/sirui/sse-priorityworse-union-attribution-20261022/",
+          "outputs/sirui/sse-production-efficiency-20261022/",
+          "outputs/sirui/sse-public-retreat-pure-passivity-20261022/",
+          "outputs/sirui/sse-public-v5-calibration-pilot-20261024/",
+          "outputs/sirui/sse-public340-calibration-20261026/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/",
+          "outputs/sirui/sse-pure-t-quantity-20260923-001/",
+          "outputs/sirui/sse-pure-t-quantity-20260923-002/",
+          "outputs/sirui/sse-pure-t-quantity-20260923-003/",
+          "outputs/sirui/sse-pure-t-quantity-20260923-004/",
+          "outputs/sirui/sse-reconstructed-seq-20261010/",
+          "outputs/sirui/sse-reconstruction-20260923-001/",
+          "outputs/sirui/sse-reconstruction-20260923-002/",
+          "outputs/sirui/sse-reconstruction-20260923-003/",
+          "outputs/sirui/sse-reconstruction-20260923-004/",
+          "outputs/sirui/sse-residual-polish-20261024/",
+          "outputs/sirui/sse-sequence-audit-20261015/",
+          "outputs/sirui/sse-sequence-map-20261010/",
+          "outputs/sirui/sse-stage1-20261011/",
+          "outputs/sirui/sse-visible-factor-contract-20261016/",
+          "outputs/sirui/sse-visible-g1-overnight-20261017/",
+          "outputs/sirui/sse-visible-g1-ranks-20261017/",
+          "outputs/sirui/sse-visible-g1-three-valued-20261016/",
+          "outputs/sirui/sse-visible-substitution-20261021/",
+          "outputs/sirui/sse-visible-substitution-acceptance-20261021/",
+          "outputs/sirui/sse-visible-substitution-acceptance-r2-20261021/",
+          "outputs/sirui/sse-visible-v3-20261020/"
+        ],
+        "complete": true,
+        "next_token": null
+      },
+      "outputs/sirui/pair-native-engine-": {
+        "rows": [],
+        "children": [
+          "outputs/sirui/pair-native-engine-20261027/",
+          "outputs/sirui/pair-native-engine-20261029/"
+        ],
+        "complete": true,
+        "next_token": null
+      },
+      "outputs/sirui/sse-h2-h3-speed-20261027/": {
+        "rows": [
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01-projection.json",
+            "bytes": 2813,
+            "etag": "\"2c205edd11b3944efb4b8b893738ac3d\"",
+            "modified": "2026-10-27T04:43:11.450Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/clean-point-storage.json",
+            "bytes": 209,
+            "etag": "\"e1e33dbfba7704d03bee71192c218fc6\"",
+            "modified": "2026-10-27T05:49:32.363Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-cache-release-receipt.json",
+            "bytes": 285,
+            "etag": "\"3a3980ce9097972aebbb86f5ab39bcb3\"",
+            "modified": "2026-10-27T08:11:03.685Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-cache-retention-plan.json",
+            "bytes": 14143,
+            "etag": "\"e4dbcc004d6667d8c7993282157463f8\"",
+            "modified": "2026-10-27T08:10:17.091Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02-comparison.json",
+            "bytes": 2284,
+            "etag": "\"0b12717dae70632a55d6c27fe82e8c83\"",
+            "modified": "2026-10-27T08:08:56.914Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02-projection-v2.json",
+            "bytes": 5817,
+            "etag": "\"c8538f813f155001726d71e8d56ae651\"",
+            "modified": "2026-10-27T08:09:00.806Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/comparison-partial-release-plan.json",
+            "bytes": 2518,
+            "etag": "\"d93fc4c3695f8b3a6e8f3b23837a1316\"",
+            "modified": "2026-10-28T02:26:01.954Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/comparison-partial-release-receipt.json",
+            "bytes": 650,
+            "etag": "\"9e7b01d4546b7e0a6ab006edbf316e6f\"",
+            "modified": "2026-10-28T02:30:50.198Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01-comparison.json",
+            "bytes": 2287,
+            "etag": "\"820f26ca5b15d5b022acf555df92d0e7\"",
+            "modified": "2026-10-27T05:27:42.618Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01-projection.json",
+            "bytes": 3180,
+            "etag": "\"677c7400ac04ddd93323f18516d02f07\"",
+            "modified": "2026-10-27T05:27:21.826Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/f40-cache-release-receipt.json",
+            "bytes": 1084,
+            "etag": "\"201103dd3d20047f10ee5b320e658778\"",
+            "modified": "2026-10-27T07:20:09.837Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/f40-cache-retention-plan.json",
+            "bytes": 23202,
+            "etag": "\"bfa45035c92038082bedca48948a84a4\"",
+            "modified": "2026-10-27T07:17:38.054Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/final-retention-capacity.json",
+            "bytes": 3644,
+            "etag": "\"2f4753e2a5e3d66f42164749d1157789\"",
+            "modified": "2026-10-27T08:12:02.309Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-archive.json",
+            "bytes": 400,
+            "etag": "\"1816cccaa73de9bd978ca4302e38dcc8\"",
+            "modified": "2026-10-27T07:17:33.292Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-callers.json",
+            "bytes": 17511,
+            "etag": "\"f14f633fc1ed6182cb0dd0ea8f46f3ff\"",
+            "modified": "2026-10-28T03:20:57.588Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/gateway-szse-comparison.json",
+            "bytes": 22549,
+            "etag": "\"6be41286d2c4563efa922d71d8a0731b\"",
+            "modified": "2026-10-27T08:09:03.108Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/guard-timing-summary.json",
+            "bytes": 85565,
+            "etag": "\"4dff2391b33071568a23bcbb885a87e0\"",
+            "modified": "2026-10-27T08:13:38.782Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/historical-cpu-backtest.json",
+            "bytes": 4374,
+            "etag": "\"afe222db459351add78a4f200044fe42\"",
+            "modified": "2026-10-27T04:53:46.609Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01-comparison.json",
+            "bytes": 2288,
+            "etag": "\"d1a9e557c4125324f9ad3543afc492c2\"",
+            "modified": "2026-10-27T06:59:06.854Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01-final-capacity-probe.json",
+            "bytes": 3999,
+            "etag": "\"9ca9e5790cb956bf4c22ff342ade6a37\"",
+            "modified": "2026-10-27T07:09:13.495Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01-projection-v2.json",
+            "bytes": 10036,
+            "etag": "\"9d679a7113b81c5fd72a34f9539a3cbe\"",
+            "modified": "2026-10-27T07:09:17.727Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01-projection.json",
+            "bytes": 3174,
+            "etag": "\"a6ddfc17d5c9b18990c7bd5799beeb5b\"",
+            "modified": "2026-10-27T06:59:09.178Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01-comparison.json",
+            "bytes": 2286,
+            "etag": "\"a80a9cda5a392b3dd44699787f485497\"",
+            "modified": "2026-10-27T04:59:31.010Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01-projection.json",
+            "bytes": 3161,
+            "etag": "\"560f258f50ad6629c694530c711901bd\"",
+            "modified": "2026-10-27T04:59:07.044Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01-comparison.json",
+            "bytes": 2288,
+            "etag": "\"0f8556875c1b319f8ec00e515696b087\"",
+            "modified": "2026-10-27T06:48:02.448Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01-final-capacity-probe.json",
+            "bytes": 3998,
+            "etag": "\"fb7c3b4ac4b110f87a992ab464be35db\"",
+            "modified": "2026-10-27T07:09:10.111Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01-projection-v2.json",
+            "bytes": 10040,
+            "etag": "\"d209219fb330d02be2697dfbc2c9ca83\"",
+            "modified": "2026-10-27T07:09:15.978Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01-projection.json",
+            "bytes": 3162,
+            "etag": "\"5bfd6ad8daa997665e0adcc93ed95280\"",
+            "modified": "2026-10-27T06:48:05.277Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-sql-decision.json",
+            "bytes": 1568,
+            "etag": "\"c36136dafc6580eb68e1e63518a72a0e\"",
+            "modified": "2026-10-27T06:36:15.371Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/profile-hot-release-plan.json",
+            "bytes": 13302,
+            "etag": "\"97bcfd18d408683a1c062f0172089b33\"",
+            "modified": "2026-10-27T07:20:10.061Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/profile-hot-release-receipt.json",
+            "bytes": 685,
+            "etag": "\"985d24f42bc4eb5e951dec0591dba77e\"",
+            "modified": "2026-10-27T07:26:09.650Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01.json",
+            "bytes": 3658202,
+            "etag": "\"f39bf0b3b2c39d192f58bf38eb0ddf9b\"",
+            "modified": "2026-10-29T01:54:18.048Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-comparison.json",
+            "bytes": 2608,
+            "etag": "\"b6012df9df42f18fdfc36534a307a275\"",
+            "modified": "2026-10-29T00:44:05.681Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01-projection-v3.json",
+            "bytes": 7044,
+            "etag": "\"3012d0098a3deebab0006af65128d778\"",
+            "modified": "2026-10-29T00:44:06.957Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-certified-public-stock-r01.json",
+            "bytes": 882779,
+            "etag": "\"8f5ed54f20190b1051e4904c3853ebb9\"",
+            "modified": "2026-10-29T02:06:10.218Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-clock-cache-r01.json",
+            "bytes": 4626,
+            "etag": "\"d2a3fe54630b9f4b55e01dd52782bcfe\"",
+            "modified": "2026-10-29T01:53:27.782Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-clock-profile-r01.json",
+            "bytes": 178803,
+            "etag": "\"ed588fc99cdd6c28b771b46ad3dc6e31\"",
+            "modified": "2026-10-28T23:26:04.368Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-clock-provenance-r01.json",
+            "bytes": 209662,
+            "etag": "\"f90730dbf14c4e8e645f89c3935b6393\"",
+            "modified": "2026-10-29T02:27:11.598Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r01.json",
+            "bytes": 749141,
+            "etag": "\"2689a43c22da0103b824f53a71b33676\"",
+            "modified": "2026-10-28T20:43:23.079Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r02.json",
+            "bytes": 867861,
+            "etag": "\"fc1a93d8cb04ad229ba358b57dfa3a2c\"",
+            "modified": "2026-10-28T21:14:42.089Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-collector-profile-r03.json",
+            "bytes": 775316,
+            "etag": "\"29260a6bfb8ac0bc21d475186f6e7c34\"",
+            "modified": "2026-10-28T21:39:21.479Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01-cycle-identity-repair.json",
+            "bytes": 1660,
+            "etag": "\"56ecc2d459425bcae82fafe51c2bd276\"",
+            "modified": "2026-10-28T22:26:51.038Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-comparison.json",
+            "bytes": 2293,
+            "etag": "\"22532ceede72c6165ad43740f101cd85\"",
+            "modified": "2026-10-28T16:34:20.296Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-projection-v2.json",
+            "bytes": 6695,
+            "etag": "\"9274c31d257bbcf7db98e35c4f02b73f\"",
+            "modified": "2026-10-28T16:34:22.277Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01-projection-v3.json",
+            "bytes": 6916,
+            "etag": "\"b3596ae5fd108840b3398bae201c0333\"",
+            "modified": "2026-10-28T17:10:31.716Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component--r01.json",
+            "bytes": 3615781,
+            "etag": "\"231c142e600a8a7a9101114c22221245\"",
+            "modified": "2026-10-28T16:36:22.661Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-2-r01.json",
+            "bytes": 3615844,
+            "etag": "\"a2ab64d979259c22427f2d5c0220c98b\"",
+            "modified": "2026-10-28T16:39:18.500Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-component-4-r01.json",
+            "bytes": 3615880,
+            "etag": "\"b7f0e54fed59cfa6f5784767bd588058\"",
+            "modified": "2026-10-28T16:39:52.585Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-encoding-r01.json",
+            "bytes": 20224,
+            "etag": "\"8e1ad28cfddec6f92f3d0b5b3ab5b885\"",
+            "modified": "2026-10-28T23:26:18.251Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01.json",
+            "bytes": 3648858,
+            "etag": "\"b427676cd408b6daaadf44219ed3539b\"",
+            "modified": "2026-10-29T02:22:57.991Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01.json",
+            "bytes": 3648898,
+            "etag": "\"f8c68ce1708b8136272844badd663c05\"",
+            "modified": "2026-10-29T02:23:40.795Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-prepared-encoding-r01.json",
+            "bytes": 20276,
+            "etag": "\"9224a7d696b41a637347c608dc084239\"",
+            "modified": "2026-10-29T00:28:46.871Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-comparison.json",
+            "bytes": 2298,
+            "etag": "\"a1bacc46042da20d24528df709524899\"",
+            "modified": "2026-10-28T22:59:26.901Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-projection-v3.json",
+            "bytes": 7044,
+            "etag": "\"9cb8f9a212a9fd8385eb52a4c1841530\"",
+            "modified": "2026-10-28T22:59:29.452Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01-projection-v5.json",
+            "bytes": 25806,
+            "etag": "\"9a5d32ab9181cb3427f30495599dfc03\"",
+            "modified": "2026-10-28T23:25:35.810Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-comparison.json",
+            "bytes": 2616,
+            "etag": "\"3595ea23dea789e2405ce03c31967172\"",
+            "modified": "2026-10-29T04:25:35.104Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-projection-v3.json",
+            "bytes": 7047,
+            "etag": "\"9dbfffb5227b3da3e58eef3312e0f860\"",
+            "modified": "2026-10-29T04:25:38.336Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-projection-v5.json",
+            "bytes": 25725,
+            "etag": "\"b3a660219bda5a5c88ea7e2df36aff3f\"",
+            "modified": "2026-10-29T05:06:46.498Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01-projection-v6.json",
+            "bytes": 40505,
+            "etag": "\"383676b0a9d64611e6a812b33b029068\"",
+            "modified": "2026-10-29T05:35:54.555Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-attribution.json",
+            "bytes": 1818,
+            "etag": "\"1d14f82436b7896596d6cc13cb085bfa\"",
+            "modified": "2026-10-28T20:26:54.959Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-comparison.json",
+            "bytes": 2295,
+            "etag": "\"95fa626b9373f39b432ea56a0f72c9e1\"",
+            "modified": "2026-10-28T19:55:08.854Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v3.json",
+            "bytes": 6950,
+            "etag": "\"5f63a34f70356400a71864ea08302d20\"",
+            "modified": "2026-10-28T19:55:15.287Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03-projection-v4.json",
+            "bytes": 16430,
+            "etag": "\"a8a94a5b52fd3b255001fa5bf2fd79d7\"",
+            "modified": "2026-10-28T19:59:44.019Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-comparison.json",
+            "bytes": 2299,
+            "etag": "\"97459697c9e05301f949ab7a3961625e\"",
+            "modified": "2026-10-28T16:20:34.030Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-projection-v2.json",
+            "bytes": 6713,
+            "etag": "\"e41c244f85dca3e316109e3269864933\"",
+            "modified": "2026-10-28T16:20:37.688Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01-projection-v3.json",
+            "bytes": 6929,
+            "etag": "\"073a1ec7bc701097c0bd2805d9e30864\"",
+            "modified": "2026-10-28T17:10:25.116Z"
+          },
+          {
+            "key": "outputs/sirui/sse-h2-h3-speed-20261027/r11-liquidity-r01-comparison.json",
+            "bytes": 2299,
+            "etag": "\"99df329433e79d7413a7ddfe192c86d3\"",
+            "modified": "2026-10-28T21:47:22.175Z"
+          }
+        ],
+        "children": [
+          "outputs/sirui/sse-h2-h3-speed-20261027/anchor-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/baseline-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/codec-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/codec-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/cpu-fork-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/full-day-profile-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/normalize-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/overlap-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/paging-v2-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/profile-b1024-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/profile-b65536-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/profile-b8192-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-anchor-one-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-buffer-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-datetime-r03/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-day-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-f16-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-cycles-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-f40-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-four-day-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-dispatch-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-f40-dispatch-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-identity-lease-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r01/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r02/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-input-r03/",
+          "outputs/sirui/sse-h2-h3-speed-20261027/r11-inventory-r01/"
+        ],
+        "complete": false,
+        "next_token": "b3V0cHV0cy9zaXJ1aS9zc2UtaDItaDMtc3BlZWQtMjAyNjEwMjcvcjExLWxpcXVpZGl0eS1yMDEtY29tcGFyaXNvbi5qc29uW21pbmlvX2NhY2hlOnYyLHJldHVybjpd"
+      },
+      "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/": {
+        "rows": [
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/ACCOUNT_CAPACITY_BASELINE.json",
+            "bytes": 647,
+            "etag": "\"5cdaae8f6e420aff1200dcd86c388cb0\"",
+            "modified": "2026-10-30T02:42:38.807Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/COMPLETE.json",
+            "bytes": 12293,
+            "etag": "\"84db393ba3c30987df64c73b0cc96469\"",
+            "modified": "2026-10-30T19:18:22.050Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/D8_H3_DETERMINISM.json",
+            "bytes": 1560,
+            "etag": "\"5d16dc6f6c318e246b234b461ea75778\"",
+            "modified": "2026-10-30T00:05:06.576Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/D8_P75_DATE.json",
+            "bytes": 233,
+            "etag": "\"d9e66d4167bc01a8d90701574e9b6480\"",
+            "modified": "2026-10-30T15:43:56.555Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "bytes": 14382,
+            "etag": "\"9192e33099fa4d634b64903685ee23dc\"",
+            "modified": "2026-10-30T15:45:06.697Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_STRUCTURAL_BUNDLE.json",
+            "bytes": 1529025,
+            "etag": "\"96b8d73ac1c87637a8c9ee069d7499d6\"",
+            "modified": "2026-10-30T19:13:51.150Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/STOPPED.json",
+            "bytes": 1876,
+            "etag": "\"0a89af501e99d159c4679a8d4bed437b\"",
+            "modified": "2026-10-30T18:08:10.094Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/account_sql.json",
+            "bytes": 135,
+            "etag": "\"76d5ebc4b961526eaa4556362decfc32\"",
+            "modified": "2026-10-30T15:19:35.833Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/admission.json",
+            "bytes": 3743,
+            "etag": "\"30968ac7999b858217da95eeedf4de3a\"",
+            "modified": "2026-10-30T15:19:35.425Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/allocator-comparison-result.json",
+            "bytes": 4854,
+            "etag": "\"a90a70f6aba145ab849a13ff184db372\"",
+            "modified": "2026-10-30T11:34:32.775Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/capacity.json",
+            "bytes": 3749,
+            "etag": "\"2c1374a1efdf5745e79dc02e77ae5a64\"",
+            "modified": "2026-10-30T16:59:00.334Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_capacity.json",
+            "bytes": 568,
+            "etag": "\"59ae479ac4278655f08dd3faaf94c18b\"",
+            "modified": "2026-10-30T16:58:32.962Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/date_medians.json",
+            "bytes": 383507,
+            "etag": "\"920e239dbca86a4e9d3a718edff31544\"",
+            "modified": "2026-10-30T15:45:07.112Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40_timing.json",
+            "bytes": 1958679,
+            "etag": "\"4e5d6690ed29f66c55f8a84c63899b97\"",
+            "modified": "2026-10-30T17:54:22.383Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/final-acceptance.json",
+            "bytes": 3365144,
+            "etag": "\"4f8ffb8d3b6f6a10cf1899fb1669e984\"",
+            "modified": "2026-10-30T19:18:58.171Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/final_capacity.json",
+            "bytes": 3746,
+            "etag": "\"bde5cdab7beadb7b2bc5e74d4e8a848a\"",
+            "modified": "2026-10-30T19:18:21.878Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/finish-r01-launch.json",
+            "bytes": 2633,
+            "etag": "\"87a2cd3ac04ec40809628b8f39946081\"",
+            "modified": "2026-10-30T18:54:30.437Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/finish-r01-plan.json",
+            "bytes": 2265,
+            "etag": "\"097a5a4c88bb393c533e8a76ad126e59\"",
+            "modified": "2026-10-30T18:54:29.737Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel_freeze_timing.json",
+            "bytes": 71,
+            "etag": "\"0e3df32a5d170c73d1594db21762d792\"",
+            "modified": "2026-10-30T15:45:08.941Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel_phase_timing.json",
+            "bytes": 25309,
+            "etag": "\"e5e12cd1ef41b4997baeb8cd2d550173\"",
+            "modified": "2026-10-30T15:43:55.404Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/launch-plan.json",
+            "bytes": 4011,
+            "etag": "\"829f14b09a084e64da1ff4dd25c6c477\"",
+            "modified": "2026-10-29T15:57:05.075Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/progress.json",
+            "bytes": 10873,
+            "etag": "\"e2917e3fbb4357eb8b300244ed67c6df\"",
+            "modified": "2026-10-30T16:58:32.661Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-05-plan.json",
+            "bytes": 2647,
+            "etag": "\"aafeda9038a79bc35967f6ff8a29cb0b\"",
+            "modified": "2026-10-30T02:42:23.931Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-05.json",
+            "bytes": 539,
+            "etag": "\"766d46abec1c388486a101d33e41dfbc\"",
+            "modified": "2026-10-30T02:42:23.973Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-06-plan.json",
+            "bytes": 2647,
+            "etag": "\"49101c81c75ccd0c042d3d2ba30b56f2\"",
+            "modified": "2026-10-30T04:21:55.250Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-06.json",
+            "bytes": 539,
+            "etag": "\"2c191fcfdcf4c7fb34261338d4854fa9\"",
+            "modified": "2026-10-30T04:21:55.291Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-07-plan.json",
+            "bytes": 2818,
+            "etag": "\"e3c43e46488394a8019f2c94e840fb56\"",
+            "modified": "2026-10-30T09:13:06.594Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-07.json",
+            "bytes": 539,
+            "etag": "\"358ddbc96975eeb505c8bbe6581a4355\"",
+            "modified": "2026-10-30T09:13:06.688Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-08-effective-plan.json",
+            "bytes": 2810,
+            "etag": "\"6e093427b9c098aabdff4f4112033167\"",
+            "modified": "2026-10-30T11:36:56.229Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-08-plan.json",
+            "bytes": 3184,
+            "etag": "\"625e2fe93dd7ebc086cc9b7dfe71c4b8\"",
+            "modified": "2026-10-30T11:35:47.584Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-08.json",
+            "bytes": 539,
+            "etag": "\"3907dcde0a87624fe83b9f4dcd46f0b5\"",
+            "modified": "2026-10-30T11:35:48.018Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-09-plan.json",
+            "bytes": 4092,
+            "etag": "\"3eb5ff2cad53610b46fe225157454b49\"",
+            "modified": "2026-10-30T15:13:34.899Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/resume-09.json",
+            "bytes": 477,
+            "etag": "\"13424346e2d0a0b89f1cc9ef2c68fbb9\"",
+            "modified": "2026-10-30T15:13:35.152Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/run_identity.json",
+            "bytes": 114241,
+            "etag": "\"2a5e5ad860be32a8669ff0c49823cdf6\"",
+            "modified": "2026-10-30T18:54:51.558Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+            "bytes": 1626530,
+            "etag": "\"03eb66d27dee08322d160b81d5ce7220\"",
+            "modified": "2026-10-30T19:13:56.359Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_timing.json",
+            "bytes": 72,
+            "etag": "\"32039f4628674d8253029a1025b114be\"",
+            "modified": "2026-10-30T19:13:56.589Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/sse17-exclusive-20250716-r01-admission.json",
+            "bytes": 1124,
+            "etag": "\"c6ad3679d1f49dd3abfabaec1b515781\"",
+            "modified": "2026-10-30T14:00:16.358Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/sse17-exclusive-20250716-r01-complete.json",
+            "bytes": 1271,
+            "etag": "\"f82b96c9a8b161216e3b1a2a77066e45\"",
+            "modified": "2026-10-30T15:12:13.720Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/sse17-exclusive-20250716-r01-plan.json",
+            "bytes": 2052,
+            "etag": "\"6132ba1fc48390533f188270bec12912\"",
+            "modified": "2026-10-30T14:00:14.507Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/sse17-exclusive-20250716-r01.json",
+            "bytes": 2395,
+            "etag": "\"76372ceca595934ef527c678b60965ef\"",
+            "modified": "2026-10-30T14:00:14.590Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural-admission-probe-r01-launch.json",
+            "bytes": 1622,
+            "etag": "\"f78ff8030fca8bd45e5423e800d1e343\"",
+            "modified": "2026-10-30T18:27:28.149Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural-admission-probe-r01-plan.json",
+            "bytes": 1306,
+            "etag": "\"316dbb96ccfdbbc8a372bcc2f420706c\"",
+            "modified": "2026-10-30T18:27:27.714Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural-admission-probe-r01.json",
+            "bytes": 477959,
+            "etag": "\"0727f895d19aad187168f8ef8b736553\"",
+            "modified": "2026-10-30T18:28:37.406Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_admission_comparison.json",
+            "bytes": 5467,
+            "etag": "\"fcceb661843042ec7745cecf8cefefa3\"",
+            "modified": "2026-10-30T18:55:05.030Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_admission_policy.json",
+            "bytes": 550607,
+            "etag": "\"fa654d8ca0532e58fa6e8485280bfc8c\"",
+            "modified": "2026-10-30T19:13:51.940Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_freeze_timing.json",
+            "bytes": 66,
+            "etag": "\"90c435d844f39fbd2a15df10e1d7e785\"",
+            "modified": "2026-10-30T19:13:51.334Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_phase_timing.json",
+            "bytes": 25183,
+            "etag": "\"ed68bbffd037905e27f7885ca2a39ef7\"",
+            "modified": "2026-10-30T16:59:01.344Z"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_reduction_timing.json",
+            "bytes": 1555,
+            "etag": "\"b7ead3b95471e2837ada8633f8abed33\"",
+            "modified": "2026-10-30T19:13:50.786Z"
+          }
+        ],
+        "children": [
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/attempts/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/closeout-20261031/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/f40_memory_admission/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/kernel/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/monthly/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/pipelines/",
+          "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural/"
+        ],
+        "complete": true,
+        "next_token": null
+      }
+    }
+  },
+  "controls_and_active_dependencies": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:31:19.459778+00:00",
+    "metadata": {
+      "outputs/sirui/sse-h2-h3-speed-20261027/final-retention-capacity.json": {
+        "head": {
+          "key": "outputs/sirui/sse-h2-h3-speed-20261027/final-retention-capacity.json",
+          "bytes": 3644,
+          "etag": "\"2f4753e2a5e3d66f42164749d1157789\"",
+          "modified": "Tue, 27 Oct 2026 08:12:02 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "sha256": "2caba68b19033bbf2d14690e31707164aba94f19d36d78727efc8d7774ee31ad",
+        "document": {
+          "revision": "7630e0ac2ecf3897ac41fa11cd69fd7cdba71985",
+          "numerical_revision": "1fd714cee19a2759c019846a492f3386fc9dd3bc",
+          "capacity": {
+            "account": {
+              "name": "wenjie",
+              "size": 143492891370,
+              "objects": 214056,
+              "objectHistogram": {
+                "BETWEEN_1024B_AND_1_MB": 113257,
+                "BETWEEN_1024_B_AND_64_KB": 84481,
+                "BETWEEN_10_MB_AND_64_MB": 2910,
+                "BETWEEN_128_MB_AND_512_MB": 63,
+                "BETWEEN_1_MB_AND_10_MB": 13215,
+                "BETWEEN_256_KB_AND_512_KB": 3771,
+                "BETWEEN_512_KB_AND_1_MB": 6062,
+                "BETWEEN_64_KB_AND_256_KB": 18943,
+                "BETWEEN_64_MB_AND_128_MB": 78,
+                "GREATER_THAN_512_MB": 7,
+                "LESS_THAN_1024_B": 84526
+              },
+              "objectsVersionsHistogram": {
+                "BETWEEN_1000_AND_10000": 0,
+                "BETWEEN_100_AND_1000": 0,
+                "BETWEEN_10_AND_100": 0,
+                "BETWEEN_2_AND_10": 0,
+                "GREATER_THAN_10000": 0,
+                "SINGLE_VERSION": 0,
+                "UNVERSIONED": 214056
+              },
+              "details": {
+                "versioning": false,
+                "versioningSuspended": false,
+                "locking": false,
+                "replication": false,
+                "tags": null,
+                "quota": {
+                  "quota": 644245094400,
+                  "size": 0,
+                  "rate": 0,
+                  "requests": 0,
+                  "quotatype": "hard"
+                }
+              },
+              "prefixUsage": {
+                ".cache": 0,
+                ".cache/": 0,
+                ".venvs": 5702372844,
+                ".venvs/": 0,
+                "bin": 66144008,
+                "bin/": 0,
+                "data/": 0,
+                "outputs": 137229256994,
+                "outputs/": 0,
+                "python-envs": 163568796,
+                "python-envs/": 0,
+                "scratch": 59134966,
+                "scratch/": 0,
+                "sirui-quant-research": 190880428,
+                "sirui-quant-research-a4f9d35": 32379764,
+                "sirui-quant-research-a4f9d35/": 0,
+                "sirui-quant-research-zero-pair": 29054485,
+                "sirui-quant-research-zero-pair/": 0,
+                "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+                "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+                "sirui-quant-research/": 0,
+                "tmp/": 0
+              },
+              "created": "2026-07-13T07:29:58.833312257Z",
+              "access": {
+                "read": true,
+                "write": true
+              }
+            },
+            "known_write_bytes": 5652435994,
+            "objects": 626,
+            "envelope_bytes": 8000000000,
+            "conservative_peak_bytes": 229145327364,
+            "hard_quota_bytes": 644245094400,
+            "system": {
+              "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6104484  10000000 10000000          125498       0       0        \n",
+              "available_bytes": 3989008384
+            },
+            "control_bytes": 3403789,
+            "hot_bytes": 63218354,
+            "control_limit_bytes": 67108864,
+            "required_system_free_bytes": 3284930547,
+            "completed": 3,
+            "kernel": {
+              "written_bytes": 98502281,
+              "current_run_bytes": 16014200,
+              "frozen_projection_bytes": 82488081,
+              "forecast_bytes": null,
+              "full_period_preview_bytes": 4088707114.333334,
+              "envelope_bytes": 5000000000
+            },
+            "structural": {
+              "written_bytes": 785411843,
+              "current_run_bytes": 785411843,
+              "frozen_projection_bytes": 0,
+              "forecast_bytes": null,
+              "full_period_preview_bytes": 196483862723.8333,
+              "envelope_bytes": 320000000000
+            },
+            "active_wall_seconds": 7.979317232966423,
+            "cpu_seconds": 0.05399155499999997
+          },
+          "release_receipt_sha256": "7b9ad42204b46d26470dfa12013c109cbdb38e6161a8351935b114dd358a25cf",
+          "content_sha256": "1546d4dd09629d278f875013b755d6802481680b893ab6acea8b9a1bcf967cc7"
+        }
+      },
+      "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/final_capacity.json": {
+        "head": {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/final_capacity.json",
+          "bytes": 3746,
+          "etag": "\"bde5cdab7beadb7b2bc5e74d4e8a848a\"",
+          "modified": "Fri, 30 Oct 2026 19:18:21 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "sha256": "3cae00198863d0096eaf573ef431f0b524a8372f8b2623ebf0b60506749b3046",
+        "document": {
+          "account": {
+            "name": "wenjie",
+            "size": 193683075936,
+            "objects": 224594,
+            "objectHistogram": {
+              "BETWEEN_1024B_AND_1_MB": 118887,
+              "BETWEEN_1024_B_AND_64_KB": 87268,
+              "BETWEEN_10_MB_AND_64_MB": 3438,
+              "BETWEEN_128_MB_AND_512_MB": 78,
+              "BETWEEN_1_MB_AND_10_MB": 15523,
+              "BETWEEN_256_KB_AND_512_KB": 5146,
+              "BETWEEN_512_KB_AND_1_MB": 7405,
+              "BETWEEN_64_KB_AND_256_KB": 19068,
+              "BETWEEN_64_MB_AND_128_MB": 251,
+              "GREATER_THAN_512_MB": 8,
+              "LESS_THAN_1024_B": 86409
+            },
+            "objectsVersionsHistogram": {
+              "BETWEEN_1000_AND_10000": 0,
+              "BETWEEN_100_AND_1000": 0,
+              "BETWEEN_10_AND_100": 0,
+              "BETWEEN_2_AND_10": 0,
+              "GREATER_THAN_10000": 0,
+              "SINGLE_VERSION": 0,
+              "UNVERSIONED": 224594
+            },
+            "details": {
+              "versioning": false,
+              "versioningSuspended": false,
+              "locking": false,
+              "replication": false,
+              "tags": null,
+              "quota": {
+                "quota": 644245094400,
+                "size": 0,
+                "rate": 0,
+                "requests": 0,
+                "quotatype": "hard"
+              }
+            },
+            "prefixUsage": {
+              ".cache": 0,
+              ".cache/": 0,
+              ".venvs": 5702372844,
+              ".venvs/": 0,
+              "bin": 66144008,
+              "bin/": 0,
+              "data/": 0,
+              "outputs": 187419441560,
+              "outputs/": 0,
+              "python-envs": 163568796,
+              "python-envs/": 0,
+              "scratch": 59134966,
+              "scratch/": 0,
+              "sirui-quant-research": 190880428,
+              "sirui-quant-research-a4f9d35": 32379764,
+              "sirui-quant-research-a4f9d35/": 0,
+              "sirui-quant-research-zero-pair": 29054485,
+              "sirui-quant-research-zero-pair/": 0,
+              "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+              "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+              "sirui-quant-research/": 0,
+              "tmp/": 0
+            },
+            "created": "2026-07-13T07:29:58.833312257Z",
+            "access": {
+              "read": true,
+              "write": true
+            }
+          },
+          "known_write_bytes": 188615535615,
+          "objects": 14518,
+          "envelope_bytes": 325000000000,
+          "inventory_method": "registered-object-head-v1",
+          "inventory_identity_sha256": "0adb6cbf64e4615d1732cf0a5feab0e27cc44907cb8ebd8c8f48a64c0d7004b0",
+          "conservative_peak_bytes": 576330507887,
+          "hard_quota_bytes": 644245094400,
+          "conservative_account_bytes": 367946043502,
+          "account_baseline_bytes": 179330507887,
+          "remaining_envelope_bytes": 136384464385,
+          "account_baseline_reference": {
+            "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/ACCOUNT_CAPACITY_BASELINE.json",
+            "sha256": "4fc7940902c977692171619c022dec16ddbba38b2a9ccabd0529ca7e9748f58f"
+          },
+          "system": {
+            "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6444436  10000000 10000000          126546       0       0        \n",
+            "available_bytes": 3640897536
+          },
+          "control_bytes": 27927859,
+          "hot_bytes": 354,
+          "control_limit_bytes": 314572800,
+          "required_system_free_bytes": 1989532365,
+          "completed": 601,
+          "kernel": {
+            "written_bytes": 3254720056,
+            "current_run_bytes": 3172231975,
+            "frozen_projection_bytes": 82488081,
+            "forecast_bytes": 3254720056,
+            "full_period_preview_bytes": 3254720056,
+            "forecast_coverage_dates": 601,
+            "envelope_bytes": 5000000000
+          },
+          "structural": {
+            "written_bytes": 185443303640,
+            "current_run_bytes": 185443303640,
+            "frozen_projection_bytes": 0,
+            "forecast_bytes": 185443303640,
+            "full_period_preview_bytes": 185443303640,
+            "forecast_coverage_dates": 601,
+            "envelope_bytes": 320000000000
+          },
+          "active_wall_seconds": 203.61115321144462,
+          "cpu_seconds": 23.468014992000008
+        }
+      },
+      "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/COMPLETE.json": {
+        "head": {
+          "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/COMPLETE.json",
+          "bytes": 12293,
+          "etag": "\"84db393ba3c30987df64c73b0cc96469\"",
+          "modified": "Fri, 30 Oct 2026 19:18:22 GMT",
+          "uid": "1005",
+          "mode": "33152"
+        },
+        "sha256": "78d6b8eb35058d7049fb10bc731bcc66c9c4888ec98ae948f1526c344b44ebf7",
+        "document": {
+          "schema_version": "sse-public340-calibration-complete-v1",
+          "timing_only": false,
+          "revision": "9d0ce34670362b28454d26d5db68a18424768f5b",
+          "identity_sha256": "ebaeabbbbff1bc1e8bc5eca537e2631965b7e132f6edd5be94f29f0a59df0efa",
+          "runtime": {
+            "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+            "sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+            "bytes": 1626530
+          },
+          "acceptance": {
+            "passed": true,
+            "stock_days": 1370521,
+            "dates": 601
+          },
+          "dates": [
+            "2024-01-02",
+            "2024-01-03",
+            "2024-01-04",
+            "2024-01-05",
+            "2024-01-08",
+            "2024-01-09",
+            "2024-01-10",
+            "2024-01-11",
+            "2024-01-12",
+            "2024-01-15",
+            "2024-01-16",
+            "2024-01-17",
+            "2024-01-18",
+            "2024-01-19",
+            "2024-01-22",
+            "2024-01-23",
+            "2024-01-24",
+            "2024-01-25",
+            "2024-01-26",
+            "2024-01-29",
+            "2024-01-30",
+            "2024-01-31",
+            "2024-02-01",
+            "2024-02-02",
+            "2024-02-05",
+            "2024-02-06",
+            "2024-02-07",
+            "2024-02-08",
+            "2024-02-19",
+            "2024-02-20",
+            "2024-02-21",
+            "2024-02-22",
+            "2024-02-23",
+            "2024-02-26",
+            "2024-02-27",
+            "2024-02-28",
+            "2024-02-29",
+            "2024-03-01",
+            "2024-03-04",
+            "2024-03-05",
+            "2024-03-06",
+            "2024-03-07",
+            "2024-03-08",
+            "2024-03-11",
+            "2024-03-12",
+            "2024-03-13",
+            "2024-03-14",
+            "2024-03-15",
+            "2024-03-18",
+            "2024-03-19",
+            "2024-03-20",
+            "2024-03-21",
+            "2024-03-22",
+            "2024-03-25",
+            "2024-03-26",
+            "2024-03-27",
+            "2024-03-28",
+            "2024-03-29",
+            "2024-04-01",
+            "2024-04-02",
+            "2024-04-03",
+            "2024-04-08",
+            "2024-04-09",
+            "2024-04-10",
+            "2024-04-11",
+            "2024-04-12",
+            "2024-04-15",
+            "2024-04-16",
+            "2024-04-17",
+            "2024-04-18",
+            "2024-04-19",
+            "2024-04-22",
+            "2024-04-23",
+            "2024-04-24",
+            "2024-04-25",
+            "2024-04-26",
+            "2024-04-29",
+            "2024-04-30",
+            "2024-05-06",
+            "2024-05-07",
+            "2024-05-08",
+            "2024-05-09",
+            "2024-05-10",
+            "2024-05-13",
+            "2024-05-14",
+            "2024-05-15",
+            "2024-05-16",
+            "2024-05-17",
+            "2024-05-20",
+            "2024-05-21",
+            "2024-05-22",
+            "2024-05-23",
+            "2024-05-24",
+            "2024-05-27",
+            "2024-05-28",
+            "2024-05-29",
+            "2024-05-30",
+            "2024-05-31",
+            "2024-06-03",
+            "2024-06-04",
+            "2024-06-05",
+            "2024-06-06",
+            "2024-06-07",
+            "2024-06-11",
+            "2024-06-12",
+            "2024-06-13",
+            "2024-06-14",
+            "2024-06-17",
+            "2024-06-18",
+            "2024-06-19",
+            "2024-06-20",
+            "2024-06-21",
+            "2024-06-24",
+            "2024-06-25",
+            "2024-06-26",
+            "2024-06-27",
+            "2024-06-28",
+            "2024-07-01",
+            "2024-07-02",
+            "2024-07-03",
+            "2024-07-04",
+            "2024-07-05",
+            "2024-07-08",
+            "2024-07-09",
+            "2024-07-10",
+            "2024-07-11",
+            "2024-07-12",
+            "2024-07-15",
+            "2024-07-16",
+            "2024-07-17",
+            "2024-07-18",
+            "2024-07-19",
+            "2024-07-22",
+            "2024-07-23",
+            "2024-07-24",
+            "2024-07-25",
+            "2024-07-26",
+            "2024-07-29",
+            "2024-07-30",
+            "2024-07-31",
+            "2024-08-01",
+            "2024-08-02",
+            "2024-08-05",
+            "2024-08-06",
+            "2024-08-07",
+            "2024-08-08",
+            "2024-08-09",
+            "2024-08-12",
+            "2024-08-13",
+            "2024-08-14",
+            "2024-08-15",
+            "2024-08-16",
+            "2024-08-19",
+            "2024-08-20",
+            "2024-08-21",
+            "2024-08-22",
+            "2024-08-23",
+            "2024-08-26",
+            "2024-08-27",
+            "2024-08-28",
+            "2024-08-29",
+            "2024-08-30",
+            "2024-09-02",
+            "2024-09-03",
+            "2024-09-04",
+            "2024-09-05",
+            "2024-09-06",
+            "2024-09-09",
+            "2024-09-10",
+            "2024-09-11",
+            "2024-09-12",
+            "2024-09-13",
+            "2024-09-18",
+            "2024-09-19",
+            "2024-09-20",
+            "2024-09-23",
+            "2024-09-24",
+            "2024-09-25",
+            "2024-09-26",
+            "2024-09-27",
+            "2024-09-30",
+            "2024-10-08",
+            "2024-10-09",
+            "2024-10-10",
+            "2024-10-11",
+            "2024-10-14",
+            "2024-10-15",
+            "2024-10-16",
+            "2024-10-17",
+            "2024-10-18",
+            "2024-10-21",
+            "2024-10-22",
+            "2024-10-23",
+            "2024-10-24",
+            "2024-10-25",
+            "2024-10-28",
+            "2024-10-29",
+            "2024-10-30",
+            "2024-10-31",
+            "2024-11-01",
+            "2024-11-04",
+            "2024-11-05",
+            "2024-11-06",
+            "2024-11-07",
+            "2024-11-08",
+            "2024-11-11",
+            "2024-11-12",
+            "2024-11-13",
+            "2024-11-14",
+            "2024-11-15",
+            "2024-11-18",
+            "2024-11-19",
+            "2024-11-20",
+            "2024-11-21",
+            "2024-11-22",
+            "2024-11-25",
+            "2024-11-26",
+            "2024-11-27",
+            "2024-11-28",
+            "2024-11-29",
+            "2024-12-02",
+            "2024-12-03",
+            "2024-12-04",
+            "2024-12-05",
+            "2024-12-06",
+            "2024-12-09",
+            "2024-12-10",
+            "2024-12-11",
+            "2024-12-12",
+            "2024-12-13",
+            "2024-12-16",
+            "2024-12-17",
+            "2024-12-18",
+            "2024-12-19",
+            "2024-12-20",
+            "2024-12-23",
+            "2024-12-24",
+            "2024-12-25",
+            "2024-12-26",
+            "2024-12-27",
+            "2024-12-30",
+            "2024-12-31",
+            "2025-01-02",
+            "2025-01-03",
+            "2025-01-06",
+            "2025-01-07",
+            "2025-01-08",
+            "2025-01-09",
+            "2025-01-10",
+            "2025-01-13",
+            "2025-01-14",
+            "2025-01-15",
+            "2025-01-16",
+            "2025-01-17",
+            "2025-01-20",
+            "2025-01-21",
+            "2025-01-22",
+            "2025-01-23",
+            "2025-01-24",
+            "2025-01-27",
+            "2025-02-05",
+            "2025-02-06",
+            "2025-02-07",
+            "2025-02-10",
+            "2025-02-11",
+            "2025-02-12",
+            "2025-02-13",
+            "2025-02-14",
+            "2025-02-17",
+            "2025-02-18",
+            "2025-02-19",
+            "2025-02-20",
+            "2025-02-21",
+            "2025-02-24",
+            "2025-02-25",
+            "2025-02-26",
+            "2025-02-27",
+            "2025-02-28",
+            "2025-03-03",
+            "2025-03-04",
+            "2025-03-05",
+            "2025-03-06",
+            "2025-03-07",
+            "2025-03-10",
+            "2025-03-11",
+            "2025-03-12",
+            "2025-03-13",
+            "2025-03-14",
+            "2025-03-17",
+            "2025-03-18",
+            "2025-03-19",
+            "2025-03-20",
+            "2025-03-21",
+            "2025-03-24",
+            "2025-03-25",
+            "2025-03-26",
+            "2025-03-27",
+            "2025-03-28",
+            "2025-03-31",
+            "2025-04-01",
+            "2025-04-02",
+            "2025-04-03",
+            "2025-04-07",
+            "2025-04-08",
+            "2025-04-09",
+            "2025-04-10",
+            "2025-04-11",
+            "2025-04-14",
+            "2025-04-15",
+            "2025-04-16",
+            "2025-04-17",
+            "2025-04-18",
+            "2025-04-21",
+            "2025-04-22",
+            "2025-04-23",
+            "2025-04-24",
+            "2025-04-25",
+            "2025-04-28",
+            "2025-04-29",
+            "2025-04-30",
+            "2025-05-06",
+            "2025-05-07",
+            "2025-05-08",
+            "2025-05-09",
+            "2025-05-12",
+            "2025-05-13",
+            "2025-05-14",
+            "2025-05-15",
+            "2025-05-16",
+            "2025-05-19",
+            "2025-05-20",
+            "2025-05-21",
+            "2025-05-22",
+            "2025-05-23",
+            "2025-05-26",
+            "2025-05-27",
+            "2025-05-28",
+            "2025-05-29",
+            "2025-05-30",
+            "2025-06-03",
+            "2025-06-04",
+            "2025-06-05",
+            "2025-06-06",
+            "2025-06-09",
+            "2025-06-10",
+            "2025-06-11",
+            "2025-06-12",
+            "2025-06-13",
+            "2025-06-16",
+            "2025-06-17",
+            "2025-06-18",
+            "2025-06-19",
+            "2025-06-20",
+            "2025-06-23",
+            "2025-06-24",
+            "2025-06-25",
+            "2025-06-26",
+            "2025-06-27",
+            "2025-06-30",
+            "2025-07-01",
+            "2025-07-02",
+            "2025-07-03",
+            "2025-07-04",
+            "2025-07-07",
+            "2025-07-08",
+            "2025-07-09",
+            "2025-07-10",
+            "2025-07-11",
+            "2025-07-14",
+            "2025-07-15",
+            "2025-07-16",
+            "2025-07-17",
+            "2025-07-18",
+            "2025-07-21",
+            "2025-07-22",
+            "2025-07-23",
+            "2025-07-24",
+            "2025-07-25",
+            "2025-07-28",
+            "2025-07-29",
+            "2025-07-30",
+            "2025-07-31",
+            "2025-08-01",
+            "2025-08-04",
+            "2025-08-05",
+            "2025-08-06",
+            "2025-08-07",
+            "2025-08-08",
+            "2025-08-11",
+            "2025-08-12",
+            "2025-08-13",
+            "2025-08-14",
+            "2025-08-15",
+            "2025-08-18",
+            "2025-08-19",
+            "2025-08-20",
+            "2025-08-21",
+            "2025-08-22",
+            "2025-08-25",
+            "2025-08-26",
+            "2025-08-27",
+            "2025-08-28",
+            "2025-08-29",
+            "2025-09-01",
+            "2025-09-02",
+            "2025-09-03",
+            "2025-09-04",
+            "2025-09-05",
+            "2025-09-08",
+            "2025-09-09",
+            "2025-09-10",
+            "2025-09-11",
+            "2025-09-12",
+            "2025-09-15",
+            "2025-09-16",
+            "2025-09-17",
+            "2025-09-18",
+            "2025-09-19",
+            "2025-09-22",
+            "2025-09-23",
+            "2025-09-24",
+            "2025-09-25",
+            "2025-09-26",
+            "2025-09-29",
+            "2025-09-30",
+            "2025-10-09",
+            "2025-10-10",
+            "2025-10-13",
+            "2025-10-14",
+            "2025-10-15",
+            "2025-10-16",
+            "2025-10-17",
+            "2025-10-20",
+            "2025-10-21",
+            "2025-10-22",
+            "2025-10-23",
+            "2025-10-24",
+            "2025-10-27",
+            "2025-10-28",
+            "2025-10-29",
+            "2025-10-30",
+            "2025-10-31",
+            "2025-11-03",
+            "2025-11-04",
+            "2025-11-05",
+            "2025-11-06",
+            "2025-11-07",
+            "2025-11-10",
+            "2025-11-11",
+            "2025-11-12",
+            "2025-11-13",
+            "2025-11-14",
+            "2025-11-17",
+            "2025-11-18",
+            "2025-11-19",
+            "2025-11-20",
+            "2025-11-21",
+            "2025-11-24",
+            "2025-11-25",
+            "2025-11-26",
+            "2025-11-27",
+            "2025-11-28",
+            "2025-12-01",
+            "2025-12-02",
+            "2025-12-03",
+            "2025-12-04",
+            "2025-12-05",
+            "2025-12-08",
+            "2025-12-09",
+            "2025-12-10",
+            "2025-12-11",
+            "2025-12-12",
+            "2025-12-15",
+            "2025-12-16",
+            "2025-12-17",
+            "2025-12-18",
+            "2025-12-19",
+            "2025-12-22",
+            "2025-12-23",
+            "2025-12-24",
+            "2025-12-25",
+            "2025-12-26",
+            "2025-12-29",
+            "2025-12-30",
+            "2025-12-31",
+            "2026-01-05",
+            "2026-01-06",
+            "2026-01-07",
+            "2026-01-08",
+            "2026-01-09",
+            "2026-01-12",
+            "2026-01-13",
+            "2026-01-14",
+            "2026-01-15",
+            "2026-01-16",
+            "2026-01-19",
+            "2026-01-20",
+            "2026-01-21",
+            "2026-01-22",
+            "2026-01-23",
+            "2026-01-26",
+            "2026-01-27",
+            "2026-01-28",
+            "2026-01-29",
+            "2026-01-30",
+            "2026-02-02",
+            "2026-02-03",
+            "2026-02-04",
+            "2026-02-05",
+            "2026-02-06",
+            "2026-02-09",
+            "2026-02-10",
+            "2026-02-11",
+            "2026-02-12",
+            "2026-02-13",
+            "2026-02-24",
+            "2026-02-25",
+            "2026-02-26",
+            "2026-02-27",
+            "2026-03-02",
+            "2026-03-03",
+            "2026-03-04",
+            "2026-03-05",
+            "2026-03-06",
+            "2026-03-09",
+            "2026-03-10",
+            "2026-03-11",
+            "2026-03-12",
+            "2026-03-13",
+            "2026-03-16",
+            "2026-03-17",
+            "2026-03-18",
+            "2026-03-19",
+            "2026-03-20",
+            "2026-03-23",
+            "2026-03-24",
+            "2026-03-25",
+            "2026-03-26",
+            "2026-03-27",
+            "2026-03-30",
+            "2026-03-31",
+            "2026-04-01",
+            "2026-04-02",
+            "2026-04-03",
+            "2026-04-07",
+            "2026-04-08",
+            "2026-04-09",
+            "2026-04-10",
+            "2026-04-13",
+            "2026-04-14",
+            "2026-04-15",
+            "2026-04-16",
+            "2026-04-17",
+            "2026-04-20",
+            "2026-04-21",
+            "2026-04-22",
+            "2026-04-23",
+            "2026-04-24",
+            "2026-04-27",
+            "2026-04-28",
+            "2026-04-29",
+            "2026-04-30",
+            "2026-05-06",
+            "2026-05-07",
+            "2026-05-08",
+            "2026-05-11",
+            "2026-05-12",
+            "2026-05-13",
+            "2026-05-14",
+            "2026-05-15",
+            "2026-05-18",
+            "2026-05-19",
+            "2026-05-20",
+            "2026-05-21",
+            "2026-05-22",
+            "2026-05-25",
+            "2026-05-26",
+            "2026-05-27",
+            "2026-05-28",
+            "2026-05-29",
+            "2026-06-01",
+            "2026-06-02",
+            "2026-06-03",
+            "2026-06-04",
+            "2026-06-05",
+            "2026-06-08",
+            "2026-06-09",
+            "2026-06-10",
+            "2026-06-11",
+            "2026-06-12",
+            "2026-06-15",
+            "2026-06-16",
+            "2026-06-17",
+            "2026-06-18",
+            "2026-06-22",
+            "2026-06-23",
+            "2026-06-24",
+            "2026-06-25",
+            "2026-06-26",
+            "2026-06-29",
+            "2026-06-30"
+          ],
+          "active_wall_seconds": 1430.76973063685,
+          "cpu_seconds": 3454.6456070000004,
+          "memory_peak_bytes": 31691231232,
+          "timings": [],
+          "engineering_kernel_used_for_second_pass": null,
+          "formal_601_days_started": true,
+          "finalization_recovery": {
+            "policy": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_admission_policy.json",
+              "sha256": "94af0eb819298e4ad3d58dd6a4718c180712b9815566eb16a40acba9af62c980",
+              "bytes": 550607
+            },
+            "comparison": {
+              "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/structural_admission_comparison.json",
+              "sha256": "387f7519e0f0ebbc6fed2e2e80dfa5efcfc83ef8d244dbaa60ecb79213cd7b4c",
+              "bytes": 5467
+            }
+          },
+          "content_sha256": "63fe1def22ab272ec68099b27d4b2298374a0a8a98b705e3552467846d527524"
+        }
+      }
+    },
+    "discovery": {
+      "outputs/sirui/": [
+        {
+          "rows": [
+            {
+              "key": "outputs/sirui/",
+              "bytes": 0,
+              "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+              "modified": "2026-07-15T01:28:43.760Z"
+            }
+          ],
+          "children": [
+            "outputs/sirui/algobench-benchmark/",
+            "outputs/sirui/algobench-zero-pair-final/",
+            "outputs/sirui/algobench/",
+            "outputs/sirui/calibration-benchmarks/",
+            "outputs/sirui/calibration-date-selection/",
+            "outputs/sirui/code-archives/",
+            "outputs/sirui/diagnostics/",
+            "outputs/sirui/doris-adaptive-plan-20261009T0925Z/",
+            "outputs/sirui/doris-final-plan-20261009T0931Z/",
+            "outputs/sirui/doris-page-bench-20261009T0910Z/",
+            "outputs/sirui/doris-page-e2e-20261009T0912Z/",
+            "outputs/sirui/environment/",
+            "outputs/sirui/f91-f96-diagnosis-20261008/",
+            "outputs/sirui/factor-speed-20261026/",
+            "outputs/sirui/formal-results/",
+            "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/",
+            "outputs/sirui/foundation-correctness-audit-20261019/",
+            "outputs/sirui/full-recompute-admission-20261020/",
+            "outputs/sirui/imported/",
+            "outputs/sirui/intraday_ml_scheduler_core_canary/",
+            "outputs/sirui/l2-three-second-gate-audit/",
+            "outputs/sirui/lv2_snapshot_workspace/",
+            "outputs/sirui/ml-family-canaries/",
+            "outputs/sirui/ml-no-rf-all14-posthoc/",
+            "outputs/sirui/ml-no-rf-contract/",
+            "outputs/sirui/ml-no-rf-controller-autofix/",
+            "outputs/sirui/ml-no-rf-controller-v2/",
+            "outputs/sirui/ml-no-rf-dag-closure/",
+            "outputs/sirui/ml-no-rf-development/",
+            "outputs/sirui/ml-no-rf-final-development-only/",
+            "outputs/sirui/ml-no-rf-formal-input-fix/",
+            "outputs/sirui/ml-no-rf-formal-input-v10/",
+            "outputs/sirui/ml-no-rf-formal-input-v11/",
+            "outputs/sirui/ml-no-rf-formal-input-v12/",
+            "outputs/sirui/ml-no-rf-formal-input-v13/",
+            "outputs/sirui/ml-no-rf-formal-input-v2/",
+            "outputs/sirui/ml-no-rf-formal-input-v3/",
+            "outputs/sirui/ml-no-rf-formal-input-v4/",
+            "outputs/sirui/ml-no-rf-formal-input-v5/"
+          ],
+          "complete": false,
+          "next_token": "b3V0cHV0cy9zaXJ1aS9tbC1uby1yZi1mb3JtYWwtaW5wdXQtdjUvW21pbmlvX2NhY2hlOnYyLHJldHVybjpd"
+        },
+        {
+          "rows": [],
+          "children": [
+            "outputs/sirui/ml-no-rf-formal-input-v6/",
+            "outputs/sirui/ml-no-rf-formal-input-v7/",
+            "outputs/sirui/ml-no-rf-formal-input-v8/",
+            "outputs/sirui/ml-no-rf-formal-input-v9/",
+            "outputs/sirui/ml-no-rf-lifecycle/",
+            "outputs/sirui/ml-norf-performance-v2/",
+            "outputs/sirui/ml-resource-calibration-v2/",
+            "outputs/sirui/ml-rf-screening-contract/",
+            "outputs/sirui/ml-single-fit-benchmark/",
+            "outputs/sirui/ml-single-fit-causal/",
+            "outputs/sirui/ml-single-fit-test/",
+            "outputs/sirui/native-replay-migration-20261019/",
+            "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/",
+            "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563/",
+            "outputs/sirui/new-factor-prescreen-30s-c-20260903-332dbbb/",
+            "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/",
+            "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/",
+            "outputs/sirui/new-factor-prescreen-30s-f-20260903-3d6b7e9/",
+            "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/",
+            "outputs/sirui/new-factor-prescreen-30s-h-20260903-62e86e3/",
+            "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/",
+            "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/",
+            "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/",
+            "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/",
+            "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/",
+            "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/",
+            "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69/",
+            "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/",
+            "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/",
+            "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/",
+            "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/",
+            "outputs/sirui/new-factor-prescreen-c14-capture-20260903-c75702c/",
+            "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/",
+            "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/",
+            "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/",
+            "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/",
+            "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/",
+            "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/",
+            "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/",
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/"
+          ],
+          "complete": false,
+          "next_token": "b3V0cHV0cy9zaXJ1aS9uZXctZmFjdG9yLXByZXNjcmVlbi1kZXYtcHJvZmlsZS0yMDI2MDkwMy0wOTI2OGE3L1ttaW5pb19jYWNoZTp2MixpZDo2NTgyNjQ4Mi1iOGE2LTRjNmYtOGYzNi1jNjVjYWVjMTQ5M2UscDoxLHM6MF0="
+        },
+        {
+          "rows": [],
+          "children": [
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/",
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/",
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/",
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/",
+            "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/",
+            "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/",
+            "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/",
+            "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/",
+            "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/",
+            "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/",
+            "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/",
+            "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/",
+            "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/",
+            "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9/",
+            "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/",
+            "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/",
+            "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-010631-3852e81/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/",
+            "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/",
+            "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/",
+            "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/",
+            "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/",
+            "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9/",
+            "outputs/sirui/old-factor-bank/",
+            "outputs/sirui/old-factor-sse-visibility-20261007/",
+            "outputs/sirui/open3m-all-order-count-comparison/",
+            "outputs/sirui/open3m-continuous-feasibility/",
+            "outputs/sirui/open3m-directional/",
+            "outputs/sirui/open3m-factor-structure/"
+          ],
+          "complete": false,
+          "next_token": "b3V0cHV0cy9zaXJ1aS9vcGVuM20tZmFjdG9yLXN0cnVjdHVyZS9bbWluaW9fY2FjaGU6djIsaWQ6NjU4MjY0ODItYjhhNi00YzZmLThmMzYtYzY1Y2FlYzE0OTNlLHA6MSxzOjBd"
+        },
+        {
+          "rows": [],
+          "children": [
+            "outputs/sirui/open3m-fixed-history/",
+            "outputs/sirui/open3m-interday-count-comparison/",
+            "outputs/sirui/open3m-interval-extension/",
+            "outputs/sirui/open5m-calibration/",
+            "outputs/sirui/open5m-cancel-lag-reference/",
+            "outputs/sirui/open5m-cancel-lag/",
+            "outputs/sirui/open5m-frozen/",
+            "outputs/sirui/open5m-ml-smoke-runtime/",
+            "outputs/sirui/open5m-ml/",
+            "outputs/sirui/open5m-queue-f16-dm-20261021/",
+            "outputs/sirui/open5m-readiness/",
+            "outputs/sirui/open5m_count_proxy_bank/",
+            "outputs/sirui/open5m_factor_contribution/",
+            "outputs/sirui/open5m_l3_audit/",
+            "outputs/sirui/pair-native-engine-20261027/",
+            "outputs/sirui/pair-native-engine-20261029/",
+            "outputs/sirui/pair-shards-20261026/",
+            "outputs/sirui/pre-factor-method-checks-20261026/",
+            "outputs/sirui/profile-prescreen-300274-79f6131-2/",
+            "outputs/sirui/profile-prescreen-300274-79f6131-warm/",
+            "outputs/sirui/profile-prescreen-300274-79f6131/",
+            "outputs/sirui/profile-prescreen-300274-ad33c4b-warm/",
+            "outputs/sirui/profile-prescreen-300274-ad33c4b/",
+            "outputs/sirui/published/",
+            "outputs/sirui/pure-execution-sample-review-20261022/",
+            "outputs/sirui/server-factor-smoke-20261020/",
+            "outputs/sirui/signal-horizon-decay/",
+            "outputs/sirui/signal-overnight-hold/",
+            "outputs/sirui/sse-adapter-20261023/",
+            "outputs/sirui/sse-adapter-closure-20261023/",
+            "outputs/sirui/sse-adapter-roundtrip-20261008/",
+            "outputs/sirui/sse-calibration-speed-20261025/",
+            "outputs/sirui/sse-clock-runtime-20261010/",
+            "outputs/sirui/sse-clock-sequence-20261010/",
+            "outputs/sirui/sse-clock-v2-seal-20261010/",
+            "outputs/sirui/sse-clock-validation-20261010/",
+            "outputs/sirui/sse-factor-error-audit-20261016/",
+            "outputs/sirui/sse-fintechhi-20260923-001/",
+            "outputs/sirui/sse-formal-reference-20261010/",
+            "outputs/sirui/sse-h2-h3-speed-20261027/"
+          ],
+          "complete": false,
+          "next_token": "b3V0cHV0cy9zaXJ1aS9zc2UtaDItaDMtc3BlZWQtMjAyNjEwMjcvW21pbmlvX2NhY2hlOnYyLGlkOjY1ODI2NDgyLWI4YTYtNGM2Zi04ZjM2LWM2NWNhZWMxNDkzZSxwOjEsczowXQ=="
+        }
+      ]
+    }
+  },
+  "api_bounded_inventory": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:32:06.511190+00:00",
+    "prefixes": [
+      {
+        "prefix": "outputs/sirui/sse-original-v2-20261013/",
+        "complete": false,
+        "pages": 0,
+        "next_token": null,
+        "error": {
+          "type": "StorageError",
+          "message": "对象请求失败：HTTP 0，TimeoutError"
+        },
+        "seconds": 8.013178220018744,
+        "observed_objects": 0,
+        "observed_bytes": 0,
+        "by_type": {},
+        "largest": [],
+        "large_objects": []
+      },
+      {
+        "prefix": "outputs/sirui/sse-public340-calibration-20261026/",
+        "complete": false,
+        "pages": 0,
+        "next_token": null,
+        "error": {
+          "type": "StorageError",
+          "message": "对象请求失败：HTTP 0，TimeoutError"
+        },
+        "seconds": 8.004173930734396,
+        "observed_objects": 0,
+        "observed_bytes": 0,
+        "by_type": {},
+        "largest": [],
+        "large_objects": []
+      },
+      {
+        "prefix": "outputs/sirui/sse-calibration-speed-20261025/",
+        "complete": false,
+        "pages": 0,
+        "next_token": null,
+        "error": {
+          "type": "StorageError",
+          "message": "对象请求失败：HTTP 0，TimeoutError"
+        },
+        "seconds": 8.008701540529728,
+        "observed_objects": 0,
+        "observed_bytes": 0,
+        "by_type": {},
+        "largest": [],
+        "large_objects": []
+      }
+    ]
+  },
+  "native_complete_small_prefix": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:33:30.653946+00:00",
+    "prefix": "outputs/sirui/sse-calibration-speed-20261025/",
+    "client": "mc",
+    "metadata_only": true,
+    "executable": "/usr/local/bin/mc",
+    "returncode": 0,
+    "seconds": 1.4034033305943012,
+    "metadata_bytes": 48031,
+    "raw_metadata_sha256": "1e3d1fb6277d7d169a02e4d1324b992a874bae4da606e93d82cab90c21f27dd4",
+    "stderr": "",
+    "complete": true,
+    "errors": [],
+    "objects": 135,
+    "logical_bytes": 591064400,
+    "largest": [
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/f40-facts.tar.zst",
+        "bytes": 192938420,
+        "etag": "52853df81e82628ba8d6855d02759f2b",
+        "modified": "2026-10-25T03:10:03.399+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/f40-facts.tar.zst",
+        "bytes": 192938420,
+        "etag": "52853df81e82628ba8d6855d02759f2b",
+        "modified": "2026-10-25T03:13:21.997+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/supports.npz",
+        "bytes": 55383157,
+        "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+        "modified": "2026-10-25T03:09:59.115+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/supports.npz",
+        "bytes": 55383157,
+        "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+        "modified": "2026-10-25T03:13:18.418+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+        "bytes": 14507794,
+        "etag": "3d651a42a6237f6575e7b214624a9bf8",
+        "modified": "2026-10-25T03:10:16.675+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+        "bytes": 14507134,
+        "etag": "9c13bd2c0f0394e7ea16a004d443f142",
+        "modified": "2026-10-25T03:13:36.461+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-3.npz",
+        "bytes": 6345943,
+        "etag": "c01a6ab9b55001507be396e8185f41a4",
+        "modified": "2026-10-25T03:17:02.68+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-5.npz",
+        "bytes": 6210407,
+        "etag": "7b2633dca268e4e09dad8bf31c3a850f",
+        "modified": "2026-10-25T03:17:05.45+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-6.npz",
+        "bytes": 6097319,
+        "etag": "18485e57ab148a851595004717ae241d",
+        "modified": "2026-10-25T03:17:06.59+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-2.npz",
+        "bytes": 6009554,
+        "etag": "f2580d6a3de0b2b81458fade4fb2762e",
+        "modified": "2026-10-25T03:17:00.237+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-1.npz",
+        "bytes": 5927228,
+        "etag": "d846d4014c31ae17563558d6e005f967",
+        "modified": "2026-10-25T03:16:58.694+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/f40-facts.tar.zst",
+        "bytes": 4927321,
+        "etag": "bea3d73768b6c079778321862e1fcf08",
+        "modified": "2026-10-25T00:09:14.056+08:00"
+      }
+    ],
+    "large_objects": [
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/f40-facts.tar.zst",
+        "bytes": 192938420,
+        "etag": "52853df81e82628ba8d6855d02759f2b",
+        "modified": "2026-10-25T03:10:03.399+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+        "bytes": 14507794,
+        "etag": "3d651a42a6237f6575e7b214624a9bf8",
+        "modified": "2026-10-25T03:10:16.675+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/supports.npz",
+        "bytes": 55383157,
+        "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+        "modified": "2026-10-25T03:09:59.115+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/f40-facts.tar.zst",
+        "bytes": 192938420,
+        "etag": "52853df81e82628ba8d6855d02759f2b",
+        "modified": "2026-10-25T03:13:21.997+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+        "bytes": 14507134,
+        "etag": "9c13bd2c0f0394e7ea16a004d443f142",
+        "modified": "2026-10-25T03:13:36.461+08:00"
+      },
+      {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/supports.npz",
+        "bytes": 55383157,
+        "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+        "modified": "2026-10-25T03:13:18.418+08:00"
+      }
+    ],
+    "counts": {
+      "telemetry_bytes": 0,
+      "parquet_bytes": 0
+    }
+  },
+  "native_bounded_larger_prefixes": {
+    "account": "wenjie",
+    "snapshot_utc": "2026-10-31T02:34:00.659767+00:00",
+    "client": "mc",
+    "metadata_only": true,
+    "prefixes": [
+      {
+        "prefix": "outputs/sirui/sse-original-v2-20261013/",
+        "returncode": 124,
+        "seconds": 25.11840456351638,
+        "metadata_bytes": 0,
+        "raw_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "",
+        "complete": false,
+        "errors": [],
+        "objects": 0,
+        "logical_bytes": 0,
+        "by_child": {},
+        "largest": [],
+        "large_telemetry": []
+      },
+      {
+        "prefix": "outputs/sirui/sse-public340-calibration-20261026/",
+        "returncode": 124,
+        "seconds": 25.121081987395883,
+        "metadata_bytes": 0,
+        "raw_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "",
+        "complete": false,
+        "errors": [],
+        "objects": 0,
+        "logical_bytes": 0,
+        "by_child": {},
+        "largest": [],
+        "large_telemetry": []
+      },
+      {
+        "prefix": "outputs/sirui/sse-h2-h3-speed-20261027/",
+        "returncode": 124,
+        "seconds": 25.12137583643198,
+        "metadata_bytes": 0,
+        "raw_metadata_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "",
+        "complete": false,
+        "errors": [],
+        "objects": 0,
+        "logical_bytes": 0,
+        "by_child": {},
+        "largest": [],
+        "large_telemetry": []
+      },
+      {
+        "prefix": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/",
+        "returncode": 124,
+        "seconds": 25.121674429625273,
+        "metadata_bytes": 341848,
+        "raw_metadata_sha256": "89e28a4f9a9e8806e25869ee21931cfa922b7dd88f1800f4e9877446d3b3847f",
+        "stderr": "",
+        "complete": false,
+        "errors": [],
+        "objects": 999,
+        "logical_bytes": 28304937164,
+        "by_child": {
+          "ACCOUNT_CAPACITY_BASELINE.json": {
+            "objects": 1,
+            "bytes": 647,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "COMPLETE.json": {
+            "objects": 1,
+            "bytes": 12293,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "D8_H3_DETERMINISM.json": {
+            "objects": 1,
+            "bytes": 1560,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "D8_P75_DATE.json": {
+            "objects": 1,
+            "bytes": 233,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "FROZEN_KERNEL_SCALE_BUNDLE.json": {
+            "objects": 1,
+            "bytes": 14382,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "FROZEN_STRUCTURAL_BUNDLE.json": {
+            "objects": 1,
+            "bytes": 1529025,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "STOPPED.json": {
+            "objects": 1,
+            "bytes": 1876,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "account_sql.json": {
+            "objects": 1,
+            "bytes": 135,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "admission.json": {
+            "objects": 1,
+            "bytes": 3743,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "allocator-comparison-result.json": {
+            "objects": 1,
+            "bytes": 4854,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "attempts": {
+            "objects": 3,
+            "bytes": 7890,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "capacity.json": {
+            "objects": 1,
+            "bytes": 3749,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "closeout-20261031": {
+            "objects": 5,
+            "bytes": 104301962,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "daily_capacity.json": {
+            "objects": 1,
+            "bytes": 568,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          },
+          "daily_supports": {
+            "objects": 979,
+            "bytes": 28199054247,
+            "telemetry_bytes": 0,
+            "parquet_bytes": 0
+          }
+        },
+        "largest": [
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-10-09/f40-facts.tar.zst",
+            "bytes": 160842984,
+            "etag": "a981760c5282fd2bf7c48201c1ee4fe0",
+            "modified": "2026-10-30T06:50:51.066+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-12-10/f40-facts.tar.zst",
+            "bytes": 159522130,
+            "etag": "2a9d963efa08be8353dd4f45dd936d24",
+            "modified": "2026-10-30T08:21:08.629+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-11-08/f40-facts.tar.zst",
+            "bytes": 158683684,
+            "etag": "73b78df05e89553330488a223c00874c",
+            "modified": "2026-10-30T08:09:29.43+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-09-30/f40-facts.tar.zst",
+            "bytes": 154123895,
+            "etag": "730e81f0d77d0a1ac904d074a4f738bd",
+            "modified": "2026-10-30T06:50:25.326+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2025-04-07/f40-facts.tar.zst",
+            "bytes": 151168254,
+            "etag": "34e057b54a4c7cc3ff873adcd260edc8",
+            "modified": "2026-10-30T09:50:07.327+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2025-04-08/f40-facts.tar.zst",
+            "bytes": 148900298,
+            "etag": "b038fb83aeec0176b71e605e29552b55",
+            "modified": "2026-10-30T09:54:00.698+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2025-04-10/f40-facts.tar.zst",
+            "bytes": 142294261,
+            "etag": "ea2d7d42c6ccc241ea51362a9d8a2fb5",
+            "modified": "2026-10-30T09:54:10.66+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-11-07/f40-facts.tar.zst",
+            "bytes": 142076046,
+            "etag": "32abd033bd4b3f074e1822da42ab7447",
+            "modified": "2026-10-30T08:09:11.369+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2024-10-10/f40-facts.tar.zst",
+            "bytes": 141660344,
+            "etag": "5c5fda50d2ead01907a7bf2f43380227",
+            "modified": "2026-10-30T06:50:46.695+08:00"
+          },
+          {
+            "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_supports/date=2025-04-09/f40-facts.tar.zst",
+            "bytes": 140472909,
+            "etag": "dc9bb5fef5029f14a82105d726004a86",
+            "modified": "2026-10-30T09:53:59.629+08:00"
+          }
+        ],
+        "large_telemetry": []
+      }
+    ]
+  }
+}

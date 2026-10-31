@@ -1,0 +1,410 @@
+{
+  "schema_version": "storage-audit-filesystem-v1",
+  "snapshot": {
+    "snapshot_utc": "2026-10-31T02:28:15.297410+00:00",
+    "account": "wangly",
+    "uid": 1007,
+    "read_only": true,
+    "quota": {
+      "returncode": 0,
+      "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6042356  10000000 10000000           60081       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "home_mount": {
+      "returncode": 0,
+      "stdout": "TARGET SOURCE    FSTYPE OPTIONS\n/      /dev/sdi2 ext4   rw,relatime,quota,usrquota,grpquota,stripe=64\n",
+      "stderr": ""
+    },
+    "s3_mount": {
+      "returncode": 0,
+      "stdout": "TARGET                 SOURCE FSTYPE    OPTIONS\n/home/wangly/hdd-store s3fs   fuse.s3fs rw,relatime,user_id=0,group_id=0,allow_other\n",
+      "stderr": ""
+    },
+    "tmp_mount": {
+      "returncode": 0,
+      "stdout": "TARGET SOURCE FSTYPE OPTIONS\n/tmp   tmpfs  tmpfs  rw,nosuid,nodev,size=393808360k,nr_inodes=1048576,inode64,usrquota\n",
+      "stderr": ""
+    },
+    "processes": {
+      "returncode": 0,
+      "stdout": "    PID    PPID     ELAPSED %CPU   RSS COMMAND\n 353476  531847 21-15:50:12  0.0  3268 dbus-daemon\n 531847       1 46-17:15:30  0.0 12320 systemd\n 531849  531847 46-17:15:30  0.0  2548 (sd-pam)\n 532229       1 46-17:15:19  0.0  8664 code-645f29cc31\n1145213       1    05:28:02  0.0 13512 python3.14\n1145219 1145213    05:28:02  0.4 29556 python3.14\n1145256 1145219    05:27:59  0.0 17936 python3.14\n1145263 1145256    05:27:59 43.1 30499332 python\n1145768 1145263    05:27:44  0.0 14032 python\n1145769 1145263    05:27:44  0.0 409600 python\n1218096 1145769    04:47:46 75.8 1239208 python\n1218099 1145769    04:47:46 77.8 1299272 python\n1218100 1145769    04:47:46 75.7 870620 python\n1218101 1145769    04:47:46 75.7 1159932 python\n1218102 1145769    04:47:46 75.7 1482360 python\n1218103 1145769    04:47:46 75.6 1408532 python\n1218104 1145769    04:47:46 75.8 1394812 python\n1218105 1145769    04:47:46 75.3 1018088 python\n1218106 1145769    04:47:46 75.7 1464232 python\n1218107 1145769    04:47:46 75.5 1234140 python\n1218108 1145769    04:47:46 75.7 1378516 python\n1218109 1145769    04:47:46 75.3 1455684 python\n1220020 1145769    04:46:57 75.5 1326588 python\n1220021 1145769    04:46:57 76.0 1085108 python\n1220022 1145769    04:46:57 75.4 1170268 python\n1220023 1145769    04:46:57 76.0 990132 python\n2249371 2249293       00:00  0.0  7820 sshd-session\n2249376 2249371       00:00  2.3 13776 python3.14\n2249406 2249376       00:00  0.0  7888 timeout\n2249407 2249406       00:00  0.0  5620 ps\n",
+      "stderr": ""
+    },
+    "scopes": {
+      "returncode": 0,
+      "stdout": "guard-szse-v6-production-run-r11-8e0e0660.scope loaded active running [systemd-run] /usr/bin/python3.14 /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/exit-code --ready-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/ready --start-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/start --release-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/release --command-timing-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/command-timing.json --timeout 600 --guard-pid 1145219 -- /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wangly/src/sirui-quant-research/scripts/run_corrected344_factor_production.py run --method v3 --input-preflight /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json --accepted-preflight /home/wangly/.local/state/sirui/szse-z3-speed-20261027/v6-formal-d-20261029-r04-inputs/input-preflight.json --state-root /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z --resource-config /home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_speed_v6.json --output-root /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank --scratch-root /tmp/wangly-corrected344-v3-production-20261029T160636Z/scratch --hot-root /tmp/wangly-corrected344-v3-production-20261029T160636Z --expected-revision afb6f96dd0d422c5104b38d131f4e38143d90050 --attempt production-r07 --overlap-days 2 --complete-process-sample /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/v6-formal-d-20261029-r04/complete_process_sample.json --expected-sample-sha256 0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e --account-baseline /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json --object-publication-prefix sirui-wangly/wangly --object-publication-mount /home/wangly/hdd-store --selected-execution-compatibility /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json --resume-existing --resume-existing --resume-existing\ninit.scope                                      loaded active running System and Service Manager\n",
+      "stderr": ""
+    },
+    "home_usage": {
+      "returncode": 0,
+      "stdout": "398770176\t/home/wangly/.cursor-server/bin\n205643776\t/home/wangly/.cursor-server/data\n2367488\t/home/wangly/.cursor-server/extensions\n606785536\t/home/wangly/.cursor-server\n348160\t/home/wangly/lib/sirui-result-transfer\n352256\t/home/wangly/lib\n4096\t/home/wangly/.nv/ComputeCache\n8192\t/home/wangly/.nv\n4096\t/home/wangly/.config/sirui\n20480\t/home/wangly/.config/Code\n4096\t/home/wangly/.config/matplotlib\n20480\t/home/wangly/.config/sirui-github-deploy\n53248\t/home/wangly/.config\n8192\t/home/wangly/.cursor/plugins\n446464\t/home/wangly/.cursor/skills-cursor\n40108032\t/home/wangly/.cursor/projects\n40574976\t/home/wangly/.cursor\n1265479680\t/home/wangly/src/sirui-quant-research\n1265516544\t/home/wangly/src\n45056\t/home/wangly/.copilot/logs\n4096\t/home/wangly/.copilot/ide\n57344\t/home/wangly/.copilot\n2425016320\t/home/wangly/.local/state\n81866752\t/home/wangly/.local/share\n4096\t/home/wangly/.local/bin\n2506891264\t/home/wangly/.local\n12288\t/home/wangly/.mc/share\n8192\t/home/wangly/.mc/certs\n28672\t/home/wangly/.mc\n1344413696\t/home/wangly/.vscode-server/cli\n20000768\t/home/wangly/.vscode-server/data\n2658304\t/home/wangly/.vscode-server/extensions\n1436942336\t/home/wangly/.vscode-server\n4096\t/home/wangly/rql2_venv/include\n328400896\t/home/wangly/rql2_venv/lib\n49152\t/home/wangly/rql2_venv/bin\n328466432\t/home/wangly/rql2_venv\n270336\t/home/wangly/.dotnet/corefx\n274432\t/home/wangly/.dotnet\n8192\t/home/wangly/.cache/sirui-retention-review-20261015\n925696\t/home/wangly/.cache/sirui-storage-cleanup-20260911-r01\n8192\t/home/wangly/.cache/sirui-retention-second-audit-20261015\n8192\t/home/wangly/.cache/sirui-final-retirement-20261015\n8192\t/home/wangly/.cache/sirui-audit-retention-20261015\n20480\t/home/wangly/.cache/sirui-wangly-write-check-20261016T031534Z\n294912\t/home/wangly/.cache/pip\n8192\t/home/wangly/.cache/sirui-order-release-control\n8192\t/home/wangly/.cache/copilot\n8192\t/home/wangly/.cache/sirui-model328-cleanup-20261014\n8192\t/home/wangly/.cache/sirui-rw-status-20261015T1002Z\n12288\t/home/wangly/.cache/Microsoft\n49152\t/home/wangly/.cache/matplotlib\n8192\t/home/wangly/.cache/sirui-s3-cleanup-20261015\n1384448\t/home/wangly/.cache\n6187368448\t/home/wangly\n",
+      "stderr": ""
+    },
+    "tmp_usage": {
+      "top_level_owned_entries": 40,
+      "nonzero_entries": [
+        {
+          "path": "/tmp/wangly-sirui-server-environment",
+          "allocated_bytes": 527441920
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027",
+          "allocated_bytes": 497700864
+        },
+        {
+          "path": "/tmp/wangly-corrected344-v3-production-20261029T160636Z",
+          "allocated_bytes": 442867712
+        },
+        {
+          "path": "/tmp/.tmptNd3zC",
+          "allocated_bytes": 68644864
+        },
+        {
+          "path": "/tmp/wangly-szse-cpp-final-20261029",
+          "allocated_bytes": 46489600
+        },
+        {
+          "path": "/tmp/wangly-structural-multidate-control-linux-r01",
+          "allocated_bytes": 6963200
+        },
+        {
+          "path": "/tmp/sirui-formal-progress",
+          "allocated_bytes": 5726208
+        },
+        {
+          "path": "/tmp/wangly-f40-baseline-unit-r03\r",
+          "allocated_bytes": 24576
+        },
+        {
+          "path": "/tmp/structural-control-publication-bshbnycp",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-launch-r03.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-resume-r04.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-resume-r03.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-resume-r02.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-launch-r02.log",
+          "allocated_bytes": 4096
+        },
+        {
+          "path": "/tmp/wangly-v7-admission-launch-r01.log",
+          "allocated_bytes": 4096
+        }
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "boundary": "one du invocation; hardlinks counted once across targets; not predicted deletion savings"
+    },
+    "repository": {
+      "revision": {
+        "returncode": 0,
+        "stdout": "afb6f96dd0d422c5104b38d131f4e38143d90050\n",
+        "stderr": ""
+      },
+      "status": {
+        "returncode": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "worktrees": {
+        "returncode": 0,
+        "stdout": "worktree /home/wangly/src/sirui-quant-research\nHEAD afb6f96dd0d422c5104b38d131f4e38143d90050\nbranch refs/heads/main\n\n",
+        "stderr": ""
+      }
+    }
+  },
+  "details": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T02:29:48.051127+00:00",
+    "details": {
+      "/home/wangly/.local/state/sirui": {
+        "returncode": 0,
+        "stdout": "4632576\t/home/wangly/.local/state/sirui/storage-cleanup-20261025\n302194688\t/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z\n1871872\t/home/wangly/.local/state/sirui/artifact-retirements\n1675264\t/home/wangly/.local/state/sirui/storage-principles\n68009984\t/home/wangly/.local/state/sirui/szse-z3-speed-20261027\n238493696\t/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z\n30015488\t/home/wangly/.local/state/sirui/szse-v6-production-20261029\n13758464\t/home/wangly/.local/state/sirui/corrected344-p75-20261024\n135168\t/home/wangly/.local/state/sirui/corrected344-production-20261024\n10194944\t/home/wangly/.local/state/sirui/szse-t1-structural-20261026\n266240\t/home/wangly/.local/state/sirui/s3-cleanup-20261024\n6381568\t/home/wangly/.local/state/sirui/structural-multidate-20261023\n19034112\t/home/wangly/.local/state/sirui/f40-full-period-20261024\n148705280\t/home/wangly/.local/state/sirui/order-audit-releases\n1042653184\t/home/wangly/.local/state/sirui/accepted-detail-summaries\n429273088\t/home/wangly/.local/state/sirui/trial-retirements\n151552\t/home/wangly/.local/state/sirui/model328-final-cleanup-20261016\n19648512\t/home/wangly/.local/state/sirui/storage-cleanup-20261030\n5484544\t/home/wangly/.local/state/sirui/structural-p75-cleanup-20261022\n7544832\t/home/wangly/.local/state/sirui/szse-cpp-final-20261029\n71872512\t/home/wangly/.local/state/sirui/preproduction-cleanup-20261029\n3510272\t/home/wangly/.local/state/sirui/structural-best-continuation-20261023\n2425516032\t/home/wangly/.local/state/sirui\n",
+        "stderr": ""
+      },
+      "/home/wangly/.vscode-server/cli/servers": {
+        "returncode": 0,
+        "stdout": "672096256\t/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf\n4096\t/home/wangly/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c.staging-be1f5fb6-505b-4001-a699-21aa1154e636\n672120832\t/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7\n4096\t/home/wangly/.vscode-server/cli/servers/.locks\n1344233472\t/home/wangly/.vscode-server/cli/servers\n",
+        "stderr": ""
+      },
+      "/home/wangly/src/sirui-quant-research/.git": {
+        "returncode": 0,
+        "stdout": "32768\t/home/wangly/src/sirui-quant-research/.git/logs\n69632\t/home/wangly/src/sirui-quant-research/.git/hooks\n580227072\t/home/wangly/src/sirui-quant-research/.git/objects\n28672\t/home/wangly/src/sirui-quant-research/.git/refs\n8192\t/home/wangly/src/sirui-quant-research/.git/info\n581922816\t/home/wangly/src/sirui-quant-research/.git\n",
+        "stderr": ""
+      },
+      "/tmp/wangly-szse-z3-speed-20261027": {
+        "returncode": 0,
+        "stdout": "0\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-verification-20261029\n2801664\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-d-20261029-r04\n2801664\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-c-20261029-r04\n2211840\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r04\n1208320\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r02\n974848\t/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r01\n3133440\t/tmp/wangly-szse-z3-speed-20261027/cpp-speed-final-r01\n3129344\t/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r03\n3112960\t/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r02\n221184\t/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r01\n1196032\t/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02\n970752\t/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r01\n3104768\t/tmp/wangly-szse-z3-speed-20261027/speed-lifecycle-constant-r01\n2723840\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v8-r01\n110592\t/tmp/wangly-szse-z3-speed-20261027/lifecycle-constant-linux-r01\n3100672\t/tmp/wangly-szse-z3-speed-20261027/speed-column-array-text-r01\n2723840\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v7-r01\n1597440\t/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02\n40960\t/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r01\n3088384\t/tmp/wangly-szse-z3-speed-20261027/speed-f40-input-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01\n2732032\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v6-r01\n2301952\t/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01\n3137536\t/tmp/wangly-szse-z3-speed-20261027/speed-window-identity-trigger-r01\n5468160\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v5-r01\n5902336\t/tmp/wangly-szse-z3-speed-20261027/speed-source-buffer-r01\n5472256\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v4-r02\n0\t/tmp/wangly-szse-z3-speed-20261027/execution-array-linux-r02\n0\t/tmp/wangly-szse-z3-speed-20261027/source-backlog-linux-r02\n0\t/tmp/wangly-szse-z3-speed-20261027/source-backlog-linux-r01\n5865472\t/tmp/wangly-szse-z3-speed-20261027/speed-three-inflight-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/three-inflight-linux-r01\n8196096\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v3-r02\n3104768\t/tmp/wangly-szse-z3-speed-20261027/speed-quote-project-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/quote-project-linux-r01\n20557824\t/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01\n2301952\t/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-000001-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/gc-diagnostic-linux-r01\n5455872\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v2-r02\n3100672\t/tmp/wangly-szse-z3-speed-20261027/speed-arrays-sparse-r01\n21364736\t/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04\n3092480\t/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r04\n0\t/tmp/wangly-szse-z3-speed-20261027/arrays-sparse-linux-r01\n3092480\t/tmp/wangly-szse-z3-speed-20261027/speed-urgency-r01\n3104768\t/tmp/wangly-szse-z3-speed-20261027/speed-context-r01\n8179712\t/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-r01\n3129344\t/tmp/wangly-szse-z3-speed-20261027/speed-sequence-r01\n110592\t/tmp/wangly-szse-z3-speed-20261027/sequence-linux-r02\n3108864\t/tmp/wangly-szse-z3-speed-20261027/speed-queue-reuse-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/queue-reuse-linux-r01\n3108864\t/tmp/wangly-szse-z3-speed-20261027/speed-early-extract-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/early-extraction-linux-r01\n3084288\t/tmp/wangly-szse-z3-speed-20261027/speed-columnar-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/columnar-replay-linux-r01\n3084288\t/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r02\n3096576\t/tmp/wangly-szse-z3-speed-20261027/speed-text-r02\n3084288\t/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r01\n3092480\t/tmp/wangly-szse-z3-speed-20261027/speed-text-r01\n122880\t/tmp/wangly-szse-z3-speed-20261027/sz8-summary-pytest-r01\n83165184\t/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04\n110592\t/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r04\n12296192\t/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03\n16384\t/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r03\n12537856\t/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r02\n6049792\t/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r02\n974848\t/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r01\n6033408\t/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r01\n241664\t/tmp/wangly-szse-z3-speed-20261027/native-sz8-e5-r01\n3076096\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r09\n0\t/tmp/wangly-szse-z3-speed-20261027/shared-depth-registration-unit-r04\n3076096\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r08\n0\t/tmp/wangly-szse-z3-speed-20261027/publication-barrier-unit-r03\n0\t/tmp/wangly-szse-z3-speed-20261027/publication-barrier-unit-r02\n2588672\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r04\n0\t/tmp/wangly-szse-z3-speed-20261027/compensated-matrix-unit-r01\n1724416\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r03\n2142208\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r02\n204800\t/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/stock-matrix-unit-r02\n0\t/tmp/wangly-szse-z3-speed-20261027/unified-unit-r01\n983040\t/tmp/wangly-szse-z3-speed-20261027/speed-matrix-memory-r01\n110592\t/tmp/wangly-szse-z3-speed-20261027/memory-matrix-unit-r01\n7208960\t/tmp/wangly-szse-z3-speed-20261027/matrix-unit-r02\n1855488\t/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03\n29126656\t/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu\n868352\t/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r01\n8237056\t/tmp/wangly-szse-z3-speed-20261027/profile-tools-r01\n3063808\t/tmp/wangly-szse-z3-speed-20261027/speed-cpu-r01\n3039232\t/tmp/wangly-szse-z3-speed-20261027/profile-000001-r04\n1007616\t/tmp/wangly-szse-z3-speed-20261027/speed-inventory-r01\n28672\t/tmp/wangly-szse-z3-speed-20261027/inventory-probe\n0\t/tmp/wangly-szse-z3-speed-20261027/baseline-readback\n2945024\t/tmp/wangly-szse-z3-speed-20261027/speed-baseline-r02\n2383872\t/tmp/wangly-szse-z3-speed-20261027/z3-d-r04\n3149824\t/tmp/wangly-szse-z3-speed-20261027/profile-000001-r03\n188416\t/tmp/wangly-szse-z3-speed-20261027/speed-baseline-r01\n0\t/tmp/wangly-szse-z3-speed-20261027/z3-gate-r03\n2383872\t/tmp/wangly-szse-z3-speed-20261027/z3-d-r03\n2383872\t/tmp/wangly-szse-z3-speed-20261027/z3-c-r03\n1794048\t/tmp/wangly-szse-z3-speed-20261027/z3-b-r03\n0\t/tmp/wangly-szse-z3-speed-20261027/z3-gate-r02\n2375680\t/tmp/wangly-szse-z3-speed-20261027/z3-d-r02\n2375680\t/tmp/wangly-szse-z3-speed-20261027/z3-c-r02\n1785856\t/tmp/wangly-szse-z3-speed-20261027/z3-b-r02\n0\t/tmp/wangly-szse-z3-speed-20261027/metrics-readback\n0\t/tmp/wangly-szse-z3-speed-20261027/z3-gate-r01\n2301952\t/tmp/wangly-szse-z3-speed-20261027/z3-d-r01\n2301952\t/tmp/wangly-szse-z3-speed-20261027/z3-c-r01\n823296\t/tmp/wangly-szse-z3-speed-20261027/z3-b-r01\n30195712\t/tmp/wangly-szse-z3-speed-20261027/numba\n64684032\t/tmp/wangly-szse-z3-speed-20261027/pycache\n497700864\t/tmp/wangly-szse-z3-speed-20261027\n",
+        "stderr": ""
+      }
+    },
+    "git_objects": {
+      "returncode": 0,
+      "stdout": "count: 76\nsize: 716.00 KiB\nin-pack: 100698\npacks: 7\nsize-pack: 529.22 MiB\nprune-packable: 76\ngarbage: 5\nsize-garbage: 22.72 MiB\n",
+      "stderr": "warning: garbage found: .git/objects/pack/tmp_pack_8vBdZV\nwarning: garbage found: .git/objects/pack/tmp_pack_gtu7Qv\nwarning: garbage found: .git/objects/pack/tmp_pack_jYI8nn\nwarning: garbage found: .git/objects/pack/tmp_pack_43QQbA\nwarning: garbage found: .git/objects/pack/tmp_pack_oSkLgA\n"
+    },
+    "temp_download": [
+      {
+        "path": "/tmp/.tmptNd3zC/vscode-server-linux-x64.tar.gz",
+        "bytes": 68643984,
+        "allocated_bytes": 68644864,
+        "uid": 1007,
+        "dev": 36,
+        "nlink": 1,
+        "mode": 33204,
+        "mtime_ns": 1793325057819268400
+      }
+    ],
+    "references": {
+      "/tmp/.tmptNd3zC": {
+        "no_live_reference_found": true
+      },
+      "/tmp/wangly-szse-z3-speed-20261027": {
+        "no_live_reference_found": true
+      },
+      "/home/wangly/.local/state/sirui/trial-retirements": {
+        "no_live_reference_found": true
+      },
+      "/home/wangly/.local/state/sirui/accepted-detail-summaries": {
+        "no_live_reference_found": true
+      },
+      "/home/wangly/src/sirui-quant-research": {
+        "matches": [
+          "1145213",
+          "1145219",
+          "1145256",
+          "1145263",
+          "1145768",
+          "1145769",
+          "1218096",
+          "1218099",
+          "1218100",
+          "1218101",
+          "1218102",
+          "1218103",
+          "1218104",
+          "1218105",
+          "1218106",
+          "1218107",
+          "1218108",
+          "1218109",
+          "1220020",
+          "1220021",
+          "1220022",
+          "1220023"
+        ],
+        "unreadable": []
+      },
+      "/tmp/wangly-corrected344-v3-production-20261029T160636Z": {
+        "matches": [
+          "1145213",
+          "1145219",
+          "1145256",
+          "1145263",
+          "1145769",
+          "1218096",
+          "1218099",
+          "1218100",
+          "1218101",
+          "1218102",
+          "1218103",
+          "1218104",
+          "1218105",
+          "1218106",
+          "1218107",
+          "1218108",
+          "1218109",
+          "1220020",
+          "1220021",
+          "1220022",
+          "1220023"
+        ],
+        "unreadable": []
+      }
+    }
+  },
+  "packages": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T02:32:48.469875+00:00",
+    "packages": {
+      "/tmp/.tmptNd3zC/vscode-server-linux-x64.tar.gz": {
+        "error": "EOFError",
+        "message": "Compressed file ended before the end-of-stream marker was reached"
+      }
+    },
+    "installed_servers": [
+      {
+        "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+        "product": {
+          "nameShort": "Code",
+          "version": "1.144.0",
+          "commit": "2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+          "date": "2026-10-27T20:18:03Z",
+          "quality": "stable"
+        }
+      },
+      {
+        "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7",
+        "product": {
+          "nameShort": "Code",
+          "version": "1.143.1",
+          "commit": "e646868227c3e3a9e3f24277c8c7220be42c0be7",
+          "date": "2026-10-22T17:23:22Z",
+          "quality": "stable"
+        }
+      }
+    ]
+  },
+  "candidate_file_identities": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T02:34:44.099162+00:00",
+    "files": [
+      {
+        "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_8vBdZV",
+        "uid": 1007,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 2949119,
+        "allocated_bytes": 2949120,
+        "mtime_ns": 1793287142828759300,
+        "sha256": "fd413cc645e740ae678469296b0f5361d5aba9ebcb66e553c70637e5d0375fab",
+        "pack_header_hex": "5041434b0000000200000077",
+        "pack_trailer_sha1": "0989fbb1e5f044caf3fa35eb059b48a2bcb4ff32",
+        "computed_pack_sha1": "e6a4106135c75550d6bb87096fd8c5a973cb9582",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_gtu7Qv",
+        "uid": 1007,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 3948543,
+        "allocated_bytes": 3948544,
+        "mtime_ns": 1793291968339753000,
+        "sha256": "d88ebbc36120a83d50146e0ad396c887dd4139dac28e5a2d01ee166a9991b570",
+        "pack_header_hex": "5041434b00000002000000d8",
+        "pack_trailer_sha1": "e1c39bd1c62f7b3ece30f051c01e7fe90df8c237",
+        "computed_pack_sha1": "2f713b67c1be2a3708078992af69ae14111a70d9",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_jYI8nn",
+        "uid": 1007,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 6447103,
+        "allocated_bytes": 6447104,
+        "mtime_ns": 1793328062248566500,
+        "sha256": "f976434859422593f05753f716c75a952357bd0e8919aac88133a934b05e0bdc",
+        "pack_header_hex": "5041434b0000000200000249",
+        "pack_trailer_sha1": "5604b0113ceceabfeede9ccf86e37df0547ffdfa",
+        "computed_pack_sha1": "30fa4bc75c6e15e6217dc4b7e97df3824d75d123",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_43QQbA",
+        "uid": 1007,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 3481599,
+        "allocated_bytes": 3481600,
+        "mtime_ns": 1793286956916952800,
+        "sha256": "d95d8d4a2a60f63c12fe58a66840bd681f3c5f50ef356676cc8d4d3993102888",
+        "pack_header_hex": "5041434b000000020000050e",
+        "pack_trailer_sha1": "909fed480f34b2bf1cbd49bd85817616025f194e",
+        "computed_pack_sha1": "4088f76a0a37b233bfc1ae8734419ea03fe5483e",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_oSkLgA",
+        "uid": 1007,
+        "dev": 2178,
+        "mode": 33060,
+        "nlink": 1,
+        "bytes": 6995967,
+        "allocated_bytes": 6995968,
+        "mtime_ns": 1793292319707646700,
+        "sha256": "32f879df6eec6bd299564f3bd7e7e1ee25a2ce1fa4a19b724bc662282f6548a8",
+        "pack_header_hex": "5041434b00000002000000d8",
+        "pack_trailer_sha1": "36c33591c64ee498ce35cc7901efa563316e4322",
+        "computed_pack_sha1": "b2ec1fb0f9933761c0785c0e241de2878bca056f",
+        "valid_pack_sha1": false,
+        "stable_identity": true,
+        "no_live_reference_found": true
+      },
+      {
+        "path": "/tmp/.tmptNd3zC/vscode-server-linux-x64.tar.gz",
+        "uid": 1007,
+        "dev": 36,
+        "mode": 33204,
+        "nlink": 1,
+        "bytes": 68643984,
+        "allocated_bytes": 68644864,
+        "mtime_ns": 1793325057819268400,
+        "sha256": "8843ebdda62371935e038fd68d8a4c85fd90d98584b80299cf5d83a7e36966cc",
+        "stable_identity": true,
+        "no_live_reference_found": true
+      }
+    ]
+  },
+  "final_state": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T02:37:09.184895+00:00",
+    "read_only": true,
+    "quota": {
+      "returncode": 0,
+      "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6044096  10000000 10000000           60081       0       0        \n",
+      "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+    },
+    "active_scopes": {
+      "returncode": 0,
+      "stdout": "guard-szse-v6-production-run-r11-8e0e0660.scope loaded active running [systemd-run] /usr/bin/python3.14 /home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/exit-code --ready-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/ready --start-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/start --release-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/release --command-timing-file /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime/guard-szse-v6-production-run-r11-8e0e0660.scope-g_9k9w1g/command-timing.json --timeout 600 --guard-pid 1145219 -- /tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wangly/src/sirui-quant-research/scripts/run_corrected344_factor_production.py run --method v3 --input-preflight /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json --accepted-preflight /home/wangly/.local/state/sirui/szse-z3-speed-20261027/v6-formal-d-20261029-r04-inputs/input-preflight.json --state-root /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z --resource-config /home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_model328_resources_speed_v6.json --output-root /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank --scratch-root /tmp/wangly-corrected344-v3-production-20261029T160636Z/scratch --hot-root /tmp/wangly-corrected344-v3-production-20261029T160636Z --expected-revision afb6f96dd0d422c5104b38d131f4e38143d90050 --attempt production-r07 --overlap-days 2 --complete-process-sample /home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/v6-formal-d-20261029-r04/complete_process_sample.json --expected-sample-sha256 0a067a13e1857299002fa9a2f8f1e397c6cab6d1ac2e0d738b6da35304998e7e --account-baseline /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json --object-publication-prefix sirui-wangly/wangly --object-publication-mount /home/wangly/hdd-store --selected-execution-compatibility /home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json --resume-existing --resume-existing --resume-existing\ninit.scope                                      loaded active running System and Service Manager\n",
+      "stderr": ""
+    },
+    "git_revision": {
+      "returncode": 0,
+      "stdout": "afb6f96dd0d422c5104b38d131f4e38143d90050\n",
+      "stderr": ""
+    },
+    "runtime_parameters": {
+      "outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json": {
+        "key": "outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "bytes": 3079393,
+        "etag": "\"d3e0e776754f89d6f7114896b7a0a070\"",
+        "modified": "Mon, 26 Oct 2026 18:20:27 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      }
+    }
+  },
+  "listing_process_closeout": {
+    "account": "wangly",
+    "snapshot_utc": "2026-10-31T02:40:21.615935+00:00",
+    "recursive_mc_listing_processes": []
+  }
+}
