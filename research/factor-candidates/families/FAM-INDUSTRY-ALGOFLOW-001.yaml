@@ -158,13 +158,14 @@ status: idea
 variants:
 - variant_id: VAR-INDUSTRY-ALGOFLOW-001-01
   family_id: FAM-INDUSTRY-ALGOFLOW-001
-  definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。
+  definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。 有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
   inputs:
   - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
   - 有效沪深A股名单和交易状态：最晚09:35已知
   - 申万一级历史行业成员：T-1已生效且已公开
   computed_form: industry_relative
-  basis: PLAN C.5、审核4.2低成本版本；族observation报告a“同行有效成员少于5只时缺失”。
+  basis: PLAN C.5、审核4.2低成本版本；族observation报告a“同行有效成员少于5只时缺失”。；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
@@ -174,13 +175,14 @@ variants:
 - variant_id: VAR-INDUSTRY-ALGOFLOW-001-02
   family_id: FAM-INDUSTRY-ALGOFLOW-001
   definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
   inputs:
   - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
   - 有效沪深A股名单和交易状态：最晚09:35已知
   - 申万一级历史行业成员：T-1已生效且已公开
   - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
   computed_form: ts_zscore_own_history
-  basis: PLAN C.5、审核4.2低成本版本；族observation报告a“同行有效成员少于5只时缺失”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  basis: PLAN C.5、审核4.2低成本版本；族observation报告a“同行有效成员少于5只时缺失”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935

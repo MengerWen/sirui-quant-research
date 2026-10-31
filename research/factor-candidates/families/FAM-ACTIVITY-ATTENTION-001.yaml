@@ -81,26 +81,28 @@ variants:
   inputs: &id001
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   computed_form: vs_prior_window
-  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。
+  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-ATTENTION-001-02
   family_id: FAM-ACTIVITY-ATTENTION-001
   definition: T-1单边成交股数除以T-1当时可知流通股本的原始日换手；股本不可知或非正时缺失。
   inputs: *id001
   computed_form: raw
-  basis: 族observation：“先用单边成交股数除以当日可用流通股本得到历史日换手”；computed_forms=raw。
+  basis: 族observation：“先用单边成交股数除以当日可用流通股本得到历史日换手”；computed_forms=raw。；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-ATTENTION-001-03
   family_id: FAM-ACTIVITY-ATTENTION-001
   definition: 历史日换手=单边成交股数/当时可知流通股本；主量=T-1换手/T-21至T-2的20日平均换手，停牌剔除，至少15个有效日；分母为0或股本不可知时缺失。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
   inputs:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
   computed_form: industry_relative
-  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-ATTENTION-001-04
   family_id: FAM-ACTIVITY-ATTENTION-001
   definition: 历史日换手=单边成交股数/当时可知流通股本；主量=T-1换手/T-21至T-2的20日平均换手，停牌剔除，至少15个有效日；分母为0或股本不可知时缺失。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
   inputs:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
   computed_form: ts_zscore_own_history
-  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。

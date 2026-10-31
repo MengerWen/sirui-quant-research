@@ -87,16 +87,17 @@ variants:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 实际涨跌停价、ST/板块/上市复牌状态：最晚T-1收盘
   computed_form: raw
-  basis: 族observation主定义全文。
+  basis: 族observation主定义全文。；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-PREV-LIMIT-001-02
   family_id: FAM-PREV-LIMIT-001
-  definition: 截至T-1连续受实际涨跌停价格限制的交易日数；方向分支、方向切换和中断处理待定P06。
+  definition: 截至T-1连续收在实际涨停价的交易日数记正、连续收在实际跌停价的交易日数记负；无受限收盘时为0，方向改变、零状态或停牌即中断；最多回看10个交易日。价格限制、交易状态或必要历史未知时缺失。
   inputs: *id001
   computed_form: raw
-  basis: 族observation：“连续受约束天数属于本族变体”。
+  basis: 族observation：“连续受约束天数属于本族变体”。；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-PREV-LIMIT-001-03
   family_id: FAM-PREV-LIMIT-001
   definition: 将T-1涨跌停状态与先前历史窗口的受限状态比较；先前窗口和算子待定P07。
   inputs: *id001
   computed_form: vs_prior_window
   basis: 族computed_forms：vs_prior_window。
+  dropped_reason: P07：离散状态量不登记vs_prior_window

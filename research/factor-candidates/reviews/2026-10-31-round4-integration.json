@@ -1,0 +1,199 @@
+{
+  "counts": {
+    "approval_commit": "e7c51cc4f36aa6c75defd6b915d75e0d5c62ce24",
+    "expected": 50,
+    "actual": 49,
+    "expected_market": 14,
+    "actual_market": 13,
+    "stop_at": "A.2",
+    "rows": [
+      {
+        "family_id": "FAM-ACTIVITY-CAPACITY-001",
+        "before": 7,
+        "expected": 5,
+        "actual": 5,
+        "scope": "stock",
+        "dropped": [
+          "VAR-ACTIVITY-CAPACITY-001-05",
+          "VAR-ACTIVITY-CAPACITY-001-06"
+        ]
+      },
+      {
+        "family_id": "FAM-ACTIVITY-ATTENTION-001",
+        "before": 4,
+        "expected": 4,
+        "actual": 4,
+        "scope": "stock",
+        "dropped": []
+      },
+      {
+        "family_id": "FAM-ACTIVITY-GRAIN-001",
+        "before": 6,
+        "expected": 6,
+        "actual": 6,
+        "scope": "stock",
+        "dropped": []
+      },
+      {
+        "family_id": "FAM-PREV-PATH-001",
+        "before": 7,
+        "expected": 6,
+        "actual": 6,
+        "scope": "stock",
+        "dropped": [
+          "VAR-PREV-PATH-001-07"
+        ]
+      },
+      {
+        "family_id": "FAM-PREV-LIMIT-001",
+        "before": 3,
+        "expected": 2,
+        "actual": 2,
+        "scope": "stock",
+        "dropped": [
+          "VAR-PREV-LIMIT-001-03"
+        ]
+      },
+      {
+        "family_id": "FAM-GAP-STATE-001",
+        "before": 3,
+        "expected": 3,
+        "actual": 3,
+        "scope": "stock",
+        "dropped": []
+      },
+      {
+        "family_id": "FAM-MARKET-GAP-001",
+        "before": 4,
+        "expected": 3,
+        "actual": 3,
+        "scope": "market",
+        "dropped": [
+          "VAR-MARKET-GAP-001-03"
+        ]
+      },
+      {
+        "family_id": "FAM-VOL-STATE-001",
+        "before": 5,
+        "expected": 4,
+        "actual": 4,
+        "scope": "stock",
+        "dropped": [
+          "VAR-VOL-STATE-001-04"
+        ]
+      },
+      {
+        "family_id": "FAM-EXEC-CROSSDAY-001",
+        "before": 7,
+        "expected": 4,
+        "actual": 4,
+        "scope": "stock",
+        "dropped": [
+          "VAR-EXEC-CROSSDAY-001-03",
+          "VAR-EXEC-CROSSDAY-001-06",
+          "VAR-EXEC-CROSSDAY-001-07"
+        ]
+      },
+      {
+        "family_id": "FAM-CROWD-WITHDRAWAL-001",
+        "before": 3,
+        "expected": 3,
+        "actual": 2,
+        "scope": "market",
+        "dropped": [
+          "VAR-CROWD-WITHDRAWAL-001-03"
+        ]
+      },
+      {
+        "family_id": "FAM-CROWD-COMMONFLOW-001",
+        "before": 9,
+        "expected": 6,
+        "actual": 6,
+        "scope": "market",
+        "dropped": [
+          "VAR-CROWD-COMMONFLOW-001-05",
+          "VAR-CROWD-COMMONFLOW-001-07",
+          "VAR-CROWD-COMMONFLOW-001-09"
+        ]
+      },
+      {
+        "family_id": "FAM-CROWD-SYNC-001",
+        "before": 6,
+        "expected": 2,
+        "actual": 2,
+        "scope": "market",
+        "dropped": [
+          "VAR-CROWD-SYNC-001-01",
+          "VAR-CROWD-SYNC-001-03",
+          "VAR-CROWD-SYNC-001-04",
+          "VAR-CROWD-SYNC-001-06"
+        ]
+      },
+      {
+        "family_id": "FAM-INDUSTRY-ALGOFLOW-001",
+        "before": 2,
+        "expected": 2,
+        "actual": 2,
+        "scope": "stock",
+        "dropped": []
+      }
+    ],
+    "family_status_counts": {
+      "reviewed": 22,
+      "idea": 14,
+      "in_model": 8
+    }
+  },
+  "tests": {
+    "a-tests.log.json": {
+      "started_at": "2026-10-31T02:58:25.665012+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 33832,
+      "exit_code": 1,
+      "wall_seconds": 46.0630000000001
+    },
+    "a-tests-r02.log.json": {
+      "started_at": "2026-10-31T02:59:39.547031+00:00",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "--basetemp",
+        "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round4-20261031\\pytest-r02",
+        "-v",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 73672,
+      "exit_code": 0,
+      "wall_seconds": 11.57800000000043
+    },
+    "accepted_summary": "208 passed in 9.68s"
+  },
+  "model_check": {
+    "model": "gpt-6.1-sol",
+    "reasoning_effort": "xhigh",
+    "source": "current session turn_context and local config.toml"
+  }
+}

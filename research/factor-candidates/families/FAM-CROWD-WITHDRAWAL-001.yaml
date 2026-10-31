@@ -155,7 +155,7 @@ variants:
   - 当日f126买卖侧及可观测状态：事件和实际到达严格早于09:35
   - 相同版本f126最近20个有效日：最晚T-1收盘
   computed_form: raw
-  basis: 族observation报告a主定义；报告a统一口径第5条“历史分位数统一线性插值”。
+  basis: 族observation报告a主定义；报告a统一口径第5条“历史分位数统一线性插值”。；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
   - old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
@@ -164,13 +164,13 @@ variants:
   - f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
 - variant_id: VAR-CROWD-WITHDRAWAL-001-02
   family_id: FAM-CROWD-WITHDRAWAL-001
-  definition: 每股当日f126买卖侧平均值，减去截至T-1最近60个同口径有效日均值并除样本标准差，至少40个有效值、标准差0时缺失；再对全市场有效股票的z-score取等权均值并记录覆盖率。
+  definition: 每股当日f126买卖侧平均值，减去截至T-1最近60个同口径有效日均值并除样本标准差，至少40个有效值、标准差0时缺失；再对全市场有效股票的z-score取等权均值并记录覆盖率。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
   inputs:
   - 当日f126买卖侧及可观测状态：事件和实际到达严格早于09:35
   - 相同版本f126最近20个有效日：最晚T-1收盘
   - 每股60日同口径f126历史：最晚T-1收盘
   computed_form: ts_zscore_own_history
-  basis: 族observation报告a：“连续的历史z-score市场均值是同族尺度形式”；报告a统一口径第5条60/40。
+  basis: 族observation报告a：“连续的历史z-score市场均值是同族尺度形式”；报告a统一口径第5条60/40。；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
   - old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
@@ -192,3 +192,4 @@ variants:
   columns_sse:
   - f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
   - f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
+  dropped_reason: P15：族逻辑未提出逐日变化，不登记change_vs_prev_day

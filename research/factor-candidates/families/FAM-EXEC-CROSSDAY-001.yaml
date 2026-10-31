@@ -183,7 +183,7 @@ variants:
   - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
   - 各日规则版本、停牌、有效性：最晚T-1收盘
   computed_form: raw
-  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。
+  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
@@ -192,10 +192,10 @@ variants:
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
 - variant_id: VAR-EXEC-CROSSDAY-001-02
   family_id: FAM-EXEC-CROSSDAY-001
-  definition: 截至T-1，基于每日f54买侧减卖侧的连续同号日数；正为买向、负为卖向、相等为零方向；窗口及零/缺失中断、汇总规则待定P12，不按今日方向筛选。
+  definition: 截至T-1，f54买侧减卖侧连续同号的天数，买为正、卖为负；零值、缺失或停牌即中断，T-1为零时记0、为缺失时缺失；最多回看5个交易日（T-5至T-1），不按今日方向筛选。
   inputs: *id001
   computed_form: raw
-  basis: 族observation报告a：“连续同号日数及方向序列持久度只作本族变体”。
+  basis: 族observation报告a：“连续同号日数及方向序列持久度只作本族变体”。；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
@@ -214,15 +214,17 @@ variants:
   columns_sse:
   - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  dropped_reason: P12：方向序列持久度与连续同号天数、5日均值重复
 - variant_id: VAR-EXEC-CROSSDAY-001-04
   family_id: FAM-EXEC-CROSSDAY-001
   definition: 对T-5至T-1各日正式f54买侧值减卖侧值，取5日等权平均，买正卖负；相同规则版本、5日均有效，停牌/质量缺失不当零；不乘今日方向。；减去T-1已生效且当时已公开的行业内剔除本股后的同口径中位数。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
   inputs:
   - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
   - 各日规则版本、停牌、有效性：最晚T-1收盘
   - 历史行业成员：T-1已公开且已生效；同业主量按相同输入截止
   computed_form: industry_relative
-  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
@@ -232,12 +234,13 @@ variants:
 - variant_id: VAR-EXEC-CROSSDAY-001-05
   family_id: FAM-EXEC-CROSSDAY-001
   definition: 对T-5至T-1各日正式f54买侧值减卖侧值，取5日等权平均，买正卖负；相同规则版本、5日均有效，停牌/质量缺失不当零；不乘今日方向。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
   inputs:
   - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
   - 各日规则版本、停牌、有效性：最晚T-1收盘
   - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
   computed_form: ts_zscore_own_history
-  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）
+  basis: 族observation报告a：“T-5至T-1每日的正式f54买侧值减卖侧值，取5日等权平均……主量需5日均有效”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
   columns_sz:
   - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
@@ -259,6 +262,7 @@ variants:
   columns_sse:
   - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  dropped_reason: P13：族逻辑未提出逐日变化，不登记change_vs_prev_day
 - variant_id: VAR-EXEC-CROSSDAY-001-07
   family_id: FAM-EXEC-CROSSDAY-001
   definition: T-5至T-1的f54有符号均值与更早同口径窗口比较；前期对照窗口、比较算子待定P14。
@@ -271,3 +275,4 @@ variants:
   columns_sse:
   - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+  dropped_reason: P14：主量已登记自身历史标准化，不再登记vs_prior_window
