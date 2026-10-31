@@ -58,12 +58,14 @@
 | MARKET-GAP | 4 → 3 |
 | VOL-STATE | 5 → 4 |
 | CROSSDAY | 7 → 4 |
-| WITHDRAWAL | 3 |
+| WITHDRAWAL | 3 → 2 |
 | COMMONFLOW | 9 → 6 |
 | SYNC | 6 → 2 |
 | INDUSTRY-ALGOFLOW | 2 |
 
-合计 50 个，每个市场 50 列，其中 14 列是 `market` 层。删掉的变体保留 ID 不复用，在变体表里注明原因。
+合计 49 个，每个市场 49 列，其中 13 列是 `market` 层。
+
+更正（2026-10-31，第 4 轮发现）：这张表原来写 WITHDRAWAL 3 个、合计 50 个、`market` 层 14 个，是我算错了。VAR-CROWD-WITHDRAWAL-001-03 就是 P15 规定不登记的逐日变化，删掉以后剩 2 个。规则本身不变。删掉的变体保留 ID 不复用，在变体表里注明原因。
 
 ## 3. 数据口径
 
