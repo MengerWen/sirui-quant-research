@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import datetime
+import gc
 import hashlib
 import importlib.util
 import json
@@ -27,10 +28,18 @@ def bounded_day_collection(module, compute_factory, observe):
         for day in dates:
             observe('before_day', day)
             iterator = original_collect(args, identity, manifest, store, [day], overlap_days=1, **kwargs)
+            current = None
+            completed = False
             try:
-                yield from iterator
+                for current in iterator:
+                    yield current
+                completed = True
             finally:
                 iterator.close()
+                day_args = getattr(current, 'args', None)
+                if completed and day_args is not None and hasattr(day_args, '_model_sources'):
+                    del day_args._model_sources
+                    gc.collect()
                 observe('after_worker_shutdown', day)
 
     module.SharedCompute, module.collect_factor_days = compute, collect

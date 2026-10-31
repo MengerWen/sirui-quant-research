@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 import sys
+import weakref
 from types import SimpleNamespace
 
 import pytest
@@ -62,6 +63,50 @@ def test_failed_finalization_closes_the_current_pool_and_restores_the_entry():
             finally:
                 iterator.close()
     assert closed == [True] and module.collect_factor_days is original
+
+
+def test_finalized_source_objects_are_released_before_the_next_day():
+    references, signed, observed = {}, [], []
+
+    class Source:
+        def __init__(self, args, day):
+            self.args, self.day = args, day
+            self.payload = bytearray(16384)
+            self.references = [self]
+
+    def original(args, identity, manifest, store, dates, **kwargs):
+        day_args = SimpleNamespace()
+        source = Source(day_args, dates[0])
+        day_args._model_sources = source
+        references[dates[0]] = weakref.ref(source)
+        yield SimpleNamespace(args=day_args)
+
+    def observe(phase, day):
+        if phase == 'after_worker_shutdown':
+            assert references[day]() is None
+            observed.append(day)
+
+    module = SimpleNamespace(collect_factor_days=original, SharedCompute=object())
+    with bounded.bounded_day_collection(module, recovery.bounded_recovery_compute, observe):
+        for work in module.collect_factor_days(None, None, None, None, ['a', 'b', 'c'], overlap_days=2):
+            signed.append(work.args._model_sources.day)
+    assert signed == observed == ['a', 'b', 'c']
+
+
+def test_teardown_failure_preserves_source_state_for_error_handling():
+    source = object()
+    day_args = SimpleNamespace(_model_sources=source)
+
+    def original(*args, **kwargs):
+        yield SimpleNamespace(args=day_args)
+        raise RuntimeError('worker teardown failed')
+
+    module = SimpleNamespace(collect_factor_days=original, SharedCompute=object())
+    with pytest.raises(RuntimeError, match='worker teardown failed'):
+        with bounded.bounded_day_collection(module, recovery.bounded_recovery_compute, lambda *_:None):
+            list(module.collect_factor_days(None, None, None, None, ['a'], overlap_days=2))
+    assert day_args._model_sources is source
+    assert module.collect_factor_days is original
 
 
 def qualification():
