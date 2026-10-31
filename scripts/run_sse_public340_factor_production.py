@@ -243,6 +243,8 @@ def stock_probe(args, preflight):
     phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
     ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
     shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
+    if getattr(args, 'stock_bbo_side_partitions', False):
+        shard_config['bbo_side_partition_minimum_pairs'] = 1
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2)
     records,queries = [],[]
@@ -388,6 +390,8 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--attempt',default='h4-r01')
     result.add_argument('--workers',type=int,choices=(4,8,16),default=16)
     result.add_argument('--stock-mode',choices=('compare','candidate'),default='compare')
+    result.add_argument('--stock-bbo-side-partitions',action='store_true',
+        help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     return result
 
 

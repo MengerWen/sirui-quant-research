@@ -89,6 +89,11 @@ def _run_shard(index):
         wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
 
 
+def _run_bbo_side(task):
+    from .formal_bbo_side_execution import run_bbo_side
+    return run_bbo_side(_FORK_INPUT, task)
+
+
 def merge_local_frames(current, incoming):
     from .formal_pairing import reduce_local_best
     for key, frame in incoming.items():
@@ -198,6 +203,13 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     try:
         original_plan = sink.plan
         serial_plan, parallel_plan = split_production_plan(original_plan, sink._bbo_collectors)
+        side_partitioned_bbo = bool(settings.bbo_side_partition_minimum_pairs
+            and estimated >= settings.bbo_side_partition_minimum_pairs and original_plan.bbo_specs
+            and not (original_plan.bbo_support_only or original_plan.bbo_whole_day_actions
+                or original_plan.bbo_record_action_diagnostics))
+        if side_partitioned_bbo:
+            serial_plan = replace(serial_plan, bbo_specs=())
+            parallel_plan = replace(parallel_plan, bbo_specs=())
         serial_sink = PairReducerSink(serial_plan, response_execution_mode='optimized')
         serial_sink.bind_context(context)
         # 完整指纹会使主扫描取消列投影；赢家身份须保留同一列集。
@@ -208,6 +220,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
             execution=replace(kwargs['execution'], create_parquet_sink=False, persist_full_pairs=False))
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
             kwargs=child_kwargs, shards=lease.slots,
+            bbo_specs=original_plan.bbo_specs if side_partitioned_bbo else (),
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
         _freeze_input(shared)
@@ -221,6 +234,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     children_details = []
     phases = {}
     wait_seconds = merge_seconds = 0.0
+    side_results, side_records = {}, []
     try:
         with lease, ProcessPoolExecutor(max_workers=lease.slots, mp_context=mp.get_context('fork'),
                 initializer=_initialize_production_shard) as pool:
@@ -251,6 +265,18 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                     'arrow_cpu_threads', 'arrow_io_threads')})
                 del row
                 merge_seconds += time.perf_counter()-merge_started
+            if side_partitioned_bbo:
+                from .formal_bbo_side_execution import merge_bbo_sides
+                for specification, spec in enumerate(original_plan.bbo_specs):
+                    futures = [pool.submit(_run_bbo_side, (specification, side)) for side in (0, 1)]
+                    sides = [future.result() for future in futures]
+                    if sum(row['stats'].candidate_row_count for row in sides) != value.stats.candidate_row_count:
+                        raise ValueError('BBO 买卖侧分区改变候选计数')
+                    side_results[spec.identity] = merge_bbo_sides(sides)
+                    side_records.extend({name:row[name] for name in ('specification', 'side', 'pid',
+                        'wall_seconds', 'cpu_seconds', 'matching_seconds', 'response_seconds',
+                        'graph_edges', 'transferred_graph_edges')} for row in sides)
+                    del futures, sides
     finally:
         _FORK_INPUT = None
     # Original serial summary remains authoritative; the independent partitions
@@ -290,6 +316,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     serial_result = value._pair_reduction_result
     matching_started = time.perf_counter()
     bbo = dict(serial_result.bbo_results)
+    bbo.update(side_results)
     bbo.update({spec.identity:sink._bbo_collectors[spec].finish() for spec in parallel_plan.bbo_specs})
     matching_seconds = time.perf_counter()-matching_started
     details = dict(serial_result.telemetry_details)
@@ -304,8 +331,11 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
             for start,stop in zip(shared['shard_cuts'],shared['shard_cuts'][1:])],
         production_pair_wait_seconds=wait_seconds, production_pair_merge_seconds=merge_seconds,
         production_pair_matching_seconds=matching_seconds,
-        production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in records),
+        production_pair_child_cpu_seconds=sum(row['cpu_seconds'] for row in (*records, *side_records)),
         production_pair_shard_records=records, production_pair_serial_bbo_specs=len(serial_plan.bbo_specs))
+    if side_partitioned_bbo:
+        details['production_pair_bbo_side_records'] = side_records
+        details['production_pair_bbo_side_cpu_seconds'] = sum(row['cpu_seconds'] for row in side_records)
     for name in ('special_gap_audited_rows', 'special_positive_gap_edges'):
         values = [row.get(name) for row in children_details]
         details[name] = sum(values) if all(value is not None for value in values) else None

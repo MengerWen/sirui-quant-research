@@ -16,6 +16,7 @@ class PairShardExecution:
     memory_bytes_per_input_row: int = 15000
     memory_reserve_mib: int = 10240
     admission_wait_seconds: int = 30
+    bbo_side_partition_minimum_pairs: int = 0
     ledger: object = None
     input_rows: int = 0
 
@@ -33,6 +34,8 @@ class PairShardExecution:
             raise ValueError('pair sharding memory limits exceed the 100 GiB scope')
         if self.admission_wait_seconds > 60:
             raise ValueError('pair shard admission may wait at most sixty seconds')
+        if type(self.bbo_side_partition_minimum_pairs) is not int or self.bbo_side_partition_minimum_pairs < 0:
+            raise ValueError('BBO side partition threshold must be a nonnegative integer')
 
     def requested_shards(self, estimated_pairs):
         if (not self.enabled or self.input_rows < self.minimum_input_rows

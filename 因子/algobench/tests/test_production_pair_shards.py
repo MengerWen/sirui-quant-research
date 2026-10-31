@@ -410,7 +410,8 @@ def test_stock_comparison_reads_derived_columns_beyond_declared_hashes(tmp_path)
 @pytest.mark.parametrize('bbo', [False, True])
 @pytest.mark.parametrize('real_processes', [False, True])
 @pytest.mark.parametrize('fingerprint', [False, True])
-def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes, fingerprint):
+@pytest.mark.parametrize('bounded_bbo', [False, True])
+def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_path, monkeypatch, bbo, real_processes, fingerprint, bounded_bbo):
     from concurrent.futures import Future
     from test_formal_pair_reducers import _store, _artifacts, _ts, PARAMS
     from algobench.formal_engine import _produce_pair_candidate_source
@@ -436,6 +437,11 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
         monkeypatch.setattr('concurrent.futures.ProcessPoolExecutor', InlinePool)
         monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
         monkeypatch.setattr(parallel.mp, 'get_context', lambda name:None)
+    if bounded_bbo:
+        def reject_graph_transfer(*args, **kwargs):
+            raise AssertionError('完整侧匹配只传结果，不传候选图')
+        monkeypatch.setattr('algobench.formal_bbo_matching.BboResponseCollector.export_graph', reject_graph_transfer)
+        monkeypatch.setattr('algobench.formal_bbo_matching.BboResponseCollector.merge_graph', reject_graph_transfer)
     monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:64*1024**3)
     lifecycle, prestate, source, original = _store(tmp_path, replacements=9, include_groups=True)
     plan = original.plan
@@ -470,7 +476,8 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     expected = _produce_pair_candidate_source(lifecycle, prestate, pair_candidate_sinks=(reference,), **kwargs)
     ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
     settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
-        minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger)
+        minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger,
+        bbo_side_partition_minimum_pairs=1 if bounded_bbo else 0)
     with ledger.acquire(1, 1024, label='stock'):
         observed = parallel.produce_parallel_production_pairs(lifecycle=lifecycle, prestate=prestate,
             context=context, sink=sink, settings=settings, **kwargs)
@@ -498,6 +505,13 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     if bbo:
         assert any(value.telemetry['matching_graph_edges'] for value in reference.result.bbo_results.values()), {
             str(key):value.telemetry for key,value in reference.result.bbo_results.items()}
+        records = sink.result.telemetry_details.get('production_pair_bbo_side_records', [])
+        if bounded_bbo:
+            assert len(records) == 2*len(plan.bbo_specs)
+            assert {row['side'] for row in records} == {'B', 'S'}
+            assert all(row['transferred_graph_edges'] == 0 for row in records)
+        else:
+            assert records == []
     assert not parallel._FORK_OWNER.locked()
 
 

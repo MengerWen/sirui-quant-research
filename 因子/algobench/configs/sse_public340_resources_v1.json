@@ -20,7 +20,8 @@
     "memory_mib_per_shard": 3072,
     "memory_bytes_per_input_row": 15000,
     "memory_reserve_mib": 10240,
-    "admission_wait_seconds": 3
+    "admission_wait_seconds": 3,
+    "bbo_side_partition_minimum_pairs": 1000000000
   },
   "scheduler": {
     "extract_workers": 1,

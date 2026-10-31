@@ -1,0 +1,117 @@
+{
+  "guard": {
+    "pointer": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/stock-guard.txt",
+    "path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/guard-output/algobench/reports/guard/sse-h4-extreme-stock-r01_20261031T041137Z_abcd8560301346b88c8f267bee05d471.json",
+    "sha256": "bb1039f6e9f3384f2c13cd868ea388f49af07c8f724459ff68453248850a8ad0",
+    "name": "sse-h4-extreme-stock-r01",
+    "exit_code": 137,
+    "guard_error": null,
+    "business_command_timing": null,
+    "resource_usage": {
+      "average_effective_cores": 2.0096614941270543,
+      "cpu_system_seconds": 95.176486,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 4312.486564,
+      "cpu_user_seconds": 4217.310078,
+      "io_read_bytes": 5525504,
+      "io_read_operations": 153504,
+      "io_write_bytes": 487424,
+      "io_write_operations": 343565,
+      "memory_current_end_bytes": 102062485504,
+      "memory_peak_bytes": 107374182400,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2145.877092536539
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 94,
+        "oom": 2,
+        "oom_group_kill": 0,
+        "oom_kill": 2,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 94,
+        "oom": 2,
+        "oom_group_kill": 0,
+        "oom_kill": 2,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+      "peak_bytes": 111851012096
+    },
+    "trading_window": {
+      "active_wall_seconds": 2145.877092536539,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-31T08:57:00+08:00",
+          "missing_started": "2026-10-31T08:52:00+08:00",
+          "thaw": "2026-10-31T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-h4-extreme-stock-r01-2efe4114.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 4.2000000000000004e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    }
+  },
+  "accepted": false,
+  "raw_data_exported": false
+}
