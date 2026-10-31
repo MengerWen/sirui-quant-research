@@ -239,16 +239,19 @@ def stock_probe(args, preflight):
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
         with lease:
-            reference = score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+            reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+                if args.stock_mode=='compare' else None)
             candidate = score_stock(item,phases[item.code])
-        left,right = reference['values'],candidate['values']
-        equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
-        if not equal.all() or reference['audit'] != candidate['audit']:
-            raise ValueError('沪市股内分片改变正式输出或完整审计身份')
+        if reference is not None:
+            left,right = reference['values'],candidate['values']
+            equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
+            if not equal.all() or reference['audit'] != candidate['audit']:
+                raise ValueError('沪市股内分片改变正式输出或完整审计身份')
         records.append(dict(code=item.code,input_rows=item.input_rows,passed=True,
-            baseline={k:v for k,v in reference.items() if k!='values'},
+            bitwise_baseline_checked=reference is not None,
+            baseline={k:v for k,v in reference.items() if k!='values'} if reference else None,
             candidate={k:v for k,v in candidate.items() if k!='values'}))
-        print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'],
+        print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'] if reference else None,
             candidate=candidate['wall_seconds'],shards=candidate.get('shards'))),flush=True)
     return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
 
@@ -370,6 +373,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--resource-config',type=Path,default=ROOT/'因子/algobench/configs/sse_public340_resources_v1.json')
     result.add_argument('--attempt',default='h4-r01')
     result.add_argument('--workers',type=int,choices=(4,8,16),default=16)
+    result.add_argument('--stock-mode',choices=('compare','candidate'),default='compare')
     return result
 
 
