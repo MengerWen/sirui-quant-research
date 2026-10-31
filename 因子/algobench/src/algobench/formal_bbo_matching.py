@@ -1453,6 +1453,7 @@ class BboResponseCollector:
                  whole_day_actions=False, action_cache_max_bytes=512 * 1024**2,
                  maximum_day_actions=4_000_000, record_action_diagnostics=False):
         self.params = params
+        self.general_range_index = False
         self.support_only = support_only
         self.own = params.registered_logic == "best_quote_response_own_bbo"
         if params.registered_logic not in {"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"}:
@@ -1576,10 +1577,10 @@ class BboResponseCollector:
                 if candidate_count >= _INDEXED_MIN_CANDIDATES and use_range_index:
                     monotone = _ranges_have_monotone_kernels(starts, stops, events, kernels,
                         edge[use], self.inputs.group_priority(prepared)[1])
-                    if monotone:
+                    if monotone or self.general_range_index:
                         index = self.inputs.range_index(prepared, kind)
                         nonempty = stops > starts
-                        indexed = candidate_count >= _INDEXED_MIN_DENSITY * index.query_row_upper_bound(
+                        indexed = candidate_count >= getattr(self,'range_index_min_density',_INDEXED_MIN_DENSITY) * index.query_row_upper_bound(
                             edge[use][nonempty], events[nonempty])
                     if not indexed:
                         self.traversal_diagnostics["low_density_candidates" if monotone else

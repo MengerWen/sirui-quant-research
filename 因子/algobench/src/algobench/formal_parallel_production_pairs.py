@@ -174,6 +174,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     sink._production_shard_admission.update(estimated_pairs=estimated, requested_shards=requested,
         reason='candidate_threshold' if not requested else 'cpu_or_memory_budget')
     if not requested:
+        if settings.bbo_first_batch_diagnostic:
+            raise ValueError('BBO 首批对照要求达到候选分片门槛')
         return None
     admission_started = time.perf_counter()
     shard_memory_bytes = settings.shard_memory_bytes()
@@ -226,6 +228,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
             kwargs=child_kwargs, shards=lease.slots,
             bbo_specs=original_plan.bbo_specs if side_partitioned_bbo else (),
+            bbo_general_range_index=settings.bbo_general_range_index,
+            bbo_first_batch_diagnostic=settings.bbo_first_batch_diagnostic,
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
         _freeze_input(shared)
@@ -243,6 +247,12 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     try:
         with lease, ProcessPoolExecutor(max_workers=lease.slots, mp_context=mp.get_context('fork'),
                 initializer=_initialize_production_shard) as pool:
+            if settings.bbo_first_batch_diagnostic:
+                from .formal_bbo_side_execution import BboBatchDiagnostic
+                diagnostics = [pool.submit(_run_bbo_side, (0, side)).result() for side in (0, 1)]
+                if not all(row.get('diagnostic') for row in diagnostics):
+                    raise ValueError('BBO 首批诊断未获得两侧的完整对照')
+                raise BboBatchDiagnostic(dict(partitions=diagnostics, factor_production_accepted=False))
             futures = [pool.submit(_run_shard, index) for index in range(lease.slots)]
             serial_started = time.perf_counter()
             value = _produce_pair_candidate_source(lifecycle, prestate,
@@ -280,7 +290,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                     side_results[spec.identity] = merge_bbo_sides(sides)
                     side_records.extend({name:row[name] for name in ('specification', 'side', 'pid',
                         'wall_seconds', 'cpu_seconds', 'matching_seconds', 'response_seconds',
-                        'graph_edges', 'transferred_graph_edges')} for row in sides)
+                        'graph_edges', 'traversal', 'transferred_graph_edges')} for row in sides)
                     del futures, sides
     finally:
         _FORK_INPUT = None

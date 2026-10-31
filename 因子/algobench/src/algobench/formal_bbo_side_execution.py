@@ -8,9 +8,85 @@ import numpy as np
 import pandas as pd
 
 from .formal_pair_reducers import PairReducerSink, PairReductionPlan
+from .formal_bbo_matching import BboEdgeAccumulator, _edge_slot, njit
+
+
+class BboBatchDiagnostic(RuntimeError):
+    def __init__(self, record):
+        self.record = record
+        super().__init__('BBO 首批完整图对照结束；没有生产因子结果')
+
+
+def _same_graph_rows(data, score_bits, count, other, other_bits, slots):
+    for row in range(count):
+        slot = _edge_slot(data[0,row],data[1,row],data[2,row],len(slots)-1)
+        position = slots[slot]
+        while position >= 0 and (other[0,position]!=data[0,row]
+                or other[1,position]!=data[1,row] or other[2,position]!=data[2,row]):
+            slot = (slot+1)&(len(slots)-1)
+            position = slots[slot]
+        if position < 0 or score_bits[row] != other_bits[position]:
+            return False
+        for column in range(9):
+            if data[column,row] != other[column,position]:
+                return False
+    return True
+
+
+_same_graph_rows = njit(cache=True)(_same_graph_rows) if njit else _same_graph_rows
+
+
+def compare_complete_graphs(reference, indexed):
+    left = reference._accumulator
+    left = left._complete_graph() if hasattr(left,'_complete_graph') else left
+    right = indexed._accumulator
+    if not isinstance(right,BboEdgeAccumulator):
+        raise ValueError('范围索引对照要求完整哈希目标图')
+    passed = (left.count == right.count and reference._accumulator.source_count==right.source_count
+        and reference.positive_count==indexed.positive_count and reference.rejected_count==indexed.rejected_count
+        and np.array_equal(reference.best.view(np.uint64),indexed.best.view(np.uint64))
+        and _same_graph_rows(left.data,left.scores.view(np.uint64),left.count,
+            right.data,right.scores.view(np.uint64),right.slots))
+    if not passed:
+        raise ValueError('BBO 范围索引改变完整图、响应支持或获胜来源')
+    return dict(passed=True,compared_graph_edges=left.count,
+        compared_candidate_products=reference._accumulator.source_count,all_nine_integer_columns=True,
+        float_bits_exact=True,source_ordinals_exact=True,best_support_exact=True)
+
+
+def configure_general_index(collector,minimum_density=None):
+    from . import formal_bbo_matching as matching
+    collector.general_range_index = True
+    collector.range_index_min_density = (min(1,matching._INDEXED_MIN_DENSITY)
+        if minimum_density is None else minimum_density)
+    collector._accumulator = BboEdgeAccumulator()
 
 
 class BboSideSink(PairReducerSink):
+    first_batch_diagnostic = False
+
+    def _consume_response_sources(self,view,scored_arrays,response_arrays):
+        if not self.first_batch_diagnostic:
+            return super()._consume_response_sources(view,scored_arrays,response_arrays)
+        from .formal_bbo_matching import BboResponseCollector
+        spec, reference = next(iter(self._bbo_collectors.items()))
+        arrays = scored_arrays[spec.signature]
+        reference.general_range_index = False
+        started = time.perf_counter()
+        reference.consume(arrays)
+        reference_seconds = time.perf_counter()-started
+        indexed = BboResponseCollector(self._native_artifacts,spec.params)
+        configure_general_index(indexed,minimum_density=0)
+        started = time.perf_counter()
+        indexed.consume(arrays)
+        indexed_seconds = time.perf_counter()-started
+        comparison = compare_complete_graphs(reference,indexed)
+        raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
+            input_candidate_rows=view.num_rows,reference_seconds=reference_seconds,indexed_seconds=indexed_seconds,
+            reference_accumulator=type(reference._accumulator).__name__,
+            reference_traversal=dict(reference.traversal_diagnostics),
+            indexed_traversal=dict(indexed.traversal_diagnostics),comparison=comparison))
+
     def consume_view(self, view):
         super().consume_view(view)
         now = time.monotonic()
@@ -21,7 +97,9 @@ class BboSideSink(PairReducerSink):
     def memory_progress(self, phase):
         from .formal_worker_memory import _resident_bytes
         graphs = [dict(identity=spec.params.registered_logic,
-            edges=collector._accumulator.count, retained_bytes=collector.retained_bytes())
+            accumulator=type(collector._accumulator).__name__,general_range_index=collector.general_range_index,
+            edges=collector._accumulator.count, retained_bytes=collector.retained_bytes(),
+            response_seconds=collector.elapsed,traversal=dict(collector.traversal_diagnostics))
             for spec, collector in self._bbo_collectors.items()]
         print(json.dumps(dict(event='bbo_side_progress', pid=os.getpid(), phase=phase,
             accepted_pairs=self._accepted_pair_rows, graphs=graphs,
@@ -47,6 +125,10 @@ def run_bbo_side(source, task):
     started, cpu = time.perf_counter(), time.process_time()
     sink = BboSideSink(plan, response_execution_mode='optimized')
     sink.bind_context(source['context'])
+    sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
+    if source.get('bbo_general_range_index',False) and not sink.first_batch_diagnostic:
+        for collector in sink._bbo_collectors.values():
+            configure_general_index(collector)
     try:
         with pair_batch_execution(PairBatchExecution()):
             value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
@@ -60,10 +142,13 @@ def run_bbo_side(source, task):
             matching_seconds=result.telemetry['matching_seconds'],
             response_seconds=result.telemetry['response_seconds'],
             graph_edges=result.telemetry['matching_graph_edges'],
+            traversal=dict(result.telemetry['traversal_diagnostics']),
             wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
         print(json.dumps({k:v for k,v in row.items() if k not in {'stats','matches','best_positive','telemetry'}},
             default=str), flush=True)
         return row
+    except BboBatchDiagnostic as error:
+        return dict(error.record,specification=specification,side='B' if side==0 else 'S',pid=os.getpid())
     finally:
         del sink
         reclaim_worker_memory()

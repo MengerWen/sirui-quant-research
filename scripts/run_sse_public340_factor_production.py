@@ -245,6 +245,8 @@ def stock_probe(args, preflight):
     shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
     if getattr(args, 'stock_bbo_side_partitions', False):
         shard_config['bbo_side_partition_minimum_pairs'] = 1
+    if args.stock_mode == 'bbo-diagnostic':
+        shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True)
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2)
     records,queries = [],[]
@@ -257,7 +259,17 @@ def stock_probe(args, preflight):
         with lease:
             reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
                 if args.stock_mode=='compare' else None)
-            candidate = score_stock(item,phases[item.code])
+            from algobench.formal_bbo_side_execution import BboBatchDiagnostic
+            try:
+                candidate = score_stock(item,phases[item.code])
+            except BboBatchDiagnostic as error:
+                if args.stock_mode != 'bbo-diagnostic':
+                    raise
+                return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
+                    dict(code=item.code,input_rows=item.input_rows,diagnostic=error.record,
+                        factor_production_accepted=False,queries=queries))
+            if args.stock_mode == 'bbo-diagnostic':
+                raise ValueError('BBO 首批诊断没有执行；不发布生产结果')
         if reference is not None:
             left,right = reference['values'],candidate['values']
             equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
@@ -389,7 +401,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--resource-config',type=Path,default=ROOT/'因子/algobench/configs/sse_public340_resources_v1.json')
     result.add_argument('--attempt',default='h4-r01')
     result.add_argument('--workers',type=int,choices=(4,8,16),default=16)
-    result.add_argument('--stock-mode',choices=('compare','candidate'),default='compare')
+    result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     return result
