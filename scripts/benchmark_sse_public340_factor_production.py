@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 from copy import copy
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import subprocess
 
@@ -42,6 +43,10 @@ def exact_values(actual, expected):
     left,right = np.asarray(actual,dtype=np.float64),np.asarray(expected,dtype=np.float64)
     return bool(left.shape==right.shape and np.all((left.view(np.uint64)==right.view(np.uint64))
         |(np.isnan(left)&np.isnan(right))))
+
+
+def independent_stock_with_pid(item,phase):
+    return dict(score_stock(item,phase),worker_pid=os.getpid())
 
 
 def compare_baseline(args, preflight):
@@ -134,7 +139,7 @@ def independent_acceptance(args, preflight):
                 while shared.snapshot()['active_tasks']>=4:
                     shared.wait_change()
                 while True:
-                    task = shared.try_submit(max(64*1024**2,item.input_rows*20000),score_stock,item,phases[item.code])
+                    task = shared.try_submit(max(64*1024**2,item.input_rows*20000),independent_stock_with_pid,item,phases[item.code])
                     if task is not None:
                         tasks.append(task)
                         break
@@ -148,7 +153,9 @@ def independent_acceptance(args, preflight):
     return production.save(args,Path('independent-acceptance.json'),dict(passed=True,date=day,
         independent_codes=selected,heavy_codes=heavy,reference_mode='reference',compared_columns=340,
         values_exact=True,nan_positions_exact=True,order_audits_exact=True,
-        production_workers=16,reverse_workers=4,reversed_priority=list(reversed(heavy)),
+        production_worker_limit=16,reverse_worker_limit=4,reversed_priority=list(reversed(heavy)),
+        reverse_dispatch_order=[row['code'] for row in reversed_rows],
+        reverse_worker_pids=sorted({row['worker_pid'] for row in reversed_rows}),
         baseline_comparison=baseline,
         references=references,reversed_stocks=reversed_rows,audit_artifacts=artifacts,
         queries=queries,reverse_queries=reverse_queries,measurement=production.delta(first)))
