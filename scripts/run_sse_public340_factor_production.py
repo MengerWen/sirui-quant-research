@@ -211,13 +211,18 @@ def stock_probe(args, preflight):
     phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
     ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
     shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
-    initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config)
+    initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
+        preflight['resources']['f40_candidate_memory_mib']*1024**2)
     records,queries = [],[]
     for item in read_stocks(day,sorted(args.code),queries):
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
-        reference = score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
-        candidate = score_stock(item,phases[item.code])
+        lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='probe-parent')
+        if lease is None:
+            raise ValueError('单股父进程资源准入失败')
+        with lease:
+            reference = score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+            candidate = score_stock(item,phases[item.code])
         left,right = reference['values'],candidate['values']
         equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
         if not equal.all() or reference['audit'] != candidate['audit']:
@@ -300,7 +305,7 @@ def run(args,preflight):
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
     with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
             initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
-                resources['production_pair_sharding'])) as executor:
+                resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2)) as executor:
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         pipeline.admission = shared
         def collect(day,tail):

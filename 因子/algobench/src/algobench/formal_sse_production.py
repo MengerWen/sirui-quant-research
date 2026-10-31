@@ -93,14 +93,14 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
 _WORKER = {}
 
 
-def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings):
+def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3):
     from .formal_runtime_corrected344 import local_parameter_sources
     runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
     with local_parameter_sources(sources):
         engine = build_production_engine(runtime, clock_root)
     _WORKER.clear()
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
-        ledger=ledger, shard_settings=shard_settings, clocks={}, proofs={})
+        ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
 
 
 def score_stock(item, phase, *, reference=False, shards=None):
@@ -111,13 +111,14 @@ def score_stock(item, phase, *, reference=False, shards=None):
     from .formal_sse_clock_stream import clock_source_identity
     from .sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
     from .formal_sse_inputs import stock_event_stream
-    from .sse_phase import reconstruct_eligible
+    from .sse_phase import reconstruct_eligible, SSEDayExcluded
     from .sse_public_adapter import build_public_input, public_order_facts
     from .sse_reconstruction import depth_projection
     from .formal_sse_depth import public_depth_projection
     from .cancel_phase_panel import compute_phase_from_lifecycle
     from .formal_raw_bank_diagnostics import verify_in_memory_order_audits
     from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
+    from .formal_f40_execution import F40Execution, f40_execution
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import reclaim_worker_memory
     start, cpu = timing.perf_counter(), timing.process_time()
@@ -153,11 +154,16 @@ def score_stock(item, phase, *, reference=False, shards=None):
     result = None
     try:
         mark = timing.perf_counter()
-        replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True)
+        try:
+            replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True)
+        except SSEDayExcluded as error:
+            return dict(**basic,values=np.full(340,np.nan),status='excluded',reason=error.reason,audit=None,
+                wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu)
         public,diagnostic = build_public_input(events,window_spec=production_window(),
             channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
         input_seconds = timing.perf_counter()-mark
-        with pair_shard_execution(settings):
+        f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code)
+        with pair_shard_execution(settings), f40_execution(f40):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
         values = result.row.iloc[0].to_dict()
         mark = timing.perf_counter()
