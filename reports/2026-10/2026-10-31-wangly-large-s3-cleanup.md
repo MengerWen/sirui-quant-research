@@ -60,4 +60,4 @@
 
 最终 Windows 验收 9 项通过，Linux 维护验收 32 项通过。覆盖压缩原字节恢复、摘要读取、到期拒绝、删除断点、凭证绑定、保留源变化、空间账自身开销、封存中断恢复和后续新增拒绝。
 
-本轮维护目录、控制目录和热暂存的精确内容与保留源已核对，处置清单见 [本地释放计划](2026-10-31-large-s3-cleanup-evidence/wangly-local-release-plan-reference.json)。这些目录的实际释放结果在本轮双账户清理总报告中单列。活跃注册表、共享 Python 环境和生产目录持续保留。
+本轮维护 worktree、控制目录、封存目录和热暂存已按 [释放计划](2026-10-31-large-s3-cleanup-evidence/wangly-local-release-plan-reference.json) 移除，并逐项确认缺失。清单共 5,320 个文件或链接、94,542,090 逻辑字节；其中 ext4 文件分配 89,972,736 字节，tmpfs 文件分配 17,981,440 字节。75 个 pytest current 链接均指向本任务热根中的测试目录，检查后随根删除，未遍历链接目标。原计划的服务器副本也已释放，GitHub 保留相同 SHA 的副本。详见 [删除回执](2026-10-31-large-s3-cleanup-evidence/wangly-local-release-receipt.json) 与 [删除后检查](2026-10-31-large-s3-cleanup-evidence/wangly-local-release-verification.json)。活跃注册表、共享 Python 环境和生产目录持续保留。

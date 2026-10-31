@@ -1,0 +1,33 @@
+{"console_isolated": true, "console_pids": [74660], "pid": 74660, "console_signal_audit": true}
+F..F                                                                     [100%]
+================================== FAILURES ===================================
+___ test_apply_rechecks_only_exited_unreadable_processes[False-False-True] ____
+scripts\tests\test_large_s3_artifact_retention.py:299: in test_apply_rechecks_only_exited_unreadable_processes
+    assert operation.apply(objects,tmp_path,sha)['complete']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\retire_large_s3_artifacts.py:481: in apply
+    no_references(reference_paths,login_user=account)
+scripts\tests\test_large_s3_artifact_retention.py:293: in references
+    raise UnverifiedProcessReferences(matches=['42'] if matched else [],unreadable=[] if matched else ['42'])
+E   cleanup_calibration_storage.UnverifiedProcessReferences: unverified process references: matches=[], unreadable=['42']
+_ test_registration_verifies_independent_replacements_concurrently_and_reuses_bound_records _
+scripts\tests\test_large_s3_artifact_retention.py:336: in test_registration_verifies_independent_replacements_concurrently_and_reuses_bound_records
+    assert operation.apply(objects,tmp_path,sha,workers=4)['complete']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\retire_large_s3_artifacts.py:464: in apply
+    register(objects,plan,control,expected_sha)
+scripts\retire_large_s3_artifacts.py:430: in register
+    if objects.head(reference['identity']['key']) != reference['identity'] or objects.hash(reference['identity']) != reference['sha256']:
+                                                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+scripts\tests\test_large_s3_artifact_retention.py:326: in hashed
+    if first:barrier.wait(timeout=2)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+D:\miniconda\Lib\threading.py:723: in wait
+    self._wait(timeout)
+D:\miniconda\Lib\threading.py:761: in _wait
+    raise BrokenBarrierError
+E   threading.BrokenBarrierError
+=========================== short test summary info ===========================
+FAILED scripts/tests/test_large_s3_artifact_retention.py::test_apply_rechecks_only_exited_unreadable_processes[False-False-True]
+FAILED scripts/tests/test_large_s3_artifact_retention.py::test_registration_verifies_independent_replacements_concurrently_and_reuses_bound_records
+2 failed, 2 passed, 18 deselected in 3.06s
