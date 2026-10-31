@@ -96,6 +96,17 @@ def test_method_receipt_keeps_excluded_measures_unknown_and_rejects_positive_gap
     with pytest.raises(ValueError,match='正 gap'):entry.method_audit('2024-01-02',['600000','600001'],rows)
 
 
+def test_parameter_resume_reuses_only_exact_local_and_persistent_bytes(tmp_path):
+    from types import SimpleNamespace
+    path=tmp_path/'runtime.json';path.write_text('{}')
+    expected=entry.sha(path)
+    pub=SimpleNamespace(readback_sha256=lambda source:expected)
+    entry.stage_parameter(pub,Path('/preserved'),path,expected)
+    pub.readback_sha256=lambda source:'changed'
+    with pytest.raises(ValueError,match='保留源身份改变'):
+        entry.stage_parameter(pub,Path('/preserved'),path,expected)
+
+
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):

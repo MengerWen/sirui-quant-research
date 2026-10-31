@@ -114,6 +114,15 @@ def publication():
     return ObjectPublication(str(MOUNT),'quota/wenjie',native_control_reads=True)
 
 
+def stage_parameter(pub,source,target,expected,maximum_bytes=2*1024**2):
+    if target.exists():
+        if (target.is_symlink() or not target.is_file() or target.stat().st_size>maximum_bytes
+                or sha(target)!=expected or pub.readback_sha256(source)!=expected):
+            raise ValueError('已暂存参数或其持久保留源身份改变')
+        return
+    pub.stage_verified(source,target,expected_sha256=expected,maximum_bytes=maximum_bytes)
+
+
 def save(args, name, value):
     local = args.control/name
     durable_json(local,cleaned(value))
@@ -160,12 +169,12 @@ def prepare(args):
     source_dir = args.control/'parameters'
     source_dir.mkdir(exist_ok=True)
     local = source_dir/'runtime_parameters.json'
-    pub.stage_verified(RUNTIME_ROOT/local.name,local,expected_sha256=RUNTIME_SHA,maximum_bytes=2*1024**2)
+    stage_parameter(pub,RUNTIME_ROOT/local.name,local,RUNTIME_SHA)
     runtime = json.loads(local.read_text(encoding='utf-8'))
     sources = {}
     for name,reference in runtime['source_files'].items():
         target = source_dir/(name+'.json')
-        pub.stage_verified(reference['path'],target,expected_sha256=reference['sha256'],maximum_bytes=2*1024**2)
+        stage_parameter(pub,reference['path'],target,reference['sha256'])
         sources[reference['sha256']] = str(target)
     with local_parameter_sources(sources):
         validate_sse_runtime(runtime)
