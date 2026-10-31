@@ -35,11 +35,16 @@ def schedule(inventory,measurements,*,unpartitioned_peak_bytes):
         raise ValueError('尾部排期要求至少两只不同中档股的实测与既有常规参照')
     errors=[]
     for i,(x,y) in enumerate(points):
-        predicted=interpolate(points[:i]+points[i+1:],x)
+        others=points[:i]+points[i+1:]
+        predicted=interpolate(others,x)
         errors.append(dict(candidate_edges=x,actual_seconds=y,predicted_seconds=predicted,
-            relative_error=(predicted-y)/y))
-    error_factor=max(max(row['predicted_seconds']/row['actual_seconds'],
+            relative_error=(predicted-y)/y,
+            interpolation=min(point[0] for point in others)<=x<=max(point[0] for point in others)))
+    extrapolation_factor=max(max(row['predicted_seconds']/row['actual_seconds'],
         row['actual_seconds']/row['predicted_seconds']) for row in errors)
+    internal=[row for row in errors if row['interpolation']]
+    error_factor=max(max(row['predicted_seconds']/row['actual_seconds'],
+        row['actual_seconds']/row['predicted_seconds']) for row in internal) if internal else extrapolation_factor
     # 常规三日已测 42.762 GiB；另保留既有股内配置的 10 GiB 同时分配余量。
     shared_tail_headroom=(100-42.762-10)*GIB
     base_peak=30.295*GIB
@@ -56,7 +61,8 @@ def schedule(inventory,measurements,*,unpartitioned_peak_bytes):
         peak=max(base_peak+slope*(x-14043290),f40_peak)
         partitions=peak>shared_tail_headroom
         exclusive=f40_peak>60*GIB
-        bound=predicted*error_factor
+        in_range=min(point[0] for point in points)<=x<=max(point[0] for point in points)
+        bound=predicted*(error_factor if in_range else extrapolation_factor)
         row.update(estimated_wall_seconds=predicted,upper_wall_seconds=bound,
             estimated_unpartitioned_peak_bytes=math.ceil(peak),reserved_peak_bytes=math.ceil(peak),
             requires_bbo_side_partitions=partitions,f40_exclusive=exclusive,
@@ -76,6 +82,7 @@ def schedule(inventory,measurements,*,unpartitioned_peak_bytes):
     result=dict(schema_version='sse-factor-production-batch-plan-v1',dates=inventory['dates'],stock_days=1370521,
         threshold=inventory['threshold'],a_dates=a,b_dates=b,stocks=rows,tails=rows,
         measurements=measurements,leave_one_out_errors=errors,error_factor=error_factor,
+        extrapolation_error_factor=extrapolation_factor,
         shared_tail_headroom_bytes=shared_tail_headroom,
         b_estimated_hours=b_seconds/3600,b_upper_scenario_hours=b_upper/3600,
         estimate_interpretation='piecewise log interpolation; leave-one-out error envelope; serial tail preparation plus ordinary date cycles',
