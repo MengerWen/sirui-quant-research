@@ -1,0 +1,32 @@
+{
+  "schema_version": "corrected344-bounded-continuation-tests-v1",
+  "summary": "41 passed in 4.11s",
+  "test_count": 41,
+  "runner": {
+    "started_at": "2026-10-31T10:35:37.106267+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_recover_corrected344_source_day.py",
+      "scripts/tests/test_resume_corrected344_bounded.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/bounded-r03-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 77976,
+    "exit_code": 0,
+    "wall_seconds": 6.296999999998661
+  },
+  "log_sha256": "e3db49fa64d5fddde961a444c627b45620be00fafe920ded9e77bcc6f25a9a53",
+  "controller_local_file_sha256": "78e057f24a97aad25273a1778a805765f29733264a47fe3de313de57d02172d6",
+  "compute_helper_revision": "31c803ef01fe955deeb9c01d7f6910b8a7b93149",
+  "scope": "source recovery unit checks, actual thread-pool lifecycle, resource qualification and retained-coverage capacity",
+  "server_execution": "pending both interrupted-day acceptances"
+}

@@ -1,0 +1,119 @@
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import recover_corrected344_source_day as recovery
+import resume_corrected344_bounded as bounded
+import run_corrected344_factor_production as production
+
+
+def test_canonical_finalization_keeps_its_pool_until_the_next_day():
+    pools, observed, intervals = [], [], []
+    module = SimpleNamespace(SharedCompute=object())
+
+    def original(args, identity, manifest, store, dates, *, overlap_days, **kwargs):
+        assert overlap_days == 1 and len(dates) == 1
+        assert all(pool._shutdown for pool in pools)
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            pools.append(executor)
+            shared = module.SharedCompute(executor, workers=2, memory_bytes=80*1024**3)
+            value = shared.try_submit(1, lambda:dates[0]).result()
+            intervals.append(('collected', value))
+            yield SimpleNamespace(day=value, executor=executor, shared_compute=shared)
+            intervals.append(('finalized', value))
+
+    module.collect_factor_days = original
+    previous_compute = module.SharedCompute
+    with bounded.bounded_day_collection(module, recovery.bounded_recovery_compute,
+            lambda phase, day:observed.append((phase, day))):
+        for work in module.collect_factor_days(None, None, None, None, ['a', 'b'], overlap_days=2):
+            assert not work.executor._shutdown
+            assert work.shared_compute.memory_bytes == 80*1024**3
+            assert work.shared_compute.snapshot()['recovery_admission']['memory_budget_bytes'] == 40*1024**3
+            with work.shared_compute.external(2):
+                intervals.append(('signing', work.day))
+    assert all(pool._shutdown for pool in pools)
+    assert intervals == [(phase, day) for day in ('a', 'b') for phase in ('collected', 'signing', 'finalized')]
+    assert observed == [(phase, day) for day in ('a', 'b') for phase in ('before_day', 'after_worker_shutdown')]
+    assert module.collect_factor_days is original and module.SharedCompute is previous_compute
+
+
+def test_failed_finalization_closes_the_current_pool_and_restores_the_entry():
+    closed = []
+
+    def original(*args, **kwargs):
+        try:
+            yield 'a'
+        finally:
+            closed.append(True)
+
+    module = SimpleNamespace(collect_factor_days=original, SharedCompute=object())
+    with pytest.raises(RuntimeError, match='signing failed'):
+        with bounded.bounded_day_collection(module, recovery.bounded_recovery_compute, lambda *_:None):
+            iterator = module.collect_factor_days(None, None, None, None, ['a', 'b'], overlap_days=2)
+            try:
+                assert next(iterator) == 'a'
+                raise RuntimeError('signing failed')
+            finally:
+                iterator.close()
+    assert closed == [True] and module.collect_factor_days is original
+
+
+def qualification():
+    launch = dict(controller_revision='control', controller_sha256='sha')
+    receipt = dict(date='2026-01-08', status='accepted', mathematical_revision='frozen',
+        original_run_identity_sha256='identity', **launch,
+        compute=dict(workers=16, memory_budget_bytes=80*1024**3,
+            recovery_admission=dict(memory_budget_bytes=40*1024**3)),
+        merged_day=dict(columns=344, business_correctness_passed=True, resource_passed=True),
+        cleanup_errors=[], scope_after_worker_shutdown=dict(cpu_cores=16, memory_max_bytes=100*1024**3,
+            memory_peak_bytes=50*1024**3, swap_current_bytes=0, events=dict(max=0, oom=0, oom_kill=0)))
+    return receipt, launch, dict(exit_codes=[0])
+
+
+def test_qualification_requires_actual_accepted_single_day():
+    receipt, launch, exit_record = qualification()
+    assert bounded.validate_qualification(receipt, launch, exit_record,
+        expected_revision='frozen', identity_sha256='identity') == '2026-01-08'
+
+
+def test_retained_coverage_and_remaining_envelope_survive_partial_revalidation():
+    capacity = bounded.retained_capacity(production.capacity, retained=32_000_000_000,
+        daily_bytes=31_999_000_000, completed=490)
+    account = dict(size=296_000_000_000, details=dict(quota=dict(quota=500_000_000_000)))
+    value = capacity(account, baseline=410_773_425_621, retained=100_000_000,
+        completed=2, daily_bytes=99_000_000, total=601)
+    assert value['retained_task_bytes'] == 32_000_000_000 and value['completed_dates'] == 490
+    assert value['planned_peak_bytes'] == 498_773_425_621
+    assert value['projected_retained_bytes'] < 60_000_000_000
+    account['size'] = 499_000_000_000
+    with pytest.raises(ValueError, match='account capacity'):
+        capacity(account, baseline=410_773_425_621, retained=100_000_000)
+
+
+@pytest.mark.parametrize('path,value', [
+    (('status',), 'failed'), (('mathematical_revision',), 'other'),
+    (('original_run_identity_sha256',), 'other'), (('controller_sha256',), 'other'),
+    (('compute', 'recovery_admission', 'memory_budget_bytes'), 80*1024**3),
+    (('compute', 'memory_budget_bytes'), 40*1024**3), (('compute', 'workers'), 32),
+    (('merged_day', 'business_correctness_passed'), False), (('merged_day', 'columns'), 343),
+    (('merged_day', 'resource_passed'), False), (('cleanup_errors',), ['still alive']),
+    (('scope_after_worker_shutdown', 'events', 'max'), 1),
+    (('scope_after_worker_shutdown', 'events', 'max'), None),
+    (('scope_after_worker_shutdown', 'swap_current_bytes'), 1),
+    (('scope_after_worker_shutdown', 'memory_peak_bytes'), 100*1024**3),
+])
+def test_failed_resource_or_identity_qualification_is_rejected(path, value):
+    receipt, launch, exit_record = deepcopy(qualification())
+    target = receipt
+    for key in path[:-1]:
+        target = target[key]
+    target[path[-1]] = value
+    with pytest.raises(ValueError):
+        bounded.validate_qualification(receipt, launch, exit_record,
+            expected_revision='frozen', identity_sha256='identity')
