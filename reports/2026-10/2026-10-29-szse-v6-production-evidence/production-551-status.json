@@ -1,0 +1,493 @@
+{
+  "status": {
+    "utc": "2026-10-31T19:35:41.122359+00:00",
+    "epoch": 1793475341.122356,
+    "revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "expected_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank",
+    "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z",
+    "progress": {
+      "status": "running",
+      "phase": "day_complete",
+      "total_dates": 601,
+      "columns": 344,
+      "current_date": "2026-04-15",
+      "current_source": null,
+      "completed_dates": 551,
+      "retained_bytes": 36150394884,
+      "storage": {
+        "account_bytes": 288420390265,
+        "conservative_bytes": 446923820505,
+        "quota_bytes": 500000000000,
+        "retained_task_bytes": 36150394884,
+        "retained_budget_bytes": 60000000000,
+        "temporary_budget_bytes": 8000000000,
+        "reserve_bytes": 20000000000,
+        "planned_peak_bytes": 498773425621,
+        "completed_dates": 551,
+        "projected_retained_bytes": 40250724784.29492,
+        "retained_coverage_floor_dates": 490
+      },
+      "local_storage": {
+        "system_available_bytes": 3891249152,
+        "control_bytes": 412395282,
+        "hot_bytes": 525553559
+      },
+      "error_type": null,
+      "error": null,
+      "measured_new_dates": 61,
+      "measured_day_boundary_seconds": 29393.317798720673,
+      "projected_run_seconds": 289596.45906399604,
+      "full_reconciliation": {
+        "dates": 550,
+        "bytes": 36081930375
+      }
+    },
+    "round_verified_dates": 551,
+    "preserved_signed_dates": 490,
+    "accepted_dates": 551,
+    "last_accepted_date": "2026-04-15",
+    "activity": "production",
+    "latest_day_pool_event": {
+      "utc": "2026-10-31T19:33:22.607299+00:00",
+      "event": "before_day",
+      "date": "2026-04-16",
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 62398574592,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16.0,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_current_bytes": 24593575936,
+        "memory_stat": {
+          "anon": 23441608704,
+          "file": 1077411840,
+          "shmem": 53391360,
+          "slab": 12342008
+        }
+      }
+    },
+    "accepted_stock_days": 1575045,
+    "controller_exit": null,
+    "recent_events": [],
+    "recent_stock_work": [
+      "[formal][stock-day-factor] date=2026-04-16 code=300212 status=complete seconds=1.220 shared=0.526 scorer=0.381 aggregation=0.184",
+      "[formal][stock-day-factor] date=2026-04-16 code=002389 status=complete seconds=1.016 shared=0.453 scorer=0.295 aggregation=0.160"
+    ],
+    "scope_unit": "guard-szse-v6-production-run-r12-3f957f3f.scope",
+    "scope": {
+      "cpu_seconds": 244428.232831,
+      "raw_scope_wall_seconds": 29535.285902028903,
+      "average_effective_cores_raw_scope": 8.275803851765295,
+      "memory_bytes": 43586977792,
+      "peak_memory_bytes": 62398574592,
+      "swap_bytes": 0,
+      "frozen": 0,
+      "memory_events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_stat": {
+        "anon": 42346549248,
+        "file": 1092014080,
+        "shmem": 70905856,
+        "slab": 22953696
+      },
+      "frozen_confirmed": 0,
+      "instant_effective_cores": 15.979253191878493
+    },
+    "interval": {
+      "wall_seconds": 1804.84334731102,
+      "effective_cores": 11.416727008856123,
+      "accepted_dates": 5,
+      "round_verified_dates": 5,
+      "accepted_stock_days_per_second": 7.996261848155292
+    },
+    "system_quota_available_bytes": 3891081216,
+    "account_summary_without_watermark": {
+      "bytes": 288420390265,
+      "objects": 330723,
+      "quota_bytes": 500000000000
+    }
+  },
+  "native_identity_and_lifecycle": {
+    "utc": "2026-10-31T19:36:18.855552+00:00",
+    "revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+    "git_status": "",
+    "actual_files": [
+      {
+        "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/resume_corrected344_bounded-r02.py",
+        "bytes": 10811,
+        "sha256": "25c946513a245e0982c2666d4db78d3665f15b37d98ba934ca7c186cea2072dd"
+      },
+      {
+        "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r03.py",
+        "bytes": 34591,
+        "sha256": "5346b3de8a9c6e074a7805c3df1a9ae8376f00fade40c424fc336685cc6493b8"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/szse-t1-structural-20261026/structural-601-v8/runtime_parameters.json",
+        "bytes": 3079393,
+        "sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb"
+      }
+    ],
+    "observed_day_shutdown_count": 551,
+    "completed_new_days": 61,
+    "after_worker_shutdown": [
+      {
+        "utc": "2026-10-31T18:33:42.020793+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-03-30",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24016863232,
+          "memory_stat": {
+            "anon": 23059640320,
+            "file": 885395456,
+            "shmem": 43913216,
+            "slab": 10849304
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T18:39:14.029586+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-03-31",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 23993892864,
+          "memory_stat": {
+            "anon": 23015817216,
+            "file": 899698688,
+            "shmem": 44773376,
+            "slab": 11068448
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T18:44:48.642544+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-01",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24312684544,
+          "memory_stat": {
+            "anon": 23315603456,
+            "file": 920883200,
+            "shmem": 45637632,
+            "slab": 11118760
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T18:49:38.467091+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-02",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24303906816,
+          "memory_stat": {
+            "anon": 23291613184,
+            "file": 938283008,
+            "shmem": 46493696,
+            "slab": 11304568
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T18:54:17.561347+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-03",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24208850944,
+          "memory_stat": {
+            "anon": 23180169216,
+            "file": 955662336,
+            "shmem": 47353856,
+            "slab": 11396096
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T18:59:05.329797+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-07",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24227876864,
+          "memory_stat": {
+            "anon": 23179767808,
+            "file": 973049856,
+            "shmem": 48214016,
+            "slab": 11602664
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:04:48.976914+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-08",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24808325120,
+          "memory_stat": {
+            "anon": 23742496768,
+            "file": 990453760,
+            "shmem": 49082368,
+            "slab": 11724504
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:10:27.229621+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-09",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 25013784576,
+          "memory_stat": {
+            "anon": 23928524800,
+            "file": 1007853568,
+            "shmem": 49946624,
+            "slab": 11844720
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:15:39.023595+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-10",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 25064312832,
+          "memory_stat": {
+            "anon": 23963738112,
+            "file": 1025253376,
+            "shmem": 50806784,
+            "slab": 11942416
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:20:44.750662+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-13",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24972328960,
+          "memory_stat": {
+            "anon": 23853314048,
+            "file": 1042632704,
+            "shmem": 51666944,
+            "slab": 12007504
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:27:58.180667+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-14",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24742088704,
+          "memory_stat": {
+            "anon": 23603441664,
+            "file": 1060016128,
+            "shmem": 52527104,
+            "slab": 12166520
+          }
+        }
+      },
+      {
+        "utc": "2026-10-31T19:33:22.607119+00:00",
+        "event": "after_worker_shutdown",
+        "date": "2026-04-15",
+        "resources": {
+          "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse-v6-production-run-r12-3f957f3f.scope",
+          "memory_max_bytes": 107374182400,
+          "memory_peak_bytes": 62398574592,
+          "swap_current_bytes": 0,
+          "cpu_cores": 16.0,
+          "events": {
+            "low": 0,
+            "high": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "oom_group_kill": 0,
+            "sock_throttled": 0
+          },
+          "memory_current_bytes": 24593575936,
+          "memory_stat": {
+            "anon": 23441608704,
+            "file": 1077411840,
+            "shmem": 53391360,
+            "slab": 12342008
+          }
+        }
+      }
+    ]
+  },
+  "active_control_revision": "c03c6842c84700fb7be5d8cd47ea2588a7077473",
+  "pending_control_revision": "abcc9f054dfbcc462e007fcef544aa1b404a4376",
+  "pending_control_active": false,
+  "extension_started": false
+}
