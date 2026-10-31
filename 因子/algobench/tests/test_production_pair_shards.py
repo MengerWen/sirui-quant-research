@@ -478,6 +478,9 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
     settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
         minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger,
         bbo_side_partition_minimum_pairs=1 if bounded_bbo else 0)
+    if bbo and bounded_bbo:
+        settings=replace(settings,bbo_checkpoint_root=str(tmp_path/'checkpoints'),
+            bbo_checkpoint_scratch=str(tmp_path/'checkpoint-hot'),bbo_checkpoint_contract='frozen-test-contract')
     with ledger.acquire(1, 1024, label='stock'):
         observed = parallel.produce_parallel_production_pairs(lifecycle=lifecycle, prestate=prestate,
             context=context, sink=sink, settings=settings, **kwargs)
@@ -510,6 +513,22 @@ def test_production_glue_merges_children_checks_counts_and_releases_budget(tmp_p
             assert len(records) == 2*len(plan.bbo_specs)
             assert {row['side'] for row in records} == {'B', 'S'}
             assert all(row['transferred_graph_edges'] == 0 for row in records)
+            assert all(row['checkpoint_reused'] is False for row in records)
+            resumed=PairReducerSink(plan,response_execution_mode='optimized',capture_exactness_evidence=True,
+                enable_adaptive_response_prelookup=True)
+            resumed.bind_context(context)
+            monkeypatch.setattr('algobench.formal_bbo_side_execution.BboSideSink',
+                lambda *a,**k:pytest.fail('complete BBO sides must resume without graph evaluation'))
+            with ledger.acquire(1,1024,label='resumed-stock'):
+                parallel.produce_parallel_production_pairs(lifecycle=lifecycle,prestate=prestate,
+                    context=context,sink=resumed,settings=settings,**kwargs)
+            for key,value in reference.result.bbo_results.items():
+                actual=resumed.result.bbo_results[key]
+                assert_frame_equal(actual.matches,value.matches,check_exact=True)
+                np.testing.assert_array_equal(actual.best_positive.view(np.uint64),value.best_positive.view(np.uint64))
+            reused=resumed.result.telemetry_details['production_pair_bbo_side_records']
+            assert all(row['checkpoint_reused'] and row['response_seconds']==row['matching_seconds']==0 for row in reused)
+            assert all('historical_cost' in row for row in reused)
         else:
             assert records == []
     assert not parallel._FORK_OWNER.locked()

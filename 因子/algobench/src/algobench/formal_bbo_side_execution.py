@@ -157,6 +157,11 @@ class BboSideSink(PairReducerSink):
 
 
 def run_bbo_side(source, task):
+    from .formal_bbo_checkpoint import load_side,save_side
+    previous=load_side(source,task)
+    if previous is not None:
+        print(json.dumps({k:v for k,v in previous.items() if k not in {'stats','matches','best_positive','telemetry'}},default=str),flush=True)
+        return previous
     from .formal_engine import _produce_pair_candidate_source
     from .formal_pair_batch_execution import PairBatchExecution, pair_batch_execution
     from .formal_worker_memory import reclaim_worker_memory
@@ -195,6 +200,7 @@ def run_bbo_side(source, task):
             traversal=dict(result.telemetry['traversal_diagnostics']),
             native_graph_identity=native_identity,
             wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
+        save_side(source,task,row)
         print(json.dumps({k:v for k,v in row.items() if k not in {'stats','matches','best_positive','telemetry'}},
             default=str), flush=True)
         return row

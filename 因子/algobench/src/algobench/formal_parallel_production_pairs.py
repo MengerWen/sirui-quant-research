@@ -233,6 +233,11 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
             bbo_first_batch_diagnostic=settings.bbo_first_batch_diagnostic,
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
+        if side_partitioned_bbo and settings.bbo_checkpoint_root and not settings.bbo_first_batch_diagnostic:
+            from .formal_bbo_checkpoint import source_identity
+            shared.update(bbo_checkpoint_root=settings.bbo_checkpoint_root,
+                bbo_checkpoint_scratch=settings.bbo_checkpoint_scratch,
+                bbo_checkpoint_identity=source_identity(shared,settings.bbo_checkpoint_contract))
         _freeze_input(shared)
     except BaseException:
         lease.release()
@@ -291,7 +296,9 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                     side_results[spec.identity] = merge_bbo_sides(sides)
                     side_records.extend({name:row[name] for name in ('specification', 'side', 'pid',
                         'wall_seconds', 'cpu_seconds', 'matching_seconds', 'response_seconds',
-                        'graph_edges', 'traversal', 'native_graph_identity','transferred_graph_edges')} for row in sides)
+                        'graph_edges', 'traversal', 'native_graph_identity','transferred_graph_edges')}
+                        | {key:row[key] for key in ('checkpoint_reused','checkpoint_key','historical_cost') if key in row}
+                        for row in sides)
                     del futures, sides
     finally:
         _FORK_INPUT = None

@@ -18,6 +18,9 @@ class PairShardExecution:
     admission_wait_seconds: int = 30
     bbo_side_partition_minimum_pairs: int = 0
     bbo_native_build_manifest: str | None = None
+    bbo_checkpoint_root: str | None = None
+    bbo_checkpoint_scratch: str | None = None
+    bbo_checkpoint_contract: str | None = None
     bbo_diagnostic_backend: str = 'range_index'
     bbo_first_batch_diagnostic: bool = False
     ledger: object = None
@@ -32,6 +35,9 @@ class PairShardExecution:
             raise ValueError('BBO native execution requires a build manifest path')
         if self.bbo_diagnostic_backend not in ('range_index','native_graph'):
             raise ValueError('unknown BBO diagnostic backend')
+        checkpoint=(self.bbo_checkpoint_root,self.bbo_checkpoint_scratch,self.bbo_checkpoint_contract)
+        if any(value is not None for value in checkpoint) and not all(isinstance(value,str) and value for value in checkpoint):
+            raise ValueError('BBO checkpoint requires result root, local scratch and frozen contract together')
         if self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend=='native_graph' and not self.bbo_native_build_manifest:
             raise ValueError('BBO native diagnostic requires a build manifest')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',

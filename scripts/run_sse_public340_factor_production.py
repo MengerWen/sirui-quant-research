@@ -152,6 +152,10 @@ def prepare(args):
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
     if getattr(args,'f40_cache_root',None):
         resources['f40_cache_roots']=[str(path.resolve()) for path in args.f40_cache_root]
+    if getattr(args,'bbo_side_checkpoints',False):
+        resources['production_pair_sharding'].update(bbo_checkpoint_root=str(args.output/'bbo-side-checkpoints'),
+            bbo_checkpoint_scratch=str(args.hot/'bbo-side-checkpoints'),
+            bbo_checkpoint_contract=content_hash(dict(runtime=RUNTIME_SHA,scope=production_manifest()['scope_sha256'])))
     if getattr(args,'bbo_native_build',None) is not None:
         resources['production_pair_sharding']['bbo_native_build_manifest'] = str(args.bbo_native_build)
     from algobench.formal_model328_sources import resource_settings
@@ -466,6 +470,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
     result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
+    result.add_argument('--bbo-side-checkpoints',action='store_true',help='为完整 BBO 买卖侧匹配保存有身份校验的断点')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 

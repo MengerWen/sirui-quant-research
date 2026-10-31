@@ -1,9 +1,7 @@
 """独占执行已封存的沪市单股 F40 匹配，供正式评分精确复用。"""
 import argparse
-from dataclasses import replace
 import json
 from pathlib import Path
-import time
 
 import _bootstrap
 import pyarrow.parquet as pq
@@ -49,7 +47,8 @@ def main():
     params=StructuralCalibrationParameters(**manifest['parameters'])
     settings=F40Execution(stock=manifest['identity']['stock'],candidate_memory_bytes=1024**3,
         matching_lock=str(args.hot/'matching.lock'),cache_root=str(args.hot/'matches'),
-        business_revision=args.expected_revision)
+        business_revision=args.expected_revision,
+        cache_entries=index_matching_cache([args.hot/'matches']) if (args.hot/'matches').is_dir() else {})
     identity=matching_identity(frames['episodes'],frames['orders'],params,manifest['raw_units_per_tick'],settings)
     if identity!=manifest['identity']:raise ValueError('F40 派生输入的完整匹配身份不符')
     reclaim_worker_memory()
