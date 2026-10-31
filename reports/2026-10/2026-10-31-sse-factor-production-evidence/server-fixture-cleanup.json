@@ -1,0 +1,18 @@
+{
+  "observed_epoch": 1793431170.0923162,
+  "preflight": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/server-fixture-cleanup-preflight.json",
+  "preflight_sha256": "4205662e58c1cdcca2f5171020aef55bfea4fe8869ed05ba71d3913ba1139647",
+  "roots": [
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-r01",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-bbo-side-r04",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-bbo-index-linux-r05",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-bbo-native-linux-r06",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/pytest-r03"
+  ],
+  "verified_absent_files": 718,
+  "verified_absent_links": 77,
+  "released_logical_bytes": 30634680,
+  "source_retained": "published test code and original guard logs/receipts",
+  "active_compute_touched": false,
+  "allocated_space_change_measured": false
+}

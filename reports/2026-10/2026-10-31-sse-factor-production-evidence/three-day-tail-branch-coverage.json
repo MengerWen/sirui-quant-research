@@ -1,0 +1,78 @@
+{
+  "days": [
+    {
+      "date": "2024-02-22",
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-02-22.json",
+      "sha256": "85b38377f500193dd6381f41ab3e6821c702ddb72e39bf5e0dd614efd0c92914",
+      "stocks": 2264,
+      "new_branch_triggered": [],
+      "heaviest": [
+        {
+          "code": "600000",
+          "pairs": 0,
+          "input_rows": 6747
+        },
+        {
+          "code": "600004",
+          "pairs": 0,
+          "input_rows": 3257
+        },
+        {
+          "code": "600006",
+          "pairs": 0,
+          "input_rows": 11703
+        }
+      ]
+    },
+    {
+      "date": "2024-10-29",
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-10-29.json",
+      "sha256": "c4194a3cfddafa5bd3572581c64b2cf045d4a67cd1332ba1fd5ccc94834d99de",
+      "stocks": 2266,
+      "new_branch_triggered": [],
+      "heaviest": [
+        {
+          "code": "600839",
+          "pairs": 386409438,
+          "input_rows": 576444
+        },
+        {
+          "code": "601162",
+          "pairs": 74699265,
+          "input_rows": 269581
+        },
+        {
+          "code": "601727",
+          "pairs": 38901243,
+          "input_rows": 277621
+        }
+      ]
+    },
+    {
+      "date": "2026-06-10",
+      "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2026-06-10.json",
+      "sha256": "fdf1cc632949b1d1f0efeb5e3f7090d057eff4dfd9d723ed248b35583bca620d",
+      "stocks": 2313,
+      "new_branch_triggered": [],
+      "heaviest": [
+        {
+          "code": "600522",
+          "pairs": 96314246,
+          "input_rows": 261770
+        },
+        {
+          "code": "600000",
+          "pairs": 0,
+          "input_rows": 8932
+        },
+        {
+          "code": "600004",
+          "pairs": 0,
+          "input_rows": 1860
+        }
+      ]
+    }
+  ],
+  "threshold": 1000000000,
+  "raw_input_exported": false
+}

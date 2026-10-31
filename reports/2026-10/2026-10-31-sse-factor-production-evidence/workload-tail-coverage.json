@@ -1,0 +1,74 @@
+{
+  "observed_epoch": 1793429436.41079,
+  "proxy": "num_trades",
+  "count": 601,
+  "sample": [
+    {
+      "date": "2024-02-22",
+      "proxy": 33030414,
+      "stock_max": 232809,
+      "stocks": 2264
+    },
+    {
+      "date": "2024-10-29",
+      "proxy": 56829052,
+      "stock_max": 831723,
+      "stocks": 2266
+    },
+    {
+      "date": "2026-06-10",
+      "proxy": 68556285,
+      "stock_max": 799776,
+      "stocks": 2313
+    }
+  ],
+  "extreme": [
+    {
+      "date": "2025-07-16",
+      "proxy": 44597140,
+      "stock_max": 2793631,
+      "stocks": 2282
+    }
+  ],
+  "sample_stock_max": 831723,
+  "days_exceeding_sample_max": 51,
+  "top_stock_max": [
+    {
+      "date": "2025-07-16",
+      "proxy": 44597140,
+      "stock_max": 2793631,
+      "stocks": 2282
+    },
+    {
+      "date": "2024-11-01",
+      "proxy": 63673444,
+      "stock_max": 1736260,
+      "stocks": 2266
+    },
+    {
+      "date": "2024-11-07",
+      "proxy": 66105525,
+      "stock_max": 1481919,
+      "stocks": 2267
+    },
+    {
+      "date": "2024-11-04",
+      "proxy": 50724234,
+      "stock_max": 1453108,
+      "stocks": 2266
+    },
+    {
+      "date": "2024-10-24",
+      "proxy": 42199873,
+      "stock_max": 1325505,
+      "stocks": 2265
+    },
+    {
+      "date": "2026-03-12",
+      "proxy": 66658493,
+      "stock_max": 1259145,
+      "stocks": 2306
+    }
+  ],
+  "interpretation": "L1 daily largest stock trade count is a concentration warning; it is not a BBO graph-size or extreme-stock-frequency estimator"
+}

@@ -50,7 +50,7 @@ wenjie 控制目录为 `/home/wenjie/.local/state/sirui/sse-factor-production-20
 
 选定低负载 `2024-02-22`、冻结 P75 正确性日 `2024-10-29` 和高负载 `2026-06-10`，共 6,843 股票日。生产版本为已发布并安全同步到 wenjie 的 `7c6964dd80bd51e603d8d4d714973a1f2497ab45`；样本独立输出前缀为上述持久目录的 `three-day-r01/`。新热目录重新构建三日时钟，把两遍取数、解析、评分、完整内存审计、上传、原生完整回读、来源与日签收计入实际周期。
 
-准备检查已达到一小时量级，按效率规约缩为代表性同输入对照、正式配置三日、P75 的 24 股独立重算及 7 重股倒序检查。复用 Linux 的分片与调度确定性测试，不重跑整日多档进程矩阵，不重造四小时串行基准；C++ 的既有深市对照不优于已选完整点，本轮不扩大为另一轮原生引擎重测。极端日只做单股候选配置测量，不重跑极端整日。
+准备检查已达到一小时量级，按效率规约缩为代表性同输入对照、正式配置三日、P75 的 24 股独立重算及 7 重股倒序检查。复用 Linux 的分片与调度确定性测试，不重跑整日多档进程矩阵，不重造四小时串行基准；原生能力只按已定位的 BBO 图更新瓶颈做有界对照，不扩大为全引擎配置重测。极端日只做单股候选配置测量，不重跑极端整日。
 
 首轮三日的完整 guard 为 1,005.137 秒业务墙钟、9,216.324 CPU 秒，平均 9.168 核，峰值 42.787 GiB；三日均已科学签收、完整回读。完整中间派发周期为 347.127 秒、3,306.542 CPU 秒、9.525 有效核。日级墙钟为 245.276、375.610、423.184 秒，不能相加替代含重叠的整轮墙钟。
 
@@ -82,14 +82,34 @@ wenjie 控制目录为 `/home/wenjie/.local/state/sirui/sse-factor-production-20
 
 三日第二轮因 pytest 在热目录内留下链接而被存储检查拒绝，失败 guard 和已签收结果保留；测试目录与计算热目录随后隔离，完整 R03 通过同一检查。该失败轮不参与最终 ETA。后验检查时主线的历史存储读取有所扩展，已逐函数核对，并以精确 Git blob 和实际输入路径证明不触及当前参数/结果；评分引擎、沪市公开输入和矩阵归约实现保持相同字节。性能始终绑定执行版本 98110c61，独立验收绑定 18a91ad2，来源恢复绑定 13faca1e。实际解释器为 Python 3.14.4，NumPy 2.4.6、pandas 2.3.3、Arrow 25.0.0、Numba 0.66.0；账户 SQL 仍为原有 3 路，身份见 [运行环境与账户](2026-10-31-sse-factor-production-evidence/runtime-and-account-identity.json)。
 
-本地最后一轮夹具位于项目 conftest 指定的 `D:/.pt/a/` 三个具体子目录，6 个文件、3,186,090 B；已核对边界、哈希及无活动 pytest 消费者。普通 PowerShell `Remove-Item -LiteralPath` 删除命令在创建进程前被命令策略以 `blocked by policy` 拦截，没有自动审批记录。实际删除 0 文件、0 B，6 文件全部保留，未修改规则、未换入口重试；复查日期 2026-11-02。见 [清理前核对](2026-10-31-sse-factor-production-evidence/local-fixture-preflight.json) 与 [拒绝及保留结果](2026-10-31-sse-factor-production-evidence/local-fixture-result.json)。本地任务目录只保留有消费者的测试日志和收据，没有临时 worktree。
+本地旧夹具的普通 PowerShell 删除曾被命令策略以 `blocked by policy` 拦截，没有自动审批记录；本任务实际删除 0 文件、0 B，未修改规则或更换入口重试。2026-10-31 05:05 UTC 的只读复查显示三个具体目录均已不存在，释放来源无法归因于本任务。见 [删除前核对](2026-10-31-sse-factor-production-evidence/local-fixture-preflight.json)、[策略返回](2026-10-31-sse-factor-production-evidence/local-fixture-result.json) 与 [最后观察](2026-10-31-sse-factor-production-evidence/local-fixture-final-observation.json)。
 
 ## 极端股票日的内存约束
 
 `2025-07-16 / 600930` 有 1,501,909 行输入。首次两片对照运行 2,145.877 秒、4,312.487 CPU 秒后触发 scope OOM，峰值到达 100 GiB，退出码 137；未产出验收结果。完整 guard 见 [极端股内存证据](2026-10-31-sse-factor-production-evidence/extreme-r01-oom.json)。账本按输入行数预留的 69.94 GiB 没有覆盖完整响应图及导出峰值，不能用它证明该股票日能完成。
 
-超大候选任务改用规格与买卖侧的完整匹配分区。`run_bbo_side` 复用 `_produce_pair_candidate_source`、`PairReducerSink`、`BboResponseCollector.finish`；每一分区包含该侧全部撤单锚，沿用现有完整图求解，只回传匹配边和响应支持，不向父进程传送候选图。`merge_bbo_sides` 按原 B、S 顺序合并结果；其依据是原 `BboEdgeAccumulator.match` 已按侧独立求解。普通撤单锚分片仍用于其余可精确归约的评分，公共分组、爆发定义和完整候选指纹继续由原顺序扫描负责。新配置仅在沪市候选上界达到十亿时启用，深市默认关闭。该路径仍须通过 Linux 进程对照、代表性重股及原失败极端股复验。
+超大候选任务改用规格与买卖侧的完整匹配分区。`run_bbo_side` 复用 `_produce_pair_candidate_source`、`PairReducerSink`、`BboResponseCollector.finish`；每一分区包含该侧全部撤单锚，沿用现有完整图求解，只回传匹配边和响应支持，不向父进程传送候选图。`merge_bbo_sides` 按原 B、S 顺序合并结果；其依据是原 `BboEdgeAccumulator.match` 已按侧独立求解。普通撤单锚分片仍用于其余可精确归约的评分，公共分组、爆发定义和完整候选指纹继续由原顺序扫描负责。新配置仅在沪市候选上界达到十亿时启用，深市默认关闭。Linux 真实进程对照 52 项通过；强制完整侧分区的 P75 重股与同输入串行结果，全部 340 列、NaN、四类审计与候选数相同。该对照串行 234.723 秒、侧分区 214.310 秒，scope 峰值 21.998 GiB。证据见 [完整侧分区重股对照](2026-10-31-sse-factor-production-evidence/bbo-side-heavy-r02.json)。
 
-Windows 相关检查 42 项通过、9 项平台跳过；既有 burst observer 夹具依赖 Numba 的数组归约器，在本机无 Numba 的路径单列失败，Linux 实际路径继续检查，不将其写成全部通过。日志为 `bbo-side-r02.log` 与 `bbo-side-r03.log`。
+Windows 相关检查 42 项通过、9 项平台跳过；既有 burst observer 夹具依赖 Numba 的数组归约器，在本机无 Numba 的路径单列失败，该路径已由 Linux 真实数组实现检查通过，不将 Windows 结果写成全部通过。日志为 `bbo-side-r02.log` 与 `bbo-side-r03.log`。
 
-极端单股复验和本任务累计成本、最终容量核对仍在执行。42.72 小时只是已测三日的外推，尚未成为正式开跑依据。601 日正式生产没有启动。
+## BBO 图更新的选择
+
+极端样本的 NumPy/Numba 完整侧分区实测中，首个 B 侧完整图为 88,175,616 边，响应构建 1,000.712 秒、完整匹配 44.802 秒；S 侧尚未结束。该轮为有界热点诊断而停止，scope 峰值 59.750 GiB，未产生可签收因子。记录见 [阶段诊断](2026-10-31-sse-factor-production-evidence/extreme-r02-diagnostic-stop.json)。这些阶段与图规模是实测证据；远程 Python 栈接口初始化失败，没有取得 CPU 栈，不能将它写成栈采样结论。
+
+首批完整图对照覆盖 B、S 共 141,065,168 条边及全部九列整数载荷、浮点位、获胜来源序号、响应支持。区间索引在该输入未改善速度，不进入生产选项。现有 `pair_engine.cpp` 的图更新在相同输入上由 100.037 秒降至 82.810 秒，墙钟减少 17.2%；响应公式、候选生成和完整匹配仍沿用公共实现。这只证明首批更新收益，不能换算成完整极端股提速比例。见 [范围索引诊断](2026-10-31-sse-factor-production-evidence/bbo-range-first-batch-r03.json) 与 [原生图更新对照](2026-10-31-sse-factor-production-evidence/bbo-native-first-batch-r04.json)。
+
+原生图源 SHA 为 `1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234`，库 SHA 为 `7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53`，构建清单 SHA 为 `50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6`；编译禁用 fast-math 和浮点收缩，单调用 1 线程、原生工作区 1 GiB。Python 图数组仍在同一资源账本及 100 GiB scope 内。CLI 准备步骤冻结并复核构建清单，没有依赖机器上的可变默认库。
+
+强制原生哈希路径的 P75 重股与已签收 R03 的 340 列、NaN、状态、四类审计、候选数逐项相同，正 gap 为零。该次候选 280.584 秒，因参考结果复用，收据明确 `timing_comparison_paired=false`，不报告配对提速。正式选择保留原区间图结构，只有原已选哈希图才使用原生更新；这避免对小图强制改存储。原生相关 Linux 检查 110 项通过，包含冻结库实调、真实 fork、完整图与匹配一致性。
+
+三日已签收的 6,843 股票日均未达到十亿候选上界，故罕见长尾分支没有改变这三日的实际路径；范围证明见 [分支覆盖核对](2026-10-31-sse-factor-production-evidence/three-day-tail-branch-coverage.json)。三日 ETA 仍绑定 R03 的实测身份，极端股另作尾部情景。
+
+全期 601 日的既有 L1 描述符中，三日样本最大的单股成交笔数为 831,723；51 日超过该值，`2025-07-16` 为 2,793,631，居全期最高。此字段是全天成交笔数，不能代替开盘窗口候选边数，也不能把 51 日解释为 51 个同成本极端股。它证明三日 CPU 代理的高相关性并未覆盖单股集中度尾部，见 [全期尾部覆盖提示](2026-10-31-sse-factor-production-evidence/workload-tail-coverage.json)。
+
+极端侧分区只回传匹配结果与响应支持，避免完整候选图的进程传输；同一规格的 B、S 可以并行，规格之间有完整匹配屏障。B 侧结束后，尚未完成的 S 侧仍是单核工作，故不能将该尾部墙钟除以 16。常规跨日队列允许后续日越过未完成重股，已由 `test_later_days_pass_long_tail_and_signing_without_reordering_or_unbounded_backlog` 检查；在途日及未签收积压仍受配置上限约束，不承诺尾部等待全部被掩蔽。
+
+极端单股完整复验、本任务累计成本和最终容量核对仍在执行。601 日正式生产没有启动。
+
+## 本地产物处置
+
+验收后核对本任务 12 个 pytest 目录的 551 个文件、完整 SHA-256、路径边界和活动引用；无链接、无活动测试消费者，使用 PowerShell 原生命令普通删除，并逐项确认文件和目录缺失。释放逻辑字节 **20,091,472 B**，未测量 NTFS 实际分配变化。源代码和测试已进入已发布 main，39 批本地检查的日志及收据保留到本轮交付复核；复查日期 2026-11-02。删除证明见 [本地测试清理](2026-10-31-sse-factor-production-evidence/local-test-cleanup.json)。本任务没有创建临时 worktree。

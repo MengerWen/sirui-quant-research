@@ -1,0 +1,13 @@
+{
+  "observed_epoch": 1793431352.9533358,
+  "preflight": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/audit-hot-cleanup-preflight.json",
+  "preflight_sha256": "6b60c02ad006b5540696b044eee36e4b4c27d7ce8668a67e04efc45adc220b0e",
+  "root": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits",
+  "verified_absent_files": 96,
+  "released_logical_bytes": 100087112,
+  "retained_s3_objects": 96,
+  "retained_s3_bytes": 100087112,
+  "retained_sha256_before_and_after": true,
+  "restoration": "copy each immutable retained S3 object to its preflight local path and verify full SHA-256",
+  "allocated_space_change_measured": false
+}

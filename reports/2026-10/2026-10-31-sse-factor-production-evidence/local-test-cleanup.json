@@ -1,0 +1,24 @@
+{
+  "observed_utc": "2026-10-31T06:51:42.036193+00:00",
+  "preflight_sha256": "9afa35c815a7ea62ca72dcb7178ab4bf05d20aae76b1b213773a7a87352e577c",
+  "targets": [
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-admission-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-index-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-index-r02",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-index-r03",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-index-r04",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-native-control-r02",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-native-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-side-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-side-r02",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-side-r03",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-side-red",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-stock-reference-r02"
+  ],
+  "verified_absent_files": 551,
+  "released_logical_bytes": 20091472,
+  "remaining_directories": [],
+  "allocated_space_change_measured": false,
+  "source": "published Git main; test code and per-batch logs/receipts retained",
+  "review_date": "2026-11-02"
+}

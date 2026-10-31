@@ -1,0 +1,22 @@
+{
+  "observed_utc": "2026-10-31T05:05:23.321970+00:00",
+  "targets": [
+    {
+      "path": "D:\\.pt\\a\\test_formal_sse_runtime_binds_0",
+      "exists": false
+    },
+    {
+      "path": "D:\\.pt\\a\\test_parameter_source_change_i0",
+      "exists": false
+    },
+    {
+      "path": "D:\\.pt\\a\\test_timing_only_runtime_canno0",
+      "exists": false
+    }
+  ],
+  "task_deleted_files": 0,
+  "task_deleted_bytes": 0,
+  "attributed_release_bytes": 0,
+  "explanation": "原删除命令被策略拒绝后，本任务没有重试；末次只读核对时三目录均不存在，无法将消失归因于本任务。",
+  "rejection_record": "local-fixture-result.json"
+}
