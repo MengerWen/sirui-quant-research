@@ -533,6 +533,33 @@ def test_shard_initializer_caps_arrow_threads_and_detaches_parent_progress():
         pa.set_io_thread_count(previous_io)
 
 
+@pytest.mark.parametrize('headroom', [0, 3*1024**3])
+def test_large_bbo_waits_for_two_admitted_children_and_releases_partial_grant(tmp_path, monkeypatch, headroom):
+    from types import SimpleNamespace
+    from test_formal_pair_reducers import _store, PARAMS
+    import algobench.formal_parallel_production_pairs as parallel
+    lifecycle, prestate, _, _ = _store(tmp_path, replacements=9)
+    plan = PairReductionPlan.from_parameter_specs([('best_quote_response', replace(PARAMS,
+        contract_version=2, lambda42=.001, registered_logic='best_quote_response_own_bbo',
+        matching='match_global1to1'))])
+    sink = SimpleNamespace(plan=plan, response_execution_mode='optimized')
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 4, 16*1024**3)
+    settings = PairShardExecution(enabled=True, max_shards=3, input_rows=1, minimum_input_rows=1,
+        minimum_candidate_pairs=1, target_pairs_per_shard=1, ledger=ledger,
+        bbo_side_partition_minimum_pairs=1, admission_wait_seconds=1)
+    monkeypatch.setattr(parallel.mp, 'get_all_start_methods', lambda:['fork'])
+    monkeypatch.setattr('snapshot.resource_ledger.scope_memory_headroom', lambda **kwargs:headroom)
+    with ledger.acquire(1, 1024):
+        with pytest.raises(ValueError, match='至少两个'):
+            parallel.produce_parallel_production_pairs(lifecycle=lifecycle, prestate=prestate,
+                context=SimpleNamespace(date='2024-01-02', code='000001'),
+                sink=sink, settings=settings, max_wall_seconds=60.)
+        assert ledger.snapshot()['active_slots'] == 1
+        assert ledger.snapshot()['reserved_bytes'] == 1024
+        assert 'child_admission' not in ledger.snapshot()
+    assert not parallel._FORK_OWNER.locked()
+
+
 def test_transform_blocked_state_keeps_canonical_batch_boundary_and_partial_winners(tmp_path, monkeypatch):
     from concurrent.futures import Future
     import pickle

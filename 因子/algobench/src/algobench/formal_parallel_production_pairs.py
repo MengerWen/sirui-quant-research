@@ -167,6 +167,10 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     workload = candidate_pair_workload(prepared, kwargs['max_wall_seconds'])
     estimated = int(np.sum(workload, dtype=np.int64))
     requested = settings.requested_shards(estimated)
+    bounded_bbo_required = bool(settings.bbo_side_partition_minimum_pairs
+        and estimated >= settings.bbo_side_partition_minimum_pairs and sink.plan.bbo_specs
+        and not (sink.plan.bbo_support_only or sink.plan.bbo_whole_day_actions
+            or sink.plan.bbo_record_action_diagnostics))
     sink._production_shard_admission.update(estimated_pairs=estimated, requested_shards=requested,
         reason='candidate_threshold' if not requested else 'cpu_or_memory_budget')
     if not requested:
@@ -192,9 +196,13 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                 time.sleep(.05)
     sink._production_shard_admission['wait_seconds'] = time.perf_counter()-admission_started
     if lease is None:
+        if bounded_bbo_required:
+            raise ValueError('超大 BBO 完整侧匹配需要至少两个已准入子进程；请等待共享资源释放后续跑')
         return None
     if lease.slots < 2:
         lease.release()
+        if bounded_bbo_required:
+            raise ValueError('超大 BBO 完整侧匹配需要至少两个已准入子进程；请等待共享资源释放后续跑')
         return None
     global _FORK_INPUT
     if _FORK_INPUT is not None:
@@ -203,10 +211,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
     try:
         original_plan = sink.plan
         serial_plan, parallel_plan = split_production_plan(original_plan, sink._bbo_collectors)
-        side_partitioned_bbo = bool(settings.bbo_side_partition_minimum_pairs
-            and estimated >= settings.bbo_side_partition_minimum_pairs and original_plan.bbo_specs
-            and not (original_plan.bbo_support_only or original_plan.bbo_whole_day_actions
-                or original_plan.bbo_record_action_diagnostics))
+        side_partitioned_bbo = bounded_bbo_required
         if side_partitioned_bbo:
             serial_plan = replace(serial_plan, bbo_specs=())
             parallel_plan = replace(parallel_plan, bbo_specs=())
