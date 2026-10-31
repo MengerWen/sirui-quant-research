@@ -145,6 +145,8 @@ def validate_matching_references(root):
 def cached_f40_matching(episodes, orders, parameters, tick, settings, compute):
     identity = matching_identity(episodes, orders, parameters, tick, settings)
     key = hashlib.sha256(_canonical(identity)).hexdigest()
+    if settings.matching_cache_telemetry is not None:
+        settings.matching_cache_telemetry.setdefault('requested_keys',[]).append(key)
     entries = _worker_cache_index(settings.cache_index_path) if settings.cache_index_path else settings.cache_entries
     prior = entries.get(key)
     if prior:

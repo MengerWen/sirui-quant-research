@@ -62,10 +62,12 @@ def _settings(tmp_path):
 
 def test_required_cache_miss_refuses_an_unbounded_integrated_graph(tmp_path,monkeypatch):
     episodes,orders,params=graph_case(15)
-    settings=replace(_settings(tmp_path),require_matching_cache=True)
+    telemetry={}
+    settings=replace(_settings(tmp_path),require_matching_cache=True,matching_cache_telemetry=telemetry)
     monkeypatch.setattr(stages,'_match_f40_sources',lambda *a,**k:pytest.fail('integrated graph allocated'))
     with f40_execution(settings),pytest.raises(ValueError,match='complete current dependency'):
         stages.match_f40_sources(episodes,orders,params,raw_units_per_tick=1.)
+    assert len(telemetry['requested_keys'])==1 and not telemetry.get('reused_keys')
 
 
 def test_cached_edges_gain_degree_audit_without_matching_again(tmp_path, monkeypatch):
@@ -102,6 +104,7 @@ def test_persistent_matching_reuses_exact_edges_and_keeps_path_scale_independent
     pd.testing.assert_frame_equal(first, second, check_exact=True)
     assert counts == again_counts
     assert len(telemetry['reused_keys'])==1
+    assert telemetry['requested_keys']==telemetry['reused_keys']
     assert before == {p: p.read_bytes() for p in before}
     assert not Path(consumer.cache_root).exists()
     assert cache.validate_matching_references(settings.reference_root) == 1

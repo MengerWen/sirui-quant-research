@@ -186,7 +186,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         if on_phase: on_phase('main_engine_begin')
         with pair_shard_execution(settings), f40_execution(f40):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
-        if f40.require_matching_cache and not f40_cache_telemetry.get('reused_keys'):
+        if f40.require_matching_cache and (not f40_cache_telemetry.get('reused_keys')
+                or f40_cache_telemetry.get('requested_keys')!=f40_cache_telemetry.get('reused_keys')):
             raise ValueError('沪市指定 F40 股票未消费已验收的精确匹配结果')
         if on_phase: on_phase('main_engine_complete')
         values = result.row.iloc[0].to_dict()
