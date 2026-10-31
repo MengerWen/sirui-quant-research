@@ -5,6 +5,7 @@ from datetime import time
 from functools import lru_cache
 from pathlib import Path
 import json
+import hashlib
 import time as timing
 
 from .formal_model328_manifest import content_hash
@@ -223,6 +224,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             raise ValueError('沪市特殊通道正 gap 计数缺失或不为零：'+str(gap))
         telemetry = getattr(result.pair_candidates,'stream_telemetry',{}) or {}
         return dict(**basic,values=vector,status='computed',audit=audit,input_seconds=input_seconds,
+            factor_values_sha256=hashlib.sha256(vector.astype('<f8',copy=False).tobytes()).hexdigest(),
+            factor_column_count=len(vector),factor_nan_count=int(np.isnan(vector).sum()),
             events=len(events),orders=len(public.lifecycle),audit_fragments=fragments,
             auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
             wall_seconds=timing.perf_counter()-start,
