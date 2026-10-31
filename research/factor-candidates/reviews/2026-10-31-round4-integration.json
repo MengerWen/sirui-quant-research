@@ -195,5 +195,47 @@
     "model": "gpt-6.1-sol",
     "reasoning_effort": "xhigh",
     "source": "current session turn_context and local config.toml"
+  },
+  "local_cleanup_prepared": {
+    "task": "factor-candidates-round4-20261031",
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round4-20261031",
+    "files": 434,
+    "directories": 411,
+    "logical_bytes": 1463958.0,
+    "link_count": 0,
+    "purpose": "Temporary edit helpers, query-controller duplicates, synthetic pytest fixtures and bounded test logs",
+    "preserved_source": "GitHub main: round4 checks JSON stores query source and telemetry; integration JSON stores both test execution receipts; YAML edits remain in commits",
+    "expires": "This task verification complete",
+    "status": "prepared"
+  },
+  "test_logs": {
+    "a-tests.log": {
+      "sha256": "b129f3180fc6f14fe193ca809e9bd815e13dcb65b1507357a5692343d57607ff",
+      "bytes": 1070845
+    },
+    "a-tests-r02.log": {
+      "sha256": "d2f9bb67fd30a5037636787361cb45cdb1080fc76696146825c9e03f04b03c53",
+      "bytes": 25268
+    }
+  },
+  "first_test_failure": "205 fixture setup errors due to PermissionError WinError 5 at shared pytest-of-19927 temporary root; 3 real-catalog tests passed; rerun uses dedicated basetemp",
+  "compute_plan": {
+    "path": "PLAN/2026-10-31-factor-candidates-batch1-compute.md",
+    "status": "draft",
+    "preregistration_created": false,
+    "code_review_commit": "25f249b122b0c293dd597e94b319291ca5622e39"
+  },
+  "local_cleanup_result": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round4-20261031",
+    "root_absent": true,
+    "removed_files": 435,
+    "removed_directories_including_root": 412,
+    "removed_logical_bytes": 1464547,
+    "archive_added_bytes": 0,
+    "retained_temporary_items": [],
+    "physical_allocation_change": "not independently measured; logical deletion only",
+    "prepared_receipt_bytes": 589,
+    "prepared_receipt_sha256": "b761e40bd3caffec7135adaa63bd535943f993b8bb0640a80801bc9f99894c57",
+    "prepared_receipt_absent": true
   }
 }

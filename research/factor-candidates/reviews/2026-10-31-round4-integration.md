@@ -58,11 +58,11 @@ Windows测试由`scripts/run_windows_pytest.py`隔离运行，208项通过（9.6
 
 ## C：预注册和计算PLAN
 
-A2数量门阻塞50变体定稿及预注册。计算PLAN中不依赖这一决定的复用、资源、存储及验收要求仍可整理；不据49个变体生成声称已冻结的50变体预注册。
+[计算PLAN草稿](../../../PLAN/2026-10-31-factor-candidates-batch1-compute.md)已写入函数级复用、日期/热身期、缺口、资源与三类存储预算、验收和恢复要求。27个函数的定位与源码SHA及两份存量manifest原SHA见[复用凭证](2026-10-31-round4-compute-reuse.json)。A2数量门阻塞50变体定稿，预注册文件未生成、族preregistration链接未写入，未运行计算。待定：WITHDRAWAL数量规则、账户/时段、两市实际签收截止、行业/参考/指数是否补取、实测耗时/内存/容量余量及Claude审核和用户运行授权。
 
 ## 本地产物
 
-任务工作目录：`D:/MG/_TaskRuntime/sirui/factor-candidates-round4-20261031/`，独立于其他会话；预算20 MiB、少于2,000个文件，仅用于本轮编辑、查询凭证和指定测试。正式保留源为GitHub main中的本报告、检查Markdown/JSON及计算PLAN；验收后释放可重建pytest目录和重复临时载荷，必要凭证供下一轮审核读取，复查日期2026-11-07。没有创建worktree、下载全历史或写服务器业务文件。具体释放与保留清单在收尾补记。
+任务工作目录：`D:/MG/_TaskRuntime/sirui/factor-candidates-round4-20261031/`，独立于其他会话；预算20 MiB、少于2,000个文件，仅用于本轮编辑、查询凭证和指定测试。正式保留源为GitHub main中的本报告、检查Markdown/JSON及计算PLAN；验收后释放可重建pytest目录和重复临时载荷，必要凭证供下一轮审核读取，复查日期2026-11-07。没有创建worktree、下载全历史或写服务器业务文件。收尾已普通删除本任务临时目录及外部准备回执，共435文件、1,464,547逻辑字节，412个目录（含任务根）；未新增归档，已核对路径缺失，临时遗留0。物理分配变化未独立计量，不把逻辑字节写成卷实际释放量。保留源为本报告/JSON、checks Markdown/JSON、compute-reuse JSON及计算PLAN；查询控制器源码保存在checks JSON，测试两轮执行回执和日志身份在integration JSON。服务器未同步，因子计算未启动。
 
 ## 受阻事项
 
