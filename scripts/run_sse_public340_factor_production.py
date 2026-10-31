@@ -418,7 +418,7 @@ def save_stock_result(args,preflight,item,phase,result):
     value=cleaned(dict(schema_version='sse-accepted-stock-result-v1',date=item.date,code=item.code,
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         scoring_sources_sha256=scoring_sources_identity(),input_sha256=stock_input_identity(item,phase),
-        result=result,revision=args.expected_revision))
+        result={**result,'values':result['values'].tolist()},revision=args.expected_revision))
     value['content_sha256']=content_hash(value)
     ref=save(args,Path('stock_results')/(item.date+'-'+item.code+'.json'),value)
     index_path=args.output/'stock_results/index.json'

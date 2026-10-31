@@ -53,6 +53,22 @@ def test_saved_stock_result_rejects_changed_input_and_restores_float_bits(monkey
     np.testing.assert_array_equal(restored['values'].view(np.uint64),vector.view(np.uint64))
 
 
+def test_stock_result_publication_serializes_the_real_numpy_output(monkeypatch):
+    import numpy as np
+    from types import SimpleNamespace
+    written=[]
+    monkeypatch.setattr(entry,'stock_input_identity',lambda *a:'input')
+    monkeypatch.setattr(entry,'scoring_sources_identity',lambda:'code')
+    monkeypatch.setattr(entry,'save',lambda args,name,value:written.append(value) or {'path':'/saved','sha256':'sha'})
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda *a,**k:None))
+    entry.save_stock_result(SimpleNamespace(expected_revision='a'*40,output=Path('/output')),
+        dict(runtime_sha256='runtime',manifest={'scope_sha256':'scope'}),
+        SimpleNamespace(date='2025-07-16',code='600930'),None,
+        dict(values=np.array([np.nan,-0.,1.])))
+    assert written[0]['result']['values']==[None,-0.,1.]
+    assert written[0]['content_sha256']
+
+
 def test_hot_release_requires_signed_day_and_exact_persistent_source(tmp_path,monkeypatch):
     from types import SimpleNamespace
     root=tmp_path/'clocks/2024-01-02';root.mkdir(parents=True)
