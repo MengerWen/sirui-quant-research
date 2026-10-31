@@ -82,8 +82,8 @@ data:
   history_from: 热身期起至实际完整截止日（运行manifest冻结）
   coverage: 000300.XSHG
   point_in_time: true
-  note: 只用T日开盘价和T-1收盘；3日首分钟对照见round5-checks。合并报告b的五分钟共同收益属于MARKET-ABSORB，不由本批计算。
-  status: to_check
+  note: 2026-06-25、06-26、06-29日线open与09:30开始、09:31结束标签的首分钟open完全相等；仅签收这3日开盘口径，全期覆盖另核。证据见round5-checks.md/JSON。
+  status: verified
 - source: RQData 指数 1m
   fields:
   - open

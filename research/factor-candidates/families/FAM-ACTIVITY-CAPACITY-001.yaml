@@ -83,6 +83,7 @@ data:
   coverage: stock
   point_in_time: true
   status: per_inventory_1027
+  note: ' 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。'
 computed_forms:
 - raw
 - ratio_to_float_cap
@@ -202,7 +203,7 @@ variants:
   dropped_reason: P01：20日平均换手与-02的ADV20除以流通市值基本相同
 - variant_id: VAR-ACTIVITY-CAPACITY-001-07
   family_id: FAM-ACTIVITY-CAPACITY-001
-  definition: 截至T-1过去20个交易日的公开日成交笔数均值；剔除停牌及笔数口径未知日，至少15个有效日，否则缺失。
+  definition: 截至T-1过去20个交易日的公开日成交笔数均值；剔除停牌及笔数口径未知日，至少15个有效日，否则缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs: *id001
   computed_form: raw
   basis: 族observation报告b：“过去若干交易日的日均成交额、换手率和成交笔数”；报告a不同历史窗口作变体。；第3轮审核第2节，用户2026-10-31确认。

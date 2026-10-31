@@ -42,6 +42,7 @@ input_versions:
     dataset_identity: 逐日读取；实际provider/fetched_at/载荷SHA与覆盖绑定在运行manifest
     source_code_sha256: e1d21a25ae118be6c2358035eeea68675c69f84a11512b627dfed829722c57e3
     contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+    trade_count_contract: 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   shares:
     source: DorisL1 l1.share_structure
     fields:
@@ -82,6 +83,7 @@ input_versions:
     dataset_identity: C三日核对凭证及实际日线载荷SHA在运行manifest绑定
     source_code_sha256: 2d06521aa39c65f26ddebb865dfb44a344a16cba6aff6793d07764772f977bbf
     contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+    opening_check: round5-checks：3/3日线open等于首分钟open；09:31结束标签对应09:30开始。
   factors:
     source: 两市已签收因子库f54/f126/f133各buy/sell
     fields:
@@ -222,7 +224,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
-    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+    sha256: e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-CAPACITY-001-02
   variant_id: VAR-ACTIVITY-CAPACITY-001-02
@@ -248,7 +250,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
-    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+    sha256: e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-CAPACITY-001-03
   variant_id: VAR-ACTIVITY-CAPACITY-001-03
@@ -276,7 +278,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
-    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+    sha256: e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-CAPACITY-001-04
   variant_id: VAR-ACTIVITY-CAPACITY-001-04
@@ -304,7 +306,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
-    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+    sha256: e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-CAPACITY-001-07
   variant_id: VAR-ACTIVITY-CAPACITY-001-07
@@ -314,7 +316,7 @@ records:
     szse: fc__activity_capacity_001_07__mkt_szse
     sse: fc__activity_capacity_001_07__mkt_sse
   shared_market_column: null
-  definition: 截至T-1过去20个交易日的公开日成交笔数均值；剔除停牌及笔数口径未知日，至少15个有效日，否则缺失。
+  definition: 截至T-1过去20个交易日的公开日成交笔数均值；剔除停牌及笔数口径未知日，至少15个有效日，否则缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: raw
   scope: stock
   inputs: *id002
@@ -328,7 +330,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
-    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+    sha256: e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-01
   variant_id: VAR-ACTIVITY-GRAIN-001-01
@@ -338,7 +340,7 @@ records:
     szse: fc__activity_grain_001_01__mkt_szse
     sse: fc__activity_grain_001_01__mkt_sse
   shared_market_column: null
-  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。
+  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: raw
   scope: stock
   inputs: &id003
@@ -352,7 +354,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-02
   variant_id: VAR-ACTIVITY-GRAIN-001-02
@@ -363,6 +365,7 @@ records:
     sse: fc__activity_grain_001_02__mkt_sse
   shared_market_column: null
   definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；口径未知或分母非正时缺失。先对正粒度取自然对数，以T-21至T-2的20个交易日同口径对数粒度的均值和样本标准差标准化，至少15个有效日，标准差为0时缺失。
+    成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: ts_zscore_own_history
   scope: stock
   inputs:
@@ -377,7 +380,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-03
   variant_id: VAR-ACTIVITY-GRAIN-001-03
@@ -388,7 +391,7 @@ records:
     sse: fc__activity_grain_001_03__mkt_sse
   shared_market_column: null
   definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。 行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。
-    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: industry_relative
   scope: stock
   inputs:
@@ -404,7 +407,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-04
   variant_id: VAR-ACTIVITY-GRAIN-001-04
@@ -414,7 +417,7 @@ records:
     szse: fc__activity_grain_001_04__mkt_szse
     sse: fc__activity_grain_001_04__mkt_sse
   shared_market_column: null
-  definition: log(T-1全日成交额/同日公开成交笔数)−log(T-2全日成交额/同日公开成交笔数)；两日口径一致，粒度必须为正，任一缺失或非正即缺失。
+  definition: log(T-1全日成交额/同日公开成交笔数)−log(T-2全日成交额/同日公开成交笔数)；两日口径一致，粒度必须为正，任一缺失或非正即缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: change_vs_prev_day
   scope: stock
   inputs:
@@ -429,7 +432,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-05
   variant_id: VAR-ACTIVITY-GRAIN-001-05
@@ -439,7 +442,7 @@ records:
     szse: fc__activity_grain_001_05__mkt_szse
     sse: fc__activity_grain_001_05__mkt_sse
   shared_market_column: null
-  definition: T-1单边成交股数/同日公开成交笔数，单位股/笔；笔数为0或口径未知时缺失。
+  definition: T-1单边成交股数/同日公开成交笔数，单位股/笔；笔数为0或口径未知时缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: raw
   scope: stock
   inputs: *id003
@@ -452,7 +455,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-ACTIVITY-GRAIN-001-06
   variant_id: VAR-ACTIVITY-GRAIN-001-06
@@ -462,7 +465,7 @@ records:
     szse: fc__activity_grain_001_06__mkt_szse
     sse: fc__activity_grain_001_06__mkt_sse
   shared_market_column: null
-  definition: 截至T-1过去20个交易日逐日成交额/同日公开成交笔数的算术均值，单位人民币/笔；剔除停牌、无效日和笔数口径未知日，至少15个有效日，否则缺失。
+  definition: 截至T-1过去20个交易日逐日成交额/同日公开成交笔数的算术均值，单位人民币/笔；剔除停牌、无效日和笔数口径未知日，至少15个有效日，否则缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   computed_form: raw
   scope: stock
   inputs: *id003
@@ -475,7 +478,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
-    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+    sha256: 03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-CROWD-COMMONFLOW-001-01
   variant_id: VAR-CROWD-COMMONFLOW-001-01
@@ -1113,7 +1116,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
-    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+    sha256: 8322629ae4b852c0c9e3fd664032fa1f2552a10a0f017d5bee98c4962b540dc9
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-MARKET-GAP-001-02
   variant_id: VAR-MARKET-GAP-001-02
@@ -1142,7 +1145,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
-    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+    sha256: 8322629ae4b852c0c9e3fd664032fa1f2552a10a0f017d5bee98c4962b540dc9
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-MARKET-GAP-001-04
   variant_id: VAR-MARKET-GAP-001-04
@@ -1167,7 +1170,7 @@ records:
   - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
   source_family:
     path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
-    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+    sha256: 8322629ae4b852c0c9e3fd664032fa1f2552a10a0f017d5bee98c4962b540dc9
   review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
 - record_id: VAR-PREV-LIMIT-001-01
   variant_id: VAR-PREV-LIMIT-001-01

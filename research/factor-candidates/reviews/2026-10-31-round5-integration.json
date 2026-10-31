@@ -495,6 +495,45 @@
     "shared_loader_pass": true,
     "definitions_exact": true,
     "columns_unique": true,
-    "compute_plan": "PLAN/2026-10-31-factor-candidates-batch1-compute.md"
+    "compute_plan": "PLAN/2026-10-31-factor-candidates-batch1-compute.md",
+    "current_preregister_sha256": "b3aba68fb12e0c00848c8894a01a72c2bbd438074a250eaa1f44eed1f106a1c7"
+  },
+  "C": {
+    "report": "research/factor-candidates/reviews/2026-10-31-round5-checks.md",
+    "evidence": "research/factor-candidates/reviews/2026-10-31-round5-checks.json",
+    "summary": {
+      "trade_samples": 6,
+      "index_samples": 3,
+      "counts_equal": 6,
+      "index_open_equal": 3,
+      "doris_statements": 12,
+      "doris_returned_rows": 736664,
+      "doris_bytes": 43082171,
+      "max_page_rows": 218791,
+      "max_page_bytes": 13105786,
+      "rq_get_price_calls": 6,
+      "rq_quota_delta": 2636994
+    }
+  },
+  "D": {
+    "status": "deferred_until_user_notification",
+    "business_started": false,
+    "reason": "wangly深市正式生产仍活动；wenjie沪市H4极端样本scope保留16核/100GiB，短时低利用率不证明可共享预算；未取得不影响生产的额外资源分配",
+    "preflight": {
+      "resource_scheduling": "未通过",
+      "science": "定义与C核对通过；实际33列数值未验证",
+      "execution": "未建本任务服务器检出或启动器",
+      "capacity_memory": "完整1a容量/内存准入未执行：资源先决条件未过",
+      "full_scale_stability_recovery": "未运行，未验证"
+    },
+    "actual_account": null,
+    "start_beijing": null,
+    "end_beijing": null,
+    "code_sha": null,
+    "cutoff": null,
+    "output_path": null,
+    "output_bytes": 0,
+    "acceptance": null,
+    "high_corr_pairs": null
   }
 }

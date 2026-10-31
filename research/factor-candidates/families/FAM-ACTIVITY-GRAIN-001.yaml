@@ -81,6 +81,7 @@ data:
   coverage: stock
   point_in_time: true
   status: per_inventory_1027
+  note: ' 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。'
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -131,7 +132,7 @@ status: reviewed
 variants:
 - variant_id: VAR-ACTIVITY-GRAIN-001-01
   family_id: FAM-ACTIVITY-GRAIN-001
-  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。
+  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs: &id001
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   computed_form: raw
@@ -139,6 +140,7 @@ variants:
 - variant_id: VAR-ACTIVITY-GRAIN-001-02
   family_id: FAM-ACTIVITY-GRAIN-001
   definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；口径未知或分母非正时缺失。先对正粒度取自然对数，以T-21至T-2的20个交易日同口径对数粒度的均值和样本标准差标准化，至少15个有效日，标准差为0时缺失。
+    成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 自身历史基准：最晚T-2收盘
@@ -147,7 +149,7 @@ variants:
 - variant_id: VAR-ACTIVITY-GRAIN-001-03
   family_id: FAM-ACTIVITY-GRAIN-001
   definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。 行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。
-    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
@@ -155,7 +157,7 @@ variants:
   basis: 族observation报告a：“主量为T-1全日成交额除以该日成交笔数……固定一种去重后的公开成交口径”。；族computed_forms=industry_relative；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-GRAIN-001-04
   family_id: FAM-ACTIVITY-GRAIN-001
-  definition: log(T-1全日成交额/同日公开成交笔数)−log(T-2全日成交额/同日公开成交笔数)；两日口径一致，粒度必须为正，任一缺失或非正即缺失。
+  definition: log(T-1全日成交额/同日公开成交笔数)−log(T-2全日成交额/同日公开成交笔数)；两日口径一致，粒度必须为正，任一缺失或非正即缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs:
   - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
   - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
@@ -163,13 +165,13 @@ variants:
   basis: 族observation报告a：“主量为T-1全日成交额除以该日成交笔数……固定一种去重后的公开成交口径”。；族computed_forms=change_vs_prev_day；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-GRAIN-001-05
   family_id: FAM-ACTIVITY-GRAIN-001
-  definition: T-1单边成交股数/同日公开成交笔数，单位股/笔；笔数为0或口径未知时缺失。
+  definition: T-1单边成交股数/同日公开成交笔数，单位股/笔；笔数为0或口径未知时缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs: *id001
   computed_form: raw
   basis: 族observation报告b：“并同时用成交量/成交笔数”。；第3轮审核第2节，用户2026-10-31确认。
 - variant_id: VAR-ACTIVITY-GRAIN-001-06
   family_id: FAM-ACTIVITY-GRAIN-001
-  definition: 截至T-1过去20个交易日逐日成交额/同日公开成交笔数的算术均值，单位人民币/笔；剔除停牌、无效日和笔数口径未知日，至少15个有效日，否则缺失。
+  definition: 截至T-1过去20个交易日逐日成交额/同日公开成交笔数的算术均值，单位人民币/笔；剔除停牌、无效日和笔数口径未知日，至少15个有效日，否则缺失。 成交笔数采用Doris l1.daily_bar.num_trades的全天成交记录口径，包含开盘与收盘竞价；l2.cancel独立表不计入成交笔数。两市各3个股票日与全天l2.trade行数相等，证据见reviews/2026-10-31-round5-checks.md及JSON；该抽样不证明全历史已签收。
   inputs: *id001
   computed_form: raw
   basis: 族observation报告b：“前一日及过去若干日的成交额除以成交笔数”。；第3轮审核第2节，用户2026-10-31确认。
