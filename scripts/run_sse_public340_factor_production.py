@@ -1,0 +1,361 @@
+"""沪市正式参数下的有界生产验收；每次最多三个交易日。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
+from datetime import date
+from functools import partial
+import hashlib
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import subprocess
+import time
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+
+from algobench.artifact_io import ObjectPublication, publish_file
+from algobench.durable_control import durable_json
+from algobench.formal_model328_manifest import content_hash, source_columns
+from algobench.formal_model328_sources import publish_source, merge_factor_sources
+from algobench.formal_factor_run_schedule import ReceiptStore, business_clock, SOURCES
+from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
+from algobench.formal_factor_resources import observe_scope_resources, staging_bytes
+from algobench.formal_sse_production import production_manifest, initialize_worker, score_stock
+from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns
+from algobench.formal_sse_inputs import context_plan, FIELDS
+from algobench.formal_sse_calibration_records import cleaned
+from algobench.formal_sse_runtime import validate_sse_runtime, verify_sse_resolvers
+from algobench.formal_runtime_corrected344 import local_parameter_sources
+from algobench.sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
+from algobench.sse_phase import phase_statuses
+from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
+from snapshot.day_pipeline import SharedCompute
+from snapshot.resource_ledger import ResourceLedger
+from factor_computation_sse_phases import OUTPUT as PHASE_ROOT, read_day
+from cleanup_s3_retired_trials import client
+from release_factor_computation_h0 import quota
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
+
+ROOT = Path(__file__).resolve().parents[1]
+MOUNT = Path('/home/wenjie/hdd-store')
+RUNTIME_ROOT = MOUNT/'outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a'
+RUNTIME_SHA = '36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9'
+CATALOG_SHA = 'cb1509ca339ae6a7d72f6d8ba4437b9309936df4d0e4b80bb038dfa1e3f3f908'
+DEFAULT_CONTROL = Path('/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1')
+DEFAULT_HOT = Path('/tmp/wenjie-sse-factor-production-20261031-01a18fa1')
+DEFAULT_OUTPUT = MOUNT/'outputs/sirui/sse-factor-production-20261031-01a18fa1'
+HOT_LIMIT = 8*1024**3
+OUTPUT_LIMIT = 2*1024**3
+
+
+def sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def dates(values):
+    result = tuple(values)
+    if (not 1 <= len(result) <= 3 or result != tuple(sorted(set(result)))
+            or any(date.fromisoformat(day).isoformat() != day for day in result)):
+        raise ValueError('本入口仅允许按日期升序声明一至三个验收日；601 日生产尚未启用')
+    return result
+
+
+def counter():
+    observation = observe_scope_resources()
+    root = Path(observation['scope'])
+    cpu = dict(line.split() for line in (root/'cpu.stat').read_text().splitlines())
+    return dict(clock=business_clock(),cpu_seconds=int(cpu['usage_usec'])/1e6,
+        memory_peak_bytes=int((root/'memory.peak').read_text()))
+
+
+def delta(first):
+    last = counter()
+    seconds = last['clock']-first['clock']
+    return dict(wall_seconds=seconds,cpu_seconds=last['cpu_seconds']-first['cpu_seconds'],
+        effective_cores=(last['cpu_seconds']-first['cpu_seconds'])/seconds,
+        memory_peak_bytes=last['memory_peak_bytes'])
+
+
+def revision(expected):
+    actual = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    if (actual != expected or subprocess.check_output(['git','branch','--show-current'],cwd=ROOT,text=True).strip() != 'main'
+            or subprocess.check_output(['git','diff','--name-only'],cwd=ROOT,text=True).strip()):
+        raise ValueError('沪市验收要求已发布目标版本及干净的 main')
+    if os.getuid() != 1005:
+        raise ValueError('沪市验收仅在 wenjie 执行')
+    return actual
+
+
+def publication():
+    return ObjectPublication(str(MOUNT),'quota/wenjie',native_control_reads=True)
+
+
+def save(args, name, value):
+    local = args.control/name
+    durable_json(local,cleaned(value))
+    digest = publish_file(local,args.output/name,object_publication=publication(),prepare_parent=False)
+    return dict(path=str(args.output/name),sha256=digest,bytes=local.stat().st_size)
+
+
+def prepare(args):
+    revision(args.expected_revision)
+    selected = dates(args.date)
+    args.control.mkdir(parents=True,exist_ok=True)
+    args.hot.mkdir(parents=True,exist_ok=True)
+    objects = client('wenjie')
+    account,system = objects.account(),quota()
+    peak = account['size']+110_000_000_000+OUTPUT_LIMIT+HOT_LIMIT+64_000_000_000
+    if (peak > account['details']['quota']['quota']
+            or system['available_bytes'] < SYSTEM_FREE_RESERVE_BYTES+600*1024**2):
+        raise ValueError('沪市有界验收容量准入不通过')
+    pub = publication()
+    catalog,catalog_sha = pub.read_json(PHASE_ROOT/'catalog.json',with_sha256=True)
+    if catalog_sha != CATALOG_SHA or len(catalog['days']) != 601:
+        raise ValueError('沪市 H1 阶段码与股票池来源改变')
+    members = {day:catalog['days'][day]['requested_codes'] for day in selected}
+    if sum(len(row['requested_codes']) for row in catalog['days'].values()) != 1370521:
+        raise ValueError('沪市全期股票日数改变')
+    source_dir = args.control/'parameters'
+    source_dir.mkdir(exist_ok=True)
+    local = source_dir/'runtime_parameters.json'
+    pub.stage_verified(RUNTIME_ROOT/local.name,local,expected_sha256=RUNTIME_SHA,maximum_bytes=2*1024**2)
+    runtime = json.loads(local.read_text(encoding='utf-8'))
+    sources = {}
+    for name,reference in runtime['source_files'].items():
+        target = source_dir/(name+'.json')
+        pub.stage_verified(reference['path'],target,expected_sha256=reference['sha256'],maximum_bytes=2*1024**2)
+        sources[reference['sha256']] = str(target)
+    with local_parameter_sources(sources):
+        validate_sse_runtime(runtime)
+        acceptance = verify_sse_resolvers(runtime,members)
+    resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    from algobench.formal_model328_sources import resource_settings
+    resource_settings(resources)
+    workload = pub.read_json(MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027/workload.json')
+    value = dict(schema_version='sse-public340-preflight-v1',revision=args.expected_revision,
+        dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
+        phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=RUNTIME_SHA,sources=sources,
+        resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,
+        manifest=production_manifest(),workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
+        storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
+            system=system,retained_limit=OUTPUT_LIMIT,hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    value['content_sha256'] = content_hash(value)
+    save(args,Path('preflight.json'),value)
+    print(json.dumps(dict(event='sse_prepared',dates=selected,stock_days=sum(map(len,members.values())),
+        runtime_sha256=RUNTIME_SHA,resources_sha256=sha(args.resource_config))),flush=True)
+    return value
+
+
+def load_preflight(args):
+    value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
+    if (value['content_sha256'] != content_hash({k:v for k,v in value.items() if k != 'content_sha256'})
+            or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
+            or sha(args.resource_config) != value['resource_config_sha256']):
+        raise ValueError('沪市验收输入身份改变')
+    return value
+
+
+def ensure_clock(args, preflight, day, shared=None):
+    directory = args.hot/'clocks'/day
+    path = directory/'clock.json'
+    if path.exists():
+        proof = json.loads(path.read_text(encoding='utf-8'))
+        for entry in proof['indices'].values():
+            ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK)
+        return proof
+    directory.mkdir(parents=True,exist_ok=True)
+    stream = StreamingEquityClock(day)
+    telemetry = []
+    sample = counter()
+    base = context_plan(day)
+    plan = QueryPlan.for_research(day,base.codes,tables=tuple(FIELDS),columns_by_table=clock_columns(),
+        data_time_upper_bound=day+' 09:35:00')
+    from contextlib import nullcontext
+    with shared.extraction(4) if shared else nullcontext():
+        for item in iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row))):
+            stream.consume(item)
+    clocks,proof = stream.finish()
+    if set(clocks) != set(range(1,7)):
+        raise ValueError('沪市完整上下文未覆盖六频道')
+    entries = {}
+    for channel,clock in clocks.items():
+        target = directory/f'equity-{day}-channel-{channel}.npz'
+        clock.save(target)
+        for file in (target,target.with_suffix('.npz.json')):
+            publish_file(file,args.output/'clocks'/day/file.name,object_publication=publication(),prepare_parent=False)
+        entries[str(channel)] = dict(name=target.name,sha256=sha(target),identity=clock.identity)
+    proof.update(indices=entries,measurement=delta(sample),queries=telemetry)
+    durable_json(path,proof)
+    publish_file(path,args.output/'clocks'/day/'clock.json',object_publication=publication(),prepare_parent=False)
+    print(json.dumps(dict(event='sse_clock_ready',date=day,**proof['measurement'])),flush=True)
+    return proof
+
+
+def read_stocks(day, codes, telemetry):
+    plan = QueryPlan.for_research(day,codes,tables=tuple(FIELDS),columns_by_table=FIELDS,
+        data_time_upper_bound=day+' 09:35:00')
+    return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
+
+
+def stock_probe(args, preflight):
+    if len(args.date) != 1 or not args.code or len(args.code)>32:
+        raise ValueError('单股验收要求一个日期及一至 32 个明确代码')
+    day = args.date[0]
+    ensure_clock(args,preflight,day)
+    pub = publication()
+    phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
+    ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
+    shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
+    initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config)
+    records,queries = [],[]
+    for item in read_stocks(day,sorted(args.code),queries):
+        if not item.input_rows:
+            raise ValueError('单股验收输入为空')
+        reference = score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+        candidate = score_stock(item,phases[item.code])
+        left,right = reference['values'],candidate['values']
+        equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
+        if not equal.all() or reference['audit'] != candidate['audit']:
+            raise ValueError('沪市股内分片改变正式输出或完整审计身份')
+        records.append(dict(code=item.code,input_rows=item.input_rows,passed=True,
+            baseline={k:v for k,v in reference.items() if k!='values'},
+            candidate={k:v for k,v in candidate.items() if k!='values'}))
+        print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'],
+            candidate=candidate['wall_seconds'],shards=candidate.get('shards'))),flush=True)
+    return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
+
+
+def collect_day(args, preflight, store, shared, day, tail):
+    first = counter()
+    started = business_clock()
+    existing = store.load(day,'model328')
+    if existing is not None:
+        tail()
+        return dict(day=day,started=started,first=first,existing=existing)
+    ensure_clock(args,preflight,day,shared)
+    codes = preflight['members'][day]
+    phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot),codes)
+    tasks,queries = [],[]
+    with shared.extraction(4):
+        for item in read_stocks(day,codes,queries):
+            size = max(64*1024**2,item.input_rows*20000)
+            while True:
+                future = shared.try_submit(size,score_stock,item,phases[item.code])
+                if future is not None:
+                    tasks.append(future)
+                    break
+                shared.wait_change()
+    tail()
+    rows = sorted((task.result() for task in tasks),key=lambda row:row['code'])
+    if [row['code'] for row in rows] != codes:
+        raise ValueError('沪市股票日消费覆盖不完整')
+    values = np.stack([row.pop('values') for row in rows])
+    manifest = store.manifest
+    names = [feature['model_column'] for feature in manifest['features']]
+    frame = pd.DataFrame(values,columns=names)
+    frame.insert(0,'code',codes); frame.insert(0,'date',day)
+    audits = pd.DataFrame(dict(date=day,code=codes,status=[row['status'] for row in rows],
+        verification_sha256=[row['audit']['content_sha256'] if row['audit'] else None for row in rows]))
+    measured = dict(queries=queries,worker_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
+        worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot())
+    source_resources = {**preflight['resources'],'scheduler':{**preflight['resources']['scheduler'],'derived_publication_workers':1}}
+    with shared.publication(1):
+        for source in SOURCES:
+            if store.load(day,source) is not None:
+                continue
+            features = [feature for feature in manifest['features'] if feature['source']==source]
+            mapping = {feature['model_column']:feature['original_column'] for feature in features}
+            panel = frame[['date','code',*mapping]].rename(columns=mapping)
+            receipt = publish_source(store,day,source,args.attempt,panel,audits,
+                dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes)),
+                measured,source_resources,prepare_mounted_parent=False)
+            store.accept(receipt)
+        store.write_json(Path('stock_diagnostics')/(day+'.json'),dict(stocks=rows,measurement=measured))
+    return dict(day=day,started=started,first=first,existing=None,measured=measured)
+
+
+def run(args,preflight):
+    if args.workers != 16:
+        raise ValueError('三日正式配置验收固定总 16 核')
+    selected = list(dates(args.date))
+    if not set(selected) <= set(preflight['dates']):
+        raise ValueError('运行日期超出 preflight')
+    resources = preflight['resources']
+    identity = dict(schema_version='sse-public340-run-v1',revision=args.expected_revision,
+        canonical_dates=selected,priority_dates=[],performance_policy='record_only',
+        stock_keys_sha256={day:content_hash(preflight['members'][day]) for day in selected},
+        runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
+        preflight_sha256=preflight['content_sha256'],resources=resources)
+    store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=publication())
+    store.write_json('run_identity.json',identity)
+    ledger = ResourceLedger(str(args.hot/'run-ledger'/args.attempt),16,80*1024**3)
+    context = multiprocessing.get_context('forkserver')
+    first = counter()
+    accepted = []
+    pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
+    with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
+            initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
+                resources['production_pair_sharding'])) as executor:
+        shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
+        pipeline.admission = shared
+        def collect(day,tail):
+            return collect_day(args,preflight,store,shared,day,tail)
+        try:
+            for result in pipeline.map(selected,collect):
+                if result.error is not None:
+                    raise result.error
+                value = result.value
+                day = value['day']
+                if value['existing'] is None:
+                    with shared.publication(1):
+                        receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
+                            started=value['started'],prepare_parent=False)
+                        store.accept_completed_day(receipt,started=value['started'],fresh_sources=True)
+                receipt = store.load(day,'model328')
+                record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
+                    completion_timing=receipt['completion_timing'],measurement=delta(value['first']),
+                    worker=value.get('measured'),reused=value['existing'] is not None)
+                accepted.append(record)
+                save(args,Path('days')/(day+'.json'),record)
+                if staging_bytes(args.hot)>HOT_LIMIT:
+                    raise ValueError('沪市热暂存超过预算')
+                print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
+        finally:
+            save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
+                unsigned=pipeline.unaccepted,compute=shared.snapshot()))
+    return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
+        measurement=delta(first),revision=args.expected_revision,formal_601_started=False))
+
+
+def parser():
+    result = argparse.ArgumentParser(description=__doc__)
+    result.add_argument('command',choices=('prepare','stock','run'))
+    result.add_argument('--date',action='append',required=True)
+    result.add_argument('--code',action='append')
+    result.add_argument('--expected-revision',required=True)
+    result.add_argument('--control',type=Path,default=DEFAULT_CONTROL)
+    result.add_argument('--hot',type=Path,default=DEFAULT_HOT)
+    result.add_argument('--output',type=Path,default=DEFAULT_OUTPUT)
+    result.add_argument('--resource-config',type=Path,default=ROOT/'因子/algobench/configs/sse_public340_resources_v1.json')
+    result.add_argument('--attempt',default='h4-r01')
+    result.add_argument('--workers',type=int,choices=(4,8,16),default=16)
+    return result
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    dates(args.date)
+    revision(args.expected_revision)
+    if args.command == 'prepare':
+        return prepare(args)
+    preflight = load_preflight(args)
+    return stock_probe(args,preflight) if args.command=='stock' else run(args,preflight)
+
+
+if __name__=='__main__':
+    main()

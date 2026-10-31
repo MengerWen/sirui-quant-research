@@ -4,6 +4,8 @@ from copy import deepcopy
 from datetime import time
 from functools import lru_cache
 from pathlib import Path
+import json
+import time as timing
 
 from .formal_model328_manifest import content_hash
 from .formal_sse_calibration import scope_manifest
@@ -86,3 +88,111 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
     if set(engine.formal_columns) != expected or engine.historical_baseline_kinds:
         raise ValueError('沪市公共引擎输出或历史依赖与正式范围不一致')
     return engine
+
+
+_WORKER = {}
+
+
+def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings):
+    from .formal_runtime_corrected344 import local_parameter_sources
+    runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
+    with local_parameter_sources(sources):
+        engine = build_production_engine(runtime, clock_root)
+    _WORKER.clear()
+    _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
+        ledger=ledger, shard_settings=shard_settings, clocks={}, proofs={})
+
+
+def score_stock(item, phase, *, reference=False, shards=None):
+    """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
+    import gc
+    import resource
+    import numpy as np
+    from .formal_sse_clock_stream import clock_source_identity
+    from .sse_channel_sequence import ChannelSequenceIndex, EQUITY_CLOCK
+    from .formal_sse_inputs import stock_event_stream
+    from .sse_phase import reconstruct_eligible
+    from .sse_public_adapter import build_public_input, public_order_facts
+    from .sse_reconstruction import depth_projection
+    from .formal_sse_depth import public_depth_projection
+    from .cancel_phase_panel import compute_phase_from_lifecycle
+    from .formal_raw_bank_diagnostics import verify_in_memory_order_audits
+    from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
+    from .formal_runtime_corrected344 import local_parameter_sources
+    from .formal_worker_memory import reclaim_worker_memory
+    start, cpu = timing.perf_counter(), timing.process_time()
+    child_cpu = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+    state = _WORKER
+    names = [row['model_column'] for row in production_manifest()['features']]
+    basic = dict(date=item.date,code=item.code,input_rows=item.input_rows)
+    if phase.excluded or not item.input_rows:
+        return dict(**basic,values=np.full(340,np.nan),status='excluded' if phase.excluded else 'no_evidence',
+            wall_seconds=timing.perf_counter()-start,cpu_seconds=timing.process_time()-cpu, audit=None)
+    if item.date not in state['clocks']:
+        directory = state['clock_root']/item.date
+        proof = json.loads((directory/'clock.json').read_text(encoding='utf-8'))
+        state['proofs'][item.date] = proof
+        state['clocks'][item.date] = {int(channel):ChannelSequenceIndex.load(directory/entry['name'],
+            expected_clock=EQUITY_CLOCK) for channel,entry in proof['indices'].items()}
+        while len(state['clocks']) > 2:
+            prior = next(day for day in state['clocks'] if day != item.date)
+            state['clocks'].pop(prior)
+            state['proofs'].pop(prior)
+    if clock_source_identity(item) != state['proofs'][item.date]['stock_sources'][item.code]:
+        raise ValueError('沪市评分来源与已验收的频道时钟不一致')
+    events = stock_event_stream(item.order,item.trade,item.cancel,day=item.date)
+    channel = int(events.channel_no.iloc[0])
+    engine = state['engine']
+    if reference:
+        with local_parameter_sources(state['sources']):
+            engine = build_production_engine(state['runtime'],state['clock_root'],scoring_mode='reference')
+    settings = dict(state['shard_settings'] if shards is None else shards)
+    settings = PairShardExecution(**settings,ledger=state['ledger'],input_rows=item.input_rows)
+    enabled = gc.isenabled()
+    gc.disable()
+    result = None
+    try:
+        mark = timing.perf_counter()
+        replay = reconstruct_eligible(events,window_spec=production_window(),status=phase,capture_book_state=True)
+        public,diagnostic = build_public_input(events,window_spec=production_window(),
+            channel_index=state['clocks'][item.date][channel],phase=phase,reconstruction=replay)
+        input_seconds = timing.perf_counter()-mark
+        with pair_shard_execution(settings):
+            result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)
+        values = result.row.iloc[0].to_dict()
+        mark = timing.perf_counter()
+        for side in ('buy','sell'):
+            part,_,_ = compute_phase_from_lifecycle(public.lifecycle,public.events,
+                window_spec=production_window(),direction=side)
+            values.update({name+'__side_'+side:value for name,value in part.items()})
+        depth,_ = public_depth_projection(depth_projection(replay),replay.events,public_order_facts(replay))
+        values.update(depth)
+        missing = set(names)-set(values)
+        if missing:
+            raise ValueError('沪市正式输出列缺失：'+str(sorted(missing)))
+        vector = np.array([values[name] for name in names],dtype=np.float64)
+        if np.isinf(vector).any():
+            raise ValueError('沪市因子输出包含无穷值')
+        auxiliary_seconds = timing.perf_counter()-mark
+        mark = timing.perf_counter()
+        _,audit = verify_in_memory_order_audits(result.audit_tables,dict(result.proxy_bank_telemetry),
+            date=item.date,code=item.code,window_token=production_window().output_token)
+        gap = result.proxy_bank_telemetry.get('special_positive_gap_edges')
+        if gap != 0:
+            raise ValueError('沪市特殊通道正 gap 计数缺失或不为零：'+str(gap))
+        telemetry = getattr(result.pair_candidates,'stream_telemetry',{}) or {}
+        return dict(**basic,values=vector,status='computed',audit=audit,input_seconds=input_seconds,
+            auxiliary_seconds=auxiliary_seconds,audit_seconds=timing.perf_counter()-mark,
+            wall_seconds=timing.perf_counter()-start,
+            cpu_seconds=timing.process_time()-cpu+sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu,
+            phases=dict(result.phase_seconds),scorers=dict(result.scorer_phase_seconds),
+            pair_counts=dict(result.pair_reduction_counts),shards=telemetry.get('production_pair_shards',{}),
+            special_positive_gap_edges=gap,
+            censoring=result.proxy_bank_telemetry.get('aggressive_censoring'),
+            adapter_phases=diagnostic.get('phases',{}))
+    finally:
+        if result is not None and result.pair_candidates is not None:
+            result.pair_candidates.close()
+        if enabled:
+            gc.enable()
+        reclaim_worker_memory()

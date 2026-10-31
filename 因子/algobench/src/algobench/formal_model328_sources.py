@@ -118,7 +118,8 @@ def validate_source_keys(panel, day, codes, columns):
         raise SourceFailure("factor source columns, values or canonical stock-day coverage differs")
 
 
-def publish_source(store, day, source, attempt, panel, audit, acceptance, measured, resources):
+def publish_source(store, day, source, attempt, panel, audit, acceptance, measured, resources,
+                   *, prepare_mounted_parent=True):
     columns = list(source_columns(store.manifest, source))
     validate_source_keys(panel, day, panel.code.astype(str).tolist(), columns)
     if content_hash(panel.code.astype(str).tolist()) != store.identity["stock_keys_sha256"][day]:
@@ -126,7 +127,7 @@ def publish_source(store, day, source, attempt, panel, audit, acceptance, measur
     relative = Path(DIRECTORIES[source]) / "days" / day / attempt
     local = store.hot_root / relative
     local.mkdir(parents=True, exist_ok=False)
-    if store.publisher:
+    if store.publisher and prepare_mounted_parent:
         # 已有面板读取接口使用挂载路径；每个来源目录先建立账户权限。
         (store.root / relative).mkdir(parents=True, exist_ok=True)
     panel.to_parquet(local / "factors.parquet", index=False)
@@ -165,6 +166,61 @@ def _order_audit_result(future):
         raise
     except Exception as error:
         raise SourceFailure("old256 independent order evidence failed", "global_contract") from error
+
+
+def merge_factor_sources(store, day, attempt, *, codes, started, source_gap_registry=None, prepare_parent=True):
+    result = pd.DataFrame(dict(date=[day] * len(codes), code=codes))
+    source_receipts = {}
+    source_gaps = {}
+    feature_frames = []
+    for source in DIRECTORIES:
+        receipt = store.load(day, source)
+        if receipt is None: raise SourceFailure("328-column merge requires all four accepted sources")
+        artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
+        frame = source_panel_frame(store, artifact)
+        columns = list(source_columns(store.manifest, source))
+        validate_source_keys(frame, day, codes, columns)
+        mapping = {item["original_column"]: item["model_column"] for item in store.manifest["features"] if item["source"] == source}
+        feature_frames.append(frame[columns].rename(columns=mapping))
+        source_receipts[source] = store.receipt_hash(day, source)
+        source_gaps[source] = receipt.get("registered_source_gaps", [])
+    model_columns = [item["model_column"] for item in store.manifest["features"]]
+    result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
+    from .formal_production_source_gaps import validate_gap_rows
+    gaps = source_gaps["old"]
+    if any(value != gaps for value in source_gaps.values()):
+        raise SourceFailure("four-source registered gap evidence differs", "global_contract")
+    registry = source_gap_registry
+    if registry is not None:
+        expected_gaps = {row["code"] for row in registry["document"]["entries"] if row["date"] == day}
+        if {row.get("code") for row in gaps} != expected_gaps:
+            raise SourceFailure("production registered source-gap coverage differs", "global_contract")
+    validate_gap_rows(result, model_columns, gaps, day)
+    relative = Path("model328/shards") / ("date=" + day + ".parquet")
+    local = store.hot_root / relative
+    local.parent.mkdir(parents=True, exist_ok=True)
+    result.to_parquet(local, index=False)
+    digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True, prepare_parent=prepare_parent)
+    audit_relative = Path("model328/audits") / (day + ".json")
+    audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(result), columns=model_columns,
+        **({"registered_source_gaps": gaps, "availability_reason": "registered_source_gap"} if gaps else {}),
+        source_receipts=source_receipts, stock_keys_sha256=store.identity["stock_keys_sha256"][day]))
+    scope = observe_scope_resources()
+    manifest_relative = Path("model328/manifests") / (day + ".json")
+    manifest_hash = store.write_json(manifest_relative, dict(date=day, source_receipts=source_receipts,
+        parquet_sha256=digest, scope_resource_observation=scope, run_identity_sha256=store.identity_hash))
+    seconds = business_clock() - started
+    pressure = day in store.identity["priority_dates"]
+    return dict(date=day, source="model328", status="accepted", attempt=attempt,
+        columns=model_columns, run_identity_sha256=store.identity_hash, stock_keys_sha256=store.identity["stock_keys_sha256"][day],
+        source_receipts=source_receipts, business_correctness_passed=True, resource_passed=True,
+        business_wall_seconds=seconds, date_class="pressure" if pressure else "ordinary",
+        performance_target_kind="best_effort" if pressure else "300_seconds", performance_passed=pressure or seconds <= 300.,
+        timing_scope="first date source work through complete 328-column durable artifacts; process benchmark separately binds startup and final exit",
+        scope_resource_observation=scope, artifacts=[dict(path=str(store.root / relative), sha256=digest, role="panel"),
+            dict(path=str(store.root / audit_relative), sha256=audit_hash, role="audit"),
+            dict(path=str(store.root / manifest_relative), sha256=manifest_hash, role="manifest")])
+
 
 
 class ModelSources:
@@ -555,58 +611,8 @@ class ModelSources:
 
     def merge(self, day, attempt, store):
         self.begin(day)
-        codes = self.codes(day)
-        result = pd.DataFrame(dict(date=[day] * len(codes), code=codes))
-        source_receipts = {}
-        source_gaps = {}
-        feature_frames = []
-        for source in DIRECTORIES:
-            receipt = store.load(day, source)
-            if receipt is None: raise SourceFailure("328-column merge requires all four accepted sources")
-            artifact = next(item for item in receipt["artifacts"] if item["role"] == "panel")
-            frame = source_panel_frame(store, artifact)
-            columns = list(source_columns(self.manifest, source))
-            validate_source_keys(frame, day, codes, columns)
-            mapping = {item["original_column"]: item["model_column"] for item in self.manifest["features"] if item["source"] == source}
-            feature_frames.append(frame[columns].rename(columns=mapping))
-            source_receipts[source] = store.receipt_hash(day, source)
-            source_gaps[source] = receipt.get("registered_source_gaps", [])
-        model_columns = [item["model_column"] for item in self.manifest["features"]]
-        result = pd.concat([result, *feature_frames], axis=1)[["date", "code", *model_columns]]
-        from .formal_production_source_gaps import validate_gap_rows
-        gaps = source_gaps["old"]
-        if any(value != gaps for value in source_gaps.values()):
-            raise SourceFailure("four-source registered gap evidence differs", "global_contract")
-        registry = getattr(self, "source_gap_registry", None)
-        if registry is not None:
-            expected_gaps = {row["code"] for row in registry["document"]["entries"] if row["date"] == day}
-            if {row.get("code") for row in gaps} != expected_gaps:
-                raise SourceFailure("production registered source-gap coverage differs", "global_contract")
-        validate_gap_rows(result, model_columns, gaps, day)
-        relative = Path("model328/shards") / ("date=" + day + ".parquet")
-        local = store.hot_root / relative
-        local.parent.mkdir(parents=True, exist_ok=True)
-        result.to_parquet(local, index=False)
-        digest = publish_file(local, store.root / relative, object_publication=store.publisher, remove_source=True)
-        audit_relative = Path("model328/audits") / (day + ".json")
-        audit_hash = store.write_json(audit_relative, dict(date=day, rows=len(result), columns=model_columns,
-            **({"registered_source_gaps": gaps, "availability_reason": "registered_source_gap"} if gaps else {}),
-            source_receipts=source_receipts, stock_keys_sha256=self.identity["stock_keys_sha256"][day]))
-        scope = observe_scope_resources()
-        manifest_relative = Path("model328/manifests") / (day + ".json")
-        manifest_hash = store.write_json(manifest_relative, dict(date=day, source_receipts=source_receipts,
-            parquet_sha256=digest, scope_resource_observation=scope, run_identity_sha256=store.identity_hash))
-        seconds = business_clock() - self.day_clocks[day]
-        pressure = day in self.identity["priority_dates"]
-        return dict(date=day, source="model328", status="accepted", attempt=attempt,
-            columns=model_columns, run_identity_sha256=store.identity_hash, stock_keys_sha256=self.identity["stock_keys_sha256"][day],
-            source_receipts=source_receipts, business_correctness_passed=True, resource_passed=True,
-            business_wall_seconds=seconds, date_class="pressure" if pressure else "ordinary",
-            performance_target_kind="best_effort" if pressure else "300_seconds", performance_passed=pressure or seconds <= 300.,
-            timing_scope="first date source work through complete 328-column durable artifacts; process benchmark separately binds startup and final exit",
-            scope_resource_observation=scope, artifacts=[dict(path=str(store.root / relative), sha256=digest, role="panel"),
-                dict(path=str(store.root / audit_relative), sha256=audit_hash, role="audit"),
-                dict(path=str(store.root / manifest_relative), sha256=manifest_hash, role="manifest")])
+        return merge_factor_sources(store, day, attempt, codes=self.codes(day), started=self.day_clocks[day],
+            source_gap_registry=getattr(self, 'source_gap_registry', None))
 
 
 def source_adapters(args, identity, manifest):
