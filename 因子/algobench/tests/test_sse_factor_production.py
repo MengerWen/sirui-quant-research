@@ -36,6 +36,7 @@ def test_formal_sse_runtime_binds_shared_matrix_engine_without_deep_market_fallb
     assert engine.config.stock_scoring_mode == 'matrix'
     assert engine.config.window_spec.market == 'XSHG'
     assert engine.catalog._document['open5m_structural_parameters']['bundle'] == runtime['structural_calibration']
+    assert engine.structural_parameters['benchmark_only'] is False
     assert engine.historical_baseline_kinds == ()
 
 

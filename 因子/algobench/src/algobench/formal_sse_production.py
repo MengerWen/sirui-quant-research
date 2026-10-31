@@ -61,7 +61,7 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
     from .formal_scorers import build_formal_scorer_registry
     from .formal_structural_binding import overlay_structural_scales
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
-    binding = validate_sse_runtime(runtime)
+    binding = dict(validate_sse_runtime(runtime), benchmark_only=False)
     if runtime.get('execution_policy') != 'score_only_frozen_parameters_no_calibration':
         raise ValueError('沪市生产只能消费已冻结参数')
     manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
