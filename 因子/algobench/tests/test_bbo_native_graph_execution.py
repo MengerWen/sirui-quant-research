@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from algobench.formal_bbo_matching import BboEdgeAccumulator,BboResponseCollector
-from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator,compare_complete_graphs
+from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator,compare_complete_graphs,native_graph_accumulator
 from algobench.formal_pair_native import current_pair_native_execution
 from test_production_pair_shards import _append,_graph_rows
 
@@ -45,3 +45,12 @@ def test_frozen_native_graph_preserves_complete_edges_and_matching(own):
     assert compare_complete_graphs(reference,candidate)['passed']
     pd.testing.assert_frame_equal(reference.finish().matches,candidate.finish().matches,check_exact=True)
     assert not current_pair_native_execution().enabled
+
+
+def test_native_backend_preserves_selected_interval_layout():
+    from algobench.formal_bbo_interval import BboIntervalAccumulator
+    storage=BboIntervalAccumulator(np.array([7]),np.array([0]),np.array([3]),
+        np.array([0,0,0],dtype=np.int8))
+    original=storage.slots
+    assert native_graph_accumulator(storage,'unused-manifest') is storage
+    assert storage.slots is original

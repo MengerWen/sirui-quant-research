@@ -88,6 +88,17 @@ class NativeBboEdgeAccumulator(BboEdgeAccumulator):
         return self._native_call('append_indexed_event_ranges',*args,**kwargs)
 
 
+def native_graph_accumulator(storage,manifest):
+    from .formal_bbo_interval import BboIntervalAccumulator
+    if storage.count:
+        raise ValueError('原生 BBO 后端在候选消费前绑定')
+    if isinstance(storage,BboIntervalAccumulator):
+        return storage
+    if isinstance(storage,BboEdgeAccumulator):
+        return NativeBboEdgeAccumulator(manifest)
+    raise ValueError('原生 BBO 后端不支持此完整图布局')
+
+
 class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
     diagnostic_backend = 'range_index'
@@ -105,7 +116,9 @@ class BboSideSink(PairReducerSink):
         reference_seconds = time.perf_counter()-started
         indexed = BboResponseCollector(self._native_artifacts,spec.params)
         if self.diagnostic_backend=='native_graph':
-            indexed._accumulator = NativeBboEdgeAccumulator(self.native_build_manifest)
+            if not isinstance(indexed._accumulator,BboEdgeAccumulator):
+                raise ValueError('原生哈希图对照只适用于原已选哈希布局')
+            indexed._accumulator = native_graph_accumulator(indexed._accumulator,self.native_build_manifest)
         else:
             configure_range_index_comparison(indexed)
         started = time.perf_counter()
@@ -164,8 +177,8 @@ def run_bbo_side(source, task):
     native_identity = None
     if sink.native_build_manifest and not sink.first_batch_diagnostic:
         for collector in sink._bbo_collectors.values():
-            collector._accumulator = NativeBboEdgeAccumulator(sink.native_build_manifest)
-            native_identity = collector._accumulator.native_identity
+            collector._accumulator = native_graph_accumulator(collector._accumulator,sink.native_build_manifest)
+            native_identity = getattr(collector._accumulator,'native_identity',None)
     try:
         with pair_batch_execution(PairBatchExecution()):
             value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
