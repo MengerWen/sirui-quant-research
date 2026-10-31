@@ -41,7 +41,7 @@ def main():
     frames={}
     for name,row in manifest['members'].items():
         path=args.hot/(name+'.parquet')
-        pub.stage_verified(row['path'],path,expected_sha256=row['sha256'],maximum_bytes=128*1024**2)
+        production.stage_parameter(pub,row['path'],path,row['sha256'],maximum_bytes=128*1024**2)
         frames[name]=pq.ParquetFile(path).read().to_pandas()
         if len(frames[name])!=row['rows']:raise ValueError('F40 派生输入行数不符')
     params=StructuralCalibrationParameters(**manifest['parameters'])
