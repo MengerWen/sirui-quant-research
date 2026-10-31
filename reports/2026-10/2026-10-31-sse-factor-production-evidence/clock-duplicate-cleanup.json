@@ -1,0 +1,1237 @@
+{
+  "verified_epoch": 1793463469.484631,
+  "deleted_epoch": 1793463461.15651,
+  "preflight_path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/clock-duplicate-preflight.json",
+  "preflight_sha256": "81437fcc6ccc60787589e226e0be9d80a67e3648c10cdc318413d7079e4810cc",
+  "files": 74,
+  "released_logical_bytes": 192187048,
+  "retained_sources_verified_after": true,
+  "all_targets_absent": true,
+  "unmatched_preserved": 30,
+  "review_date": "2026-11-02",
+  "canonical_roots": [
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16"
+  ],
+  "restore_mapping": [
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793414181132341353,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793417154771354946,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793414179693292950,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793417153128299688,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793414178442250870,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793417151612248701,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793414177399215787,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793417150340205921,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793414175993168495,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793417148724151571,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793414174390114575,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793417147308103948,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/clock.json",
+        "bytes": 247406,
+        "mtime_ns": 1793419969044600756,
+        "sha256": "b0e68c6cfac7224bb2af13591aee23195d23ad3947502767e9f5535e35695e90"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/clock.json",
+        "bytes": 247406,
+        "mtime_ns": 1793419969044600756,
+        "sha256": "b0e68c6cfac7224bb2af13591aee23195d23ad3947502767e9f5535e35695e90"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419968287336520,
+        "sha256": "c2ee83eea9017ec6aa774d7173046d47483dfb74c6f4560a7e64fa009a02d8bf"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419968287336520,
+        "sha256": "c2ee83eea9017ec6aa774d7173046d47483dfb74c6f4560a7e64fa009a02d8bf"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-6.npz",
+        "bytes": 3827319,
+        "mtime_ns": 1793419968269505612,
+        "sha256": "6d047addac8c8ce7765b591b9eb4c6376bb245f8e6f8185337c8546e228310e9"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-6.npz",
+        "bytes": 3827319,
+        "mtime_ns": 1793419968269505612,
+        "sha256": "6d047addac8c8ce7765b591b9eb4c6376bb245f8e6f8185337c8546e228310e9"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419966015805718,
+        "sha256": "a5c57f6ce45feb5d2c3f87d729a1f1d4df8518bf7fc3a4b6434decd9cb67a616"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419966015805718,
+        "sha256": "a5c57f6ce45feb5d2c3f87d729a1f1d4df8518bf7fc3a4b6434decd9cb67a616"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-5.npz",
+        "bytes": 3529968,
+        "mtime_ns": 1793419966003429347,
+        "sha256": "c0a09a2ad900d1847aaccec88ea0b5810bb8cddbcc684f90707289c791b003f2"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-5.npz",
+        "bytes": 3529968,
+        "mtime_ns": 1793419966003429347,
+        "sha256": "c0a09a2ad900d1847aaccec88ea0b5810bb8cddbcc684f90707289c791b003f2"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-4.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419964673765444,
+        "sha256": "e0328c8503541b0c6e149007f40084c34be7d0038cb49f706bd0ef5787e40963"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-4.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419964673765444,
+        "sha256": "e0328c8503541b0c6e149007f40084c34be7d0038cb49f706bd0ef5787e40963"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-4.npz",
+        "bytes": 4244948,
+        "mtime_ns": 1793419964658384079,
+        "sha256": "28571984494b1e8dbc383ab2c445bfc646c1f286c599aa567a1f5dd4ac10f4f0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-4.npz",
+        "bytes": 4244948,
+        "mtime_ns": 1793419964658384079,
+        "sha256": "28571984494b1e8dbc383ab2c445bfc646c1f286c599aa567a1f5dd4ac10f4f0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419962812921805,
+        "sha256": "340ec827640bb9d54473cfbb57467852615059797bb7fa5b9835db31635d3c3c"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419962812921805,
+        "sha256": "340ec827640bb9d54473cfbb57467852615059797bb7fa5b9835db31635d3c3c"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-3.npz",
+        "bytes": 3851732,
+        "mtime_ns": 1793419962798321479,
+        "sha256": "5774a770e1260bfaccc394264c2619486e82b43911bf28fcabf1b1c7bf4d101c"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-3.npz",
+        "bytes": 3851732,
+        "mtime_ns": 1793419962798321479,
+        "sha256": "5774a770e1260bfaccc394264c2619486e82b43911bf28fcabf1b1c7bf4d101c"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-2.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419961429232612,
+        "sha256": "e4452750a33482bcef9b4fba06057165d9381b67c6ac0668b9e89c56c994cdf4"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-2.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793419961429232612,
+        "sha256": "e4452750a33482bcef9b4fba06057165d9381b67c6ac0668b9e89c56c994cdf4"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-2.npz",
+        "bytes": 3305680,
+        "mtime_ns": 1793419961416274965,
+        "sha256": "e2f0ecdf540313dabd6d14ddd206b8c2256508bdc99cd6d91f90ab353d8ec75c"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-2.npz",
+        "bytes": 3305680,
+        "mtime_ns": 1793419961416274965,
+        "sha256": "e2f0ecdf540313dabd6d14ddd206b8c2256508bdc99cd6d91f90ab353d8ec75c"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419959944685969,
+        "sha256": "9d541ac8cc469d61a72010508e74553b93335231af4d4ce7c283a7c24c2c6645"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793419959944685969,
+        "sha256": "9d541ac8cc469d61a72010508e74553b93335231af4d4ce7c283a7c24c2c6645"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-1.npz",
+        "bytes": 3370617,
+        "mtime_ns": 1793419959932225019,
+        "sha256": "fa4ccaff6d29f895f30a02779813370977d714cb8df80b972ef946838b1fe4d9"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2025-07-16/equity-2025-07-16-channel-1.npz",
+        "bytes": 3370617,
+        "mtime_ns": 1793419959932225019,
+        "sha256": "fa4ccaff6d29f895f30a02779813370977d714cb8df80b972ef946838b1fe4d9"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-6.npz",
+        "bytes": 5245226,
+        "mtime_ns": 1793415746697998307,
+        "sha256": "840f15900f0982001772e074ded7d1c295927fb11c9b799c30c3b2106a38cb04"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-6.npz",
+        "bytes": 5245226,
+        "mtime_ns": 1793417458895582995,
+        "sha256": "840f15900f0982001772e074ded7d1c295927fb11c9b799c30c3b2106a38cb04"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-5.npz",
+        "bytes": 5969046,
+        "mtime_ns": 1793415745023887981,
+        "sha256": "282149230bb5c461f723572be4d35d1457630f433d479b8ed70f56ed36276fe0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-5.npz",
+        "bytes": 5969046,
+        "mtime_ns": 1793417457103522726,
+        "sha256": "282149230bb5c461f723572be4d35d1457630f433d479b8ed70f56ed36276fe0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-4.npz",
+        "bytes": 2932411,
+        "mtime_ns": 1793415743282883446,
+        "sha256": "58cff798e158eee4149e75b847dcd604e1e4c841c3050a59ddeb2e2e224205ad"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-4.npz",
+        "bytes": 2932411,
+        "mtime_ns": 1793417455151457076,
+        "sha256": "58cff798e158eee4149e75b847dcd604e1e4c841c3050a59ddeb2e2e224205ad"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-3.npz",
+        "bytes": 6512180,
+        "mtime_ns": 1793415742128844632,
+        "sha256": "9d71e620ef4e0df477a7b8acc9e67dd2e66f6c18ecfd5eb0c9a4f794d135bebe"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-3.npz",
+        "bytes": 6512180,
+        "mtime_ns": 1793417453706408477,
+        "sha256": "9d71e620ef4e0df477a7b8acc9e67dd2e66f6c18ecfd5eb0c9a4f794d135bebe"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-2.npz",
+        "bytes": 5860408,
+        "mtime_ns": 1793415739994772857,
+        "sha256": "f9a165cb972b594d558756d0b192f52fc66987fe537ba99206eacae2819749da"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-2.npz",
+        "bytes": 5860408,
+        "mtime_ns": 1793417451456332804,
+        "sha256": "f9a165cb972b594d558756d0b192f52fc66987fe537ba99206eacae2819749da"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-1.npz",
+        "bytes": 5148137,
+        "mtime_ns": 1793415738232713593,
+        "sha256": "ff0c0e7d982874f0d8151444e510cf7bbeb970eccab2b222274785cfe17a0a0d"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-1.npz",
+        "bytes": 5148137,
+        "mtime_ns": 1793417449588269979,
+        "sha256": "ff0c0e7d982874f0d8151444e510cf7bbeb970eccab2b222274785cfe17a0a0d"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793415376528548214,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793417154771354946,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793415374848491706,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793417153128299688,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793415373437444246,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793417151612248701,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793415372232403715,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793417150340205921,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793415370475344617,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793417148724151571,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793415368989294634,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793417147308103948,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "mtime_ns": 1793415138866554547,
+        "sha256": "951f54ab8a33173b1aa890fd1bd07ee7dddb7bce17dd21d3927519c6ba01c51e"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "mtime_ns": 1793416960706828335,
+        "sha256": "951f54ab8a33173b1aa890fd1bd07ee7dddb7bce17dd21d3927519c6ba01c51e"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "mtime_ns": 1793415137671514352,
+        "sha256": "65d05ad4d488ea3de40ab3f12255bee22388b0daefdf561acf51ffadd3839ba2"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "mtime_ns": 1793416959678793761,
+        "sha256": "65d05ad4d488ea3de40ab3f12255bee22388b0daefdf561acf51ffadd3839ba2"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "mtime_ns": 1793415136236466085,
+        "sha256": "18cf49a89996321a8504614992ad2a3602ff7dabf480434007994b26b4a89486"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "mtime_ns": 1793416958585757001,
+        "sha256": "18cf49a89996321a8504614992ad2a3602ff7dabf480434007994b26b4a89486"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "mtime_ns": 1793415135580444020,
+        "sha256": "ddc7c7c0122227c44d0d6f85b63520684f25b00f7a260a6f18c8089263a76583"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "mtime_ns": 1793416957955735812,
+        "sha256": "ddc7c7c0122227c44d0d6f85b63520684f25b00f7a260a6f18c8089263a76583"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "mtime_ns": 1793415134687413983,
+        "sha256": "0a5eeb162bd0242b7d959440b4591631d8df277b413a01623672f0b9a93e3acd"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "mtime_ns": 1793416957167709310,
+        "sha256": "0a5eeb162bd0242b7d959440b4591631d8df277b413a01623672f0b9a93e3acd"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "mtime_ns": 1793415133644378901,
+        "sha256": "3c13c54f42762ead90377545147c54019353cc0da69e6481fd46d52a89fabf9f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "mtime_ns": 1793416956295679983,
+        "sha256": "3c13c54f42762ead90377545147c54019353cc0da69e6481fd46d52a89fabf9f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416491423758965,
+        "sha256": "fe2933d410a482d2691f267e3b1d8ee307d13e95772566b1c20c9163567543fa"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417154795630506,
+        "sha256": "fe2933d410a482d2691f267e3b1d8ee307d13e95772566b1c20c9163567543fa"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793416491384044456,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793417154771354946,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793416489592966037,
+        "sha256": "8394e41476931aa0bc96fe7f7a805978f9ce95ff781b20e02836683d456e0b14"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793417153144023306,
+        "sha256": "8394e41476931aa0bc96fe7f7a805978f9ce95ff781b20e02836683d456e0b14"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793416489573983578,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793417153128299688,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416488282601362,
+        "sha256": "c12e5350d3a6b030de3bed7e2497a6c7cf6d3a429e338ce097137836099f07ad"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417151627063122,
+        "sha256": "c12e5350d3a6b030de3bed7e2497a6c7cf6d3a429e338ce097137836099f07ad"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793416488265939585,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793417151612248701,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416487127191950,
+        "sha256": "30697b0112ac7067a716f7504d2888b5b29409052039a0682b49b2aa4c7e753f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417150356800921,
+        "sha256": "30697b0112ac7067a716f7504d2888b5b29409052039a0682b49b2aa4c7e753f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793416487107900636,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793417150340205921,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416485747778000,
+        "sha256": "3e667649658123e84622fed7ef04a84e749c2da1e563174c0c7c4931a89aa4d9"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417148743576690,
+        "sha256": "3e667649658123e84622fed7ef04a84e749c2da1e563174c0c7c4931a89aa4d9"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793416485728854254,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793417148724151571,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416484207800121,
+        "sha256": "de9f925806008577567045c839779a493d4f64f7597615eba0e5cced51fa6478"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417147328005266,
+        "sha256": "de9f925806008577567045c839779a493d4f64f7597615eba0e5cced51fa6478"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793416484190802525,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793417147308103948,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416299999163916,
+        "sha256": "2826459571c17f8a1a10a039a906df1532e90d5a01f9fa1881ba3ef759a883da"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416960716640922,
+        "sha256": "2826459571c17f8a1a10a039a906df1532e90d5a01f9fa1881ba3ef759a883da"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "mtime_ns": 1793416299987607189,
+        "sha256": "951f54ab8a33173b1aa890fd1bd07ee7dddb7bce17dd21d3927519c6ba01c51e"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "mtime_ns": 1793416960706828335,
+        "sha256": "951f54ab8a33173b1aa890fd1bd07ee7dddb7bce17dd21d3927519c6ba01c51e"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793416298876137041,
+        "sha256": "db549079c8e22c30dc442d4dc1692bd7160054c3912361425f942aa5a634a65b"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793416959688775370,
+        "sha256": "db549079c8e22c30dc442d4dc1692bd7160054c3912361425f942aa5a634a65b"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "mtime_ns": 1793416298865569451,
+        "sha256": "65d05ad4d488ea3de40ab3f12255bee22388b0daefdf561acf51ffadd3839ba2"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "mtime_ns": 1793416959678793761,
+        "sha256": "65d05ad4d488ea3de40ab3f12255bee22388b0daefdf561acf51ffadd3839ba2"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+        "bytes": 1381,
+        "mtime_ns": 1793416297571428701,
+        "sha256": "8399a62446190319a3cdc5b30ee9b13304883f8c227bff0284f4147f35c39538"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+        "bytes": 1381,
+        "mtime_ns": 1793416958591292889,
+        "sha256": "8399a62446190319a3cdc5b30ee9b13304883f8c227bff0284f4147f35c39538"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "mtime_ns": 1793416297565525727,
+        "sha256": "18cf49a89996321a8504614992ad2a3602ff7dabf480434007994b26b4a89486"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "mtime_ns": 1793416958585757001,
+        "sha256": "18cf49a89996321a8504614992ad2a3602ff7dabf480434007994b26b4a89486"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416296945489769,
+        "sha256": "a429c6cc732a850359a4b4248506b00581ec1948e8587ba25c1848f6dc325f27"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416957966736182,
+        "sha256": "a429c6cc732a850359a4b4248506b00581ec1948e8587ba25c1848f6dc325f27"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "mtime_ns": 1793416296929504335,
+        "sha256": "ddc7c7c0122227c44d0d6f85b63520684f25b00f7a260a6f18c8089263a76583"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "mtime_ns": 1793416957955735812,
+        "sha256": "ddc7c7c0122227c44d0d6f85b63520684f25b00f7a260a6f18c8089263a76583"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416296001537316,
+        "sha256": "f84d0485b7c009eb0f894e465882348f29584852e6640ba1cf16b905e5e15ea5"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416957177186570,
+        "sha256": "f84d0485b7c009eb0f894e465882348f29584852e6640ba1cf16b905e5e15ea5"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "mtime_ns": 1793416295991472786,
+        "sha256": "0a5eeb162bd0242b7d959440b4591631d8df277b413a01623672f0b9a93e3acd"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "mtime_ns": 1793416957167709310,
+        "sha256": "0a5eeb162bd0242b7d959440b4591631d8df277b413a01623672f0b9a93e3acd"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416294840698074,
+        "sha256": "2b55071d611bd29fcec8c993da43b6170a5faf3344f4f6068876b43d329dc1cb"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793416956307722414,
+        "sha256": "2b55071d611bd29fcec8c993da43b6170a5faf3344f4f6068876b43d329dc1cb"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "mtime_ns": 1793416294830433737,
+        "sha256": "3c13c54f42762ead90377545147c54019353cc0da69e6481fd46d52a89fabf9f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "mtime_ns": 1793416956295679983,
+        "sha256": "3c13c54f42762ead90377545147c54019353cc0da69e6481fd46d52a89fabf9f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793417147308103948,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "mtime_ns": 1793417147308103948,
+        "sha256": "1e41dac08925683ed5b7729a21fcc40114aac0d944cf7cd13cfb03883e63bb38"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417147328005266,
+        "sha256": "de9f925806008577567045c839779a493d4f64f7597615eba0e5cced51fa6478"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417147328005266,
+        "sha256": "de9f925806008577567045c839779a493d4f64f7597615eba0e5cced51fa6478"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793417148724151571,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "mtime_ns": 1793417148724151571,
+        "sha256": "00d9e84e98fe6e6121006019e6165409f923b2ae594aa0a5cd272456eb418fd0"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417148743576690,
+        "sha256": "3e667649658123e84622fed7ef04a84e749c2da1e563174c0c7c4931a89aa4d9"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417148743576690,
+        "sha256": "3e667649658123e84622fed7ef04a84e749c2da1e563174c0c7c4931a89aa4d9"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793417150340205921,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "mtime_ns": 1793417150340205921,
+        "sha256": "dba313fe31e52c63d792b6b0ddffd6ecd0c86ad4f061e8661bc6b8bb9cdb945f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417150356800921,
+        "sha256": "30697b0112ac7067a716f7504d2888b5b29409052039a0682b49b2aa4c7e753f"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417150356800921,
+        "sha256": "30697b0112ac7067a716f7504d2888b5b29409052039a0682b49b2aa4c7e753f"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793417151612248701,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "mtime_ns": 1793417151612248701,
+        "sha256": "809a3c1a5b53e4096f98d3f40680b433ae402f9bec4f3dad0359cd1f04ed43bf"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417151627063122,
+        "sha256": "c12e5350d3a6b030de3bed7e2497a6c7cf6d3a429e338ce097137836099f07ad"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417151627063122,
+        "sha256": "c12e5350d3a6b030de3bed7e2497a6c7cf6d3a429e338ce097137836099f07ad"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793417153128299688,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "mtime_ns": 1793417153128299688,
+        "sha256": "7b90f2ca56c8e628205d86bab15609a557874694543c88c17b6871470e97af84"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793417153144023306,
+        "sha256": "8394e41476931aa0bc96fe7f7a805978f9ce95ff781b20e02836683d456e0b14"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "mtime_ns": 1793417153144023306,
+        "sha256": "8394e41476931aa0bc96fe7f7a805978f9ce95ff781b20e02836683d456e0b14"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793417154771354946,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "mtime_ns": 1793417154771354946,
+        "sha256": "024a3ddd34b5790e76f22eac4ea2e888f83fa4d087ccb7e8ce66b624fca85e7d"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417154795630506,
+        "sha256": "fe2933d410a482d2691f267e3b1d8ee307d13e95772566b1c20c9163567543fa"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "mtime_ns": 1793417154795630506,
+        "sha256": "fe2933d410a482d2691f267e3b1d8ee307d13e95772566b1c20c9163567543fa"
+      }
+    },
+    {
+      "target": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r02/clocks/2024-10-29/clock.json",
+        "bytes": 245730,
+        "mtime_ns": 1793417155204668629,
+        "sha256": "417509a19b704011d38df46b6c84bb9a132e1a79a8d60f60923c64f27f20ee9a"
+      },
+      "retained": {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/clock.json",
+        "bytes": 245730,
+        "mtime_ns": 1793417155204668629,
+        "sha256": "417509a19b704011d38df46b6c84bb9a132e1a79a8d60f60923c64f27f20ee9a"
+      }
+    }
+  ],
+  "retained_unmatched": [
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/clock.json",
+      "bytes": 200360,
+      "mtime_ns": 1793414181447004124,
+      "sha256": "b7f10a51e58a30067e9a462649b571e19de8d4c5ce9269281ccbc8a0bb318a27"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793414181151188323,
+      "sha256": "1a6ba0cda86f5845841422bd40776f31ee518e6db181b9554c6b75b7c73eef47"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+      "bytes": 1390,
+      "mtime_ns": 1793414179709147279,
+      "sha256": "acc1be54b3c51d07f6ec45e6445699a868cf32903a4f340e8c4a8ba77b2e1ea7"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793414178455387888,
+      "sha256": "f036c1eb86d9bbf6ed5263376bcf7d3369f64d1af7a900dc4f2d0e9d7deef12a"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793414177414441317,
+      "sha256": "f22ac80263f127c7062e0efe83e51f4c896e0a475e54403cb9087f25c238e038"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793414176010119627,
+      "sha256": "f6286b26777fabf4b8b5236ec6f405e55627d23f46d2e692d2b3ae5e10214ac9"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793414174412772740,
+      "sha256": "c8a8ecc5f6211288f9ebfff24488d8907d76d49c64ce037d593fee194ffbc347"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/clock.json",
+      "bytes": 251221,
+      "mtime_ns": 1793415747337839599,
+      "sha256": "2bc411176bf7ec5c8a135996ef756bc0248e42720b3ecbf1327bfd6df45c4713"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-6.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415746722395609,
+      "sha256": "c728697fec154f895cb9cc9de9c1ac49ba7224791593c6224841eb25891daa68"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-5.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415745043526462,
+      "sha256": "a48434c5f2b36affa2da30497fb507fc2d0129b8a7a425c86a1d829e5bc33318"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-4.npz.json",
+      "bytes": 1390,
+      "mtime_ns": 1793415743294216276,
+      "sha256": "48217b200304da438b050a69f0ce6053aa874e96b2bc77f307ce8e7072de5675"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-3.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415742152189075,
+      "sha256": "4315658f5ef76311692be03ce188886e2c963053149ab5f52563ad12e69dd21d"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-2.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415740015502096,
+      "sha256": "30d058132e0fb7fe01f108fd4378dcac70de091e2e876917a0713dc6e9029cbc"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-1.npz.json",
+      "bytes": 1390,
+      "mtime_ns": 1793415738250821562,
+      "sha256": "a8d98d6644eb87e454dfe98f6702c9d776a3f8df16947bf882e80dee8fd23e82"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/clock.json",
+      "bytes": 245726,
+      "mtime_ns": 1793415377303343256,
+      "sha256": "1d2a29949d49f6d1a818bfa39fe0113be45c5b3038ecf5b7f29264288822e7b9"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415376546981547,
+      "sha256": "e2bbc8df420ae1d1fc8868e16072fdce8824e19352df224be8f63f0dc986b2f1"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+      "bytes": 1390,
+      "mtime_ns": 1793415374864492531,
+      "sha256": "d46db4da375db93f0063c6dbed171e0bedee49f2a405cdca386dd6ac0d5b05fa"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415373450472279,
+      "sha256": "a4148f965b1570c10f23e4d8a21e986aad883ddbbc07db238487e06aa43e7b17"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415372248685755,
+      "sha256": "8fd85bd81e2b6c3f589de4a39c23dbedadb35ce8f7fcecdc1e8deeffd5235478"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415370492631445,
+      "sha256": "cf682dabceef94dfc2c7102540d100def46b553a9060732dc20fa35c33c41457"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415369007610862,
+      "sha256": "339593b4e7cffbe7ab1212aec1c32327d237fd175ed39e669430b43b601f4683"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/clock.json",
+      "bytes": 245822,
+      "mtime_ns": 1793415139193600169,
+      "sha256": "3afc761f39b95ced2faca33e800f2847ff132c9481bce4e96bb0bde716a76994"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415138876300154,
+      "sha256": "55ca8f29061897069d618744e758e5f2d93c5a7647f2cc7148491101c8d96ed4"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+      "bytes": 1390,
+      "mtime_ns": 1793415137681629820,
+      "sha256": "7a93efbba3b6116ac36b2c623d5896117d3da6644b55f862f22bfdd0e31d6bd0"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+      "bytes": 1381,
+      "mtime_ns": 1793415136241723577,
+      "sha256": "3554b8ea64886a9412f026f7dc8c1ebb19fcb84f6cf3aaa63c89d49a0bd3b597"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415135589650358,
+      "sha256": "070a83c5bae353168d1256158f76c883c6a864402ac3ad30a6d4f54335602ec7"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415134697454014,
+      "sha256": "49cf31d579f8b623771bf333330c0617107aa2a0c88f150bd4617b2067b3451e"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+      "bytes": 1391,
+      "mtime_ns": 1793415133654017565,
+      "sha256": "d050a3e794e5a97e4d1c77808a2ab823bc3681ed412b3c9925eac1ce556ebb9f"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/clock.json",
+      "bytes": 245725,
+      "mtime_ns": 1793416491887978751,
+      "sha256": "9cfc8f61cf7ba2acf28cfd2315b788b83c043c644e7ffe820ff5556bcc56125d"
+    },
+    {
+      "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/clock.json",
+      "bytes": 245833,
+      "mtime_ns": 1793416300482608623,
+      "sha256": "627c1ecd25fb768ac5c0313bde5649065da9806da13ee93f19dceb2766f63c33"
+    }
+  ],
+  "allocated_space_change_measured": false
+}

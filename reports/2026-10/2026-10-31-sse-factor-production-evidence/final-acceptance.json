@@ -1,0 +1,156 @@
+{
+  "observed_epoch": 1793464169.9392788,
+  "scope": "bounded SSE H4: production entry, three-day correctness and speed, one extreme stock and exact recovery",
+  "passed": true,
+  "execution_revision": "3deaf65fe6ca62000e1d21f11f23963bbe85a904",
+  "regular_projection_revision": "98110c6163bd0f8c2a8c40e517b822d4735c9df0",
+  "formal_601_started": false,
+  "regular": {
+    "stock_days": 6843,
+    "dates": [
+      "2024-02-22",
+      "2024-10-29",
+      "2026-06-10"
+    ],
+    "point_hours": 42.721393740346294,
+    "scenario_hours": [
+      41.928830170014,
+      43.77153420352558
+    ],
+    "scenario_is_full_tail_upper_bound": false
+  },
+  "extreme": {
+    "date": "2025-07-16",
+    "code": "600930",
+    "factor_columns": 340,
+    "factor_nan_count": 20,
+    "scientific_fields_exact_after_reuse": {
+      "factor_values_sha256": true,
+      "factor_column_count": true,
+      "factor_nan_count": true,
+      "status": true,
+      "reason": true,
+      "input_rows": true,
+      "events": true,
+      "orders": true,
+      "audit": true,
+      "pair_counts": true,
+      "special_positive_gap_edges": true,
+      "censoring": true
+    },
+    "resume_guard_seconds": 8795.984047396109,
+    "warm_guard_seconds": 496.7403131145984,
+    "component_guard_sum_hours": 4.700391981214182,
+    "component_cpu_hours": 5.337081202777778,
+    "single_fresh_cold_stock_timing_observed": false,
+    "successful_original_serial_stock_baseline": false
+  },
+  "limitations": [
+    "Regular three-day projection does not bound extreme-tail frequency or full-period makespan.",
+    "Multiple extreme stocks in concurrent full-day scheduling were not accepted.",
+    "Automatic isolation/recovery of previously unknown extreme F40 stocks was not accepted.",
+    "The production entry remains limited to three dates; H5 was not launched."
+  ],
+  "local_artifacts": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1",
+    "files": 181,
+    "bytes": 1091151,
+    "budget": 134217728,
+    "pytest_fixture_roots": 0,
+    "review_date": "2026-11-02"
+  },
+  "evidence_encoding": "git_lf_sha256 hashes complete Git LF file bytes; local_observed_sha256 records Windows worktree bytes. Remote object SHA-256 values remain in each receipt.",
+  "evidence": [
+    {
+      "path": "three-day-r03.json",
+      "git_lf_sha256": "270050c9eb8dfda0d37bd94776b4bbb008aadc902e3a1eb9635b8bed14d6cc8d",
+      "git_lf_bytes": 45626,
+      "local_observed_sha256": "4a70f43d9ad32868e91b502356485d91beaba460ed35fac210912c3542511734",
+      "local_observed_bytes": 45627
+    },
+    {
+      "path": "independent-and-recovery.json",
+      "git_lf_sha256": "8f04386cae473e40783ed2b224a4c106626a6e871725f5cb21171f4fdbf978cf",
+      "git_lf_bytes": 262833,
+      "local_observed_sha256": "2e40f8ad84edddb7a7627f167eee78df523e5cb97a2714b046e5593ae3a96f9b",
+      "local_observed_bytes": 262834
+    },
+    {
+      "path": "native-extreme-r09-acceptance.json",
+      "git_lf_sha256": "31441aa3a79d7c6ddb1e316a885862e7b13b197eba6663a9d4038484ef20de4a",
+      "git_lf_bytes": 42856,
+      "local_observed_sha256": "776f5f6e74894475d2e9de8b295a0e02389980fc77014c5aab96a35e8e2722f4",
+      "local_observed_bytes": 43954
+    },
+    {
+      "path": "native-extreme-warm-r10-acceptance.json",
+      "git_lf_sha256": "054e1fb3990990c490609d9f6505010b903ad9bd3a49248d23091d39154721db",
+      "git_lf_bytes": 44070,
+      "local_observed_sha256": "9a7d1860e14a21a2a07d0102368c268241349f6214f8cfa0b7bf179319dcb75b",
+      "local_observed_bytes": 45205
+    },
+    {
+      "path": "f40-prepared-inputs.json",
+      "git_lf_sha256": "413a3828b9f9525ab63116cc386e95cfa37f11b287ab186aed1ced678752ddb5",
+      "git_lf_bytes": 10781,
+      "local_observed_sha256": "efa2a3ef1d41ad14f3edfb576b6cc1268da775ec3d24570ed82752bcba1400de",
+      "local_observed_bytes": 11108
+    },
+    {
+      "path": "f40-exclusive-r07.json",
+      "git_lf_sha256": "c30b82fc8f0816cdab09d9a28c0a39fd8ea2356d8c7abb70e1f44aebf3513fc1",
+      "git_lf_bytes": 16574,
+      "local_observed_sha256": "693ea359315a6cb10c6a2f0bd90236ed1b0886d14a9f125fd0072c34ffdea192",
+      "local_observed_bytes": 17113
+    },
+    {
+      "path": "status-native-extreme-r08.json",
+      "git_lf_sha256": "8043ce3367361ca1f3c603c0675178968557446cad668cebd02b258ac0932916",
+      "git_lf_bytes": 7438,
+      "local_observed_sha256": "fb47b4f84902015d4012ba68c7f554c2e96d3d8997718a375d3a8e1dbe1d74f5",
+      "local_observed_bytes": 7439
+    },
+    {
+      "path": "closeout-state.json",
+      "git_lf_sha256": "0246e3ecb3835d022349e9ff0ff742116af2937c05dcbca6e820744777943908",
+      "git_lf_bytes": 5723,
+      "local_observed_sha256": "afa9a68299897fce300b43e6f70476bb103e8df11cc1319e2d8418578ed7e9ee",
+      "local_observed_bytes": 5869
+    },
+    {
+      "path": "guard-cost-final.json",
+      "git_lf_sha256": "0bb60aa69f7270a729a7e84c89a2da11dfedea9ce4d4bfe18418e48bae2c7c05",
+      "git_lf_bytes": 274535,
+      "local_observed_sha256": "11acea17014a04b1191d15adeaaf35991a001f7d7885f8aace8fd7816275926d",
+      "local_observed_bytes": 281956
+    },
+    {
+      "path": "storage-final.json",
+      "git_lf_sha256": "800a65eeee1f4fa0716e29ff4763a7b056ad05add961df6f158fde8e43713951",
+      "git_lf_bytes": 186503,
+      "local_observed_sha256": "3e0fdde08a3f74eeef433c2042ae4893d8587ecc9c597ed70eb1b664fe862792",
+      "local_observed_bytes": 190415
+    },
+    {
+      "path": "clock-duplicate-cleanup.json",
+      "git_lf_sha256": "9a6e623e5a38057c9528f468390394550aab818fcab362da0837686ce71f8fb2",
+      "git_lf_bytes": 56629,
+      "local_observed_sha256": "06cb0174cbcbd18d61a78a148ade9607238d8279ba6d4607963faa1ad6cb057b",
+      "local_observed_bytes": 57865
+    },
+    {
+      "path": "server-closeout-fixture-cleanup.json",
+      "git_lf_sha256": "a902aa3c9a500053426292bb1e4b38f9be5a51c5ddbd07ef50d7445c4686abb6",
+      "git_lf_bytes": 2653,
+      "local_observed_sha256": "d24087b9da82171e99f9f5f20d0b7380a9e74374c95a36ece13ec742316a3677",
+      "local_observed_bytes": 2693
+    },
+    {
+      "path": "expired-metadata-cleanup.json",
+      "git_lf_sha256": "a4e4ddb0d9c02634b8e60f5ddc52defa2e9a656dfabff3a5f5eb309380bd0c1a",
+      "git_lf_bytes": 2995,
+      "local_observed_sha256": "001570fe91685521e933a36984cdbdbb7e5625413a279aff54ba6585969335f0",
+      "local_observed_bytes": 3036
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "verified": true,
+  "observed_epoch": 1793454845.9473863,
+  "preflight_path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/closeout-fixture-cleanup-preflight.json",
+  "preflight_sha256": "187439b41962faae63cd3f448304dac7a8ef024096c4b55f2b09e2bc697453a0",
+  "roots": [
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-reader-linux-r12",
+    "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r09/bbo-restore-check"
+  ],
+  "all_roots_absent": true,
+  "retained_s3_restore_source_verified_after": true,
+  "files": 311,
+  "links": 34,
+  "released_logical_bytes": 7655094,
+  "retained_sources": [
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/matches.parquet",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r09/bbo-restore-check/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/matches.parquet",
+      "sha256": "4a32d94efdf313ffb69bf0a68ee3c651093c4b7bbf0d8e0e2485f1be0627a71e",
+      "bytes": 681086
+    },
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/best.npy",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r09/bbo-restore-check/c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510/best.npy",
+      "sha256": "4db149153035fbc5d4c92dd040378e0570985f136381c11fe4089149c78216cf",
+      "bytes": 138920
+    },
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/matches.parquet",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r09/bbo-restore-check/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/matches.parquet",
+      "sha256": "2178719521c302c038ed684e9a256b2871fb0e4506e5c17fe5e731fb259a8da3",
+      "bytes": 768322
+    },
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r08/bbo-side-checkpoints/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/best.npy",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/tail-r09/bbo-restore-check/b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515/best.npy",
+      "sha256": "a59f22fc0b1ce3f21a096a362612b32e35e4e8944f2431f77548cdbf75afe579",
+      "bytes": 159616
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "allocated_space_change_measured": false,
+  "verified": "2026-10-31T16:21:10.0169932Z",
+  "replacements": [
+    {
+      "sha256": "c72d01089a0e8c70d8732a249bd34267512b8876a4fbb5d17b55eff870c48ef8",
+      "replacement": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\extreme-r02-diagnostic-stop.json",
+      "replacement_sha256": "eb75109c814c2cbedbc1099ca2e319906ec35c6b5110fe151fef95511e49924e",
+      "bytes": 1223,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\extreme-r02-progress.json"
+    },
+    {
+      "sha256": "aa9eb2a52be8a711c1b8302e0056d0e4c605fc83f1a2ac642bf9b6d2ba740f92",
+      "replacement": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\guard-cost-final.json",
+      "replacement_sha256": "11acea17014a04b1191d15adeaaf35991a001f7d7885f8aace8fd7816275926d",
+      "bytes": 185062,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\guard-cost-provisional.json"
+    },
+    {
+      "sha256": "9dbbbfc47e88e2b1a5ac3bb2ff3445bfacaad9de20a83fbd62e62c26b65a66eb",
+      "replacement": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\storage-final.json",
+      "replacement_sha256": "3e0fdde08a3f74eeef433c2042ae4893d8587ecc9c597ed70eb1b664fe862792",
+      "bytes": 15266,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\storage-provisional.json"
+    },
+    {
+      "sha256": "c13830962c56a833efb67c808ef0d0352dddbe91293cced441a9bf488b8cb2e0",
+      "replacement": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\status-checkpoint-reader-linux-r12.json",
+      "replacement_sha256": "a0aeb1ddae0ea0fa5b88ca8bb64f6bd2043a74e5cfd69beb0660af25e2f61152",
+      "bytes": 1162,
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-10\\2026-10-31-sse-factor-production-evidence\\tests-checkpoint-linux-r09.json"
+    }
+  ],
+  "preflight_sha256": "02a0a6af2d87da1374d9dc5f297818e0427b7abca588c99cfadb10b1a75ad361",
+  "all_targets_absent": true,
+  "files": 4,
+  "retained_results_verified": true,
+  "deleted_at": "2026-10-31T16:20:57.7848563Z",
+  "purpose": "Expired interim monitoring and launch metadata; final complete guard, capacity, diagnostic-stop and test receipts retained",
+  "released_logical_bytes": 202713
+}
