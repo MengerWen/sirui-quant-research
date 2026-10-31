@@ -186,6 +186,14 @@ def load_preflight(args):
             or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
             or sha(args.resource_config) != value['resource_config_sha256']):
         raise ValueError('沪市验收输入身份改变')
+    requested_native=getattr(args,'bbo_native_build',None)
+    if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
+        raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
+    requested_f40=getattr(args,'f40_cache_root',None)
+    if requested_f40 and [str(path.resolve()) for path in requested_f40]!=value['resources'].get('f40_cache_roots',[]):
+        raise ValueError('F40 缓存来源与已冻结 preflight 不一致')
+    if getattr(args,'bbo_side_checkpoints',False) and not value['resources']['production_pair_sharding'].get('bbo_checkpoint_root'):
+        raise ValueError('BBO 断点未在 preflight 启用')
     if value.get('native_bbo'):
         from algobench.formal_pair_native import NativePairLibrary
         native = value['native_bbo']

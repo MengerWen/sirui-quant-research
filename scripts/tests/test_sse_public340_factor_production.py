@@ -17,6 +17,22 @@ def test_bounded_entry_rejects_full_period_and_duplicate_or_unordered_days():
     assert entry.dates(['2024-01-02','2024-01-03']) == ('2024-01-02','2024-01-03')
 
 
+@pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
+    ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints']])
+def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
+    import json
+    runtime=tmp_path/'runtime.json';runtime.write_text('{}')
+    resources=tmp_path/'resources.json';resources.write_text('{}')
+    value=dict(revision='a'*40,runtime_path=str(runtime),runtime_sha256=entry.sha(runtime),
+        resource_config_sha256=entry.sha(resources),resources=dict(production_pair_sharding={}),native_bbo=None)
+    value['content_sha256']=entry.content_hash(value)
+    (tmp_path/'preflight.json').write_text(json.dumps(value))
+    args=entry.parser().parse_args(['stock','--date','2025-07-16','--expected-revision','a'*40,
+        '--control',str(tmp_path),'--resource-config',str(resources),*extra])
+    with pytest.raises(ValueError,match='preflight'):
+        entry.load_preflight(args)
+
+
 def test_stock_and_run_share_one_explicit_resource_and_identity_contract():
     args = entry.parser().parse_args(['stock','--date','2024-10-29','--code','600584',
         '--expected-revision','a'*40])
