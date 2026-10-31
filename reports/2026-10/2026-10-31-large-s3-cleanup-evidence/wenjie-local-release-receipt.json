@@ -1,0 +1,40 @@
+{
+  "events": [
+    {
+      "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031",
+      "absent": true
+    },
+    {
+      "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031-closeout",
+      "absent": true
+    },
+    {
+      "root": "/tmp/wenjie-large-s3-cleanup-20261031",
+      "absent": true
+    }
+  ],
+  "summary": {
+    "account": "wenjie",
+    "removed": [
+      {
+        "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031",
+        "absent": true
+      },
+      {
+        "root": "/home/wenjie/.local/state/sirui/large-s3-cleanup-20261031-closeout",
+        "absent": true
+      },
+      {
+        "root": "/tmp/wenjie-large-s3-cleanup-20261031",
+        "absent": true
+      },
+      {
+        "root": "/home/wenjie/src/sirui-large-cleanup-20261031",
+        "absent": true
+      }
+    ],
+    "plan_sha256": "cf44ca93b0b49a63c0736baee3c7567d93aa8f1864949530b844fb9d2833dd1a",
+    "evidence_commit": "28a1b96efec78cbdada833c2adb2c99d6a94509f",
+    "registry_retained": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "verified_utc": "2026-10-31T07:45:25.8489389Z",
+  "task_roots_absent": [
+    "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-20261031",
+    "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-recovery-20261031",
+    "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-closeout-20261031"
+  ],
+  "shared_pytest_root": "C:\\Users\\19927\\AppData\\Local\\Temp\\pytest-of-19927",
+  "deleted": false,
+  "listing_accessible": false,
+  "reason": "Access to the path 'C:\\Users\\19927\\AppData\\Local\\Temp\\pytest-of-19927' is denied.",
+  "error_category": "PermissionDenied"
+}
