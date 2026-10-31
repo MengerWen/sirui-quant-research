@@ -27,6 +27,7 @@ from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait, R
     canonical_hash, daily_a_share_codes)
 from algobench.anchors.rqdata_network import (DownloadWindowClosed, SocketBudget,
     assert_download_window, load_paced_client, session_rate_applies)
+from algobench.artifact_io import ObjectPublication
 from algobench.durable_control import durable_json
 from algobench.signal_horizon import audit_minute_bars, minute_price_diagnostics
 from cleanup_s3_retired_trials import client as storage_client
@@ -238,13 +239,19 @@ def k3_compare(args, ds):
 def factor_pool_coverage(args, ds):
     sources = []
     for path in args.factor_pool_catalog:
-        catalog = read_json(path)
-        sources.append((path, catalog.get("days", {})))
+        publication = ObjectPublication.for_path(path)
+        if publication is None:
+            catalog, signature = read_json(path), _sha256_file(path)
+        else:
+            if publication.object_size(path) > 64*1024**2:
+                raise ValueError("factor pool catalog exceeds 64 MiB control budget")
+            catalog, signature = publication.read_json(path, with_sha256=True)
+        sources.append((path, catalog.get("days", {}), signature))
     summary = []
     for day in ds.dates:
         required = set()
         available = []
-        for path, days in sources:
+        for path, days, _ in sources:
             if day in days:
                 required.update(str(c).zfill(6) for c in days[day]["requested_codes"])
                 available.append(str(path))
@@ -252,13 +259,13 @@ def factor_pool_coverage(args, ds):
             continue
         coverage = pd.read_parquet(ds.root / "coverage" / f"{day}.parquet")
         observed = set(coverage.loc[coverage.status.eq("returned"), "rq_code"].str.split(".").str[0])
-        if day in ds.prior_coverage:
+        if day in ds.prior_coverage and any(not code.startswith("6") for code in required):
             old = pd.read_parquet(args.prior_root / "stocks" / f"{day}.parquet", columns=["rq_code"])
             observed.update(old.rq_code.str.split(".").str[0])
         summary.append(dict(date=day, catalogs=available, required_codes=len(required),
                             missing_codes=sorted(required-observed)))
     result = dict(status="compared" if summary else "no_readable_factor_pool_catalog",
-        catalogs=[dict(path=str(p), sha256=_sha256_file(p)) for p, _ in sources], days=summary,
+        catalogs=[dict(path=str(p), sha256=signature) for p, _, signature in sources], days=summary,
         unverified_dates=sorted(set(ds.dates)-{r["date"] for r in summary}))
     durable_json(ds.root / "checks" / "K2-factor-pools.json", result)
     return dict(status=result["status"], compared_dates=len(summary),

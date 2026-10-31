@@ -81,3 +81,23 @@ def test_capacity_counts_other_tasks_and_new_growth_once(tmp_path, monkeypatch):
     args.other_pending_bytes = 100
     with pytest.raises(ValueError, match="admission"):
         full.capacity_check(args)
+
+
+def test_factor_pool_catalog_uses_native_signed_control_read(tmp_path, monkeypatch):
+    day = "2024-01-02"
+    catalog = tmp_path/"not-in-mount-cache.json"
+    calls = []
+    def read(path, **kwargs):
+        calls.append((path, kwargs))
+        return {"days": {day: {"requested_codes": ["600000", "600001"]}}}, "a"*64
+    publication = SimpleNamespace(object_size=lambda path: 500,
+                                  read_json=read)
+    monkeypatch.setattr(full.ObjectPublication, "for_path", lambda path: publication)
+    root = tmp_path/"dataset"
+    (root/"coverage").mkdir(parents=True)
+    pd.DataFrame(dict(rq_code=["600000.XSHG"], status=["returned"])).to_parquet(root/"coverage"/(day+".parquet"))
+    ds = SimpleNamespace(root=root, dates=[day], prior_coverage={})
+    result = full.factor_pool_coverage(SimpleNamespace(factor_pool_catalog=[catalog]), ds)
+    assert result["missing_stock_days"] == 1
+    assert calls == [(catalog, {"with_sha256": True})]
+    assert full.read_json(root/"checks/K2-factor-pools.json")["catalogs"][0]["sha256"] == "a"*64
