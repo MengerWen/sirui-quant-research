@@ -93,6 +93,15 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
 _WORKER = {}
 
 
+def f40_cache_entries_by_stock(roots):
+    from .formal_f40_cache import index_matching_cache
+    grouped={}
+    for key,path in index_matching_cache(roots).items():
+        stock=json.loads(Path(path).read_text(encoding='utf-8'))['identity']['stock']
+        grouped.setdefault(stock,{})[key]=path
+    return grouped
+
+
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
                       f40_cache_roots=()):
     from .formal_runtime_corrected344 import local_parameter_sources
@@ -102,10 +111,7 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER.clear()
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
-    from .formal_f40_cache import index_matching_cache
-    _WORKER['f40_cache_entries']=index_matching_cache(f40_cache_roots)
-    _WORKER['f40_cache_stocks']={json.loads(Path(path).read_text(encoding='utf-8'))['identity']['stock']
-        for path in _WORKER['f40_cache_entries'].values()}
+    _WORKER['f40_cache_by_stock']=f40_cache_entries_by_stock(f40_cache_roots)
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
@@ -171,9 +177,10 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         input_seconds = timing.perf_counter()-mark
         if on_phase: on_phase('public_input_complete')
         f40_cache_telemetry={}
+        f40_cache_entries=state.get('f40_cache_by_stock',{}).get(item.date+'/'+item.code,{})
         f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code,
-            matching_memo=f40_memo,cache_entries=state.get('f40_cache_entries',{}),
-            require_matching_cache=item.date+'/'+item.code in state.get('f40_cache_stocks',()),
+            matching_memo=f40_memo,cache_entries=f40_cache_entries,
+            require_matching_cache=bool(f40_cache_entries),
             matching_cache_telemetry=f40_cache_telemetry)
         if on_phase: on_phase('main_engine_begin')
         with pair_shard_execution(settings), f40_execution(f40):

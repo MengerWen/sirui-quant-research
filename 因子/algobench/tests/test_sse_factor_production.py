@@ -7,6 +7,18 @@ from algobench.formal_sse_production import production_manifest, production_wind
 from algobench.formal_structural_binding import structural_content_hash
 
 
+def test_f40_reuse_inventory_is_scoped_before_ordinary_stock_scoring(tmp_path):
+    from algobench.formal_sse_production import f40_cache_entries_by_stock
+    cache=tmp_path/'matches'/'aa'
+    cache.mkdir(parents=True)
+    key='a'*64
+    receipt=cache/(key+'.json')
+    receipt.write_text(json.dumps(dict(identity=dict(stock='2025-07-16/600930'))))
+    grouped=f40_cache_entries_by_stock([cache.parent])
+    assert grouped=={'2025-07-16/600930':{key:str(receipt.resolve())}}
+    assert grouped.get('2024-10-29/600839',{})=={}
+
+
 @pytest.fixture
 def runtime(tmp_path):
     root = Path(__file__).resolve().parents[3]
