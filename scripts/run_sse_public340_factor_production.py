@@ -21,7 +21,7 @@ import pandas as pd
 from algobench.artifact_io import ObjectPublication, publish_file
 from algobench.durable_control import durable_json
 from algobench.formal_model328_manifest import content_hash, source_columns
-from algobench.formal_model328_sources import publish_source, merge_factor_sources
+from algobench.formal_model328_sources import publish_source, merge_factor_sources, source_panel_frame
 from algobench.formal_factor_run_schedule import ReceiptStore, business_clock, SOURCES
 from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
 from algobench.formal_factor_resources import observe_scope_resources, staging_bytes
@@ -234,6 +234,30 @@ def read_stocks(day, codes, telemetry, *, priority_codes=()):
     return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
 
 
+def accepted_stock_reference(args,preflight,day,code):
+    pub = publication()
+    root = args.stock_baseline_output/'factor-bank'
+    identity = pub.read_json(root/'run_identity.json')
+    if (identity.get('runtime_sha256')!=preflight['runtime_sha256']
+            or identity.get('scope_sha256')!=preflight['manifest']['scope_sha256']):
+        raise ValueError('单股已签收基准与当前沪市参数或范围不一致')
+    store = ReceiptStore(root,args.hot/'baseline-reference',identity,preflight['manifest'],publisher=pub)
+    store.hot_root.mkdir(parents=True,exist_ok=True)
+    receipt = store.load(day,'model328')
+    if receipt is None:
+        raise ValueError('单股基准缺少完整日签收')
+    artifact = next(row for row in receipt['artifacts'] if row['role']=='panel')
+    panel = source_panel_frame(store,artifact)
+    selected = panel.loc[panel.code.astype(str)==code]
+    stocks = [row for row in store.read_json(Path('stock_diagnostics')/(day+'.json'))['stocks'] if row['code']==code]
+    if len(selected)!=1 or len(stocks)!=1:
+        raise ValueError('单股已签收基准覆盖不唯一')
+    names = [row['model_column'] for row in preflight['manifest']['features']]
+    return dict(stocks[0],values=selected.iloc[0][names].to_numpy(dtype=np.float64),
+        baseline_reused=True,accepted_root=str(args.stock_baseline_output),
+        accepted_receipt_sha256=store.receipt_hash(day,'model328'),accepted_panel_sha256=artifact['sha256'])
+
+
 def stock_probe(args, preflight):
     if len(args.date) != 1 or not args.code or len(args.code)>32:
         raise ValueError('单股验收要求一个日期及一至 32 个明确代码')
@@ -257,8 +281,13 @@ def stock_probe(args, preflight):
         if lease is None:
             raise ValueError('单股父进程资源准入失败')
         with lease:
-            reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
-                if args.stock_mode=='compare' else None)
+            if getattr(args,'stock_baseline_output',None) is not None:
+                if args.stock_mode=='bbo-diagnostic':
+                    raise ValueError('首批诊断使用同输入完整图对照')
+                reference = accepted_stock_reference(args,preflight,day,item.code)
+            else:
+                reference = (score_stock(item,phases[item.code],shards={**shard_config,'enabled':False})
+                    if args.stock_mode=='compare' else None)
             from algobench.formal_bbo_side_execution import BboBatchDiagnostic
             try:
                 candidate = score_stock(item,phases[item.code])
@@ -273,13 +302,16 @@ def stock_probe(args, preflight):
         if reference is not None:
             left,right = reference['values'],candidate['values']
             equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
-            if not equal.all() or reference['audit'] != candidate['audit']:
+            keys = ('status','reason','input_rows','events','orders','audit','pair_counts','special_positive_gap_edges','censoring')
+            if not equal.all() or any(reference.get(key)!=candidate.get(key) for key in keys):
                 raise ValueError('沪市股内分片改变正式输出或完整审计身份')
+        paired = reference is not None and not reference.get('baseline_reused',False)
         records.append(dict(code=item.code,input_rows=item.input_rows,passed=True,
             bitwise_baseline_checked=reference is not None,
+            timing_comparison_paired=paired,
             baseline={k:v for k,v in reference.items() if k!='values'} if reference else None,
             candidate={k:v for k,v in candidate.items() if k!='values'}))
-        print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'] if reference else None,
+        print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'] if paired else None,
             candidate=candidate['wall_seconds'],shards=candidate.get('shards'))),flush=True)
     return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
 
@@ -404,6 +436,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
+    result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     return result
 
 

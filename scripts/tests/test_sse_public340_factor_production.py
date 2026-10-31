@@ -51,3 +51,30 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     else:
         with pytest.raises(ValueError,match='没有执行'):entry.stock_probe(args,preflight)
         assert saved==[]
+
+
+@pytest.mark.parametrize('changed',[None,'runtime_sha256','scope_sha256'])
+def test_accepted_stock_reference_binds_parameters_scope_and_exact_values(tmp_path,monkeypatch,changed):
+    from types import SimpleNamespace
+    import numpy as np
+    import pandas as pd
+    identity=dict(runtime_sha256='runtime',scope_sha256='scope')
+    if changed:identity[changed]='different'
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda path:identity))
+    class Store:
+        def __init__(self,root,hot,identity,manifest,**kwargs):self.hot_root=hot
+        def load(self,day,source):return {'artifacts':[{'role':'panel','sha256':'panel-sha'}]}
+        def read_json(self,path):return {'stocks':[{'code':'600839','status':'computed','audit':{'content_sha256':'audit'}}]}
+        def receipt_hash(self,*args):return 'accepted-receipt'
+    monkeypatch.setattr(entry,'ReceiptStore',Store)
+    frame=pd.DataFrame(dict(code=['600839'],positive=[1.],zero=[-0.],missing=[np.nan]))
+    monkeypatch.setattr(entry,'source_panel_frame',lambda *a,**k:frame)
+    args=SimpleNamespace(stock_baseline_output=tmp_path/'accepted',hot=tmp_path/'hot')
+    preflight=dict(runtime_sha256='runtime',manifest=dict(scope_sha256='scope',
+        features=[{'model_column':name} for name in ('positive','zero','missing')]))
+    if changed:
+        with pytest.raises(ValueError,match='不一致'):entry.accepted_stock_reference(args,preflight,'2024-10-29','600839')
+    else:
+        result=entry.accepted_stock_reference(args,preflight,'2024-10-29','600839')
+        assert result['baseline_reused'] and result['accepted_receipt_sha256']=='accepted-receipt'
+        np.testing.assert_array_equal(result['values'].view(np.uint64),frame.iloc[0,1:].to_numpy(dtype=np.float64).view(np.uint64))
