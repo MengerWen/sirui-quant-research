@@ -281,3 +281,86 @@ def test_legacy_reader_rejects_retired_source_even_with_hot_copy(registry,tmp_pa
     with pytest.raises(HistoricalArtifactRetiredError):models.source_order_page(dict(market='XSHG',date='2024-01-02'),item,tmp_path)
     with pytest.raises(HistoricalArtifactRetiredError):verified_first_stage(source,item,local,tmp_path/'restore')
     with pytest.raises(HistoricalArtifactRetiredError):sha(source)
+
+
+@pytest.mark.parametrize('live,matched,passes',[(False,False,True),(True,False,False),(False,True,False)])
+def test_apply_rechecks_only_exited_unreadable_processes(registry,tmp_path,monkeypatch,live,matched,passes):
+    from cleanup_calibration_storage import UnverifiedProcessReferences
+    objects=FakeObjects({});plan,sha=deletion_plan(tmp_path,objects);calls=[]
+    def references(paths,**kwargs):
+        calls.append(list(paths))
+        if len(calls)==1 or not passes:
+            raise UnverifiedProcessReferences(matches=['42'] if matched else [],unreadable=[] if matched else ['42'])
+    monkeypatch.setattr(operation,'no_references',references)
+    monkeypatch.setattr(operation,'_process_present',lambda pid:live,raising=False)
+    monkeypatch.setattr(operation,'filesystem_check',lambda *a:None)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie');monkeypatch.setattr(operation.storage,'MOUNT','/home/wenjie/hdd-store/')
+    if passes:
+        assert operation.apply(objects,tmp_path,sha)['complete']
+        assert len(objects.deleted)==1 and len(calls)>1
+    else:
+        with pytest.raises(UnverifiedProcessReferences):operation.apply(objects,tmp_path,sha)
+        assert not objects.deleted and len(calls)==1
+
+
+def test_registration_verifies_independent_replacements_concurrently_and_reuses_bound_records(registry,tmp_path,monkeypatch):
+    import threading
+    objects=FakeObjects({});plan,_=deletion_plan(tmp_path,objects)
+    plan.update(batch='audits',allowed_prefixes=[policy.SSE+'f40/f40_stages/anchor/'],entries=[])
+    replacements=set()
+    for day in range(1,5):
+        key=policy.SSE+f'f40/f40_stages/anchor/date=2024-01-0{day}/stock_audit.jsonl'
+        objects.body[key]=b'audit'*1600
+        replacement=policy.CERTIFICATE+'summaries/'+hashlib.sha256(key.encode()).hexdigest()+'.json.gz'
+        objects.body[replacement]=gzip.compress(b'{}',mtime=0);replacements.add(replacement)
+        plan['entries'].append(dict(target=objects.head(key),sha256=objects.hash(objects.head(key)),classification='obsolete',reason='摘要签收',
+            proof=dict(category='audit',status='summarized',replacement=dict(identity=objects.head(replacement),sha256=objects.hash(objects.head(replacement))))))
+    plan['max_delete_bytes']=sum(r['target']['bytes'] for r in plan['entries'])
+    operation.durable_json(tmp_path/'plan.json',plan);sha=operation.digest(tmp_path/'plan.json')
+    barrier=threading.Barrier(4);lock=threading.Lock();seen=set();counts=[];original_hash=objects.hash
+    def hashed(identity):
+        key=identity['key']
+        if key in replacements:
+            with lock:
+                first=key not in seen;seen.add(key);counts.append(key)
+            if first:barrier.wait(timeout=2)
+        return original_hash(identity)
+    objects.hash=hashed
+    original_delete=objects.delete
+    def delete(identity):
+        assert sum(k.startswith(policy.CERTIFICATE+'records/wenjie/') for k in objects.body)==4
+        original_delete(identity)
+    objects.delete=delete
+    monkeypatch.setattr(operation,'no_references',lambda *a,**kw:None);monkeypatch.setattr(operation,'filesystem_check',lambda *a:None)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie');monkeypatch.setattr(operation.storage,'MOUNT','/home/wenjie/hdd-store/')
+    assert operation.apply(objects,tmp_path,sha,workers=4)['complete']
+    assert len(objects.deleted)==4
+    before=len(counts)
+    assert operation.apply(objects,tmp_path,sha,workers=4)['complete']
+    assert len(counts)==before and len(objects.deleted)==4
+
+
+@pytest.mark.parametrize('account,alias',[('wenjie','usage'),('wangly','sirui-wangly')])
+def test_reference_check_includes_current_account_native_alias(monkeypatch,account,alias):
+    observed=[]
+    monkeypatch.setattr(operation,'no_references',lambda paths,**kwargs:observed.extend(paths))
+    operation.checked_references([f'/home/{account}/hdd-store/outputs/sirui/task/'],account=account)
+    assert alias+'/'+account+'/outputs/sirui/task/' in observed
+
+
+def test_exited_process_churn_has_a_bounded_full_recheck(monkeypatch):
+    from cleanup_calibration_storage import UnverifiedProcessReferences
+    calls=[]
+    def references(*args,**kwargs):
+        calls.append(1)
+        raise UnverifiedProcessReferences(matches=[],unreadable=['42'])
+    monkeypatch.setattr(operation,'no_references',references)
+    monkeypatch.setattr(operation,'_process_present',lambda pid:False)
+    with pytest.raises(UnverifiedProcessReferences):operation.checked_references(['/approved'],account='wenjie')
+    assert len(calls)==3
+
+
+def test_process_disappearance_probe_does_not_treat_permission_denial_as_exit(monkeypatch):
+    def denied(*args,**kwargs):raise PermissionError('process inaccessible')
+    monkeypatch.setattr(Path,'stat',denied)
+    with pytest.raises(PermissionError):operation._process_present('42')

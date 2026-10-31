@@ -24,8 +24,8 @@ sys.path.insert(0, str(REPO/'scripts'))
 sys.path.insert(0, str(REPO/'因子/algobench/src'))
 from algobench import formal_large_artifact_retention as policy
 from algobench.durable_control import durable_bytes, durable_json
-from cleanup_calibration_storage import digest, no_references
-from cleanup_s3_retired_trials import client, filesystem_check, validate as validate_common
+from cleanup_calibration_storage import digest, no_references, UnverifiedProcessReferences
+from cleanup_s3_retired_trials import ACCOUNTS, client, filesystem_check, validate as validate_common
 import cleanup_wangly_s3 as storage
 from retire_wangly_historical_artifacts import PrefetchedHashes
 from _storage_reads import storage_read
@@ -38,6 +38,37 @@ EXPECTED = {
     ('wenjie','small-s3'):(2,248_321_577), ('wangly','small-s3'):(4,507_868_931),
 }
 _ADDITION_LOCK = threading.Lock()
+
+
+def _process_present(pid):
+    value = str(pid)
+    if not value.isdigit() or str(int(value)) != value or int(value) <= 0:
+        raise ValueError('引用检查返回非规范进程号')
+    try:
+        (Path('/proc')/value).stat()
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return True
+
+
+def checked_references(paths, *, account):
+    """仅对已消失的不可读进程重新执行原检查；活进程和真实引用立即拒绝。"""
+    paths = list(dict.fromkeys(map(str,paths)))
+    mount = f'/home/{account}/hdd-store/'
+    paths += [ACCOUNTS[account][1]+'/'+account+'/'+p[len(mount):] for p in paths if p.startswith(mount)]
+    for attempt in range(3):
+        try:
+            no_references(paths,login_user=account)
+            return
+        except UnverifiedProcessReferences as error:
+            if error.matches or not error.unreadable or attempt == 2:
+                raise
+            deadline = time.monotonic()+.25
+            while any(_process_present(pid) for pid in error.unreadable):
+                if time.monotonic() >= deadline:
+                    raise
+                time.sleep(.01)
+            storage.emit('exited_reference_processes_rechecked',pids=list(error.unreadable),attempt=attempt+1)
 
 
 class BoundedReads:
@@ -333,7 +364,7 @@ def prepare(objects, account, batch, control, *, workers=2, limit=None):
     if limit is not None:
         selected = selected[:limit]
     roots = reference_roots(account,batch)
-    no_references([full_path(account,p) for p in roots],login_user=account)
+    checked_references([full_path(account,p) for p in roots],account=account)
     control.mkdir(parents=True,exist_ok=True)
     check_budget(control)
     account_state=objects.account()
@@ -419,21 +450,32 @@ def prepare(objects, account, batch, control, *, workers=2, limit=None):
     return plan
 
 
-def register(objects,plan,control,plan_sha):
-    for row in plan['entries']:
+def register(objects,plan,control,plan_sha,*,workers=2):
+    def publish(row):
         proof = row['proof'];target = row['target']
         value = dict(schema=policy.SCHEMA,account=plan['bucket'],key=target['key'],category=proof['category'],
             status=proof['status'],original_sha256=row['sha256'],original_bytes=target['bytes'],plan_sha256=plan_sha,
             revision=plan['execution_revision'],reason=row['reason'])
         if proof.get('replacement'):
             reference = proof['replacement']
-            if objects.head(reference['identity']['key']) != reference['identity'] or objects.hash(reference['identity']) != reference['sha256']:
-                raise ValueError('提交处置凭证前替代源失效')
             value['replacement'] = reference
         if row.get('retained_source'):
             value['retained_source'] = row['retained_source']
+        registered = policy.record(full_path(plan['bucket'],target['key']))
+        if registered is not None and registered != {**value,'content_sha256':policy.content_hash(value)}:
+            raise ValueError('恢复凭证与本计划绑定不同')
+        if proof.get('replacement'):
+            reference = proof['replacement']
+            if (objects.head(reference['identity']['key']) != reference['identity'] or registered is None
+                    and objects.hash(reference['identity']) != reference['sha256']):
+                raise ValueError('提交处置凭证前替代源失效')
         value = policy.publish_record(value)
         put(objects,plan['bucket'],policy.CERTIFICATE+'records/'+plan['bucket']+'/'+hashlib.sha256(target['key'].encode()).hexdigest()+'.json',raw_json(value))
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        list(pool.map(publish,plan['entries']))
+    finally:
+        pool.shutdown(wait=True,cancel_futures=True)
     if plan['batch']=='legacy':
         value=policy.end_legacy_scope(plan_sha256=plan_sha,revision=plan['execution_revision'])
         put(objects,plan['bucket'],policy.CERTIFICATE+'scope-retirements/wenjie-legacy.json',raw_json(value))
@@ -461,7 +503,7 @@ def apply(objects,control,expected_sha,*,workers=2):
     if account != storage.BUCKET:
         raise ValueError('对象客户端与删除计划账户不符')
     verify_preserved(objects,plan['retained'])
-    register(objects,plan,control,expected_sha)
+    register(objects,plan,control,expected_sha,workers=workers)
     receipt_path=control/'receipt.json'
     existing=json.loads(receipt_path.read_bytes()) if receipt_path.exists() else {}
     if existing.get('complete'):
@@ -478,7 +520,7 @@ def apply(objects,control,expected_sha,*,workers=2):
         put(objects,account,policy.CERTIFICATE+account+'/'+control.name+'/final.json',(control/'final.json').read_bytes())
         return result
     reference_paths = [full_path(account,p) for p in plan['allowed_prefixes']]
-    no_references(reference_paths,login_user=account)
+    checked_references(reference_paths,account=account)
     original_delete = objects.delete
     entries={r['target']['key']:r for r in plan['entries']}
     def delete(identity):
@@ -515,7 +557,7 @@ def apply(objects,control,expected_sha,*,workers=2):
     prefetch = PrefetchedHashes(objects,remaining,workers=workers) if all(r['classification']=='obsolete' for r in remaining) else objects
     try:
         result = storage.apply(prefetch,plan_path,receipt_path,expected_sha,
-            reference_check=lambda roots:no_references(roots,login_user=account),entry_validator=lambda row,p:validate_entry(row,p,expected_sha,objects),receipt_writer=receipt)
+            reference_check=lambda roots:checked_references(roots,account=account),entry_validator=lambda row,p:validate_entry(row,p,expected_sha,objects),receipt_writer=receipt)
     finally:
         if isinstance(prefetch,PrefetchedHashes):prefetch.close()
     verify_preserved(objects,plan['retained'])

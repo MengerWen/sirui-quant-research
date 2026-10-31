@@ -23,14 +23,18 @@
 | `cleanup_s3_retired_trials.client`、`filesystem_check`、`validate` | 直接复用账户认证、S3FS 路径/属主和白名单校验；不另建认证或放宽权限 |
 | `cleanup_wangly_s3.Objects.page/head/hash/delete`、`apply` | 直接复用元数据、完整 SHA、If-Match 删除及 prepared/removed 断点；本次固定类别另行严格校验 |
 | `cleanup_calibration_storage.no_references` | 删除前核对命令、cwd、exe、maps、fd；只检查目标子范围，保护生产及参数来源 |
+| `UnverifiedProcessReferences` 与固定账户别名表 | 保留原引用检查；只在所有不可读 PID 已经消失时最多重新完整检查两次，真实引用、仍存活的不可读进程及探测权限错误均停止。规范挂载路径同时展开为当前账户的原生客户端前缀 |
 | `retire_wangly_historical_artifacts.PrefetchedHashes` | 有界预读删除所需 SHA；删除与回执提交仍由公共 apply 串行完成 |
 | `formal_artifact_retirement.HistoricalArtifactRetiredError` | 复用明确到期错误，避免原料/订单正文缺失触发重算 |
 | `formal_f40_stages._archive_reader/file_sha256`、`calibrate_open5m_f40_stages._day_stage` | 扩展读取有身份凭证的原字节压缩支持和审计摘要；不改变计算、权重和归约 |
 | `formal_accepted_detail_retention`、`retire_completed_trial_payloads.telemetry_summary` | 复用摘要和原签收身份分离的合同；既有固定根不覆盖本次审计，新增固定范围的凭证实现 |
 | `durable_control.durable_json/durable_bytes`、`run_guarded.py` | 直接复用持久提交和资源/交易时段保护 |
+| `local_artifact_archive.prepare/verify/restore` | 直接复用控制材料和注册表的成员清单、去重归档、完整回读及实际恢复；仅枚举本次明确根，持续追加的空间账本单独封存，活跃注册表继续保留 |
 | 旧 v2 的 `ResearchBudget`、`stage_inputs`、`source_order_page`、`verified_first_stage` 和公共 `server_inputs.sha` | 在预算、缓存别名和取数前检查退役身份；保留模型和验收元数据，不因正文缺失重新收集旧输入 |
 
 旧 v2 的精确正文清单为固定 SHA 登记中的 1,632 份 Parquet、26,045,511,379 字节；目录聚合中其余约 2.26 MB 为验收元数据，继续保留。S3 审计迁移峰值按全部选中正文上界预算，摘要不复制到个人系统盘；本地仅保存小型身份注册表，读取时验证 S3 摘要。
+
+处置凭证按已设定的 1–4 个工作线程有界提交，整批凭证就绪后才删除。恢复时核对已提交凭证的精确计划绑定、替代对象身份和 S3 凭证完整 SHA；删除前仍完整回读替代正文并核对原字节恢复。每阶段记录凭证提交、正文处理、复验和进程检查停止的累计成本。补充恢复测试使用仓库外 `D:/MG/_TaskRuntime/sirui/large-s3-cleanup-recovery-20261031`，预算 32 MiB，成功证据保存后释放。
 
 ## 执行与完成条件
 
