@@ -466,6 +466,18 @@ def release_day_hot(args,day,store):
         released_logical_bytes=sum(row['bytes'] for row in released),persistent_source=str(args.output/'clocks'/day)))
 
 
+def method_audit(day,codes,rows):
+    from algobench.formal_production_audit import daily_production_audit
+    available=[row for row in rows if row['status']=='computed']
+    value=daily_production_audit(dict(date=day,expected_codes=codes,
+        available_codes=[row['code'] for row in available],
+        no_evidence_codes=[row['code'] for row in rows if row['status']!='computed'],
+        stock_proxy_bank_telemetry=[dict(code=row['code'],aggressive_censoring=row['censoring'],
+            special_positive_gap_edges=row['special_positive_gap_edges']) for row in available]),market='XSHG')
+    if not value['special_gap_passed']:raise ValueError('沪市日科学收据发现特殊通道正 gap')
+    return value
+
+
 def collect_day(args, preflight, store, shared, day, tail):
     first = counter()
     started = business_clock()
@@ -513,6 +525,7 @@ def collect_day(args, preflight, store, shared, day, tail):
     frame.insert(0,'code',codes); frame.insert(0,'date',day)
     audits = pd.DataFrame(dict(date=day,code=codes,status=[row['status'] for row in rows],
         verification_sha256=[row['audit']['content_sha256'] if row['audit'] else None for row in rows]))
+    scientific=method_audit(day,codes,rows) if getattr(args,'formal_production',False) else None
     measured = dict(queries=queries,worker_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
         worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot(),
         clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
@@ -526,7 +539,8 @@ def collect_day(args, preflight, store, shared, day, tail):
             mapping = {feature['model_column']:feature['original_column'] for feature in features}
             panel = frame[['date','code',*mapping]].rename(columns=mapping)
             receipt = publish_source(store,day,source,args.attempt,panel,audits,
-                dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes)),
+                dict(passed=True,scope_sha256=manifest['scope_sha256'],stock_days=len(codes),
+                    **(dict(production_audits=[scientific]) if source=='old' and scientific else {})),
                 measured,source_resources,prepare_mounted_parent=False)
             store.accept(receipt)
         if getattr(args,'formal_production',False):
@@ -570,6 +584,15 @@ def run(args,preflight):
     accepted = []
     failures=[]
     failure_lock=threading.Lock()
+    journal=None
+    if getattr(args,'formal_production',False):
+        from types import SimpleNamespace
+        from algobench.formal_production_audit import ProductionAuditJournal
+        audit_view=SimpleNamespace(manifest={'content_sha256':preflight['manifest']['scope_sha256']},
+            root=store.root,publisher=store.publisher,identity={**store.identity,'canonical_dates':selected},
+            identity_hash=store.identity_hash,load=store.load,write_json=store.write_json)
+        journal=ProductionAuditJournal(audit_view)
+        if journal.market!='XSHG':raise ValueError('沪市科学范围未登记在公共方法审计')
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
     with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
             initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
@@ -604,6 +627,7 @@ def run(args,preflight):
                         store.accept_completed_day(receipt,started=value['started'],
                             fresh_sources=not value.get('recovered_sources',False))
                 receipt = store.load(day,'model328')
+                if journal is not None:journal.record(day)
                 record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
                     dispatch=value['first'],
                     completion_timing=receipt['completion_timing'],measurement=delta(value['first']),

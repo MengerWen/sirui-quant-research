@@ -83,6 +83,19 @@ def test_hot_release_requires_signed_day_and_exact_persistent_source(tmp_path,mo
     assert (root/'clock.json').exists()
 
 
+def test_method_receipt_keeps_excluded_measures_unknown_and_rejects_positive_gap():
+    computed=dict(code='600000',status='computed',special_positive_gap_edges=0,
+        censoring=dict(nodes=10,censored_nodes=1,positive_count_numerator=10.,
+            censored_positive_count_numerator=1.,specification_id='f26_adjacent_v2',
+            observation='strict_lt_fixed_3.11_seconds',message_axis='Q_equity'))
+    rows=[computed,dict(code='600001',status='excluded')]
+    value=entry.method_audit('2024-01-02',['600000','600001'],rows)
+    assert value['censoring']['passed']
+    assert value['stocks'][1]['nodes'] is None
+    computed['special_positive_gap_edges']=1
+    with pytest.raises(ValueError,match='正 gap'):entry.method_audit('2024-01-02',['600000','600001'],rows)
+
+
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
