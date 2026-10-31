@@ -134,7 +134,7 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None):
         proof = json.loads((directory/'clock.json').read_text(encoding='utf-8'))
         state['proofs'][item.date] = proof
         state['clocks'][item.date] = {int(channel):ChannelSequenceIndex.load(directory/entry['name'],
-            expected_clock=EQUITY_CLOCK) for channel,entry in proof['indices'].items()}
+            expected_clock=EQUITY_CLOCK,expected_identity=entry['identity']) for channel,entry in proof['indices'].items()}
         while len(state['clocks']) > 2:
             prior = next(day for day in state['clocks'] if day != item.date)
             state['clocks'].pop(prior)

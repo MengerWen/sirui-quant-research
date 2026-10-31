@@ -182,7 +182,8 @@ def ensure_clock(args, preflight, day, shared=None):
     if path.exists():
         proof = json.loads(path.read_text(encoding='utf-8'))
         for entry in proof['indices'].values():
-            ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK)
+            ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK,
+                expected_identity=entry['identity'])
         return proof
     directory.mkdir(parents=True,exist_ok=True)
     stream = StreamingEquityClock(day)

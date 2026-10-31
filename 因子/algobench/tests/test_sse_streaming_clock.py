@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+import pickle
 
 import numpy as np
 import pandas as pd
@@ -69,7 +70,7 @@ def test_independently_built_stock_parts_merge_identically_in_reverse_order():
     serial,parallel = StreamingEquityClock(DAY),StreamingEquityClock(DAY)
     for item in items:
         serial.consume(item)
-    for part in reversed([stock_clock_part(item) for item in items]):
+    for part in reversed([pickle.loads(pickle.dumps(stock_clock_part(item))) for item in items]):
         parallel.merge(part)
     left,proof = serial.finish()
     right,other = parallel.finish()
