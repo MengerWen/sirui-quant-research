@@ -63,11 +63,12 @@ def checked_references(paths, *, account):
         except UnverifiedProcessReferences as error:
             if error.matches or not error.unreadable or attempt == 2:
                 raise
-            deadline = time.monotonic()+.25
+            deadline = time.monotonic()+2.
+            storage.emit('waiting_reference_process_exit',pids=list(error.unreadable),maximum_seconds=2.)
             while any(_process_present(pid) for pid in error.unreadable):
                 if time.monotonic() >= deadline:
                     raise
-                time.sleep(.01)
+                time.sleep(.05)
             storage.emit('exited_reference_processes_rechecked',pids=list(error.unreadable),attempt=attempt+1)
 
 
