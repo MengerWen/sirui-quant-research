@@ -46,7 +46,14 @@ def capture_bursts():
             for spec, reducer in self.bursts.items():
                 if not hasattr(reducer, 'cancel_nodes') or 'positions' not in axes:
                     continue
-                roots = _burst_find_roots(reducer.parent, np.arange(reducer.node_count, dtype=np.int64))
+                node_count=getattr(reducer,'node_count',len(reducer.parent))
+                parent=np.asarray(reducer.parent,dtype=np.int64).copy()
+                if _burst_find_roots is not None:
+                    roots = _burst_find_roots(parent,np.arange(node_count,dtype=np.int64))
+                else:
+                    roots=np.arange(node_count,dtype=np.int64)
+                    for node in range(node_count):
+                        while parent[roots[node]]!=roots[node]:roots[node]=parent[roots[node]]
                 groups = {}
                 for key, node in reducer.cancel_nodes.items():
                     groups.setdefault(int(roots[node]), []).append(axes['positions'][key])
