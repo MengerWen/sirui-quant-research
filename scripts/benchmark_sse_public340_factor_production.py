@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
-from functools import partial
+from copy import copy
 import json
 import multiprocessing
 from pathlib import Path
+import subprocess
 
 import _bootstrap
 import numpy as np
@@ -91,11 +92,15 @@ def independent_acceptance(args, preflight):
         raise ValueError('独立重算覆盖不足')
     reverse_queries = []
     context = multiprocessing.get_context('forkserver')
-    with ProcessPoolExecutor(max_workers=4,mp_context=context,initializer=initialize_worker,initargs=initargs) as pool:
-        shared = SharedCompute(pool,workers=4,memory_bytes=80*1024**3,resource_ledger=ledger)
+    reverse_settings = dict(settings,max_shards=3)
+    reverse_initargs = (*initargs[:4],reverse_settings,initargs[5])
+    with ProcessPoolExecutor(max_workers=4,mp_context=context,initializer=initialize_worker,initargs=reverse_initargs) as pool:
+        shared = SharedCompute(pool,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         tasks = []
         with shared.extraction(4):
             for item in production.read_stocks(day,sorted(heavy),reverse_queries,priority_codes=list(reversed(heavy))):
+                while shared.snapshot()['active_tasks']>=4:
+                    shared.wait_change()
                 while True:
                     task = shared.try_submit(max(64*1024**2,item.input_rows*20000),score_stock,item,phases[item.code])
                     if task is not None:
@@ -172,11 +177,29 @@ def project(preflight, complete):
             '工期为计算业务时间，按实际启动日期另计交易冻结和外部等待'])
 
 
+def measurement_preflight(args):
+    value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
+    source = value['revision']
+    changed = subprocess.check_output(['git','diff','--name-only',source,args.expected_revision],
+        cwd=production.ROOT,text=True).splitlines()
+    allowed = {'scripts/benchmark_sse_public340_factor_production.py',
+        'scripts/tests/test_benchmark_sse_public340_factor_production.py'}
+    if any(name not in allowed and not name.startswith('reports/') for name in changed):
+        raise ValueError('三日生产之后的计算依赖改变，不能直接沿用测速收据')
+    frozen = copy(args)
+    frozen.expected_revision = source
+    preflight = production.load_preflight(frozen)
+    production.save(args,Path('postcheck-code-compatibility')/(args.attempt+'.json'),
+        dict(production_revision=source,postcheck_revision=args.expected_revision,
+            changed_files=changed,compute_dependencies_unchanged=True))
+    return preflight
+
+
 def main(argv=None):
     parser = production.parser(commands=('accept','project'))
     args = parser.parse_args(argv)
     production.revision(args.expected_revision)
-    preflight = production.load_preflight(args)
+    preflight = measurement_preflight(args)
     if args.command=='accept':
         return independent_acceptance(args,preflight)
     complete = production.publication().read_json(args.output/'complete.json')
