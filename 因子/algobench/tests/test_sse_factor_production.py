@@ -1,0 +1,60 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from algobench.formal_sse_production import production_manifest, production_window, build_production_engine
+from algobench.formal_structural_binding import structural_content_hash
+
+
+@pytest.fixture
+def runtime(tmp_path):
+    root = Path(__file__).resolve().parents[3]
+    path = root / 'reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/runtime_parameters.json'
+    value = json.loads(path.read_text(encoding='utf-8'))
+    import hashlib
+    for name in ('kernel', 'structural'):
+        raw = json.dumps(value[name + '_calibration']).encode()
+        source = tmp_path / (name + '.json')
+        source.write_bytes(raw)
+        value['source_files'][name] = dict(path=str(source), sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+    value['content_sha256'] = structural_content_hash({k:v for k,v in value.items() if k != 'content_sha256'})
+    return value
+
+
+def test_manifest_matches_frozen_340_columns_and_272_shared_engine_outputs():
+    value = production_manifest()
+    assert len(value['features']) == 340
+    assert value['source_counts'] == dict(old=272, cancel_buy=24, cancel_sell=24, depth=20)
+    assert len({row['model_column'] for row in value['features']}) == 340
+    assert not any(row['original_column'].startswith(('dm03_', 'dm04_')) for row in value['features'])
+
+
+def test_formal_sse_runtime_binds_shared_matrix_engine_without_deep_market_fallback(runtime, tmp_path):
+    engine = build_production_engine(runtime, tmp_path)
+    assert len(engine.formal_columns) == 272
+    assert engine.config.stock_scoring_mode == 'matrix'
+    assert engine.config.window_spec.market == 'XSHG'
+    assert engine.catalog._document['open5m_structural_parameters']['bundle'] == runtime['structural_calibration']
+    assert engine.historical_baseline_kinds == ()
+
+
+def test_parameter_source_change_is_rejected(runtime, tmp_path):
+    source = Path(runtime['source_files']['kernel']['path'])
+    source.write_text('{}')
+    with pytest.raises(ValueError, match='source'):
+        build_production_engine(runtime, tmp_path)
+
+
+def test_timing_only_runtime_cannot_enter_factor_production(runtime, tmp_path):
+    runtime['timing_only'] = True
+    runtime['content_sha256'] = structural_content_hash({k:v for k,v in runtime.items() if k != 'content_sha256'})
+    with pytest.raises(ValueError):
+        build_production_engine(runtime, tmp_path)
+
+
+def test_window_is_the_frozen_exclusive_opening_window():
+    from datetime import time
+    window = production_window()
+    assert window.window_id == 'open5m_v1'
+    assert (window.evidence_start, window.evidence_end_exclusive) == (time(9,30), time(9,35))
