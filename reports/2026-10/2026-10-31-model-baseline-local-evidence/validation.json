@@ -1,0 +1,300 @@
+{
+  "code_revision": "418a33c6035c7461ed375a99b63a44f97f9ba538",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "scope": "local synthetic tests; no native model fitting; no server access",
+  "source_files": [
+    {
+      "path": "scripts/run_szse344_multih.py",
+      "git_blob": "9c2f8948198074c42fe3334aed46c3c73a2c944a",
+      "sha256": "831b22abb08754a5685b8940b70a4a06622b501133d29ee955a98db49dc6d03b"
+    },
+    {
+      "path": "因子/algobench/configs/szse344_multih_v1.yaml",
+      "git_blob": "8ebbb72c532a1a87b82b445a09224fb52b3682b9",
+      "sha256": "8c253e2c4a5ab015917f6109633a8572e85922becd306a683ef94e240aa9e157"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_runtime.py",
+      "git_blob": "0346ad241150ed5bc787e41cdcf25d7467002c97",
+      "sha256": "7537ed2cb23992e2b5479ff4c93bd9adb33884b8f248cd2cc6a007f34451e918"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_contract.py",
+      "git_blob": "c86b3df30b09cf4939de2b1f31e9d4cf0ef332e6",
+      "sha256": "a7036c91ed24fe52fc9c3b50f443beddca457a132f7577117f49ee13af418f22"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_data.py",
+      "git_blob": "6d1caa78aafe14e61e8fcd9cff86b172bbba3414",
+      "sha256": "5df21623b4efb93505cc253776e5ef49ac67357b59d93de7d3fb206544ed977e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_evaluation.py",
+      "git_blob": "c76932d983ed704ac5a3fe7b461837de580f8978",
+      "sha256": "ee8aec95c2d92af10b6068235b5cebe5ad2ce518d515cbe9ce4a02851a335a3c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_inputs.py",
+      "git_blob": "53c7998907fee9dfeff81489db55b17e4155c090",
+      "sha256": "20fb7dfbaa3e86e212b03781e1dab934d102d9754f9f07ceb5e27774cd7475a0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_runtime.py",
+      "git_blob": "f1035b443dd93f4d05e94778b4281c7c6766510e",
+      "sha256": "9a748b2eea1c44c1b577aeda18d0b2f96967e8362ba3f0f952502aafc6d09fb1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_search.py",
+      "git_blob": "1bc6ddbf3d5df6f994a1c5c0f309c4ce4d1c9191",
+      "sha256": "65aacefb3787a61826906b764fd1fd26edf2c2198e29ba46e3571a7f1bd47177"
+    },
+    {
+      "path": "因子/algobench/tests/test_szse344_multih.py",
+      "git_blob": "ff3cfbbbd9e88c0710da8b35bfbe1afbfbc5ae63",
+      "sha256": "2700a4feae1b122beecb6a907f418386429edad23e870cb3e443e64d73881763"
+    }
+  ],
+  "runs": [
+    {
+      "name": "legacy-baseline-r01",
+      "exit_code": 1,
+      "timed_out": false,
+      "wall_seconds": 19.29700000000048,
+      "summary": "2 failed, 169 passed, 8 deselected in 16.83s",
+      "log_sha256": "fdfe2bfdf1925aaa3edb0b436cd86014d2619176a445dec9122d5f1e9eaf8f69",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_contract.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_candidates.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_data.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_runtime.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_selection.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_ranking.py",
+        "-k",
+        "not installed_lightgbm_satisfies and not regression_fit_reports and not ranking_fit_reports and not effective_parameters_catch and not fit_fails_when_the_round_ceiling and not round_scores_accumulate and not per_round_metrics_cover and not round_timer_separates",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-legacy-r01",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 34748
+    },
+    {
+      "name": "new-contract-r01",
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 6.735000000000582,
+      "summary": "27 passed in 4.57s",
+      "log_sha256": "2384a8807fea5e67ba340bb942d470fa5bae1d8583156176b3802b70ecf55321",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_szse344_multih.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-new-r01",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 47740
+    },
+    {
+      "name": "new-contract-r02",
+      "exit_code": 1,
+      "timed_out": false,
+      "wall_seconds": 81.57800000000134,
+      "summary": "1 failed, 29 passed in 79.09s (0:01:19)",
+      "log_sha256": "ced6b542d5ba093cacf526a4957c576c5b909227078731145092d3f400d6ea8f",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_szse344_multih.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-new-r02",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 53388
+    },
+    {
+      "name": "new-contract-r03",
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 91.85999999999876,
+      "summary": "33 passed in 89.41s (0:01:29)",
+      "log_sha256": "858285e12a57be80fdd7663ca75f73cfffb25db3fd0085ddf4b029f2f9000a2e",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_szse344_multih.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-new-r03",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 58648
+    },
+    {
+      "name": "legacy-regression-r02",
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 57.70299999999952,
+      "summary": "173 passed, 10 deselected in 55.25s",
+      "log_sha256": "9cf5f710797372fa9f24201774c8ecbf2da52217d4b5ac68d58fd93c73f345d6",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_contract.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_candidates.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_data.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_runtime.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_selection.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_evaluation.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_ranking.py",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py::test_inputs_are_audited_and_materialized",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py::test_launcher_is_plain_bash_with_no_leaked_substitution",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py::test_launcher_requires_a_full_revision",
+        "因子/algobench/tests/test_intraday_ml_open5m_330_scripts.py::test_candidate_manifest_entry_point",
+        "-k",
+        "not installed_lightgbm_satisfies and not regression_fit_reports and not ranking_fit_reports and not effective_parameters_catch and not fit_fails_when_the_round_ceiling and not round_scores_accumulate and not per_round_metrics_cover and not round_timer_separates and not early_stopping_cannot_be_configured and not cache_key_separates_max_bin_and_lightgbm_version",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-legacy-r02",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 76504
+    },
+    {
+      "name": "refit-regression-r04",
+      "code_revision": "72177a69e74ccba672845a144730add7f817a030",
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 8.093999999999141,
+      "summary": "4 passed in 5.58s",
+      "log_sha256": "416138dadfaebd21dd2773ff69d868c87d99898fd357ead96284f69272d2820a",
+      "command": [
+        "D:\\miniconda\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "因子/algobench/tests/test_szse344_multih.py::test_final_ranker_strategies_train_only_used_legs_and_share_models",
+        "因子/algobench/tests/test_szse344_multih.py::test_final_refit_requires_threshold_and_confirmation_before_path_factory",
+        "因子/algobench/tests/test_szse344_multih.py::test_cli_final_refit_refuses_without_threshold_before_model_loading",
+        "因子/algobench/tests/test_szse344_multih.py::test_paired_ranker_high_score_short_and_half_spread",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/szse344-model-a-20261031/pytest-refit-r04",
+        "-v",
+        "--tb=short",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "pid": 75132
+    }
+  ],
+  "actual_lightgbm_available": false,
+  "unverified": [
+    "LightGBM native fitting and its dependency-bound tests",
+    "server datasets and import acceptance",
+    "15-fold native memory and CPU throughput",
+    "three-horizon three-day wall-clock budget"
+  ],
+  "archive": {
+    "base_commit": "a44b5ee98dcb6e9713313e5660967072f18768f3",
+    "baseline_blobs_verified": 23,
+    "archive_sha256": "f485bb9b8c44a435c4f3f2d8934862c1647a8354e2093de1c36d5255a9f06530",
+    "manifest_sha256": "1740bc0f77eaa6f77f8e2a4a837861f38c2c0ac5b339839d40644a1fcdde1d02",
+    "restored_files_verified": 29,
+    "restored_bytes": 562292
+  },
+  "counting_profile": {
+    "scope": "daily cross-section counting only; not a training benchmark",
+    "rows": 200000,
+    "dates": 425,
+    "measurements": [
+      {
+        "method": "repeated_count",
+        "answer": 471,
+        "wall_seconds": 0.6352475999992748,
+        "cpu_seconds": 0.625,
+        "rows_per_second": 314837.8679435047
+      },
+      {
+        "method": "single_counter",
+        "answer": 471,
+        "wall_seconds": 0.00962739999886253,
+        "cpu_seconds": 0.015625,
+        "rows_per_second": 20774040.76112241
+      }
+    ],
+    "code_revision": "418a33c6035c7461ed375a99b63a44f97f9ba538"
+  },
+  "final_code_revision": "72177a69e74ccba672845a144730add7f817a030",
+  "final_source_files": [
+    {
+      "path": "scripts/run_szse344_multih.py",
+      "git_blob": "5b4c1e076198bf2602575c74d3ff87399c6e22c8",
+      "sha256": "f8f256cb5651efc12db887fcd4352e9cd5ecd38c063e9608334714aab3510032"
+    },
+    {
+      "path": "因子/algobench/configs/szse344_multih_v1.yaml",
+      "git_blob": "8ebbb72c532a1a87b82b445a09224fb52b3682b9",
+      "sha256": "8c253e2c4a5ab015917f6109633a8572e85922becd306a683ef94e240aa9e157"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/open5m_330_runtime.py",
+      "git_blob": "0346ad241150ed5bc787e41cdcf25d7467002c97",
+      "sha256": "7537ed2cb23992e2b5479ff4c93bd9adb33884b8f248cd2cc6a007f34451e918"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_contract.py",
+      "git_blob": "c86b3df30b09cf4939de2b1f31e9d4cf0ef332e6",
+      "sha256": "a7036c91ed24fe52fc9c3b50f443beddca457a132f7577117f49ee13af418f22"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_data.py",
+      "git_blob": "6d1caa78aafe14e61e8fcd9cff86b172bbba3414",
+      "sha256": "5df21623b4efb93505cc253776e5ef49ac67357b59d93de7d3fb206544ed977e"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_evaluation.py",
+      "git_blob": "c76932d983ed704ac5a3fe7b461837de580f8978",
+      "sha256": "ee8aec95c2d92af10b6068235b5cebe5ad2ce518d515cbe9ce4a02851a335a3c"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_inputs.py",
+      "git_blob": "53c7998907fee9dfeff81489db55b17e4155c090",
+      "sha256": "20fb7dfbaa3e86e212b03781e1dab934d102d9754f9f07ceb5e27774cd7475a0"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_runtime.py",
+      "git_blob": "8a0bd18e364bdfa7786cf27088502bf6d48d3331",
+      "sha256": "a7c4447f23f23449abfe18c5bac5924dc854ea36eac3f18bb615021cf1afe5fe"
+    },
+    {
+      "path": "因子/algobench/src/algobench/ml/szse344_search.py",
+      "git_blob": "1bc6ddbf3d5df6f994a1c5c0f309c4ce4d1c9191",
+      "sha256": "65aacefb3787a61826906b764fd1fd26edf2c2198e29ba46e3571a7f1bd47177"
+    },
+    {
+      "path": "因子/algobench/tests/test_szse344_multih.py",
+      "git_blob": "a499d20bfa0a0a03aecc4e2ff92076e579fd09c7",
+      "sha256": "2efec0f501bbffecc4e35c4c811bdb764238e77249ff92231958f695b7c84f79"
+    }
+  ]
+}

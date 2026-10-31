@@ -1,0 +1,382 @@
+{
+  "code_revision": "418a33c6035c7461ed375a99b63a44f97f9ba538",
+  "cleanup_plan_sha256": "e6945832d4a03d88992ab6fa5ca3f0164d907874f93e4e44e79bfe678314926c",
+  "all_targets_removed": true,
+  "removed_file_count": 6216,
+  "removed_logical_bytes": 71353229,
+  "removed_exclusive_file_allocation_bytes": 76722336,
+  "allocation_method": "GetFileInformationByHandleEx(FileStandardInfo).AllocationSize; only single-link files",
+  "allocation_scope": "file allocations before deletion; excludes directories/MFT; not a whole-volume free-space delta",
+  "targets": [
+    {
+      "path": "D:\\MG\\_LocalArchives\\sirui\\open5m-review-2026-10-31",
+      "removed": true,
+      "file_count": 29,
+      "logical_bytes": 562292,
+      "exclusive_file_allocation_bytes": 618496,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-legacy-r01",
+      "removed": true,
+      "file_count": 82,
+      "logical_bytes": 11263103,
+      "exclusive_file_allocation_bytes": 11396808,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-new-r01",
+      "removed": true,
+      "file_count": 2,
+      "logical_bytes": 131810,
+      "exclusive_file_allocation_bytes": 135192,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-new-r02",
+      "removed": true,
+      "file_count": 2378,
+      "logical_bytes": 14217703,
+      "exclusive_file_allocation_bytes": 14826136,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-new-r03",
+      "removed": true,
+      "file_count": 2381,
+      "logical_bytes": 14228466,
+      "exclusive_file_allocation_bytes": 14842552,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-legacy-r02",
+      "removed": true,
+      "file_count": 1318,
+      "logical_bytes": 30201447,
+      "exclusive_file_allocation_bytes": 34112192,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\archive.diff",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 310363,
+      "exclusive_file_allocation_bytes": 311296,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\archive-inventory.json",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 5321,
+      "exclusive_file_allocation_bytes": 8192,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\archive-verification.json",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 343,
+      "exclusive_file_allocation_bytes": 344,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\daily-count-profile.json",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 586,
+      "exclusive_file_allocation_bytes": 4096,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r01.log",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 3749,
+      "exclusive_file_allocation_bytes": 4096,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r01.log.json",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 793,
+      "exclusive_file_allocation_bytes": 4096,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_contract.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 8645,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_data.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 18595,
+      "exclusive_file_allocation_bytes": 20480,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_evaluation.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 16003,
+      "exclusive_file_allocation_bytes": 16384,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_inputs.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 11653,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_runtime.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 22587,
+      "exclusive_file_allocation_bytes": 24576,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_search.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 17108,
+      "exclusive_file_allocation_bytes": 20480,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\__pycache__\\test_szse344_multih.cpython-312-pytest-8.4.2.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 102566,
+      "exclusive_file_allocation_bytes": 106496,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\run_szse344_multih.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 11126,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-refit-r04",
+      "removed": true,
+      "file_count": 4,
+      "logical_bytes": 3045,
+      "exclusive_file_allocation_bytes": 4184,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_contract.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 8645,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_data.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 18595,
+      "exclusive_file_allocation_bytes": 20480,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_evaluation.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 16003,
+      "exclusive_file_allocation_bytes": 16384,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_inputs.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 11653,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_runtime.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 22831,
+      "exclusive_file_allocation_bytes": 24576,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_search.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 17108,
+      "exclusive_file_allocation_bytes": 20480,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\__pycache__\\test_szse344_multih.cpython-312-pytest-8.4.2.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 109366,
+      "exclusive_file_allocation_bytes": 110592,
+      "remaining": []
+    },
+    {
+      "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\run_szse344_multih.cpython-312.pyc",
+      "removed": true,
+      "file_count": 1,
+      "logical_bytes": 11724,
+      "exclusive_file_allocation_bytes": 12288,
+      "remaining": []
+    }
+  ],
+  "retained_archive": {
+    "path": "D:\\MG\\_LocalArchives\\sirui\\2026-10-30-local-closeout\\open5m.zip",
+    "sha256": "f485bb9b8c44a435c4f3f2d8934862c1647a8354e2093de1c36d5255a9f06530"
+  },
+  "retained_runtime_files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\cleanup-plan.json",
+      "bytes": 1726974
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\cleanup-refit-plan.json",
+      "bytes": 6434
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\legacy-baseline-r01.log",
+      "bytes": 23907
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\legacy-baseline-r01.log.json",
+      "bytes": 1519
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\legacy-regression-r02.log",
+      "bytes": 22356
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\legacy-regression-r02.log.json",
+      "bytes": 2076
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r02.log",
+      "bytes": 5453
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r02.log.json",
+      "bytes": 793
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r03.log",
+      "bytes": 4473
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\new-contract-r03.log.json",
+      "bytes": 793
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\refit-regression-r04.log",
+      "bytes": 1075
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\refit-regression-r04.log.json",
+      "bytes": 1221
+    }
+  ],
+  "retained_runtime_bytes": 1797074,
+  "review_date": "2026-11-06",
+  "inspection_limits": [
+    "codex-windows-sandbox-service.exe PID 11724 denied open-handle inspection; owned test PIDs exited and no readable task references found"
+  ],
+  "new_archive_bytes": 0,
+  "additional_cleanup": {
+    "plan_sha256": "296c45c8742956ed6ac2e4e2d7c2318f77e0f7e4cbd908ea222f81a6162d7fb8",
+    "targets": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-a-20261031\\pytest-refit-r04",
+        "removed": true,
+        "file_count": 4,
+        "logical_bytes": 3045,
+        "exclusive_file_allocation_bytes": 4184,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_contract.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 8645,
+        "exclusive_file_allocation_bytes": 12288,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_data.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 18595,
+        "exclusive_file_allocation_bytes": 20480,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_evaluation.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 16003,
+        "exclusive_file_allocation_bytes": 16384,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_inputs.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 11653,
+        "exclusive_file_allocation_bytes": 12288,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_runtime.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 22831,
+        "exclusive_file_allocation_bytes": 24576,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\__pycache__\\szse344_search.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 17108,
+        "exclusive_file_allocation_bytes": 20480,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\__pycache__\\test_szse344_multih.cpython-312-pytest-8.4.2.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 109366,
+        "exclusive_file_allocation_bytes": 110592,
+        "remaining": []
+      },
+      {
+        "path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\__pycache__\\run_szse344_multih.cpython-312.pyc",
+        "removed": true,
+        "file_count": 1,
+        "logical_bytes": 11724,
+        "exclusive_file_allocation_bytes": 12288,
+        "remaining": []
+      }
+    ]
+  },
+  "final_code_revision": "72177a69e74ccba672845a144730add7f817a030"
+}
