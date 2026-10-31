@@ -511,7 +511,8 @@ def collect_day(args, preflight, store, shared, day, tail):
             size = max(64*1024**2,item.input_rows*20000)
             known=((preflight.get('tail_inventory') or {}).get('stocks') or {}).get(day+'/'+item.code)
             if known:
-                size=max(size,item.input_rows*20000+40*known.get('f40_maximum_side_edges',0)+4*1024**3)
+                size=max(size,known.get('reserved_peak_bytes',0),
+                    item.input_rows*20000+40*known.get('f40_maximum_side_edges',0)+4*1024**3)
             while True:
                 future = shared.try_submit(size,score_stock,item,phases[item.code])
                 if future is not None:

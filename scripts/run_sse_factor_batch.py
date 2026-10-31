@@ -81,7 +81,7 @@ class Batch:
         for day in days:argv+=['--date',day]
         for root in self.cache_roots:argv+=['--f40-cache-root',str(root)]
         for root in self.result_roots:argv+=['--stock-result-root',str(root)]
-        if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-inventory.json')]
+        if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-schedule.json')]
         return argv
 
     def cached_f40_stocks(self):
@@ -117,8 +117,10 @@ class Batch:
             self.cache_roots.append(args.hot/name/'exclusive/matches')
             common=self.common(name,[day],checkpoint_root=checkpoint)
         self.guarded(name+'-ready',[sys.executable,'scripts/run_sse_public340_factor_production.py','prepare',*common])
-        self.guarded(name+'-score',[sys.executable,'scripts/run_sse_public340_factor_production.py','stock',*common,
-            '--code',code,'--stock-mode','candidate','--save-stock-result'])
+        score=[sys.executable,'scripts/run_sse_public340_factor_production.py','stock',*common,
+            '--code',code,'--stock-mode','candidate','--save-stock-result']
+        if row.get('requires_bbo_side_partitions'):score+=['--stock-bbo-side-partitions']
+        self.guarded(name+'-score',score)
         self.result_roots.append(root)
 
     def run(self):
