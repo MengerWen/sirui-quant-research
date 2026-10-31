@@ -26,13 +26,18 @@ from snapshot.resource_ledger import ResourceLedger
 _ALGOBENCH = '因子/algobench/src/algobench/'
 _REVIEWED_STORAGE_BLOBS = {
     'scripts/calibrate_open5m_f40_stages.py': ('7715248b25bd100226913ab842a966cf6a8ba6da','d58f936b2e5b0fb1dde161037ba224f8adad1708'),
-    'scripts/retire_large_s3_artifacts.py': (None,'6595946edf8aa8e9971d054af3ac32b9e0525a93'),
-    'scripts/tests/test_large_s3_artifact_retention.py': (None,'050c5b9d923c2639d89d409d60ffb76ee0ad5f37'),
+    'scripts/retire_large_s3_artifacts.py': (None,'66f4f9428df88a286c20d3f48a95b407e815bddf'),
+    'scripts/tests/test_large_s3_artifact_retention.py': (None,'46e29af047fd4ae79c70c93fcfe9b946ec7b8d68'),
+    'scripts/sse_original_v2_cancel_ids.py': ('7e72e91a6e458bd21a94a978d35e44980cd19898','24d66ae2b98b3b339f40a488d3e3207c93c1c0d9'),
+    'scripts/sse_original_v2_inputs.py': ('a13d6784f67f68105aaaa021149b2caf7e14c16a','3d499bcd9301889aaf6b121bbd86f1f0133616e2'),
+    'scripts/sse_original_v2_models.py': ('e5639c4fed10a164cb02c9e264329982ca3ada73','f175eeac20f1ef6733c5ee0475ded10e19c67037'),
+    'scripts/sse_original_v2_replay.py': ('3d913540f6cde5384c0eca9a07ed4c841fbda02d','e4433fdf6d86f7c5d544a4dddc80a2fd6d93f3d9'),
+    _ALGOBENCH+'audits/server_inputs.py': ('18abfacac26c8d3eaacf8153fa285b3a291ca774','3c4348055100a36b282b402e2d8c053bd6b1fdc6'),
     _ALGOBENCH+'artifact_io.py': ('59cd7b51f66e5f3f98d9294d66733d492e6c28c3','32c84d76185fee422cc618e01333ab71a374e395'),
     _ALGOBENCH+'formal_accepted_detail_retention.py': ('39c896a84b061e95057cb69013bbe47c33c6babc','b249458c7e808eef2500ee3ff42922f184da03a9'),
     _ALGOBENCH+'formal_artifact_retirement.py': ('5468531972b8a624e6ee11b96cea2498f08ba498','716f5514bae3cd6c92536076d3e4b92fbcdf145e'),
     _ALGOBENCH+'formal_f40_stages.py': ('a38392e6ffca3b5d892f74bef569374046e4c023','cc7bc07b9add8735cefdf981153e361a81e73669'),
-    _ALGOBENCH+'formal_large_artifact_retention.py': (None,'c7246fb73e9b2e92d50751d6b7c0aaa4ed46b2d4'),
+    _ALGOBENCH+'formal_large_artifact_retention.py': (None,'b8895b745f713aad535ac7819f65fd6078a73003'),
 }
 
 
