@@ -105,6 +105,10 @@ def _load(path, modified, size):
 
 
 def record(path):
+    from .formal_large_artifact_retention import record as large_record
+    large = large_record(path)
+    if large is not None and large['category'] == 'telemetry' and large['status'] == 'summarized':
+        return dict(large, summary_sha256=large['replacement']['sha256'], summary_bytes=large['replacement']['identity']['bytes'], storage='ext4')
     from .formal_trial_retention import record as trial_record
     trial = trial_record(path)
     if trial is not None and trial["category"] == "telemetry":
@@ -147,6 +151,10 @@ def persist_payload(path, raw):
 
 
 def summary_payload(path):
+    from .formal_large_artifact_retention import record as large_record, summary_payload as large_summary
+    large = large_record(path)
+    if large is not None and large['category'] == 'telemetry' and large['status'] == 'summarized':
+        return large_summary(path)
     from .formal_trial_retention import summary_payload as trial_summary
     trial = trial_summary(path)
     if trial is not None:

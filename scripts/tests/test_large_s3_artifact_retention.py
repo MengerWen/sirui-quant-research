@@ -1,0 +1,242 @@
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import retire_large_s3_artifacts as operation
+from algobench import formal_large_artifact_retention as policy
+from algobench.formal_artifact_retirement import HistoricalArtifactRetiredError
+
+
+class FakeObjects:
+    def __init__(self,body,account='wenjie'):
+        self.body=dict(body);self.account_name=account;self.deleted=[];self.fail_prepared=False
+    def head(self,key):
+        if key not in self.body:
+            raise operation.storage.StorageError(404,'NoSuchKey')
+        raw=self.body[key]
+        return dict(key=key,bytes=len(raw),etag='"'+hashlib.sha256(raw).hexdigest()+'"',modified='fixed',
+            uid=str(policy.UIDS[self.account_name]),mode='33152')
+    def absent(self,key):return key not in self.body
+    def hash(self,identity):
+        assert self.head(identity['key'])==identity
+        return hashlib.sha256(self.body[identity['key']]).hexdigest()
+    def delete(self,identity):
+        assert self.head(identity['key'])==identity
+        self.deleted.append(identity['key']);del self.body[identity['key']]
+    def account(self):return dict(details=dict(versioning=False,versioningSuspended=False))
+    def request(self,method,path,*,headers=None,data=None,**kwargs):
+        key=path.removeprefix('/'+self.account_name+'/')
+        if method=='GET':return io.BytesIO(self.body[key])
+        if method=='PUT':
+            if self.fail_prepared and key.endswith('-prepared.json'):raise OSError('receipt unavailable')
+            self.body[key]=data;return io.BytesIO(b'')
+        raise AssertionError(method)
+
+
+@pytest.fixture
+def registry(tmp_path,monkeypatch):
+    monkeypatch.setenv('SIRUI_LARGE_ARTIFACT_REGISTRY',str(tmp_path/'registry'))
+    monkeypatch.setenv('SIRUI_F40_TEMP_ROOT',str(tmp_path))
+    monkeypatch.setattr(operation.os,'getgid',lambda:1005,raising=False)
+    return tmp_path/'registry'
+
+
+def certificate(key,status,raw,objects,*,replacement=None,account='wenjie'):
+    value=dict(schema=policy.SCHEMA,account=account,key=key,category=policy.category(account,key),status=status,
+        original_sha256=hashlib.sha256(raw).hexdigest(),original_bytes=len(raw),plan_sha256='a'*64)
+    if replacement:
+        value['replacement']=dict(identity=objects.head(replacement),sha256=hashlib.sha256(objects.body[replacement]).hexdigest())
+    return value
+
+
+def test_fixed_ranges_protect_frozen_parameters_other_tasks_and_accounts():
+    assert policy.category('wenjie',policy.SSE+'f40/f40_stages/cost/date=2024-01-02/supports.npz')=='supports'
+    assert policy.category('wangly',policy.F40+'f40_stages/match_1/date=2024-01-02/stock_audit.jsonl')=='audit'
+    for account,key in [('wenjie',policy.SSE+'runtime_parameters.json'),('wangly',policy.SSE+'f40/f40_stages/cost/date=2024-01-02/supports.npz'),
+        ('wenjie',policy.SSE+'f40/f40_stages/anchor/date=2024-01-02/supports.npz'),('wenjie',policy.LEGACY+'models/model.json'),
+        ('wenjie',policy.LEGACY+'raw/../models/model.json')]:
+        with pytest.raises(ValueError):policy.category(account,key)
+
+
+def test_numeric_retirement_and_unapproved_replacement_are_rejected(registry):
+    key=policy.SSE+'f40/f40_stages/cost/date=2024-01-02/supports.npz'
+    with pytest.raises(ValueError,match='处置状态'):
+        policy.publish_record(certificate(key,'retired',b'numeric',FakeObjects({})))
+    with pytest.raises(ValueError):
+        operation.put(FakeObjects({}),'wenjie','outputs/sirui/other/supports.npz.gz',b'body')
+
+
+def test_summary_nonfinite_diagnostics_keep_explicit_meaning():
+    value=operation.compact(dict(value=float('inf'),series=[float('nan')]+list(range(20))))
+    assert value['value']=={'nonfinite_float':'+inf'}
+    assert value['series']['expanded_detail_summary']['nonfinite_count']==1
+    operation.raw_json(value)
+
+
+@pytest.mark.parametrize('tamper',['payload','source_identity','record','size','none'])
+def test_numeric_original_bytes_and_array_bits_restore_with_tamper_rejection(registry,monkeypatch,tamper):
+    key=policy.SSE+'f40/f40_stages/cost/date=2024-01-02/supports.npz'
+    original=io.BytesIO();np.savez(original,values=np.tile(np.array([0.,-0.,np.nan,1.25]),1000),weights=np.ones(4000))
+    raw=original.getvalue();encoded=gzip.compress(raw,mtime=0);objects=FakeObjects({key+'.gz':encoded})
+    value=certificate(key,'compressed',raw,objects,replacement=key+'.gz')
+    policy.publish_record(value)
+    if tamper=='payload':
+        objects.request=lambda *a,**kw:io.BytesIO(encoded[:-1]+bytes([encoded[-1]^1]))
+    elif tamper=='source_identity':objects.body[key+'.gz']=b'changed'
+    elif tamper=='record':
+        p=policy.control_path(operation.full_path('wenjie',key));d=json.loads(p.read_bytes());d['original_sha256']='c'*64;p.write_text(json.dumps(d))
+    elif tamper=='size':
+        value['original_bytes']-=1;value['content_sha256']=policy.content_hash(value)
+    path=operation.full_path('wenjie',key)
+    if tamper!='none':
+        with pytest.raises((ValueError,EOFError,gzip.BadGzipFile)):
+            with policy.original_stream(path,objects=objects,record_value=value if tamper=='size' else None) as source:source.read()
+    else:
+        with policy.original_stream(path,objects=objects) as source:
+            assert source.read()==raw
+            source.seek(0)
+            with np.load(source,allow_pickle=False) as restored,np.load(io.BytesIO(raw),allow_pickle=False) as expected:
+                assert restored.files==expected.files
+                for name in restored.files:
+                    assert restored[name].dtype==expected[name].dtype
+                    assert restored[name].tobytes()==expected[name].tobytes()
+
+
+def test_retired_missing_is_explicit_and_unknown_missing_is_not_accepted(registry,monkeypatch):
+    from algobench.artifact_io import ObjectPublication
+    import calibrate_open5m_f40_stages as stages
+    key=policy.SSE+'daily_supports/date=2024-01-02/f40-facts.tar.zst'
+    policy.publish_record(certificate(key,'retired',b'archive',FakeObjects({})))
+    path=operation.full_path('wenjie',key)
+    with pytest.raises(HistoricalArtifactRetiredError):stages._artifact_exists(Path(path))
+    if os.name == 'posix':
+        with pytest.raises(HistoricalArtifactRetiredError):ObjectPublication.for_path(path).readback_sha256(path)
+    assert policy.record(operation.full_path('wenjie',key.replace('2024-01-02','2024-01-03'))) is None
+    assert policy.audit_matches(path,'b'*64) is False
+
+
+def test_summary_preserves_scientific_scalars_exception_and_binds_receipt(registry,monkeypatch):
+    key=policy.SSE+'f40/f40_stages/match_1/date=2025-07-16/stock_audit.jsonl'
+    rows=[dict(date='2025-07-16',code='600001',episodes=4,candidates=5,matches=2,nonzero_orders=1,simple_path_edges=2,
+        matching_sha256='a'*64,degree=list(range(10000))),dict(date='2025-07-16',code='600930',episodes=1,candidates=7,
+        matches=1,nonzero_orders=2,simple_path_edges=3,degree=list(range(50)))]
+    raw=b''.join(operation.raw_json(row) for row in rows);sha=hashlib.sha256(raw).hexdigest()
+    receipt=dict(audit_sha256=sha,completed_stocks=2,counts=dict(episodes=5,candidates=12,matches=3,nonzero_orders=3,simple_path_edges=5))
+    objects=FakeObjects({key:raw,key.rsplit('/',1)[0]+'/receipt.json':operation.raw_json(receipt)})
+    payload=operation.audit_summary(objects,'wenjie',objects.head(key),sha)
+    value=json.loads(gzip.decompress(payload))
+    assert value['rows'][1]==rows[1]
+    assert value['rows'][0]['matching_sha256']=='a'*64
+    assert value['rows'][0]['degree']['expanded_detail_summary']['count']==10000
+    assert value['scalar_totals']==receipt['counts']
+    replacement=policy.CERTIFICATE+'summaries/'+hashlib.sha256(key.encode()).hexdigest()+'.json.gz'
+    objects.body[replacement]=payload
+    policy.publish_record(certificate(key,'summarized',raw,objects,replacement=replacement),payload=payload)
+    assert policy.audit_matches(operation.full_path('wenjie',key),sha)
+    assert not policy.audit_matches(operation.full_path('wenjie',key),'c'*64)
+    policy.control_path(operation.full_path('wenjie',key)).with_suffix('.payload').write_bytes(payload+b'x')
+    with pytest.raises(ValueError):policy.audit_matches(operation.full_path('wenjie',key),sha)
+
+
+def test_stage_reuses_compressed_support_and_bound_audit_without_raw_replay(registry,monkeypatch):
+    import calibrate_open5m_f40_stages as stages
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    import cleanup_s3_retired_trials
+    day='2024-01-02';prefix=policy.SSE+'f40/f40_stages/cost/date='+day+'/'
+    key=prefix+'supports.npz';output=io.BytesIO();np.savez(output,lambda40_values=np.arange(2000,dtype=float),lambda40_weights=np.full(2000,.0005))
+    raw=output.getvalue();encoded=gzip.compress(raw,mtime=0)
+    audit=prefix+'stock_audit.jsonl';old_audit=b'audit original'*1000
+    summary=gzip.compress(operation.raw_json(dict(schema=policy.SCHEMA,original_sha256=hashlib.sha256(old_audit).hexdigest())))
+    rep=policy.CERTIFICATE+'summaries/'+hashlib.sha256(audit.encode()).hexdigest()+'.json.gz'
+    objects=FakeObjects({key+'.gz':encoded,rep:summary})
+    policy.publish_record(certificate(key,'compressed',raw,objects,replacement=key+'.gz'))
+    policy.publish_record(certificate(audit,'summarized',old_audit,objects,replacement=rep),payload=summary)
+    source=dict(date=day,universe_hash='universe',sources=[],no_evidence_codes=[])
+    parameters=StructuralCalibrationParameters();deps=stages.stage_parameters('cost',parameters)
+    identity=dict(schema_version=stages.STAGE_SCHEMA,stage='cost',facts_sha256=hashlib.sha256(stages._canonical(source)).hexdigest(),parameters=deps)
+    receipt=dict(identity_sha256=hashlib.sha256(stages._canonical(identity)).hexdigest(),support_sha256=hashlib.sha256(raw).hexdigest(),
+        audit_sha256=hashlib.sha256(old_audit).hexdigest(),eligible=dict(lambda40=2000))
+    monkeypatch.setattr(cleanup_s3_retired_trials,'client',lambda account:objects)
+    monkeypatch.setattr(stages,'_read_stage_record',lambda *a,**kw:receipt)
+    root=Path('/home/wenjie/hdd-store')/(policy.SSE+'f40')
+    result,actual=stages._day_stage(root=root,day=day,source_path=Path('/unused'),source=source,stage='cost',parameters=parameters,
+        theta_length=1.,pool=None,progress_path=Path('/unused-progress'))
+    assert actual==receipt and result['lambda40'].values.tobytes()==np.arange(2000,dtype=float).tobytes()
+
+
+def deletion_plan(tmp_path,objects):
+    key=policy.SSE+'daily_supports/date=2024-01-02/f40-facts.tar.zst';objects.body[key]=b'archive'
+    keep=policy.SSE+'runtime_parameters.json';objects.body[keep]=b'parameters'
+    plan=dict(schema='wangly-s3-cleanup-v1',bucket='wenjie',batch='sources',retention_schema=policy.SCHEMA,
+        allowed_prefixes=[policy.SSE+'daily_supports/'],protected_prefixes=[],max_delete_bytes=7,execution_revision='revision',skipped=[],
+        retained=[dict(identity=objects.head(keep),sha256=objects.hash(objects.head(keep)))],
+        entries=[dict(target=objects.head(key),sha256=objects.hash(objects.head(key)),classification='obsolete',reason='用途结束',
+            proof=dict(category='facts',status='retired'))])
+    operation.durable_json(tmp_path/'plan.json',plan)
+    return plan,operation.digest(tmp_path/'plan.json')
+
+
+def test_persistent_prepared_receipt_failure_keeps_original(registry,tmp_path,monkeypatch):
+    objects=FakeObjects({});plan,sha=deletion_plan(tmp_path,objects);objects.fail_prepared=True
+    monkeypatch.setattr(operation,'no_references',lambda *a,**kw:None)
+    monkeypatch.setattr(operation,'filesystem_check',lambda *a:None)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie');monkeypatch.setattr(operation.storage,'MOUNT','/home/wenjie/hdd-store/')
+    with pytest.raises(OSError,match='receipt unavailable'):operation.apply(objects,tmp_path,sha)
+    assert objects.deleted==[] and plan['entries'][0]['target']['key'] in objects.body
+
+
+def test_resume_after_delete_before_local_commit_uses_prepared_identity(registry,tmp_path,monkeypatch):
+    objects=FakeObjects({});plan,sha=deletion_plan(tmp_path,objects)
+    monkeypatch.setattr(operation,'no_references',lambda *a,**kw:None)
+    monkeypatch.setattr(operation,'filesystem_check',lambda *a:None)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie');monkeypatch.setattr(operation.storage,'MOUNT','/home/wenjie/hdd-store/')
+    original=operation.durable_json
+    def write(path,value):
+        if Path(path).name=='receipt.json' and value.get('removed') and not value.get('prepared'):
+            raise OSError('crash after delete')
+        original(path,value)
+    monkeypatch.setattr(operation,'durable_json',write)
+    with pytest.raises(OSError,match='crash after delete'):operation.apply(objects,tmp_path,sha)
+    assert len(objects.deleted)==1
+    monkeypatch.setattr(operation,'durable_json',original)
+    result=operation.apply(objects,tmp_path,sha)
+    assert result['complete'] and result['removed_bytes']==7 and len(objects.deleted)==1
+    verified=operation.verify(objects,tmp_path,sha)
+    assert verified['passed'] and verified['categories']=={'facts':1}
+
+
+def test_only_read_requests_use_bounded_retry(monkeypatch):
+    import _storage_reads
+    monkeypatch.setattr(_storage_reads.time,'sleep',lambda seconds:None)
+    class Source:
+        attempts=0
+        writes=0
+        def head(self,key):
+            self.attempts+=1
+            if self.attempts<3:raise operation.storage.StorageError(0,'TimeoutError')
+            return {'key':key}
+        def request(self,method,*args,**kwargs):
+            self.writes+=1
+            raise OSError('write failure')
+    source=Source();wrapped=operation.BoundedReads(source)
+    assert wrapped.head('key')=={'key':'key'} and source.attempts==3
+    with pytest.raises(OSError):wrapped.request('PUT','/path',data=b'')
+    assert source.writes==1
+
+
+def test_changed_retained_source_and_foreign_account_stop_before_delete(registry,tmp_path,monkeypatch):
+    objects=FakeObjects({});plan,sha=deletion_plan(tmp_path,objects)
+    monkeypatch.setattr(operation.storage,'BUCKET','wangly')
+    with pytest.raises(ValueError,match='账户'):operation.apply(objects,tmp_path,sha)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie')
+    objects.body[plan['retained'][0]['identity']['key']]=b'changed'
+    with pytest.raises(ValueError,match='保留来源'):operation.apply(objects,tmp_path,sha)
+    assert objects.deleted==[]

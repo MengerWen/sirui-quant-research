@@ -157,6 +157,8 @@ def retired_identity(path):
 
 
 def require_historical_artifact(path):
+    from .formal_large_artifact_retention import require_full
+    require_full(path)
     row = retired_identity(path)
     if row:
         raise HistoricalArtifactRetiredError(

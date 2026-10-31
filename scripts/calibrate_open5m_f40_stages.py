@@ -40,6 +40,12 @@ def atomic_write_json(path,payload,**kwargs):
 
 
 def _artifact_exists(path):
+    from algobench.formal_large_artifact_retention import record, require_full
+    migrated = record(path)
+    if migrated is not None:
+        if migrated['status'] in ('compressed', 'summarized'):
+            return True
+        require_full(path)
     if not str(path).startswith('/home/wenjie/hdd-store/'):
         return path.is_file()
     from cleanup_s3_retired_trials import client
@@ -51,6 +57,14 @@ def _artifact_exists(path):
             return False
         raise
     return True
+
+
+def _audit_matches(path, expected):
+    from algobench.formal_large_artifact_retention import audit_matches
+    migrated = audit_matches(path, expected)
+    if migrated is False:
+        raise ValueError('审计摘要与原阶段签收不符')
+    return file_sha256(path) == expected if migrated is None else migrated
 
 
 def _canonical(value):
@@ -363,7 +377,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         prior_receipt, prior_support, prior_audit = prior / "receipt.json", prior / "supports.npz", prior / "stock_audit.jsonl"
         receipt = _read_stage_record(prior_receipt, optional=True)
         if receipt is not None:
-            if receipt.get("identity_sha256") != identity_sha or receipt.get("support_sha256") != file_sha256(prior_support) or receipt.get("audit_sha256") != file_sha256(prior_audit):
+            if receipt.get("identity_sha256") != identity_sha or receipt.get("support_sha256") != file_sha256(prior_support) or not _audit_matches(prior_audit, receipt.get("audit_sha256")):
                 raise ValueError(f"immutable F40 stage failed validation: {stage}/{day}")
             atomic_write_json(root / "f40_reuse" / f"{stage}-{day}.json", {"receipt": str(prior_receipt), "receipt_sha256": file_sha256(prior_receipt),
                 "support_sha256": receipt["support_sha256"], "audit_sha256": receipt["audit_sha256"]})
@@ -372,7 +386,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     current_receipt = _read_stage_record(receipt_path, optional=True)
     if current_receipt is not None and _artifact_exists(support_path) and _artifact_exists(stage_root / "stock_audit.jsonl"):
         receipt = current_receipt
-        if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
+        if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and _audit_matches(stage_root / "stock_audit.jsonl", receipt.get("audit_sha256")):
             with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     require_historical_artifact(Path(source_path).parent / "f40_sources.tar")

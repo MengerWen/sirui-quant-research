@@ -120,6 +120,11 @@ class ObjectPublication:
 
     @publication_operation
     def readback_sha256(self, path):
+        from .formal_large_artifact_retention import require_full, record, summary_payload
+        migrated = record(path)
+        if migrated is not None and migrated['category'] == 'telemetry' and migrated['status'] == 'summarized':
+            return hashlib.sha256(summary_payload(path)).hexdigest()
+        require_full(path)
         control=Path(path).suffix in {'.json','.gz','.jsonl','.log'}
         if self.native_control_reads and (control or self.prefix!='quota/wenjie'):
             return self._native_reader().readback_sha256(path)
@@ -172,6 +177,8 @@ class ObjectPublication:
         """Read a bounded immutable object once and verify its local bytes."""
         from .formal_trial_retention import require_full_artifact
         require_full_artifact(path)
+        from .formal_large_artifact_retention import require_full
+        require_full(path)
         destination = Path(destination)
         if destination.exists() or maximum_bytes <= 0:
             raise ValueError("object staging requires a new bounded destination")
@@ -217,6 +224,13 @@ class ObjectPublication:
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         from .formal_trial_retention import summary_payload
+        from .formal_large_artifact_retention import record as large_record, summary_payload as large_summary, require_full
+        migrated = large_record(path)
+        if migrated is not None and migrated['category'] == 'telemetry' and migrated['status'] == 'summarized':
+            raw = large_summary(path)
+            value = json.loads(gzip.decompress(raw))
+            return (value, hashlib.sha256(raw).hexdigest()) if with_sha256 else value
+        require_full(path)
         summary = summary_payload(path)
         if summary is not None:
             value = json.loads(gzip.decompress(summary))
