@@ -40,7 +40,7 @@ def category(account, key):
             ('supports', re.escape(SSE)+r'f40/f40_stages/cost/date='+DAY+r'/supports\.npz'),
             ('episodes', re.escape(SSE)+r'f40/f40_episode_cache/date='+DAY+r'/[0-9a-f]{64}/episodes\.tar'),
             ('facts', re.escape(SSE)+r'daily_supports/date='+DAY+r'/f40-facts\.tar\.zst'),
-            ('legacy', re.escape(LEGACY)+r'(?:orders|v2|raw)/.+'),
+            ('legacy', re.escape(LEGACY)+r'(?:orders|v2|raw)/.+\.parquet'),
             ('duplicate', r'outputs/sirui/sse-calibration-speed-20261025/p75-r20/(?:f40-facts\.tar\.zst|supports\.npz)'),
         )
     else:
@@ -204,6 +204,34 @@ def require_full(path):
     if value is not None and value['status'] != 'compressed':
         from .formal_artifact_retirement import HistoricalArtifactRetiredError
         raise HistoricalArtifactRetiredError(f"历史完整正文已退役：{value['category']} {path}; 原SHA={value['original_sha256']}")
+
+
+def end_legacy_scope(*, plan_sha256, revision):
+    value=dict(schema=SCHEMA,status='retired',scope=LEGACY,account='wenjie',plan_sha256=plan_sha256,revision=revision,
+        retained_capabilities='已冻结模型、结论、输入身份及验收元数据；旧逐订单还原、估计和输入重演已结束')
+    value['content_sha256']=content_hash(value)
+    path=registry()/'wenjie-legacy-scope.json'
+    if path.is_symlink() or path.exists() and json.loads(path.read_bytes())!=value:
+        raise ValueError('旧研究范围到期凭证不符')
+    if not path.exists():durable_json(path,value)
+    return value
+
+
+def require_legacy_scope(root):
+    raw=os.fspath(root).replace('\\','/').rstrip('/')+'/'
+    if not raw.startswith('/home/wenjie/hdd-store/'+LEGACY):return
+    path=registry()/'wenjie-legacy-scope.json'
+    try:info=path.lstat()
+    except FileNotFoundError:return
+    if path.is_symlink() or not stat.S_ISREG(info.st_mode) or info.st_size>4096 or hasattr(os,'getuid') and info.st_uid!=os.getuid():
+        raise ValueError('旧研究到期范围凭证归属不符')
+    value=json.loads(path.read_bytes())
+    if (value.get('schema')!=SCHEMA or value.get('scope')!=LEGACY or value.get('status')!='retired'
+            or value.get('content_sha256')!=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+            or not re.fullmatch('[0-9a-f]{64}',value.get('plan_sha256',''))):
+        raise ValueError('旧研究到期范围凭证身份不符')
+    from .formal_artifact_retirement import HistoricalArtifactRetiredError
+    raise HistoricalArtifactRetiredError('旧 v2 输入重演和逐订单研究已退役；模型、结论与验收元数据继续保留')
 
 
 @contextmanager

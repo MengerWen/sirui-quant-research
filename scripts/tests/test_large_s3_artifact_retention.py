@@ -240,3 +240,29 @@ def test_changed_retained_source_and_foreign_account_stop_before_delete(registry
     objects.body[plan['retained'][0]['identity']['key']]=b'changed'
     with pytest.raises(ValueError,match='保留来源'):operation.apply(objects,tmp_path,sha)
     assert objects.deleted==[]
+
+
+def test_legacy_retirement_keeps_metadata_and_stops_recollection_before_budget(registry,monkeypatch,tmp_path):
+    import sse_original_v2_inputs as inputs
+    from algobench.audits import server_inputs
+    policy.end_legacy_scope(plan_sha256='a'*64,revision='revision')
+    def forbidden(*args,**kwargs):raise AssertionError('不应初始化预算或取数')
+    monkeypatch.setattr(server_inputs.Budget,'__init__',forbidden)
+    with pytest.raises(HistoricalArtifactRetiredError):inputs.ResearchBudget(inputs.ROOT)
+    with pytest.raises(HistoricalArtifactRetiredError):inputs.collect_day('2024-01-02','XSHG',tmp_path/'new',{},[],inputs.ROOT)
+    assert not (tmp_path/'new').exists()
+    assert policy.record(operation.full_path('wenjie',policy.LEGACY+'v2/XSHG/2024-01-02/receipt.json')) is None
+
+
+def test_legacy_reader_rejects_retired_source_even_with_hot_copy(registry,tmp_path):
+    import sse_original_v2_models as models
+    from sse_original_v2_cancel_ids import verified_first_stage
+    from algobench.audits.server_inputs import sha
+    key=policy.LEGACY+'orders/XSHG/2024-01-02/orders-0000.parquet';raw=b'old page'
+    policy.publish_record(certificate(key,'retired',raw,FakeObjects({})))
+    source=operation.full_path('wenjie',key);local=tmp_path/'XSHG/2024-01-02/orders-0000.parquet'
+    local.parent.mkdir(parents=True);local.write_bytes(raw)
+    item=dict(path=source,bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest())
+    with pytest.raises(HistoricalArtifactRetiredError):models.source_order_page(dict(market='XSHG',date='2024-01-02'),item,tmp_path)
+    with pytest.raises(HistoricalArtifactRetiredError):verified_first_stage(source,item,local,tmp_path/'restore')
+    with pytest.raises(HistoricalArtifactRetiredError):sha(source)

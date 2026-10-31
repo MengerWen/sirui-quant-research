@@ -34,7 +34,7 @@ BATCHES = ('audits', 'numeric', 'sources', 'legacy', 'small-s3')
 EXPECTED = {
     ('wenjie','audits'):(3606,17_926_611_633), ('wangly','audits'):(601,16_932_659_372),
     ('wenjie','numeric'):(601,16_493_261_076), ('wangly','numeric'):(1427,26_603_644_050),
-    ('wenjie','sources'):(1202,110_365_262_579), ('wenjie','legacy'):(None,26_047_774_178),
+    ('wenjie','sources'):(1202,110_365_262_579), ('wenjie','legacy'):(1632,26_045_511_379),
     ('wenjie','small-s3'):(2,248_321_577), ('wangly','small-s3'):(4,507_868_931),
 }
 _ADDITION_LOCK = threading.Lock()
@@ -274,14 +274,16 @@ def targets(objects, account, batch, dates):
         with ThreadPoolExecutor(max_workers=4) as pool:
             result = list(pool.map(build, keys))
     elif batch == 'legacy':
-        value, _ = read_document(objects, account, policy.LEGACY+'storage.json')
+        value, registry_source = read_document(objects, account, policy.LEGACY+'storage.json')
+        if registry_source['sha256']!='90633f9597d8495c716389e92cde30ea944a0a0a0d0e4dff5735c19bf29ce911' or len(value['files'])!=2215:
+            raise ValueError('旧 v2 来源登记身份改变')
         result = []
         for row in value['files']:
             key = row['path'].removeprefix('/home/wenjie/hdd-store/')
             if not key.startswith(policy.LEGACY):
                 key = policy.LEGACY+key
-            if row['bytes'] > 0 and any(key.startswith(policy.LEGACY+part+'/') for part in ('orders','v2','raw')):
-                result.append(dict(key=key,sha256=row['sha256']))
+            if row['bytes'] > 0 and key.endswith('.parquet') and any(key.startswith(policy.LEGACY+part+'/') for part in ('orders','v2','raw')):
+                result.append(dict(key=key,sha256=row['sha256'],proof=dict(registry_source=registry_source)))
     elif batch == 'small-s3' and account == 'wenjie':
         result = [dict(key='outputs/sirui/sse-calibration-speed-20261025/p75-r20/'+name,
             retained_source='outputs/sirui/sse-calibration-speed-20261025/p75-r19/'+name) for name in ('f40-facts.tar.zst','supports.npz')]
@@ -351,7 +353,7 @@ def prepare(objects, account, batch, control, *, workers=2, limit=None):
         filesystem_check(account,identity,objects)
         kind = policy.category(account,item['key'])
         sha = item.get('sha256')
-        proof = dict(category=kind)
+        proof = dict(category=kind,**item.get('proof',{}))
         if kind in ('stocks','audit','telemetry'):
             sha = sha or objects.hash(identity)
             payload = audit_summary(objects,account,identity,sha)
@@ -432,6 +434,9 @@ def register(objects,plan,control,plan_sha):
             value['retained_source'] = row['retained_source']
         value = policy.publish_record(value)
         put(objects,plan['bucket'],policy.CERTIFICATE+'records/'+plan['bucket']+'/'+hashlib.sha256(target['key'].encode()).hexdigest()+'.json',raw_json(value))
+    if plan['batch']=='legacy':
+        value=policy.end_legacy_scope(plan_sha256=plan_sha,revision=plan['execution_revision'])
+        put(objects,plan['bucket'],policy.CERTIFICATE+'scope-retirements/wenjie-legacy.json',raw_json(value))
 
 
 def validate_entry(row,plan,expected_sha=None,objects=None):

@@ -80,6 +80,8 @@ def stage_inputs(entry,out):
         manifest=json.loads((Path(entry['root'])/f'{table}-complete.json').read_text())
         items=[]
         for number,item in enumerate(manifest['files']):
+            from algobench.formal_artifact_retirement import require_historical_artifact
+            require_historical_artifact(item['path'])
             target=local/f'{table}-{number:04}.parquet'
             if not target.exists() or sha(target)!=item['sha256']:
                 shutil.copyfile(item['path'],target)

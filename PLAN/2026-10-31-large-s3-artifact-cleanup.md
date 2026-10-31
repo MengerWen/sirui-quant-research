@@ -28,6 +28,9 @@
 | `formal_f40_stages._archive_reader/file_sha256`、`calibrate_open5m_f40_stages._day_stage` | 扩展读取有身份凭证的原字节压缩支持和审计摘要；不改变计算、权重和归约 |
 | `formal_accepted_detail_retention`、`retire_completed_trial_payloads.telemetry_summary` | 复用摘要和原签收身份分离的合同；既有固定根不覆盖本次审计，新增固定范围的凭证实现 |
 | `durable_control.durable_json/durable_bytes`、`run_guarded.py` | 直接复用持久提交和资源/交易时段保护 |
+| 旧 v2 的 `ResearchBudget`、`stage_inputs`、`source_order_page`、`verified_first_stage` 和公共 `server_inputs.sha` | 在预算、缓存别名和取数前检查退役身份；保留模型和验收元数据，不因正文缺失重新收集旧输入 |
+
+旧 v2 的精确正文清单为固定 SHA 登记中的 1,632 份 Parquet、26,045,511,379 字节；目录聚合中其余约 2.26 MB 为验收元数据，继续保留。S3 审计迁移峰值按全部选中正文上界预算，摘要不复制到个人系统盘；本地仅保存小型身份注册表，读取时验证 S3 摘要。
 
 ## 执行与完成条件
 

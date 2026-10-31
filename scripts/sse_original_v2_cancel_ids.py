@@ -20,6 +20,8 @@ FIELDS=('seq','channel_no','code','data_time','order_id')
 
 def verified_first_stage(source,item,cache,restore):
     """Read the registered bytes through a verified cache or object service."""
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(source)
     source,cache,restore=Path(source),Path(cache),Path(restore)
     for candidate,method in ((cache,'verified_task_cache'),(source,'verified_persistent_file')):
         try:

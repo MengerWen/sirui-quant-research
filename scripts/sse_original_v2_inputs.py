@@ -28,6 +28,8 @@ ROOT = Path('/home/wenjie/hdd-store/outputs/sirui/sse-original-v2-20261013')
 
 class ResearchBudget(Budget):
     def __init__(self, root=ROOT):
+        from algobench.formal_large_artifact_retention import require_legacy_scope
+        require_legacy_scope(root)
         super().__init__(root)
         self.market = 'XSHG'
         for market, queries, byte_count in [('XSHG',5000,40_000_000_000),('XSHE',1200,45_000_000_000)]:
@@ -120,6 +122,8 @@ def observed_stock_codes(raw):
 
 def collect_day(day, market, target, fields, selected, root,components=None):
     """Adaptive one-day pages, with storage admission before each payload."""
+    from algobench.formal_large_artifact_retention import require_legacy_scope
+    require_legacy_scope(root)
     target=Path(target)
     target.mkdir(parents=True,exist_ok=True)
     if components is None:

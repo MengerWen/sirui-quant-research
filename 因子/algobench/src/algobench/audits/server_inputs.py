@@ -28,6 +28,8 @@ TABLES = ('order', 'trade', 'cancel')
 SAMPLE = ROOT / 'reports/2026-10/2026-10-10-sse-structural-calibration-plan-evidence/sample-proposal.json'
 
 def sha(path):
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(path)
     with Path(path).open('rb') as f:
         return hashlib.file_digest(f, 'sha256').hexdigest()
 

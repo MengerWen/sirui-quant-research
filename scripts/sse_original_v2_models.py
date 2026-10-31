@@ -38,6 +38,8 @@ def records(root=REPLAY_WORK):
 
 
 def source_order_page(record,item,local_root=REPLAY_WORK):
+    from algobench.formal_artifact_retirement import require_historical_artifact
+    require_historical_artifact(item['path'])
     if 'market' in record and 'date' in record:
         local=Path(local_root)/record['market']/record['date']/Path(item['path']).name
         if local.exists() and sha(local)==item['sha256']:return local
