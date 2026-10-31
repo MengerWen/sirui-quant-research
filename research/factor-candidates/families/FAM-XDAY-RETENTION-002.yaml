@@ -38,6 +38,12 @@ data:
   - 算法方向
   - 算法强度
   status: to_check
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
+  point_in_time: true
+  note: 依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope
+    v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -80,4 +86,4 @@ review:
   comments: '通过，主定义要改
 
     历史留存率按买向、卖向分别算，不按"与今日方向相同"筛选（那是交互，由树学）；只用已有因子值和日线、分钟线价格，成本改为 C1'
-status: idea
+status: reviewed

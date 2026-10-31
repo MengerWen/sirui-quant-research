@@ -1,6 +1,6 @@
 family_id: FAM-EVENT-AGE-001
 dimension_id: DIM-EVENT-CLOCK
-name: 新公告已经历的可交易时间
+name: 新公告已经历的交易日数
 route: A
 a_question:
 - Q1
@@ -16,15 +16,7 @@ logic:
     报告b：
 
     公司公告在休市期间公开后，09:15–09:25 竞价和 09:30 起连续交易构成市场第一次集中交易机会。此时机构可能在阅读、审批和形成指令后启动算法母单；与已经被交易多日的旧公告相比，算法流更可能与新信息有关。'
-  observation: '报告a：
-
-    基础事件限定为标题含年度报告、半年度报告、第一季度报告或第三季度报告的正式财报，以及业绩预告、业绩快报；主规格剔除披露提示、取消、摘要、附件以及更正、修订、更新稿，不让重复版本重置原始披露时钟，并按公司、报告期和事件类型去重。选09:35前已首次公开且当时已收到的最新合格事件，统计从真实首次公开到09:35该股可参与连续竞价的累计分钟，扣除休市、午休与已知停牌；另保留其是否参加过09:25集合竞价的阶段标记。无合格事件与首发时间未知分别记缺失及不同原因，不填成零或极大年龄。
-    标题匹配还须与事件分类相符；报告期以当时可见元信息为准。事件在09:25集合竞价信息截止前公开才标记该竞价可交易机会，不把公司实际有无下单作为可得信息。
-
-
-    报告b：
-
-    记录 09:35 时最近一条已确认首次公开公告的年龄，并标记“该公告发布后今天是否是第一个可交易日/第一个连续竞价窗口”；财报类可进一步区分公告在前日收盘后、当日开盘前或更早。'
+  observation: 基础事件限定为标题含年度报告、半年度报告、第一季度报告或第三季度报告的正式财报，以及业绩预告、业绩快报；剔除披露提示、取消、摘要、附件、更正、修订、更新稿，按公司、报告期和事件类型去重，不让重复版本重置时钟。标题匹配须与事件分类相符，报告期取当时可见元信息。只选create_tm早于当日09:35且info_date不晚于当日的最新合格公告。按交易日计信息年龄：从info_date之后的交易日到T日计数，发布当日为0；无合格事件与入库时间未知分别缺失，不填零或极大年龄。不计算分钟级首次公开年龄，不把create_tm当首次公开时间。（第3轮审核修改，用户2026-10-31确认）
   prediction: '报告a：
 
     在本股有新财报、当前算法方向与机械调整后的开盘跳空同向、公告类别及已发生重估相近的可观察分支中，年龄越小，预期算法方向的后续执行及价格保留越强；年龄越大，这种增益越弱。跳空为零或方向不一致时不强行使用该单调判断。以上组合只提出信息消化假说，不表示已观测到信息的真实价值方向。没有公告不等于非知情交易。
@@ -64,13 +56,8 @@ direction:
 availability:
   decision_time: 09:35
   inputs:
-  - 首次公开时间与实际可得时间均不晚于当日09:35的公告版本
-  - 09:35前可知的交易日历和该股停复牌状态
-  - 按真实公布版本的报告期信息
-  - 按首次公开时间不晚于 09:35 的公告元信息
-  - 交易日历
-  - 停复牌信息
-  - PIT 财务公告时间
+  - 公告info_date、create_tm及当时可见版本；create_tm严格早于T日09:35
+  - 09:35前可知交易日历、停复牌状态和报告期元信息
 data:
 - source: RQData get_announcement 与PIT财务
   fields:
@@ -82,21 +69,23 @@ data:
   - create_tm
   - announcement_link
   - 报告期
-  frequency: 事件
-  coverage: 沪深股票
+  frequency: 公告事件，年龄按交易日
+  coverage: 沪深股票；本轮最小核验覆盖300只，不宣称全历史已齐
   point_in_time: true
-  note: 已知元信息种类可得；全历史覆盖和分钟级首发仍待核，字段名不保证PIT
-  status: to_check
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。
+  status: verified
+  history_from: 2026-04-30、2026-08-31、2026-10-30（核验日；全期覆盖另核）
 - source: 公告首次公开/首次到达核验层（目前缺少已验收历史）
   fields:
   - 真实首次公开时间
   - 当时首次接收时间
   - 公告版本ID
-  frequency: 事件
-  coverage: 待核
+  frequency: 分钟级事件（不可得）
+  coverage: 不可得
   point_in_time: true
-  note: 缺此层不能启用精确当日年龄。只知日期可另做保守滞后版本，但不能把同日日期当09:35前已知
-  status: to_check
+  note: 缺此层不能启用精确当日年龄。只知日期可另做保守滞后版本，但不能把同日日期当09:35前已知 分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  status: unavailable
+  history_from: 不适用：尚无分钟级首次公开/首次到达字段
 - source: 公司交易日历与停复牌参考
   fields:
   - 交易日
@@ -106,27 +95,48 @@ data:
   coverage: 沪深股票
   point_in_time: true
   status: per_inventory_1027
+  history_from: 按供应商实际历史覆盖核对，当前未签收全期
+  note: 依据data-inventory-20261027.md；本轮不签收未核验的PIT财务/参考字段全期覆盖。
 - source: RQData PIT 财务
   fields:
   - 公告时点
   - 财务披露元信息
   status: to_check
+  frequency: 财务披露事件
+  history_from: 按供应商实际历史覆盖核对，当前未签收全期
+  coverage: 沪深股票
+  point_in_time: true
+  note: 依据data-inventory-20261027.md；本轮不签收未核验的PIT财务/参考字段全期覆盖。
 - source: RQData get_announcement 元信息
   fields:
   - 公告时间
   - 公告类型
-  note: 附件仅验证单样本；info_date/create_tm/rice_create_tm 不能未经核对直接视为首次公开时间
-  status: to_check
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。
+  status: verified
+  frequency: 公告事件，年龄按交易日
+  history_from: 2026-04-30、2026-08-31、2026-10-30（核验日；全期覆盖另核）
+  coverage: 沪深股票；本轮最小核验覆盖300只，不宣称全历史已齐
+  point_in_time: true
 - source: 公司交易日历与停复牌参考数据
   fields:
   - 交易日
   - 停复牌
   status: per_inventory_1027
+  frequency: 交易日历与状态参考
+  history_from: 按供应商实际历史覆盖核对，当前未签收全期
+  coverage: 沪深股票
+  point_in_time: true
+  note: 依据data-inventory-20261027.md；本轮不签收未核验的PIT财务/参考字段全期覆盖。
 - source: RQData get_announcement 的分钟级首次公开时间字段
   fields:
   - 分钟级首次公开时间
   status: unavailable
   note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
+    分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  frequency: 分钟级事件（不可得）
+  history_from: 不适用：尚无分钟级首次公开/首次到达字段
+  coverage: 不可得
+  point_in_time: true
 computed_forms:
 - raw
 - other
@@ -234,4 +244,10 @@ review:
   comments: '通过（等数据）
 
     公告首次公开时间的合同 `to_check`；入库时间不能代替'
-status: idea
+- round: 4
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  comments: 用户2026-10-31确认：公告按交易日计年龄，以create_tm早于09:35为可用条件；不计算分钟级年龄。
+status: reviewed

@@ -25,7 +25,8 @@ logic:
 
     报告b：
 
-    对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。'
+    对目标股所属 ETF，将各 ETF 09:30–09:35 的主动成交压力、订单失衡和算法式拆单方向按“目标股在 ETF 中的权重 × ETF 同时段成交活跃度”加权，得到股票层面的 ETF 隐含篮子方向；再量化它与目标股算法方向的一致程度。
+    ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认）'
   prediction: '报告a：
 
     主假说为正方向：映射压力越偏买，个股09:35后受到的买方篮子压力越大、收益越高；越偏卖则相反。与个股算法买卖一致时可能解释同向执行来源，但不能仅凭一致性认定知情或非知情。
@@ -65,11 +66,10 @@ availability:
   decision_time: 09:35
   inputs:
   - ETF[09:30,09:35)逐笔成交及可用方向；不晚于成交时的有效报价用于必要分类
-  - 09:35前已公开且已生效的ETF成分权重，不能用今天收盘后或当前最新持仓回填历史
   - 股票T-20至T-1日成交额
-  - 当日有效的 ETF 成分和权重
   - ETF 09:30–09:35 逐笔委托、成交、撤单和盘口
   - 目标股 09:30–09:35 算法方向
+  - ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
 data:
 - source: Doris ETF l2.trade与官方快照
   fields:
@@ -85,24 +85,33 @@ data:
   point_in_time: true
   note: 要求使用当时可见方向或因果报价；集合竞价和无效方向排除；PIT字段表示所要求的计算合同，不表示已验收。
   status: per_inventory_1027
-- source: Doris ETF成分及股票日线
+- source: RQData index_weights及ETF到跟踪指数当前映射；Doris日线/快照
   fields:
   - constituent
   - weight
-  - effective_date
-  - publication_time
   - total_turnover
-  frequency: 成分变更/日频
-  history_from: 成分历史起点未核
-  coverage: stock
+  - index_weights历史快照日期
+  - ETF跟踪指数当前映射
+  frequency: 逐笔/快照、日线及月末指数权重参考
+  history_from: L2清单2020-01-02起；历史权重覆盖按第3批名单核对
+  coverage: 2024年以前上市的主要宽基和行业ETF及其成分股；名单第3批冻结
   point_in_time: true
-  note: 所列是逻辑需求字段；精确列名、权重和发布时间可得性待核，不能视为已验证；PIT字段表示所要求的计算合同，不表示已验收。
+  note: ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
+    依据reviews/2026-10-31-round3-claude-review.md第3节及round3-feasibility.json。
   status: to_check
-- source: 公司 ETF 成分
+- source: RQData index_weights及ETF到跟踪指数当前映射；历史指数成分
   fields:
   - 成分股
   - 权重
+  - index_weights历史快照日期
+  - ETF跟踪指数当前映射
   status: to_check
+  frequency: 月末指数权重及当前映射
+  history_from: 覆盖以第3批名单和历史查询结果为准，未签收
+  coverage: 2024年以前上市的主要宽基和行业ETF及其成分股；名单第3批冻结
+  point_in_time: true
+  note: ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
+    依据reviews/2026-10-31-round3-claude-review.md第3节及round3-feasibility.json。
 - source: 公司 ETF L2
   fields:
   - order
@@ -119,11 +128,12 @@ data:
   fields:
   - 算法方向
   status: to_check
-  frequency: tick
-  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
-  coverage: 沪深股票
-  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
-  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
+  point_in_time: true
+  note: 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+    依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
 computed_forms:
 - raw
 - ratio_to_adv
@@ -206,5 +216,5 @@ review:
   comments: '通过（等数据）
 
     4.4；Doris 有 ETF 逐笔'
-status: idea
+status: reviewed
 computed_forms_note: 按 ETF 成分权重和 ETF 同时段活跃度映射到股票的篮子压力

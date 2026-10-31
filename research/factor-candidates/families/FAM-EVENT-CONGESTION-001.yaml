@@ -9,7 +9,7 @@ role: conditioner
 scope: market
 logic:
   mechanism: 推测。分析和决策注意力有限，同一开盘窗口要处理的财报公司越多，每家公司被完整消化越慢；早已开始执行的资金可能与稍后才下单的资金形成时间错位。过多公告本身不决定市场涨跌。
-  observation: 在前一交易日15:00之后至当日09:35之前、已确认首次公开且已到达的记录中，按EVENT-AGE同一财报事件白名单统计出现新报告的不同上市公司数，再除以前一交易日已知的沪深A股公司总数。一个公司发布正文、摘要和附件仅计一次。保留原始比例及截至T-1过去60个交易日同口径历史标准化；当日09:35后发布的公司绝不纳入。
+  observation: 按EVENT-AGE同一财报白名单和版本去重规则，在info_date属于前一交易日至当日且create_tm早于T日09:35的可用公告中，统计不同上市公司数，除以前一交易日已知沪深A股公司总数；只保留日期粒度，不据info_date推断前日15:00之后或首次公开分钟。同公司正文、摘要、附件只计一次；保留比例及截至T-1过去60个同口径交易日历史标准化。（第3轮审核修改，用户2026-10-31确认）
   prediction: 对今天有新财报、且算法方向与该股机械调整后的开盘跳空同向的可观察子状态，公告拥挤越高，基线假说是后续同向执行和价格保留更强；开盘跳空只是可见的反应方向，不等价于公告的真实利好利空。无新财报、零跳空或方向相反的股票不指定同样增强。若注意力使需求主要延迟至次日，则当天不应增强，本周期假说失败。
   horizon: 待检验为11:29至收盘；引用文献的公告后多日漂移不能作为已证实的10分钟机制，只有数日效应时应标为超出本任务。
   link_to_algo: Q3提供公共信息传播速度的共同状态，Q4识别日内信号所依赖的信息消化是否延迟到收盘之后。全市场同一天数值一致，由树与个股新公告状态及算法方向交互。
@@ -20,7 +20,7 @@ direction:
 availability:
   decision_time: 09:35
   inputs:
-  - 前一交易日15:00后至当日09:35前已公开且已收到的全市场合格财报元信息
+  - info_date为前一交易日至当日、create_tm严格早于T日09:35的合格公告元信息
   - 前一交易日已知股票清单
   - 截至前一交易日的历史同窗公告统计
 data:
@@ -33,27 +33,34 @@ data:
   - info_date
   - create_tm
   - 报告期
-  frequency: 事件
-  coverage: 沪深全市场
+  frequency: 公告事件，年龄按交易日
+  coverage: 沪深股票；本轮最小核验覆盖300只，不宣称全历史已齐
   point_in_time: true
-  note: 单股样本可读不代表全市场完整；需同EVENT-AGE首发时间核验层
-  status: to_check
+  note: 按交易日计年龄，以入库时间早于09:35为可用条件。依据reviews/2026-10-31-round4-checks.md及第4轮审核第3节。
+  status: verified
+  history_from: 2026-04-30、2026-08-31、2026-10-30（核验日；全期覆盖另核）
 - source: 首次公开/首次到达和完整性核验层（目前待补）
   fields:
   - 真实首发时间
   - 首次接收时间
   - 版本ID
   - 当时覆盖清单
-  frequency: 事件
-  coverage: 待核
+  frequency: 分钟级事件（不可得）
+  coverage: 不可得
   point_in_time: true
-  note: 覆盖不明不得把缺报公司计为无公告
-  status: to_check
+  note: 覆盖不明不得把缺报公司计为无公告 分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  status: unavailable
+  history_from: 不适用：尚无分钟级首次公开/首次到达字段
 - source: RQData get_announcement 的分钟级首次公开时间字段
   fields:
   - 分钟级首次公开时间
   status: unavailable
   note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
+    分钟级年龄不使用；不影响已签收的交易日年龄。依据第3轮可行性凭证和第4轮审核第3节。
+  frequency: 分钟级事件（不可得）
+  history_from: 不适用：尚无分钟级首次公开/首次到达字段
+  coverage: 不可得
+  point_in_time: true
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -107,4 +114,10 @@ review:
   comments: '通过（等数据）
 
     同上'
-status: idea
+- round: 4
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  comments: 用户2026-10-31确认：公告按交易日计年龄，以create_tm早于09:35为可用条件；不计算分钟级年龄。
+status: reviewed

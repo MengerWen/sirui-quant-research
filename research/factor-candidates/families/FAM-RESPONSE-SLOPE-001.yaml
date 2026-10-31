@@ -123,6 +123,12 @@ data:
   fields:
   - 价格
   status: to_check
+  frequency: 1m
+  history_from: 2024-01-02（全期取数PLAN起点，非全期签收声明）
+  coverage: 沪深股票或六指数/股指期货；仅取本族要求的品种
+  point_in_time: true
+  note: 依据PLAN/2026-10-30-rqdata-minute-full-history.md D1/D4：计划2024-01-02至实际截止日，沪深当日已上市未退市A股（含后来退市）及六指数/IF、IH、IC、IM实际主力；未签收部分为to_check。
+    依据reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-manifest.json.gz，原manifest SHA256=38c673f1dbe74e95fa696149aab3ee1371838a665fd8ef716874e42a10cdf7ef；来源rqdatac.get_instrument_industry，申万一级industry_name为规范键，保留供应商代码。已存176日深市2025-10-09至2026-06-30不等于两市全期已齐。本批D日只用D-1之前最近一个月末的历史分类，不用latest回填，缺失保留。
 computed_forms:
 - raw
 - ts_zscore_own_history
@@ -187,4 +193,4 @@ review:
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过（等 4.1）
-status: idea
+status: reviewed

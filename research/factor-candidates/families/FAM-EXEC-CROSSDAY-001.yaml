@@ -74,17 +74,25 @@ data:
   - f54_algo_union_strength卖侧
   - 规则版本
   - 有效性标记
-  frequency: 1d
-  history_from: 以既有因子历史覆盖为准，最早日期附件未给出
-  coverage: stock
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
   point_in_time: true
   status: to_check
+  note: 依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope
+    v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
 - source: 公司历史 L2 与现有算法结果
   fields:
   - 算法方向
   - 算法强度
   - 算法事件时间
   status: to_check
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
+  point_in_time: true
+  note: 依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope
+    v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
 - source: 公司股票日线
   fields:
   - 成交额
@@ -174,7 +182,7 @@ review:
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
-status: idea
+status: reviewed
 variants:
 - variant_id: VAR-EXEC-CROSSDAY-001-01
   family_id: FAM-EXEC-CROSSDAY-001

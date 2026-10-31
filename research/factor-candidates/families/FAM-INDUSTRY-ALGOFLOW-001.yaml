@@ -88,12 +88,23 @@ data:
   - 申万一级
   - 申万二级
   status: to_check
+  frequency: 月末历史分类
+  history_from: 2025-10-09（现有深市日级来源起点）；两市月末全期从热身期起补核
+  coverage: 沪深逐日PIT股票池；既有深市来源外及缺失代码待补核
+  point_in_time: true
+  note: 依据reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-manifest.json.gz，原manifest SHA256=38c673f1dbe74e95fa696149aab3ee1371838a665fd8ef716874e42a10cdf7ef；来源rqdatac.get_instrument_industry，申万一级industry_name为规范键，保留供应商代码。已存176日深市2025-10-09至2026-06-30不等于两市全期已齐。本批D日只用D-1之前最近一个月末的历史分类，不用latest回填，缺失保留。
 - source: 公司全市场 L2 与现有算法输出
   fields:
   - 算法方向
   - 算法强度
   - 事件时间
   status: to_check
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
+  point_in_time: true
+  note: 依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope
+    v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
 computed_forms:
 - raw
 - industry_relative
@@ -154,7 +165,7 @@ review:
   comments: '通过
 
     先算 4.2 的低成本变体'
-status: idea
+status: reviewed
 variants:
 - variant_id: VAR-INDUSTRY-ALGOFLOW-001-01
   family_id: FAM-INDUSTRY-ALGOFLOW-001

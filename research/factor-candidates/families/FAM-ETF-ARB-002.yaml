@@ -10,6 +10,7 @@ scope: stock
 logic:
   mechanism: ETF 二级市场价格偏离 IOPV 时，授权参与人和套利者有动力做 ETF 与股票篮子的相对价值交易；这种股票腿是机械套利流，而不是单股基本面观点。实际股票腿方向还受库存、期货替代和申赎规则影响，因此只能做概率性解释。
   observation: 对每只 ETF 计算 09:30–09:35 当时可见的 ETF 价格相对 IOPV 的折溢价，并结合 ETF 自身主动订单压力；按成分权重和 ETF 活跃度映射成目标股的“套利应有股票腿方向与强度”。
+    ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。（第3轮审核修改，用户2026-10-31确认）
   prediction: 目标股算法流越与折溢价隐含套利股票腿一致，算法信号越偏流动性型、长持有期强度越弱；若目标股算法流明显逆着 ETF 套利压力仍持续，则其特质信号更强。
   horizon: 10 分钟最直接；机械套利冲击通常应比信息型流更早衰减，故对收盘信号主要是负向 conditioner。
   link_to_algo: Q3：识别算法流是否可能是 ETF 套利股票腿。Q4：ETF 大幅折溢价和跨市场套利活跃时，大量股票算法流的解释会系统性改变。
@@ -22,8 +23,8 @@ availability:
   inputs:
   - ETF 09:30–09:35 当时可见交易价格
   - ETF 同时点 IOPV
-  - 当日有效 ETF 成分权重
   - ETF 09:30–09:35 L2 订单流
+  - ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
 data:
 - source: 公司 ETF L2
   fields:
@@ -44,11 +45,17 @@ data:
   note: 第4轮检查l2.snapshot和l2.official_snapshot_history_raw共142个显式列，无已确认IOPV/NAV/参考净值列；历史referencepx/norminalpx无净值映射，510300/2026-06-25
     09:30–09:35返回0行。unavailable仅限定本轮Doris路径；RQData其他接口和嵌套载荷未核。见reviews/2026-10-31-round4-checks.md及JSON；建议parked待用户决定。
   status: unavailable
-- source: 公司 ETF 成分
+- source: RQData index_weights及ETF到跟踪指数当前映射；历史指数成分
   fields:
   - 成分
   - 权重
   status: to_check
+  frequency: 月末指数权重及当前映射
+  history_from: 覆盖以第3批名单和历史查询结果为准，未签收
+  coverage: 2024年以前上市的主要宽基和行业ETF及其成分股；名单第3批冻结
+  point_in_time: true
+  note: ETF到跟踪指数使用米筐当前映射，仅覆盖2024年以前上市的主要宽基和行业ETF；“主要”的具体名单在第3批计算PLAN冻结。权重采用跟踪指数index_weights；D在M月，只用M-2月末或更早的最新历史权重，不用当前权重回填。
+    依据reviews/2026-10-31-round3-claude-review.md第3节及round3-feasibility.json。
 computed_forms:
 - raw
 - cs_rank
@@ -95,4 +102,11 @@ review:
   comments: '通过（等数据）
 
     4.4、4.5'
-status: idea
+- round: 4
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  comments: 用户2026-10-31决定parked：公司快照库无IOPV字段，申赎清单不可得。
+status: parked
+status_reason: 公司快照库无 IOPV 字段，申赎清单不可得（用户 2026-10-31）

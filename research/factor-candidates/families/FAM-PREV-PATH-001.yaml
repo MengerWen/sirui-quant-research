@@ -101,11 +101,12 @@ data:
   - low
   - close
   status: to_check
-  frequency: 1m或逐笔
-  history_from: 股票分钟2020年样本可得；L2清单自2020-01-02
-  coverage: 沪深股票
-  point_in_time: 分钟必须已完成且实际到达；标签与到达未全签收
-  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+  frequency: 1m
+  history_from: 2024-01-02（全期取数PLAN起点，非全期签收声明）
+  coverage: 沪深股票或六指数/股指期货；仅取本族要求的品种
+  point_in_time: true
+  note: 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+    依据PLAN/2026-10-30-rqdata-minute-full-history.md D1/D4：计划2024-01-02至实际截止日，沪深当日已上市未退市A股（含后来退市）及六指数/IF、IH、IC、IM实际主力；未签收部分为to_check。
 computed_forms:
 - raw
 - cs_rank

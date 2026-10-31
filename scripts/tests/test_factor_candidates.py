@@ -440,7 +440,7 @@ def test_basis_preserves_user_direction_and_priority_with_approved_contract():
     assert seed["logic"]["falsifier"] == initial["logic"]["falsifier"]
     assert seed["sources"][0] == initial["sources"][0]
     assert "rule=0, rank=1" in seed["logic"]["observation"]
-    assert "换月天数待定" in seed["logic"]["observation"]
+    assert "不足5个交易日时改用下一合约" in seed["logic"]["observation"]
     dimension = next(item for item in catalog.dimensions if item["dimension_id"] == "DIM-FUT-BASIS")
     assert dimension["status"] == "idea" and dimension["priority"] == "P0"
     assert "Q4" in dimension["routes"]

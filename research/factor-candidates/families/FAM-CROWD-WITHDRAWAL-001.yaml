@@ -74,11 +74,12 @@ data:
   - f126_algo_shock_withdrawal卖侧
   - 因子可观测标记
   - 识别器版本
-  frequency: 每日09:35
-  history_from: 现有同版本因子历史起点待核
-  coverage: market
+  frequency: 每日09:35截断
+  history_from: 2024-01-02（两市因子库合同起点；实际签收覆盖待核）
+  coverage: 沪深两市正式因子库各自逐日PIT股票池，含后来退市证券；以各自manifest为准
   point_in_time: true
-  note: 直接复用已截断的现有列，不把未来回填识别结果用于历史09:35。
+  note: 直接复用已截断的现有列，不把未来回填识别结果用于历史09:35。 依据PLAN/2026-10-29-szse-v6-production.md、PLAN/2026-10-31-sse-factor-production-assessment-plan.md及两市scope
+    v3：合同为2024-01-02至2026-06-30，深市1,719,612股票日、沪市1,370,521股票日；仅描述逐日PIT股票池和09:35因子合同，不表示两市已交付；实际日期/股票覆盖须按生产manifest和签收清单核对。
   status: to_check
 - source: 公司股票 L2 cancel/order/snapshot
   fields:

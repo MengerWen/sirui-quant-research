@@ -24,13 +24,22 @@ data:
 - source: RQData 指数与股指期货 1m
   fields:
   - close
-  note: 只使用当时可见的实际合约；不得用事后连续主力价格替代
+  note: 只使用当时可见的实际合约；不得用事后连续主力价格替代 依据PLAN/2026-10-30-rqdata-minute-full-history.md D1/D4：计划2024-01-02至实际截止日，沪深当日已上市未退市A股（含后来退市）及六指数/IF、IH、IC、IM实际主力；未签收部分为to_check。
   status: to_check
+  frequency: 1m
+  history_from: 2024-01-02（全期取数PLAN起点，非全期签收声明）
+  coverage: 沪深股票或六指数/股指期货；仅取本族要求的品种
+  point_in_time: true
 - source: RQData 期货合约属性
   fields:
   - 上市日
   - 到期日
   status: to_check
+  frequency: 合约参考
+  history_from: 2024-01-02起在用实际合约（全期取数PLAN合同）
+  coverage: IF/IH/IC/IM各实际合约
+  point_in_time: true
+  note: 依据PLAN/2026-10-30-rqdata-minute-full-history.md D1/D4：计划2024-01-02至实际截止日，沪深当日已上市未退市A股（含后来退市）及六指数/IF、IH、IC、IM实际主力；未签收部分为to_check。
 computed_forms:
 - raw
 - vs_prior_window
@@ -75,4 +84,4 @@ review:
   comments: '通过
 
     改归 DIM-FUT-LEAD；见 4.3'
-status: idea
+status: reviewed

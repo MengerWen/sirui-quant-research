@@ -69,17 +69,17 @@ availability:
   - 09:25 最终开盘价
   - 前一交易日复权收盘价
 data:
-- source: Doris l2.snapshot 开盘竞价投影
+- source: Doris l2.snapshot 撮合前竞价快照
   fields:
   - 快照时刻
   - 虚拟参考价
   - 已确认最终竞价价
-  frequency: 逐快照
+  frequency: 撮合前逐快照
   history_from: 2020-01-02（清单口径）
   coverage: 沪深股票
   point_in_time: true
-  note: PIT为计算要求；虚拟价/最终价语义及实际到达仍待核 第4轮30个股票日/3673帧一档同价同量、二档无双侧正量，但19帧二档双零，17个末帧虚拟价不等于最终竞价价；未签收最终字段语义，见reviews/2026-10-31-round4-checks.md及JSON。
-  status: to_check
+  note: 撮合前各帧的字段格式（一档为虚拟价和虚拟匹配量，二档为未匹配量；二档两侧为零记未匹配量为零）。3673帧核验及用户签收见reviews/2026-10-31-round4-checks.md和round4-claude-review.md；不签收末帧等于最终价，也不证明全历史到达。
+  status: verified
 - source: Doris l2.trade 竞价成交核验
   fields:
   - 成交时刻
@@ -92,18 +92,17 @@ data:
     本轮2026-10-31核到600000/2026-06-30，09:25:01.280共118笔214700股，价格8.69等于日线open；验证范围仅该样本字段，最终竞价量及实时到达不在本条签收内。凭证：reviews/2026-10-31-round3-feasibility.json。
   status: verified
   history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
-- source: 公司开盘集合竞价快照
+- source: Doris l2.snapshot 撮合前竞价快照
   fields:
   - 虚拟参考价
   - 快照时间
   - 最终竞价价
-  note: 字段路径已可读取；虚拟价及最终价业务语义仍需逐字段签收 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
-    第4轮30个股票日/3673帧一档同价同量、二档无双侧正量，但19帧二档双零，17个末帧虚拟价不等于最终竞价价；未签收最终字段语义，见reviews/2026-10-31-round4-checks.md及JSON。
-  status: to_check
-  frequency: 逐快照
+  note: 撮合前各帧的字段格式（一档为虚拟价和虚拟匹配量，二档为未匹配量；二档两侧为零记未匹配量为零）。3673帧核验及用户签收见reviews/2026-10-31-round4-checks.md和round4-claude-review.md；不签收末帧等于最终价，也不证明全历史到达。
+  status: verified
+  frequency: 撮合前逐快照
   history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
   coverage: 沪深股票
-  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
+  point_in_time: true
 computed_forms:
 - raw
 - cs_rank
@@ -220,5 +219,11 @@ review:
   comments: '通过（等数据）
 
     同上；并入 AUCPRICE-STABILITY 的单向漂移变体'
+- round: 4
+  reviewer: Claude
+  date: '2026-10-31'
+  verdict: pass
+  commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  comments: 按用户2026-10-31决定签收撮合前各帧字段格式；末帧为撮合前最后可见状态，不当作最终清算状态；竞价变体在第3批登记。
 status: reviewed
 computed_forms_note: 晚段指示价路径稳定度、翻转次数和最终价偏离

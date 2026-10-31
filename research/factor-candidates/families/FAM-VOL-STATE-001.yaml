@@ -110,15 +110,21 @@ data:
   fields:
   - 价格
   status: to_check
-  frequency: tick
-  history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
-  coverage: 沪深股票
-  point_in_time: 按09:35前已收到事件截断；原始种类见清单，识别工件与到达合同未签收
-  note: ' 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。'
+  frequency: 1m
+  history_from: 2024-01-02（全期取数PLAN起点，非全期签收声明）
+  coverage: 沪深股票或六指数/股指期货；仅取本族要求的品种
+  point_in_time: true
+  note: 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+    依据PLAN/2026-10-30-rqdata-minute-full-history.md D1/D4：计划2024-01-02至实际截止日，沪深当日已上市未退市A股（含后来退市）及六指数/IF、IH、IC、IM实际主力；未签收部分为to_check。
 - source: 公司股票参考数据
   fields:
   - 涨跌停状态
   status: per_inventory_1027
+  frequency: 1d
+  history_from: 股票日线最早2000年；价格限制参考逐字段起点未核
+  coverage: 沪深股票
+  point_in_time: true
+  note: 依据data-inventory-20261027.md及round4-checks.json的l1.daily_bar列定义。
 computed_forms:
 - raw
 - cs_rank
@@ -176,7 +182,7 @@ review:
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
-status: idea
+status: reviewed
 variants:
 - variant_id: VAR-VOL-STATE-001-01
   family_id: FAM-VOL-STATE-001
