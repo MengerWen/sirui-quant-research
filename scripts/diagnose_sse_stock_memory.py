@@ -4,8 +4,45 @@ import os
 from pathlib import Path
 import time
 from unittest.mock import patch
+from contextlib import ExitStack
 
 import run_sse_public340_factor_production as production
+
+
+class PreparedF40(BaseException):
+    pass
+
+
+def prepare_f40_inputs(args, preflight, episodes, orders, parameters, *, raw_units_per_tick):
+    from dataclasses import asdict
+    import pandas as pd
+    import pyarrow.parquet as pq
+    from algobench.formal_f40_cache import matching_identity, EPISODE_COLUMNS, ORDER_COLUMNS
+    from algobench.formal_f40_execution import current_f40_execution
+    from algobench.artifact_io import publish_file
+    identity=matching_identity(episodes,orders,parameters,raw_units_per_tick,current_f40_execution())
+    local=args.hot/'prepared-f40'
+    local.mkdir(exist_ok=True)
+    members={}
+    restored={}
+    for name,frame,columns in [('episodes',episodes,EPISODE_COLUMNS),('orders',orders,ORDER_COLUMNS)]:
+        selected=pd.DataFrame(frame,copy=False).loc[:,list(columns)]
+        path=local/(name+'.parquet')
+        selected.to_parquet(path,index=False,compression='zstd')
+        if path.stat().st_size>128*1024**2:
+            raise ValueError('F40 派生输入超过有界准备预算')
+        target=args.output/'prepared-f40'/path.name
+        digest=publish_file(path,target,object_publication=production.publication(),prepare_parent=False)
+        members[name]=dict(path=str(target),sha256=digest,bytes=path.stat().st_size,rows=len(selected))
+        restored[name]=pq.ParquetFile(path).read().to_pandas()
+    if matching_identity(restored['episodes'],restored['orders'],parameters,raw_units_per_tick,current_f40_execution())!=identity:
+        raise ValueError('F40 派生输入往返改变匹配身份')
+    production.save(args,Path('prepared-f40/manifest.json'),dict(schema_version='sse-stock-f40-prepared-v1',
+        diagnostic=True,factor_production_accepted=False,identity=identity,members=members,
+        parameters=asdict(parameters),raw_units_per_tick=raw_units_per_tick,
+        revision=args.expected_revision,preflight_sha256=preflight['content_sha256']))
+    print(json.dumps(dict(event='f40_prepared',identity=identity,members=members)),flush=True)
+    raise PreparedF40()
 
 
 class MemoryStages:
@@ -36,6 +73,7 @@ def diagnostic_summary(value, *, matching_memo):
 def main(argv=None):
     parser=production.parser(commands=('stock',))
     parser.add_argument('--matching-memo',action='store_true')
+    parser.add_argument('--prepare-f40-only',action='store_true')
     args=parser.parse_args(argv)
     production.dates(args.date)
     if len(args.date)!=1 or len(args.code or [])!=1 or args.stock_mode!='candidate' or args.stock_baseline_output:
@@ -63,9 +101,19 @@ def main(argv=None):
 
     token=_ACTIVE_WORKER_PROGRESS.set(stages)
     try:
-        with patch.object(BboResponseCollector,'consume',lambda *a,**k:None), \
-                patch.object(production,'score_stock',measured),patch.object(production,'save',diagnostic_save):
-            return production.stock_probe(args,preflight)
+        with ExitStack() as stack:
+            stack.enter_context(patch.object(BboResponseCollector,'consume',lambda *a,**k:None))
+            stack.enter_context(patch.object(production,'score_stock',measured))
+            stack.enter_context(patch.object(production,'save',diagnostic_save))
+            if args.prepare_f40_only:
+                from algobench import formal_f40_stages
+                stack.enter_context(patch.object(formal_f40_stages,'match_f40_sources',
+                    lambda *p,**k:prepare_f40_inputs(args,preflight,*p,**k)))
+            try:
+                return production.stock_probe(args,preflight)
+            except PreparedF40:
+                if not args.prepare_f40_only: raise
+                return dict(prepared=True,factor_production_accepted=False)
     finally:
         _ACTIVE_WORKER_PROGRESS.reset(token)
 

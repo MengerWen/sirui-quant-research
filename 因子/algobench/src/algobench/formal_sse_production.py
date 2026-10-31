@@ -93,7 +93,8 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
 _WORKER = {}
 
 
-def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3):
+def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
+                      f40_cache_roots=()):
     from .formal_runtime_corrected344 import local_parameter_sources
     runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
     with local_parameter_sources(sources):
@@ -101,6 +102,10 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER.clear()
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
+    from .formal_f40_cache import index_matching_cache
+    _WORKER['f40_cache_entries']=index_matching_cache(f40_cache_roots)
+    _WORKER['f40_cache_stocks']={json.loads(Path(path).read_text(encoding='utf-8'))['identity']['stock']
+        for path in _WORKER['f40_cache_entries'].values()}
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
@@ -166,7 +171,8 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
         input_seconds = timing.perf_counter()-mark
         if on_phase: on_phase('public_input_complete')
         f40 = F40Execution(candidate_memory_bytes=state['candidate_memory_bytes'],stock=item.date+'/'+item.code,
-            matching_memo=f40_memo)
+            matching_memo=f40_memo,cache_entries=state.get('f40_cache_entries',{}),
+            require_matching_cache=item.date+'/'+item.code in state.get('f40_cache_stocks',()))
         if on_phase: on_phase('main_engine_begin')
         with pair_shard_execution(settings), f40_execution(f40):
             result = engine.run_stock_day(events,date=item.date,code=item.code,factor_input=public)

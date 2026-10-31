@@ -151,6 +151,8 @@ def cached_f40_matching(episodes, orders, parameters, tick, settings, compute):
         result = _load(Path(prior), identity)
         _reference(settings, key, Path(prior))
         return result
+    if settings.require_matching_cache:
+        raise ValueError('F40 required matching cache does not match the complete current dependency identity')
     matches, counts = compute()
     if not settings.cache_root or counts["retained_candidates"] < MIN_CACHE_EDGES:
         return matches, counts

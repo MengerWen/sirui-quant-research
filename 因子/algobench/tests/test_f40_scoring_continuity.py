@@ -60,6 +60,14 @@ def _settings(tmp_path):
         cache_root=str(tmp_path / "matches"), reference_root=str(tmp_path / "references"), stock="2024-11-01/000001")
 
 
+def test_required_cache_miss_refuses_an_unbounded_integrated_graph(tmp_path,monkeypatch):
+    episodes,orders,params=graph_case(15)
+    settings=replace(_settings(tmp_path),require_matching_cache=True)
+    monkeypatch.setattr(stages,'_match_f40_sources',lambda *a,**k:pytest.fail('integrated graph allocated'))
+    with f40_execution(settings),pytest.raises(ValueError,match='complete current dependency'):
+        stages.match_f40_sources(episodes,orders,params,raw_units_per_tick=1.)
+
+
 def test_cached_edges_gain_degree_audit_without_matching_again(tmp_path, monkeypatch):
     episodes, orders, params = graph_case(8, tied=True)
     expected, counts = stages._match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
@@ -232,10 +240,11 @@ class ResourceProbeConsumer(FormalPanelConsumer):
 
     def _consume(self, item):
         from algobench.formal_f40_streaming import _memory_slot
+        from snapshot.scheduler import ConsumerOutput
         with _memory_slot(5_000_000):
             start = time.monotonic()
             time.sleep(.15)
-            return start, time.monotonic(), current_f40_execution().matching_lock
+            return ConsumerOutput(payload={'probe':(start, time.monotonic(), current_f40_execution().matching_lock)})
 
 
 def test_runner_reuses_explicit_matching_source_with_read_only_cache_policy(tmp_path, monkeypatch):
@@ -282,7 +291,8 @@ def test_serialized_consumer_uses_current_run_lock_in_each_worker(tmp_path, meth
         with f40_execution(F40Execution(matching_lock=lock)):
             consumer = ResourceProbeConsumer(cfg=None, output_root=tmp_path)
         with ProcessPoolExecutor(2, mp_context=context) as pool:
-            results = list(pool.map(consumer, [SimpleNamespace(date="2024-01-02", code=str(i)) for i in range(4)]))
+            results = [row.payload['probe'] for row in pool.map(consumer,
+                [SimpleNamespace(date="2024-01-02", code=str(i), input_rows=1) for i in range(4)])]
         assert {row[2] for row in results} == {lock}
         ordered = sorted(results)
         assert all(a[1] <= b[0] for a, b in zip(ordered, ordered[1:]))

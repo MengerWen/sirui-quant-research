@@ -23,6 +23,7 @@ class F40Execution:
     business_revision: str | None = None
     cache_entries: dict[str, str] = field(default_factory=dict)
     matching_memo: object | None = None
+    require_matching_cache: bool = False
     matching_memory_bytes: int = 0
     matching_compute_ledger: object | None = None
     matching_max_side_workers: int = 1

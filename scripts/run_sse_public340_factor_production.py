@@ -150,6 +150,8 @@ def prepare(args):
         validate_sse_runtime(runtime)
         acceptance = verify_sse_resolvers(runtime,members)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    if getattr(args,'f40_cache_root',None):
+        resources['f40_cache_roots']=[str(path.resolve()) for path in args.f40_cache_root]
     if getattr(args,'bbo_native_build',None) is not None:
         resources['production_pair_sharding']['bbo_native_build_manifest'] = str(args.bbo_native_build)
     from algobench.formal_model328_sources import resource_settings
@@ -289,7 +291,7 @@ def stock_probe(args, preflight):
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'))
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
-        preflight['resources']['f40_candidate_memory_mib']*1024**2)
+        preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()))
     records,queries = [],[]
     diagnostic = None
     items = read_stocks(day,sorted(args.code),queries)
@@ -413,7 +415,8 @@ def run(args,preflight):
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
     with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
             initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
-                resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2)) as executor:
+                resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
+                resources.get('f40_cache_roots',()))) as executor:
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         pipeline.admission = shared
         def collect(day,tail):
@@ -462,6 +465,7 @@ def parser(*, commands=('prepare','stock','run')):
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
     result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
+    result.add_argument('--f40-cache-root',type=Path,action='append',help='复用完整依赖身份一致的 F40 已选匹配边')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 

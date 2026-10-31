@@ -190,3 +190,11 @@ python scripts/run_windows_pytest.py --log D:/MG/_TaskRuntime/sirui/sse-factor-p
 - [总计划 H4/H5](2026-10-26-factor-computation.md)、[计算效率规约](../docs/agents/compute-efficiency.md)、[服务器产物生命周期](../docs/agents/storage-lifecycle.md)、[本地产物生命周期](../docs/agents/local-artifacts.md)。
 
 本次参考：shuorenhua、Code、diagnosing-bugs、writing-plans。
+
+## 极端股 F40 内存恢复与断点
+
+`600930 / 2025-07-16` 的完整 BBO 分区完成后，F40 独立侧产生 2,523,898,249 条正边，主进程常驻 19,497,406,464 B 与图/目标数组叠加触发 100 GiB OOM。保留原始 guard、阶段与候选计数证据；该轮不签收因子。
+
+函数级复用：派生输入由正式 scorer 实际调用 `match_f40_sources` 的入口截取，使用既有 `matching_identity` 核对参数、股票、tick、完整有序输入类型和内容；匹配继续调用 `match_f40_sources`、`_match_f40_sources`、`match_streamed_f40`，持久结果继续调用 `cached_f40_matching` / `index_matching_cache` / `_load`。独占内存准入沿用 `recover_sse_f40_day.recovery_memory_plan` 的 40 B/最大侧边数及 4 GiB 运行余量模型；不修改候选、罚项或求解公式。沪市 worker 只增加显式复用根，指定股票的依赖身份不符时拒绝在集成进程创建图。
+
+派生准备表限两份、每份 128 MiB，匹配结果仅保留已选边和统计。后续完整股票评分是直接消费者，S3 保留源用于热目录丢失恢复，最长复查日期为 2026-11-02；继续沿用 H4 持久 2 GiB、热目录合计 8 GiB、控制目录 600 MiB 预算，禁止保存完整候选图和原始 L2。BBO 每个完整买卖侧的已选边与响应支持拟作为独立断点，四片合计上限 512 MiB，含完整输入、代码、参数身份及文件哈希；验收前保留，正式 H5 不在本次授权内。
