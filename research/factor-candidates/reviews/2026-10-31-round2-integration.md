@@ -262,3 +262,5 @@ Wang/Tu/Chang/Li的期现论文作者与出版商登记对应；Sato/Kanazawa原
 本地任务目录为D:/MG/_TaskRuntime/sirui/factor-candidates-round2-b-20261031/，预算1600文件、30MB，消费者是登记与验收复核，复查日期2026-11-06。正式结论和关键凭证已在仓库，临时解析副本及测试载荷在验收后按精确路径释放；最终保留量、清理结果与检查日志摘要见验收JSON。没有临时分支或worktree，没有服务器新增产物、同步或业务运行。
 
 源码身份与输入哈希、每族来源、缺字段、成本核对、逐项availability.inputs和最终检查证据见[验收JSON](2026-10-31-round2-validation.json)。本说明所属commit可用git log -- research/factor-candidates/reviews/2026-10-31-round2-integration.md定位；推送状态在交付时通过远端main核对。
+
+本地产物收尾：登记提交0008f5686aea6aeaf091c0318162ba09893e0179已推送并核对远端main。按14个绝对路径目标普通删除433个自有文件，717063逻辑字节；未测磁盘实际分配差额。临时脚本、重复解析载荷与测试fixture均已释放。任务目录仅保留测试原日志、启动器JSON、清理清单和结果4个文件，供验收原字节复核，2026-11-06复查；无删除失败或待清理载荷。

@@ -3217,7 +3217,31 @@
     "budget_bytes": 30000000,
     "retained_source": "GitHub main上的sources、族YAML、对照表和核验JSON",
     "consumer": "B部分登记、来源核对、验收复核；不作为生产运行依赖",
-    "review_date": "2026-11-06"
+    "review_date": "2026-11-06",
+    "actual_retained_files": [
+      {
+        "name": "cleanup-manifest.json",
+        "bytes": 130814,
+        "sha256": "cf332258737ce5bcb8687d50863ae7997dd563ce036248820d7057a46a846e13"
+      },
+      {
+        "name": "cleanup-result.json",
+        "bytes": 3291,
+        "sha256": "f7269f0833ae8988c34c9a737f25eac77a7d975234d365ea7b28c2789da9674d"
+      },
+      {
+        "name": "factor-candidates-tests.log",
+        "bytes": 25249,
+        "sha256": "1055587d8b82c56c9931ffc85082ee1d1802004aa936c92cd488e2c6ee468c9f"
+      },
+      {
+        "name": "factor-candidates-tests.log.json",
+        "bytes": 758,
+        "sha256": "55aabbec559343c6d29dba84506c3a6c1978470aa0a4a8838f6de8f17f8b0efa"
+      }
+    ],
+    "actual_retained_file_count": 4,
+    "actual_retained_bytes": 160112
   },
   "availability_checks": [
     {
@@ -4830,12 +4854,123 @@
       "sha256": "ac1e9c3e9cc3d3fc8de9300c385fc10424b17cea3619eb7922e4e83d68439649"
     },
     "research/factor-candidates/reviews/2026-10-31-round2-integration.md": {
-      "bytes": 27849,
-      "sha256": "c9c39b49af9215712c75a9a1ab5d2e68e373d220baa6f16ef7d29c3177e12c07"
+      "bytes": 28303,
+      "sha256": "c06a928493165e3947844feb509173868c198118fcdad3b0478e743c5e6a7c63"
     },
     "research/factor-candidates/reviews/2026-10-31-round2-overlap.md": {
       "bytes": 16152,
       "sha256": "6a94393f93dfacfb9183756c5ee11d351bcc59e1d6fd47fc64b5555a74291bd8"
     }
+  },
+  "local_cleanup": {
+    "date": "2026-10-31",
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031",
+    "manifest_sha256": "cf332258737ce5bcb8687d50863ae7997dd563ce036248820d7057a46a846e13",
+    "deleted_files": 433.0,
+    "deleted_logical_bytes": 717063.0,
+    "allocated_bytes_change": null,
+    "failed_targets": [],
+    "results": [
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\__pycache__",
+        "deleted": true,
+        "file_count": 3,
+        "logical_bytes": 47383
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\pytest-fixture",
+        "deleted": true,
+        "file_count": 418,
+        "logical_bytes": 197832
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\assemble.py",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 23456
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\baseline.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 2883
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\build-summary.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 27440
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\check_citations.py",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 4212
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\claims.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 39947
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\collect.py",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 2993
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\final_check.py",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 6110
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\links.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 74585
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\nber-reader.txt",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 21470
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\parsed.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 241245
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\write_integration.py",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 23702
+      },
+      {
+        "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round2-b-20261031\\commit-paths.json",
+        "deleted": true,
+        "file_count": 1,
+        "logical_bytes": 3805
+      }
+    ],
+    "retained_names": [
+      "factor-candidates-tests.log",
+      "factor-candidates-tests.log.json",
+      "cleanup-manifest.json",
+      "cleanup-result.json"
+    ],
+    "consumer": "验收日志原字节复核及本次清理凭证",
+    "review_date": "2026-11-06"
+  },
+  "published_registration": {
+    "commit": "0008f5686aea6aeaf091c0318162ba09893e0179",
+    "github_main_verified": "0008f5686aea6aeaf091c0318162ba09893e0179",
+    "local_commit": true,
+    "github_push": true,
+    "server_sync": "not requested; no server access",
+    "business_compute": "not requested; not started"
   }
 }
