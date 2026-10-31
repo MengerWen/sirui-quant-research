@@ -1,8 +1,8 @@
 # 第 1 轮报告对 P1 第一批 12 个维度的因子线索原文
 
-生成日期：2026-10-31。生成依据 commit：`a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7`（origin/main 已提交快照）。
+生成日期：2026-10-31。生成依据 commit：`cf028c18e2171d4e60440b379d6b393cb1ca3b48`（origin/main 已提交快照）。
 
-依据：[第 1 轮对照表](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round1-crosswalk.md)、[原件及文本版索引](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/INDEX.md)和 dimensions.yaml 的报告映射。按第 2 轮材料做法摘录映射到本批维度的完整原章节，保留机制、数据和问题段中的具体指标线索；仅统一换行并添加引文标记。各段均注明报告、章节与文本行号，未改动引文内容或逻辑。
+依据：[第 1 轮对照表](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round1-crosswalk.md)、[原件及文本版索引](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/INDEX.md)和 dimensions.yaml 的报告映射。按第 2 轮材料做法摘录映射到本批维度的完整原章节，保留机制、数据和问题段中的具体指标线索；仅统一换行并添加引文标记。各段均注明报告、章节与文本行号，未改动引文内容或逻辑。
 
 同一原章节映射多个维度时完整重复并逐处标注；跨报告同主题内容分别保留，不合并。组合章节可能同时包含已归入其他维度的内容，具体去向沿用对照表，不把整章视为本维度新增族。引文中的数据可得性和规则是报告当时的说法，当前已核范围见同目录 p1a-dimensions.md 的数据说明。
 
@@ -14,7 +14,7 @@
 
 ### 报告 a · DIM-AUCTION-CARRY
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L325-L357)，章节 `DIM-AUCTION-CARRY`，文本第 325–357 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L325-L357)，章节 `DIM-AUCTION-CARRY`，文本第 325–357 行。
 
 > ### 2.07 竞价需求向连续交易的承接｜`DIM-AUCTION-CARRY`
 >
@@ -52,7 +52,7 @@
 
 ### 报告 c · DIM-AUC-EQUIL
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L77-L109)，章节 `DIM-AUC-EQUIL`，文本第 77–109 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L77-L109)，章节 `DIM-AUC-EQUIL`，文本第 77–109 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-AUCTION-PRICE；DIM-AUCTION-DEMAND；DIM-AUCTION-CARRY。
 
@@ -96,7 +96,7 @@
 
 ### 报告 a · DIM-MARKET-BREADTH
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1447-L1479)，章节 `DIM-MARKET-BREADTH`，文本第 1447–1479 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1447-L1479)，章节 `DIM-MARKET-BREADTH`，文本第 1447–1479 行。
 
 > ### 2.40 市场宽度、涨跌停扩散与板块分化｜`DIM-MARKET-BREADTH`
 >
@@ -134,7 +134,7 @@
 
 ### 报告 b · DIM-MARKET-OPEN
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L244-L251)，章节 `DIM-MARKET-OPEN`，文本第 244–251 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L244-L251)，章节 `DIM-MARKET-OPEN`，文本第 244–251 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-MARKET-OPEN；DIM-MARKET-BREADTH。
 
@@ -149,7 +149,7 @@
 
 ### 报告 b · DIM-STYLE-BREADTH
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L271-L278)，章节 `DIM-STYLE-BREADTH`，文本第 271–278 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L271-L278)，章节 `DIM-STYLE-BREADTH`，文本第 271–278 行。
 
 重复原文：本章也完整摘录于 `DIM-STYLE-STATE`，重复保留。
 
@@ -166,7 +166,7 @@
 
 ### 报告 c · DIM-MKT-CROWD
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L795-L827)，章节 `DIM-MKT-CROWD`，文本第 795–827 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L795-L827)，章节 `DIM-MKT-CROWD`，文本第 795–827 行。
 
 重复原文：本章也完整摘录于 `DIM-STYLE-STATE`，重复保留。
 
@@ -212,7 +212,7 @@
 
 ### 报告 a · DIM-LIQUIDITY-COMMON
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1481-L1513)，章节 `DIM-LIQUIDITY-COMMON`，文本第 1481–1513 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1481-L1513)，章节 `DIM-LIQUIDITY-COMMON`，文本第 1481–1513 行。
 
 > ### 2.41 市场和行业流动性的共同变化｜`DIM-LIQUIDITY-COMMON`
 >
@@ -254,7 +254,7 @@
 
 ### 报告 a · DIM-FUT-LEAD
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1583-L1615)，章节 `DIM-FUT-LEAD`，文本第 1583–1615 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1583-L1615)，章节 `DIM-FUT-LEAD`，文本第 1583–1615 行。
 
 > ### 2.44 期现同步方向与领先滞后状态｜`DIM-FUT-LEAD`
 >
@@ -292,7 +292,7 @@
 
 ### 报告 b · DIM-FUT-LEADLAG
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L262-L269)，章节 `DIM-FUT-LEADLAG`，文本第 262–269 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L262-L269)，章节 `DIM-FUT-LEADLAG`，文本第 262–269 行。
 
 > DIM-FUT-LEADLAG — 期货—现货即时领先滞后。
 > 数据领域： futures, index。
@@ -305,7 +305,7 @@
 
 ### 报告 c · DIM-FUT-BASIS
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L553-L585)，章节 `DIM-FUT-BASIS`，文本第 553–585 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L553-L585)，章节 `DIM-FUT-BASIS`，文本第 553–585 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-FUT-BASIS；DIM-FUT-LEAD；DIM-MARKET-OPEN。
 
@@ -351,7 +351,7 @@
 
 ### 报告 a · DIM-FUT-TERM
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1617-L1649)，章节 `DIM-FUT-TERM`，文本第 1617–1649 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1617-L1649)，章节 `DIM-FUT-TERM`，文本第 1617–1649 行。
 
 > ### 2.45 期货期限结构、到期与移仓状态｜`DIM-FUT-TERM`
 >
@@ -389,7 +389,7 @@
 
 ### 报告 b · DIM-FUT-BASIS
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L253-L260)，章节 `DIM-FUT-BASIS`，文本第 253–260 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L253-L260)，章节 `DIM-FUT-BASIS`，文本第 253–260 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-FUT-BASIS；DIM-FUT-TERM。
 
@@ -408,7 +408,7 @@
 
 ### 报告 a · DIM-LEADER-OPEN
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1345-L1377)，章节 `DIM-LEADER-OPEN`，文本第 1345–1377 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1345-L1377)，章节 `DIM-LEADER-OPEN`，文本第 1345–1377 行。
 
 > ### 2.37 事前定义龙头的开盘与信息传播｜`DIM-LEADER-OPEN`
 >
@@ -446,7 +446,7 @@
 
 ### 报告 b · DIM-INDUSTRY-LEAD
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L291-L298)，章节 `DIM-INDUSTRY-LEAD`，文本第 291–298 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L291-L298)，章节 `DIM-INDUSTRY-LEAD`，文本第 291–298 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-INDUSTRY-FLOW；DIM-LEADER-OPEN。
 
@@ -461,7 +461,7 @@
 
 ### 报告 c · DIM-SECT-LEAD
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L519-L551)，章节 `DIM-SECT-LEAD`，文本第 519–551 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L519-L551)，章节 `DIM-SECT-LEAD`，文本第 519–551 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-INDUSTRY-FLOW；DIM-LEADER-OPEN。
 
@@ -507,7 +507,7 @@
 
 ### 报告 a · DIM-TPLUSONE-INVENTORY
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L563-L595)，章节 `DIM-TPLUSONE-INVENTORY`，文本第 563–595 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L563-L595)，章节 `DIM-TPLUSONE-INVENTORY`，文本第 563–595 行。
 
 > ### 2.14 T+1下的可卖库存与隔日释放压力｜`DIM-TPLUSONE-INVENTORY`
 >
@@ -545,7 +545,7 @@
 
 ### 报告 c · DIM-OVN-GAP
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L111-L143)，章节 `DIM-OVN-GAP`，文本第 111–143 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L111-L143)，章节 `DIM-OVN-GAP`，文本第 111–143 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-OVERNIGHT-GAP；DIM-TPLUSONE-INVENTORY。
 
@@ -589,7 +589,7 @@
 
 ### 报告 c · DIM-HIST-TRDSIZE
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L213-L245)，章节 `DIM-HIST-TRDSIZE`，文本第 213–245 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L213-L245)，章节 `DIM-HIST-TRDSIZE`，文本第 213–245 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-PREV-ACTIVITY；DIM-HIST-TRDSIZE。
 
@@ -635,7 +635,7 @@
 
 ### 报告 a · DIM-FLOAT-CAPACITY
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L495-L527)，章节 `DIM-FLOAT-CAPACITY`，文本第 495–527 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L495-L527)，章节 `DIM-FLOAT-CAPACITY`，文本第 495–527 行。
 
 > ### 2.12 流通规模、可交易供给与价格离散度｜`DIM-FLOAT-CAPACITY`
 >
@@ -673,7 +673,7 @@
 
 ### 报告 b · DIM-LIQUIDITY-CAPACITY
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L163-L170)，章节 `DIM-LIQUIDITY-CAPACITY`，文本第 163–170 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L163-L170)，章节 `DIM-LIQUIDITY-CAPACITY`，文本第 163–170 行。
 
 组合章节在第 1 轮对照表中的去向：DIM-FLOAT-CAPACITY；DIM-PREV-ACTIVITY；DIM-LOB-DEPTH。
 
@@ -692,7 +692,7 @@
 
 ### 报告 a · DIM-STYLE-STATE
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1413-L1445)，章节 `DIM-STYLE-STATE`，文本第 1413–1445 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1413-L1445)，章节 `DIM-STYLE-STATE`，文本第 1413–1445 行。
 
 > ### 2.39 市值、价值、成长、动量等风格状态｜`DIM-STYLE-STATE`
 >
@@ -730,7 +730,7 @@
 
 ### 报告 b · DIM-STYLE-BREADTH
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L271-L278)，章节 `DIM-STYLE-BREADTH`，文本第 271–278 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L271-L278)，章节 `DIM-STYLE-BREADTH`，文本第 271–278 行。
 
 重复原文：本章也完整摘录于 `DIM-MARKET-BREADTH`，重复保留。
 
@@ -747,7 +747,7 @@
 
 ### 报告 c · DIM-MKT-CROWD
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L795-L827)，章节 `DIM-MKT-CROWD`，文本第 795–827 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L795-L827)，章节 `DIM-MKT-CROWD`，文本第 795–827 行。
 
 重复原文：本章也完整摘录于 `DIM-MARKET-BREADTH`，重复保留。
 
@@ -795,7 +795,7 @@
 
 ### 报告 a · DIM-TRADING-REGIME
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L1277-L1309)，章节 `DIM-TRADING-REGIME`，文本第 1277–1309 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L1277-L1309)，章节 `DIM-TRADING-REGIME`，文本第 1277–1309 行。
 
 > ### 2.35 板块、ST、上市年龄、停复牌与规则版本｜`DIM-TRADING-REGIME`
 >
@@ -833,7 +833,7 @@
 
 ### 报告 c · DIM-HIST-LIMIT
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L179-L211)，章节 `DIM-HIST-LIMIT`，文本第 179–211 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L179-L211)，章节 `DIM-HIST-LIMIT`，文本第 179–211 行。
 
 重复原文：本章也完整摘录于 `DIM-PRICE-LIMIT`，重复保留。
 
@@ -879,7 +879,7 @@
 
 ### 报告 a · DIM-PRICE-LIMIT
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-a.md#L529-L561)，章节 `DIM-PRICE-LIMIT`，文本第 529–561 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-a.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-a.md#L529-L561)，章节 `DIM-PRICE-LIMIT`，文本第 529–561 行。
 
 > ### 2.13 涨跌停距离、封板历史与供需截断｜`DIM-PRICE-LIMIT`
 >
@@ -917,7 +917,7 @@
 
 ### 报告 b · DIM-LIMIT-STATE
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L118-L125)，章节 `DIM-LIMIT-STATE`，文本第 118–125 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-b.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-b.text.md#L118-L125)，章节 `DIM-LIMIT-STATE`，文本第 118–125 行。
 
 > DIM-LIMIT-STATE — 涨跌停与距离涨跌停状态。
 > 数据领域： stock_daily, stock_l2。
@@ -930,7 +930,7 @@
 
 ### 报告 c · DIM-HIST-LIMIT
 
-出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L179-L211)，章节 `DIM-HIST-LIMIT`，文本第 179–211 行。
+出处：[research/factor-candidates/sources/2026-10-30-round1-c.text.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/sources/2026-10-30-round1-c.text.md#L179-L211)，章节 `DIM-HIST-LIMIT`，文本第 179–211 行。
 
 重复原文：本章也完整摘录于 `DIM-TRADING-REGIME`，重复保留。
 

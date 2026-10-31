@@ -1,6 +1,6 @@
 # 已有非参照因子族与第一批已登记变体
 
-生成日期：2026-10-31。生成依据 commit：`a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7`（origin/main 已提交快照）。
+生成日期：2026-10-31。生成依据 commit：`cf028c18e2171d4e60440b379d6b393cb1ca3b48`（origin/main 已提交快照）。
 
 本快照共有 35 个非参照族，13 个族含 variants，共 66 个变体条目，其中 49 个未标剔除、17 个带 dropped_reason；全部保留原定义及已登记的剔除原因。未提交或未推送的改动不属于本快照。
 
@@ -10,7 +10,7 @@
 
 ## FAM-ACTIVITY-ATTENTION-001 · 前日异常换手的注意力延续
 
-来源：[research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml)。
+来源：[research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml)。
 
 ### 登记字段
 
@@ -43,7 +43,7 @@ status: reviewed
 
 ## FAM-ACTIVITY-CAPACITY-001 · 历史正常成交容量
 
-来源：[research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml)。
+来源：[research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml)。
 
 ### 登记字段
 
@@ -87,7 +87,7 @@ status: reviewed
 
 ## FAM-ACTIVITY-GRAIN-001 · 历史成交粒度控制
 
-来源：[research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml)。
+来源：[research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml)。
 
 ### 登记字段
 
@@ -129,7 +129,7 @@ status: reviewed
 
 ## FAM-AUCTION-IMBALANCE-001 · 撮合前最后可见状态的未满足需求
 
-来源：[research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml)。
 
 ### 登记字段
 
@@ -166,7 +166,7 @@ status: reviewed
 
 ## FAM-AUCTION-INSTABILITY-001 · 竞价清算价反复
 
-来源：[research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml)。
+来源：[research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml)。
 
 ### 登记字段
 
@@ -204,7 +204,7 @@ status: reviewed
 
 ## FAM-AUCTION-REVISION-001 · 竞价后段重定价
 
-来源：[research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml)。
+来源：[research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml)。
 
 ### 登记字段
 
@@ -242,7 +242,7 @@ status: reviewed
 
 ## FAM-AUCTION-WITHDRAWAL-001 · 竞价残余报价承诺的撤回
 
-来源：[research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml)。
+来源：[research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml)。
 
 ### 登记字段
 
@@ -275,7 +275,7 @@ status: reviewed
 
 ## FAM-BASIS-IM-001 · 中证 1000 期指年化基差
 
-来源：[research/factor-candidates/families/FAM-BASIS-IM-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-BASIS-IM-001.yaml)。
+来源：[research/factor-candidates/families/FAM-BASIS-IM-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-BASIS-IM-001.yaml)。
 
 ### 登记字段
 
@@ -305,7 +305,7 @@ status: reviewed
 
 ## FAM-BASIS-LEAD-002 · 期指相对现货的开盘领先压力
 
-来源：[research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml)。
+来源：[research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml)。
 
 ### 登记字段
 
@@ -335,7 +335,7 @@ status: reviewed
 
 ## FAM-CROWD-COMMONFLOW-001 · 全市场共同算法主动方向
 
-来源：[research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml)。
+来源：[research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml)。
 
 ### 登记字段
 
@@ -379,7 +379,7 @@ status: reviewed
 
 ## FAM-CROWD-SYNC-001 · 全市场算法流同向同步度
 
-来源：[research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml)。
+来源：[research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml)。
 
 ### 登记字段
 
@@ -421,7 +421,7 @@ status: reviewed
 
 ## FAM-CROWD-WITHDRAWAL-001 · 全市场算法报价撤退广度
 
-来源：[research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml)。
+来源：[research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml)。
 
 ### 登记字段
 
@@ -461,7 +461,7 @@ status: reviewed
 
 ## FAM-ETF-ARB-002 · ETF 折溢价隐含套利股票腿
 
-来源：[research/factor-candidates/families/FAM-ETF-ARB-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ETF-ARB-002.yaml)。
+来源：[research/factor-candidates/families/FAM-ETF-ARB-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ETF-ARB-002.yaml)。
 
 ### 登记字段
 
@@ -495,7 +495,7 @@ status_reason: 公司快照库无 IOPV 字段，申赎清单不可得（用户 2
 
 ## FAM-ETF-LEAD-001 · ETF先行价格变化与股票篮子滞后
 
-来源：[research/factor-candidates/families/FAM-ETF-LEAD-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ETF-LEAD-001.yaml)。
+来源：[research/factor-candidates/families/FAM-ETF-LEAD-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ETF-LEAD-001.yaml)。
 
 ### 登记字段
 
@@ -525,7 +525,7 @@ status: reviewed
 
 ## FAM-ETF-PRESSURE-001 · 映射至个股的ETF主动成交压力
 
-来源：[research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml)。
 
 ### 登记字段
 
@@ -565,7 +565,7 @@ status: reviewed
 
 ## FAM-EVENT-AGE-001 · 新公告已经历的交易日数
 
-来源：[research/factor-candidates/families/FAM-EVENT-AGE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-EVENT-AGE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-EVENT-AGE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-EVENT-AGE-001.yaml)。
 
 ### 登记字段
 
@@ -597,7 +597,7 @@ status: reviewed
 
 ## FAM-EVENT-CONGESTION-001 · 同批财报的信息处理拥挤
 
-来源：[research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml)。
+来源：[research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml)。
 
 ### 登记字段
 
@@ -629,7 +629,7 @@ status: reviewed
 
 ## FAM-EXEC-CROSSDAY-001 · 跨日算法方向持续性
 
-来源：[research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml)。
+来源：[research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml)。
 
 ### 登记字段
 
@@ -676,7 +676,7 @@ status: reviewed
 
 ## FAM-EXEC-LOAD-001 · 识别加权主动成交的容量负载
 
-来源：[research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml)。
+来源：[research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml)。
 
 ### 登记字段
 
@@ -712,7 +712,7 @@ status: reviewed
 
 ## FAM-EXEC-PACE-001 · 相对成交量时钟的执行加速
 
-来源：[research/factor-candidates/families/FAM-EXEC-PACE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-EXEC-PACE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-EXEC-PACE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-EXEC-PACE-001.yaml)。
 
 ### 登记字段
 
@@ -748,7 +748,7 @@ status: reviewed
 
 ## FAM-GAP-REJECTION-001 · 开盘对隔夜定价的否决
 
-来源：[research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml)。
+来源：[research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml)。
 
 ### 登记字段
 
@@ -786,7 +786,7 @@ status: reviewed
 
 ## FAM-GAP-STATE-001 · 机械调整后的个股隔夜重估
 
-来源：[research/factor-candidates/families/FAM-GAP-STATE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-GAP-STATE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-GAP-STATE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-GAP-STATE-001.yaml)。
 
 ### 登记字段
 
@@ -820,7 +820,7 @@ status: reviewed
 
 ## FAM-INDUSTRY-ALGOFLOW-001 · 同业共同算法主动流
 
-来源：[research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml)。
+来源：[research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml)。
 
 ### 登记字段
 
@@ -860,7 +860,7 @@ status: reviewed
 
 ## FAM-INDUSTRY-LEADLAG-001 · 高流动性同业先动与个股未吸收差额
 
-来源：[research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml)。
+来源：[research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml)。
 
 ### 登记字段
 
@@ -895,7 +895,7 @@ status: reviewed
 
 ## FAM-MARKET-ABSORB-001 · 开盘后共同价格压力的释放方向
 
-来源：[research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml)。
+来源：[research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml)。
 
 ### 登记字段
 
@@ -923,7 +923,7 @@ status: reviewed
 
 ## FAM-MARKET-GAP-001 · 市场隔夜共同重估方向
 
-来源：[research/factor-candidates/families/FAM-MARKET-GAP-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-MARKET-GAP-001.yaml)。
+来源：[research/factor-candidates/families/FAM-MARKET-GAP-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-MARKET-GAP-001.yaml)。
 
 ### 登记字段
 
@@ -946,7 +946,7 @@ status: reviewed
 
 ### observation 原文
 
-> 主量为 T-1 已确定的沪深 A 股名单里，各股机械调整后开盘跳空的等权截面中位数，用当日日线 open 和开盘前已知有效参考昨收，计算 (open / 有效参考昨收 - 1) × 10000，单位 bp。只使用 09:35 前已经形成且已收到的开盘价；当日其他日线字段不作输入。指数跳空保留为变体：报告a的中证全指首根已完成分钟线 open 相对 T-1 收盘，未拉取时事先固定沪深300；报告b的宽基指数隔夜开盘收益。市场值当天对所有股票相同；报告b逐目标剔除本股的口径不用于本主定义。（第 2 轮审核修改，用户 2026-10-31 确认）
+> 主量为 T-1 已确定的沪深 A 股名单里，各股机械调整后开盘跳空的等权截面中位数，用当日日线 open 和开盘前已知有效参考昨收，计算 (open / 有效参考昨收 - 1) × 10000，单位 bp。只使用 09:35 前已经形成且已收到的开盘价；当日其他日线字段不作输入。指数跳空保留为变体：固定沪深300（000300.XSHG）日线开盘价相对T-1收盘；报告b的宽基指数隔夜开盘收益。市场值当天对所有股票相同；报告b逐目标剔除本股的口径不用于本主定义。（第 2 轮审核修改，用户 2026-10-31 确认）
 >
 > 报告b：
 > 用宽基指数和全 A 股票聚合分别量化市场隔夜开盘收益、09:30–09:35 的共同收益、上涨股票占比，以及“开盘跳空被前五分钟回补的比例”；不使用目标股自身信息构造市场值。 开盘5分钟共同收益是FAM-MARKET-ABSORB-001的主量，不重复计算；跳空回补比例由树从两列学习，不新增列。（第3轮审核修改，用户2026-10-31确认）
@@ -957,11 +957,11 @@ status: reviewed
 - `VAR-MARKET-GAP-001-02`：T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。 有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
 - `VAR-MARKET-GAP-001-03`：T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。；与上一交易日同口径值比较，具体变化算子待定P08，不自行选差值或比值。
   - dropped_reason 原文：P08：族逻辑未提出逐日变化，不登记change_vs_prev_day
-- `VAR-MARKET-GAP-001-04`：固定沪深300指数000300.XSHG首根已完成且实际收到分钟线open相对T-1收盘的跳空：(open/前收−1)×10000，单位bp；端点不得晚于09:35，指数/前收缺失或分母非正时缺失。
+- `VAR-MARKET-GAP-001-04`：固定沪深300指数000300.XSHG日线开盘价相对T-1收盘的跳空：(open/前收−1)×10000，单位bp；当日仅用09:35前已形成的开盘价，指数/前收缺失或分母非正时缺失；开算前3日核对日线开盘与首根分钟线开盘，一例不等则本变体暂停。
 
 ## FAM-PREV-CLOSE-001 · 前日收盘竞价价格偏移
 
-来源：[research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml)。
 
 ### 登记字段
 
@@ -989,7 +989,7 @@ status: reviewed
 
 ## FAM-PREV-LIMIT-001 · 前日收盘价格约束方向
 
-来源：[research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml)。
+来源：[research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml)。
 
 ### 登记字段
 
@@ -1022,7 +1022,7 @@ status: reviewed
 
 ## FAM-PREV-PATH-001 · 历史收益与趋势暴露
 
-来源：[research/factor-candidates/families/FAM-PREV-PATH-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-PREV-PATH-001.yaml)。
+来源：[research/factor-candidates/families/FAM-PREV-PATH-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-PREV-PATH-001.yaml)。
 
 ### 登记字段
 
@@ -1066,7 +1066,7 @@ status: reviewed
 
 ## FAM-RESPONSE-REFILL-001 · 对侧净补单对已发生冲击的吸收
 
-来源：[research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml)。
+来源：[research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml)。
 
 ### 登记字段
 
@@ -1098,7 +1098,7 @@ status: reviewed
 
 ## FAM-RESPONSE-RETENTION-001 · 已完成订单流冲击的价格保留
 
-来源：[research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml)。
+来源：[research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml)。
 
 ### 登记字段
 
@@ -1138,7 +1138,7 @@ status: reviewed
 
 ## FAM-RESPONSE-SLOPE-001 · 单位算法主动流的已发生价格响应
 
-来源：[research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml)。
 
 ### 登记字段
 
@@ -1177,7 +1177,7 @@ status: reviewed
 
 ## FAM-VOL-LIMITROOM-001 · 价格限制下的剩余移动空间
 
-来源：[research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml)。
+来源：[research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml)。
 
 ### 登记字段
 
@@ -1208,7 +1208,7 @@ status: reviewed
 
 ## FAM-VOL-STATE-001 · 常态波动尺度与开盘波动偏离
 
-来源：[research/factor-candidates/families/FAM-VOL-STATE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-VOL-STATE-001.yaml)。
+来源：[research/factor-candidates/families/FAM-VOL-STATE-001.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-VOL-STATE-001.yaml)。
 
 ### 登记字段
 
@@ -1252,7 +1252,7 @@ status: reviewed
 
 ## FAM-XDAY-RETENTION-002 · 历史同向算法流的价格留存率
 
-来源：[research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml)。
+来源：[research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml)。
 
 ### 登记字段
 

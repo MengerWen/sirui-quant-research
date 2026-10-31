@@ -1,6 +1,6 @@
 # P1 第一批维度登记
 
-生成日期：2026-10-31。生成依据 commit：`a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7`（生成时核对的 origin/main 快照）。本材料只转写该提交中的登记和第 2–4 轮核对结论。
+生成日期：2026-10-31。生成依据 commit：`cf028c18e2171d4e60440b379d6b393cb1ca3b48`（生成时核对的 origin/main 快照）。本材料只转写该提交中的登记和第 2–4 轮核对结论。
 
 ## 数据说明
 
@@ -8,32 +8,32 @@
 
 直接复用以下两个文件，不重新生成；它们原有的生成 commit、逐列说明和出处保持不变：
 
-- [research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors.md)，104659 字节；深市 344 列和沪市 340 列的分组与含义。
-- [research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors-FAM-REF-SSE-OLD-001.md](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors-FAM-REF-SSE-OLD-001.md)，191201 字节；沪市旧因子附录。
+- [research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors.md)，104659 字节；深市 344 列和沪市 340 列的分组与含义。
+- [research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors-FAM-REF-SSE-OLD-001.md](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-inputs/existing-factors-FAM-REF-SSE-OLD-001.md)，191201 字节；沪市旧因子附录。
 
 本批已有族和已登记变体见同目录 existing-families.md。
 
 ### 数据种类与已核范围
 
-1. **公司库清单。** 沪深股票和 ETF 的逐笔委托、成交、撤单、官方快照与竞价快照，清单覆盖自 2020-01-02；股票日线最早至 2000 年，含昨收、开高低收、涨跌停价、成交量、成交额、成交笔数。另有股本、ST 状态、复权因子、分红送转、交易日历、行业和 ETF 成分。公司库没有指数点位、期货分钟线、期权、商品期货、港美股、宏观或利率数据。`per_inventory_1027` 来自历史探测清单，不等于本次实测或全历史签收。出处：[数据清单·公司库及米筐](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/data-inventory-20261027.md)。
+1. **公司库清单。** 沪深股票和 ETF 的逐笔委托、成交、撤单、官方快照与竞价快照，清单覆盖自 2020-01-02；股票日线最早至 2000 年，含昨收、开高低收、涨跌停价、成交量、成交额、成交笔数。另有股本、ST 状态、复权因子、分红送转、交易日历、行业和 ETF 成分。公司库没有指数点位、期货分钟线、期权、商品期货、港美股、宏观或利率数据。`per_inventory_1027` 来自历史探测清单，不等于本次实测或全历史签收。出处：[数据清单·公司库及米筐](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/data-inventory-20261027.md)。
 
-2. **竞价成交的取法。** 从 trade 取开盘竞价实际成交，成交股数按 qty 单边求和，不把买卖两腿各算一次。第 2 轮深市 000001/2026-06-30 在 09:25:00–09:25:01 取得 235 笔、241600 股、成交价 10.22，与日线 open 一致；沪市同轮窄窗无记录。第 3 轮将沪市 600000/2026-06-30 窗口扩大至 09:15–09:30，取得 118 笔、214700 股，时间均为 09:25:01.280，价格 8.69，与日线一致。第 4 轮 30 个股票日的最终竞价成交价均与日线 open 一致。所查样本 side=N；网关未投影独立 trade_type，不将 N 当成跨市场通用识别码。出处：[第 2 轮·开盘价与竞价匹配量](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)；[第 3 轮第 4 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 1 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
+2. **竞价成交的取法。** 从 trade 取开盘竞价实际成交，成交股数按 qty 单边求和，不把买卖两腿各算一次。第 2 轮深市 000001/2026-06-30 在 09:25:00–09:25:01 取得 235 笔、241600 股、成交价 10.22，与日线 open 一致；沪市同轮窄窗无记录。第 3 轮将沪市 600000/2026-06-30 窗口扩大至 09:15–09:30，取得 118 笔、214700 股，时间均为 09:25:01.280，价格 8.69，与日线一致。第 4 轮 30 个股票日的最终竞价成交价均与日线 open 一致。所查样本 side=N；网关未投影独立 trade_type，不将 N 当成跨市场通用识别码。出处：[第 2 轮·开盘价与竞价匹配量](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)；[第 3 轮第 4 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 1 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
 
-3. **竞价快照与未匹配量。** `external_gateway(history=False)` 可直接读取 `l2.snapshot` 的竞价时段投影，无须修改研究网关。第 3 轮样本支持撮合前“虚拟价=买卖一价、虚拟匹配量=单边一档数量、未匹配量候选=买二量−卖二量”的映射，但方向和最终清算业务语义仍待核。第 4 轮使用 [09:15,09:25) 快照与 [09:25,09:30) 成交，30 个股票日、3673 帧均一档同价同量，二档没有双侧同时为正，19 帧双侧为零；撮合前末帧虚拟价仅 13/30 与最终成交价一致。相关快照数据项仍为 `to_check`，不能以末帧虚拟量替代最终成交量。出处：[第 2 轮·官方快照](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)；[第 3 轮第 5 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 1 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
+3. **竞价快照与未匹配量。** `external_gateway(history=False)` 可直接读取 `l2.snapshot` 的竞价时段投影，无须修改研究网关。第 3 轮样本支持撮合前“虚拟价=买卖一价、虚拟匹配量=单边一档数量、未匹配量候选=买二量−卖二量”的映射，但方向和最终清算业务语义仍待核。第 4 轮使用 [09:15,09:25) 快照与 [09:25,09:30) 成交，30 个股票日、3673 帧均一档同价同量，二档没有双侧同时为正，19 帧双侧为零；撮合前末帧虚拟价仅 13/30 与最终成交价一致。相关快照数据项仍为 `to_check`，不能以末帧虚拟量替代最终成交量。出处：[第 2 轮·官方快照](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)；[第 3 轮第 5 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 1 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
 
-4. **竞价回放的输入与数量。** 通用完整事件快照回放从 09:15 起消费委托、成交和撤单；撮合后全簿残量字段是 total_bid_sz、total_ask_sz，虚拟清算价口径是 indic_matched_vol、indic_imbalance，二者不是同一个量。若竞价成交晚于整点发布，最终撮合后残量应在最后一笔竞价成交之后取。普通 09:30–09:35 生产输入不能代替完整竞价事件；第 2 轮只审代码，未签收真实未匹配量。出处：[第 2 轮·竞价未匹配量：代码审查](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)。
+4. **竞价回放的输入与数量。** 通用完整事件快照回放从 09:15 起消费委托、成交和撤单；撮合后全簿残量字段是 total_bid_sz、total_ask_sz，虚拟清算价口径是 indic_matched_vol、indic_imbalance，二者不是同一个量。若竞价成交晚于整点发布，最终撮合后残量应在最后一笔竞价成交之后取。普通 09:30–09:35 生产输入不能代替完整竞价事件；第 2 轮只审代码，未签收真实未匹配量。出处：[第 2 轮·竞价未匹配量：代码审查](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)。
 
-5. **米筐分钟标签与 09:35 截止。** 既有代码用结束标签，minute_start=timestamp−1min。第 2 轮股票样本 09:31–09:36 六根线与逐笔对照，结束对齐 OHLC 为 18/24 字段一致，开始对齐为 2/20；两种对齐的成交量均未逐分钟全等。结束标签更符合样本和既有代码，但精确端点、量额及首次到达仍待核。若结束标签成立，且线已完成并实际收到，09:35 决策理论最晚使用 09:35 标签（约对应 09:34–09:35）；09:36 包含决策后的成交，不能作特征。09:35 整点能否收到 09:35 线未实测；指数、期货未另作本次逐笔对照。既有 09:36 入场评价线属于成交/收益评价价格。出处：[第 2 轮·分钟标签与 09:35 截止](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)。
+5. **米筐分钟标签与 09:35 截止。** 既有代码用结束标签，minute_start=timestamp−1min。第 2 轮股票样本 09:31–09:36 六根线与逐笔对照，结束对齐 OHLC 为 18/24 字段一致，开始对齐为 2/20；两种对齐的成交量均未逐分钟全等。结束标签更符合样本和既有代码，但精确端点、量额及首次到达仍待核。若结束标签成立，且线已完成并实际收到，09:35 决策理论最晚使用 09:35 标签（约对应 09:34–09:35）；09:36 包含决策后的成交，不能作特征。09:35 整点能否收到 09:35 线未实测；指数、期货未另作本次逐笔对照。既有 09:36 入场评价线属于成交/收益评价价格。出处：[第 2 轮·分钟标签与 09:35 截止](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round2-data-checks.md)。
 
-6. **公告入库时间。** get_announcement 的 info_date 是日精度发布日期，create_tm 是入库时点，rice_create_tm 的首次公开语义未获确认；该接口没有已确认的分钟级首次公开字段。第 4 轮固定深沪各 150 只、偏低代码的样本，2026-04-29、08-28、10-29 发布的公告在下一交易日 09:35 前入库比例分别为 99.11%、100.00%、98.99%，不能推广为全部日期和股票。逐条可用条件仍为 create_tm < T 日 09:35；不能把日期标签或入库时间当成首次公开时间，分钟级公告年龄未就绪。出处：[第 3 轮第 6 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 2 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
+6. **公告入库时间。** get_announcement 的 info_date 是日精度发布日期，create_tm 是入库时点，rice_create_tm 的首次公开语义未获确认；该接口没有已确认的分钟级首次公开字段。第 4 轮固定深沪各 150 只、偏低代码的样本，2026-04-29、08-28、10-29 发布的公告在下一交易日 09:35 前入库比例分别为 99.11%、100.00%、98.99%，不能推广为全部日期和股票。逐条可用条件仍为 create_tm < T 日 09:35；不能把日期标签或入库时间当成首次公开时间，分钟级公告年龄未就绪。出处：[第 3 轮第 6 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 2 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
 
-7. **IOPV 的当前缺口。** 第 3 轮直接投影 iopv 被拒绝；第 4 轮核对 l2.snapshot 的 82 列与历史原表的 60 列，没有已确认的 IOPV/NAV 映射。历史快照 510300/2026-06-25 [09:30,09:35) 返回 0 行。当前可访问快照显式列及该 ETF 单日路径没有可提供的已确认 IOPV，FAM-ETF-ARB-002 的该数据项记 unavailable；这不证明全公司、全部供应商、米筐其他接口或嵌套载荷都没有 IOPV。10-27 清单曾登记 ETF 日线和米筐 ETF 分钟线含 IOPV，不能据此覆盖第 4 轮对当前快照路径的限定结论。出处：[10-27 数据清单](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/data-inventory-20261027.md)；[第 3 轮第 2 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 3 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
+7. **IOPV 的当前缺口。** 第 3 轮直接投影 iopv 被拒绝；第 4 轮核对 l2.snapshot 的 82 列与历史原表的 60 列，没有已确认的 IOPV/NAV 映射。历史快照 510300/2026-06-25 [09:30,09:35) 返回 0 行。当前可访问快照显式列及该 ETF 单日路径没有可提供的已确认 IOPV，FAM-ETF-ARB-002 的该数据项记 unavailable；这不证明全公司、全部供应商、米筐其他接口或嵌套载荷都没有 IOPV。10-27 清单曾登记 ETF 日线和米筐 ETF 分钟线含 IOPV，不能据此覆盖第 4 轮对当前快照路径的限定结论。出处：[10-27 数据清单](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/data-inventory-20261027.md)；[第 3 轮第 2 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[第 4 轮第 3 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round4-checks.md)。
 
-8. **指数权重与申万行业。** RQData index_weights 客户端说明月度更新，日期查询返回无 source_date、effective_date、publication_time 的 Series；第 3 轮七个指数的单日权重可取，但最早覆盖、真实生效/公布时刻、09:35 可见性及无未来回填仍待核。index_weights_ex 是另一种日度自算口径，未替代前者。行业清单包含米筐 83 个行业及 Doris factors.industry_mapping 的申万一、二级；10-29 已下载按当时口径的申万一级。族登记中 T−1 申万成员的使用见第 3 轮第 1 节，不能将现有一级下载表扩为全历史二级签收。出处：[第 3 轮第 1、3 节](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[数据清单·公司库与已有米筐数据](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/data-inventory-20261027.md)。
+8. **指数权重与申万行业。** RQData index_weights 客户端说明月度更新，日期查询返回无 source_date、effective_date、publication_time 的 Series；第 3 轮七个指数的单日权重可取，但最早覆盖、真实生效/公布时刻、09:35 可见性及无未来回填仍待核。index_weights_ex 是另一种日度自算口径，未替代前者。行业清单包含米筐 83 个行业及 Doris factors.industry_mapping 的申万一、二级；10-29 已下载按当时口径的申万一级。族登记中 T−1 申万成员的使用见第 3 轮第 1 节，不能将现有一级下载表扩为全历史二级签收。出处：[第 3 轮第 1、3 节](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-31-round3-feasibility.md)；[数据清单·公司库与已有米筐数据](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/data-inventory-20261027.md)。
 
-9. **米筐全期取数范围。** 已定计划为 2024-01-02 至开始取数时已完整的最近交易日，实际截止日写 manifest；深沪 A 股、不含 B 股、按当日上市退市状态取池，包括之后退市的股票。不复权 1 分钟 OHLC、成交量和成交额。六个指数为 000016 上证 50、000300 沪深 300、000905 中证 500、000852 中证 1000、399006 创业板指、000688 科创 50；期指为 IF/IH/IC/IM 每日主力（rule=0、rank=1）及最后交易日、乘数。已有深市 176 天数据不重取，缺失股票补取。非主力合约分钟线、ETF、转债等不在该计划范围内。本材料仅转写计划范围，不确认正在进行的下载、封存或传输已经完成。出处：[米筐全期取数 PLAN 第 0 节 D1–D4及不在范围内](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/PLAN/2026-10-30-rqdata-minute-full-history.md)；[数据清单·已有米筐数据](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/data-inventory-20261027.md)。
+9. **米筐全期取数范围。** 已定计划为 2024-01-02 至开始取数时已完整的最近交易日，实际截止日写 manifest；深沪 A 股、不含 B 股、按当日上市退市状态取池，包括之后退市的股票。不复权 1 分钟 OHLC、成交量和成交额。六个指数为 000016 上证 50、000300 沪深 300、000905 中证 500、000852 中证 1000、399006 创业板指、000688 科创 50；期指为 IF/IH/IC/IM 每日主力（rule=0、rank=1）及最后交易日、乘数。已有深市 176 天数据不重取，缺失股票补取。非主力合约分钟线、ETF、转债等不在该计划范围内。本材料仅转写计划范围，不确认正在进行的下载、封存或传输已经完成。出处：[米筐全期取数 PLAN 第 0 节 D1–D4及不在范围内](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/PLAN/2026-10-30-rqdata-minute-full-history.md)；[数据清单·已有米筐数据](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/data-inventory-20261027.md)。
 
-10. **股本与参考数据的限定。** Doris 日线、股本、复权、ST、涨跌停价按清单登记；日线最早到 2000 年不代表其他参考表也到同日起点。RQData free_circulation、上市属性、停牌标志、单实际期货合约 close/open_interest 和合约到期属性只完成第 1 轮单日单证券核对，详见下列维度原登记；账户真实可售库存 unavailable，风险暴露的历史版本与发布时点未认证。出处：[数据清单](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/data-inventory-20261027.md)；[第 1 轮数据凭证](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/reviews/2026-10-30-round1-data-checks.json)；[本批维度的数据各项及状态](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)。
+10. **股本与参考数据的限定。** Doris 日线、股本、复权、ST、涨跌停价按清单登记；日线最早到 2000 年不代表其他参考表也到同日起点。RQData free_circulation、上市属性、停牌标志、单实际期货合约 close/open_interest 和合约到期属性只完成第 1 轮单日单证券核对，详见下列维度原登记；账户真实可售库存 unavailable，风险暴露的历史版本与发布时点未认证。出处：[数据清单](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/data-inventory-20261027.md)；[第 1 轮数据凭证](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/reviews/2026-10-30-round1-data-checks.json)；[本批维度的数据各项及状态](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)。
 
 ### 登记口径
 
@@ -41,7 +41,7 @@
 
 ## DIM-AUCTION-CARRY · 竞价需求向连续交易的承接
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-AUCTION-DEMAND 用同一份数据，跟在它后面做。报告建议 a：P0，b：未提及，c：P0。
 
@@ -93,7 +93,7 @@ reported_requirements:
 
 ## DIM-MARKET-BREADTH · 市场宽度、涨跌停扩散与板块分化
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-MARKET-OPEN 用同一份数据，跟在它后面做。报告建议 a：P0，b：P0，c：P0。
 
@@ -151,7 +151,7 @@ reported_requirements:
 
 ## DIM-LIQUIDITY-COMMON · 市场和行业流动性的共同变化
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-MARKET-OPEN 用同一份数据，跟在它后面做。报告建议 a：P0，b：未提及，c：未提及。
 
@@ -187,7 +187,7 @@ reported_requirements:
 
 ## DIM-FUT-LEAD · 期现同步方向与领先滞后状态
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-FUT-BASIS 用同一份数据，跟在它后面做。报告建议 a：P0，b：P0，c：P0。
 
@@ -236,7 +236,7 @@ reported_requirements:
 
 ## DIM-FUT-TERM · 期货期限结构、到期与移仓状态
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-FUT-BASIS 用同一份数据，跟在它后面做。报告建议 a：P1，b：P0，c：未提及。
 
@@ -286,7 +286,7 @@ reported_requirements:
 
 ## DIM-LEADER-OPEN · 事前定义龙头的开盘与信息传播
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-INDUSTRY-FLOW 用同一份数据，跟在它后面做。报告建议 a：P1，b：P0，c：P0。
 
@@ -341,7 +341,7 @@ reported_requirements:
 
 ## DIM-TPLUSONE-INVENTORY · T+1下的可卖库存与隔日释放压力
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-PREV-ACTIVITY 用同一份数据，跟在它后面做。报告建议 a：P1，b：未提及，c：P0。
 
@@ -390,7 +390,7 @@ reported_requirements:
 
 ## DIM-HIST-TRDSIZE · 历史收盘集合竞价异动
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：和 DIM-PREV-ACTIVITY 用同一份数据，跟在它后面做。报告建议 a：未提及，b：未提及，c：P0。
 
@@ -434,7 +434,7 @@ reported_requirements:
 
 ## DIM-FLOAT-CAPACITY · 流通规模、可交易供给与价格离散度
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：未提及。
 
@@ -485,7 +485,7 @@ reported_requirements:
 
 ## DIM-STYLE-STATE · 市值、价值、成长、动量等风格状态
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：P0。
 
@@ -542,7 +542,7 @@ reported_requirements:
 
 ## DIM-TRADING-REGIME · 板块、ST、上市年龄、停复牌与规则版本
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：未提及，c：P0。
 
@@ -595,7 +595,7 @@ reported_requirements:
 
 ## DIM-PRICE-LIMIT · 涨跌停距离、封板历史与供需截断
 
-来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/a6877aadc44a15fdc65b37ad9c8570e1ad4d72e7/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
+来源：[dimensions.yaml](https://github.com/MengerWen/sirui-quant-research/blob/cf028c18e2171d4e60440b379d6b393cb1ca3b48/research/factor-candidates/dimensions.yaml)；priority：`P1`；status：`idea`。
 
 优先级理由原文：用户 2026-10-30 确认：主要起控制作用，都是日线数据，计算 P0 的日线维度时可以一起算。报告建议 a：P0，b：P0，c：P0。
 
