@@ -1,0 +1,540 @@
+{
+  "guard_path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/guard-output/algobench/reports/guard/sse-h4-f40-exclusive-r07_20261031T111623Z_30401f5a243044d18b6375e61089e0d8.json",
+  "guard_sha256": "9a37af47a2b8450580836d410932753d7848c4b3f58d6f3221bc95738e3bbf7a",
+  "guard": {
+    "argv": [
+      "python",
+      "scripts/recover_sse_stock_f40.py",
+      "--manifest",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/manifest.json",
+      "--maximum-positive-edges",
+      "2523898249",
+      "--expected-revision",
+      "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+      "--control",
+      "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07",
+      "--hot",
+      "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07",
+      "--output",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 3687.160349663347,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "python",
+        "scripts/recover_sse_stock_f40.py",
+        "--manifest",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/manifest.json",
+        "--maximum-positive-edges",
+        "2523898249",
+        "--expected-revision",
+        "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07",
+        "--hot",
+        "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07"
+      ],
+      "end_epoch": 1793449070.2668576,
+      "exit_code": 0,
+      "raw_wall_seconds": 3687.1603401862085,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793445383.1065161
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "1600%",
+    "end_ts": "2026-10-31T12:17:50.795648Z",
+    "exit_code": 0,
+    "git_revision": "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+    "guard_error": null,
+    "hostname": "dataserver-1",
+    "killed_by_guard": false,
+    "lock_name": "heavy_task",
+    "memory_high": null,
+    "memory_max": "100G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "sse-h4-f40-exclusive-r07",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+      "peak_bytes": 110469599232
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=22623409108\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=22430038974",
+      "start": "some avg10=0.00 avg60=0.01 avg300=0.00 total=22619997199\nfull avg10=0.00 avg60=0.01 avg300=0.00 total=22426673022"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.9993870560898577,
+      "cpu_system_seconds": 57.553615,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 3685.323836,
+      "cpu_user_seconds": 3627.770221,
+      "io_read_bytes": 1290240,
+      "io_read_operations": 11707,
+      "io_write_bytes": 8511488,
+      "io_write_operations": 1923,
+      "memory_current_end_bytes": 33804288,
+      "memory_peak_bytes": 102835793920,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 3687.5841182284057
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 102835793920,
+    "scope_unit": "guard-sse-h4-f40-exclusive-r07-7637a250.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-10-31T11:16:23.006560Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 3687.5841182284057,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-10-31T08:57:00+08:00",
+          "missing_started": "2026-10-31T08:52:00+08:00",
+          "thaw": "2026-10-31T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse-h4-f40-exclusive-r07-7637a250.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 3.2e-05,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 60071853,
+        "marks": 61,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 3664535178
+      },
+      "enabled": true,
+      "idle_seconds": 22.64057577960193,
+      "last_progress_source": "cgroup_cpu_usage",
+      "last_progress_ts": "2026-10-31T12:17:28.141872Z",
+      "paths": [],
+      "termination_reason": null,
+      "timeout_seconds": 600.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "complete_sha256": "da174888c3f0f7564e8744696be9b78970dbf7374ec91017876eea1e1beb8f8e",
+  "complete": {
+    "schema_version": "sse-stock-f40-recovery-v1",
+    "passed": true,
+    "factor_production_accepted": false,
+    "identity": {
+      "schema_version": "f40-exact-matching-edges-v1",
+      "stock": "2025-07-16/600930",
+      "parameters": {
+        "theta_wall_seconds": 2.1207617101067764,
+        "theta_events": 14602.237856357644,
+        "theta_qty": 0.09953567355091437,
+        "theta_price_ticks": 4.328085122666891,
+        "theta_bbo_ticks": 2.8853900817779268,
+        "theta_marketability_ticks": 2.8853900817779268,
+        "p": 1.0,
+        "f40_episode_wall_seconds": 46.16,
+        "f40_episode_event_gap": 217992,
+        "f40_search_wall_seconds": 31.53,
+        "f40_search_event_gap": 166138,
+        "f40_price_upper_ticks": 1215,
+        "lambda40": 0.01969435181397171
+      },
+      "raw_units_per_tick": 100.0,
+      "episodes_sha256": "0a6687bd1923aaebdd6b35183cc54a307a32de300517118a12fabebc7301030b",
+      "orders_sha256": "7065e15906ec808e202fd46d163c2b494c435f7e09c9e359c8487fb01ebc58f1"
+    },
+    "prepared_manifest_sha256": "3babbc4b94c74bfbf2374c06c6f3abc48a23c7d27b3f571c5b7790eed4009cda",
+    "revision": "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+    "cache_root": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches",
+    "members": [
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.parquet",
+        "sha256": "577e049d4ea9ada2203f5eba8dea503d6d6636c77251a9878aee45e37c8decaf",
+        "bytes": 5058160
+      },
+      {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.json",
+        "sha256": "01c0afd90525a4468b6320be5aad56b9dd04070870be206ef6bdea3d686b0317",
+        "bytes": 1340655
+      }
+    ],
+    "matches": 240272,
+    "planned_peak_bytes": 105250897256,
+    "measurement": {
+      "wall_seconds": 3685.5587053913623,
+      "cpu_seconds": 3683.932253,
+      "effective_cores": 0.9995586958392542,
+      "memory_peak_bytes": 102835793920
+    }
+  },
+  "counts": {
+    "candidates": 6987253562,
+    "retained_candidates": 2703082265,
+    "positive_candidate_degree_by_side": [
+      {
+        "side": "B",
+        "episode": {
+          "node_count": 56591,
+          "edge_count": 179184016
+        },
+        "replacement_order": {
+          "node_count": 246937,
+          "edge_count": 179184016
+        }
+      },
+      {
+        "side": "S",
+        "episode": {
+          "node_count": 187015,
+          "edge_count": 2523898249
+        },
+        "replacement_order": {
+          "node_count": 488167,
+          "edge_count": 2523898249
+        }
+      }
+    ]
+  },
+  "telemetry": [
+    {
+      "count_seconds": 21.556973891332746,
+      "edges": 179184016,
+      "left_nodes": 56591,
+      "peak_rss_bytes": 1698287616,
+      "phase": "counted",
+      "pid": 576957,
+      "right_nodes": 246937,
+      "stock": null,
+      "time": 1793445405.6053104
+    },
+    {
+      "edges": 179184016,
+      "lock_wait_seconds": 7.445365190505981e-05,
+      "peak_rss_bytes": 1698287616,
+      "phase": "lock_acquired",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445405.6058545
+    },
+    {
+      "csr_bytes": 2150434520,
+      "edges": 179184016,
+      "graph_build_seconds": 20.53795688971877,
+      "peak_rss_bytes": 3847868416,
+      "phase": "csr_ready",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445426.1438546
+    },
+    {
+      "component_edges": [
+        179184016
+      ],
+      "components": 1,
+      "edges": 179184016,
+      "largest_component": 0,
+      "largest_component_edges": 179184016,
+      "largest_component_left_nodes": 56581,
+      "largest_component_right_nodes": 241839,
+      "peak_rss_bytes": 3847868416,
+      "phase": "components_ready",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445426.1456022
+    },
+    {
+      "dense": false,
+      "edges": 179184016,
+      "left_nodes": 56581,
+      "objective_build_seconds": 0.6039346698671579,
+      "peak_rss_bytes": 7431901184,
+      "phase": "component_solver",
+      "pid": 576957,
+      "right_nodes": 241839,
+      "solver_seconds": 1.9452713765203953,
+      "stock": null,
+      "time": 1793445428.695329
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 8.627213537693024e-05,
+      "edges": 179184016,
+      "left_nodes": 56581,
+      "objective_and_solve_seconds": 2.7085755318403244,
+      "peak_rss_bytes": 7431901184,
+      "phase": "component_complete",
+      "pid": 576957,
+      "right_nodes": 241839,
+      "stock": null,
+      "time": 1793445428.854698
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 2.7698391266167164,
+      "components": 1,
+      "edges": 179184016,
+      "matches": 56578,
+      "peak_rss_bytes": 7431901184,
+      "phase": "solved",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445428.9136598
+    },
+    {
+      "count_seconds": 171.2185906432569,
+      "edges": 2523898249,
+      "left_nodes": 187015,
+      "peak_rss_bytes": 7431901184,
+      "phase": "counted",
+      "pid": 576957,
+      "right_nodes": 488167,
+      "stock": null,
+      "time": 1793445600.3600285
+    },
+    {
+      "edges": 2523898249,
+      "lock_wait_seconds": 0.00010116398334503174,
+      "peak_rss_bytes": 7431901184,
+      "phase": "lock_acquired",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445600.360819
+    },
+    {
+      "csr_bytes": 40383868024,
+      "edges": 2523898249,
+      "graph_build_seconds": 173.01120646297932,
+      "peak_rss_bytes": 42189692928,
+      "phase": "csr_ready",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445773.372078
+    },
+    {
+      "component_edges": [
+        2523898244,
+        2,
+        2,
+        1
+      ],
+      "components": 4,
+      "edges": 2523898249,
+      "largest_component": 0,
+      "largest_component_edges": 2523898244,
+      "largest_component_left_nodes": 187000,
+      "largest_component_right_nodes": 434541,
+      "peak_rss_bytes": 42189692928,
+      "phase": "components_ready",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793445773.3756862
+    },
+    {
+      "dense": false,
+      "edges": 2523898244,
+      "left_nodes": 187000,
+      "objective_build_seconds": 15.849022151902318,
+      "peak_rss_bytes": 102767673344,
+      "phase": "component_solver",
+      "pid": 576957,
+      "right_nodes": 434541,
+      "solver_seconds": 3267.1043096836656,
+      "stock": null,
+      "time": 1793449057.3414514
+    },
+    {
+      "component": 0,
+      "component_build_seconds": 1.012048440054059,
+      "edges": 2523898244,
+      "left_nodes": 187000,
+      "objective_and_solve_seconds": 3285.835552768782,
+      "peak_rss_bytes": 102767673344,
+      "phase": "component_complete",
+      "pid": 576957,
+      "right_nodes": 434541,
+      "stock": null,
+      "time": 1793449060.2236352
+    },
+    {
+      "component": 87125,
+      "component_build_seconds": 0.0003252476453781128,
+      "edges": 2,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 0.0001477748155593872,
+      "peak_rss_bytes": 102767673344,
+      "phase": "component_complete",
+      "pid": 576957,
+      "right_nodes": 2,
+      "stock": null,
+      "time": 1793449064.9172115
+    },
+    {
+      "component": 98011,
+      "component_build_seconds": 5.042180418968201e-05,
+      "edges": 2,
+      "left_nodes": 2,
+      "objective_and_solve_seconds": 3.574974834918976e-05,
+      "peak_rss_bytes": 102767673344,
+      "phase": "component_complete",
+      "pid": 576957,
+      "right_nodes": 1,
+      "stock": null,
+      "time": 1793449064.9177139
+    },
+    {
+      "component": 141152,
+      "component_build_seconds": 3.0411407351493835e-05,
+      "edges": 1,
+      "left_nodes": 1,
+      "objective_and_solve_seconds": 2.4732202291488647e-05,
+      "peak_rss_bytes": 102767673344,
+      "phase": "component_complete",
+      "pid": 576957,
+      "right_nodes": 1,
+      "stock": null,
+      "time": 1793449064.9178793
+    },
+    {
+      "component_setup_and_solve_wall_seconds": 3291.546849841252,
+      "components": 4,
+      "edges": 2523898249,
+      "matches": 183694,
+      "peak_rss_bytes": 102767673344,
+      "phase": "solved",
+      "pid": 576957,
+      "stock": null,
+      "time": 1793449064.9188805
+    }
+  ]
+}

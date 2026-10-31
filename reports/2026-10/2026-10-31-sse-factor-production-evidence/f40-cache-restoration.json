@@ -1,0 +1,59 @@
+{
+  "observed_epoch": 1793449775.0750306,
+  "original_receipt": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.json",
+  "restore_root": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/restore-check",
+  "files": [
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.parquet",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/restore-check/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.parquet",
+      "bytes": 5058160,
+      "sha256": "577e049d4ea9ada2203f5eba8dea503d6d6636c77251a9878aee45e37c8decaf"
+    },
+    {
+      "source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/matches/3d/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.json",
+      "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/f40-exclusive-r07/restore-check/3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827.json",
+      "bytes": 1340655,
+      "sha256": "01c0afd90525a4468b6320be5aad56b9dd04070870be206ef6bdea3d686b0317"
+    }
+  ],
+  "bytes": 6398815,
+  "matches": 240272,
+  "matched_frame_identity": {
+    "frame": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 240272,
+      "columns": [
+        "episode_id",
+        "replacement_order_id",
+        "episode_end_seq",
+        "replacement_submit_seq",
+        "W"
+      ],
+      "dtypes": {
+        "episode_id": "int64",
+        "replacement_order_id": "int64",
+        "episode_end_seq": "int64",
+        "replacement_submit_seq": "int64",
+        "W": "float64"
+      },
+      "values_sha256": "bb922a44c9188bdf5a26407cd5965997f8d9c0bb24ffbd96a266adac6c5dd903",
+      "null_mask_sha256": "7583421b07fe87eddda803b65c53aa58c52776ead92cb1f19ac19b9f3b71b51a"
+    },
+    "index": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 240272,
+      "columns": [
+        "0"
+      ],
+      "dtypes": {
+        "0": "int64"
+      },
+      "values_sha256": "f991668eed3e95cf7db3b96d2fc4b0b1d22ddb6b3cc328ff2af819ca5caf1ec0",
+      "null_mask_sha256": "9c83a9a159b47c4510eec1963451288af488719ab3d320b3438a03eeb775393e"
+    }
+  },
+  "full_frame_exact": true,
+  "counts_exact": true,
+  "source_retained": true,
+  "factor_production_accepted": false
+}

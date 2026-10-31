@@ -1,0 +1,527 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/solver-tail-r08/result.json",
+  "sha256": "56fe4c9e2042338722012f6cd6fe557c27dd81fa60a4f78dfb940d7542829f51",
+  "result": {
+    "counts": {
+      "candidates": 63324,
+      "positive_candidate_degree_by_side": [
+        {
+          "episode": {
+            "edge_count": 18446,
+            "histogram": [
+              {
+                "degree": 0,
+                "nodes": 2965
+              },
+              {
+                "degree": 20,
+                "nodes": 1
+              },
+              {
+                "degree": 29,
+                "nodes": 1
+              },
+              {
+                "degree": 40,
+                "nodes": 1
+              },
+              {
+                "degree": 80,
+                "nodes": 1
+              },
+              {
+                "degree": 81,
+                "nodes": 1
+              },
+              {
+                "degree": 111,
+                "nodes": 1
+              },
+              {
+                "degree": 128,
+                "nodes": 1
+              },
+              {
+                "degree": 210,
+                "nodes": 1
+              },
+              {
+                "degree": 234,
+                "nodes": 1
+              },
+              {
+                "degree": 242,
+                "nodes": 1
+              },
+              {
+                "degree": 298,
+                "nodes": 1
+              },
+              {
+                "degree": 302,
+                "nodes": 1
+              },
+              {
+                "degree": 303,
+                "nodes": 1
+              },
+              {
+                "degree": 313,
+                "nodes": 3
+              },
+              {
+                "degree": 331,
+                "nodes": 1
+              },
+              {
+                "degree": 377,
+                "nodes": 1
+              },
+              {
+                "degree": 385,
+                "nodes": 1
+              },
+              {
+                "degree": 405,
+                "nodes": 1
+              },
+              {
+                "degree": 501,
+                "nodes": 1
+              },
+              {
+                "degree": 517,
+                "nodes": 1
+              },
+              {
+                "degree": 530,
+                "nodes": 1
+              },
+              {
+                "degree": 539,
+                "nodes": 1
+              },
+              {
+                "degree": 664,
+                "nodes": 1
+              },
+              {
+                "degree": 829,
+                "nodes": 2
+              },
+              {
+                "degree": 830,
+                "nodes": 1
+              },
+              {
+                "degree": 909,
+                "nodes": 1
+              },
+              {
+                "degree": 999,
+                "nodes": 1
+              },
+              {
+                "degree": 1008,
+                "nodes": 1
+              },
+              {
+                "degree": 1372,
+                "nodes": 1
+              },
+              {
+                "degree": 1393,
+                "nodes": 1
+              },
+              {
+                "degree": 1462,
+                "nodes": 1
+              },
+              {
+                "degree": 1549,
+                "nodes": 1
+              }
+            ],
+            "node_count": 3000
+          },
+          "replacement_order": {
+            "edge_count": 18446,
+            "histogram": [
+              {
+                "degree": 0,
+                "nodes": 839
+              },
+              {
+                "degree": 1,
+                "nodes": 75
+              },
+              {
+                "degree": 2,
+                "nodes": 211
+              },
+              {
+                "degree": 3,
+                "nodes": 78
+              },
+              {
+                "degree": 4,
+                "nodes": 104
+              },
+              {
+                "degree": 5,
+                "nodes": 170
+              },
+              {
+                "degree": 6,
+                "nodes": 69
+              },
+              {
+                "degree": 7,
+                "nodes": 510
+              },
+              {
+                "degree": 8,
+                "nodes": 158
+              },
+              {
+                "degree": 9,
+                "nodes": 44
+              },
+              {
+                "degree": 10,
+                "nodes": 39
+              },
+              {
+                "degree": 11,
+                "nodes": 17
+              },
+              {
+                "degree": 12,
+                "nodes": 145
+              },
+              {
+                "degree": 13,
+                "nodes": 79
+              },
+              {
+                "degree": 14,
+                "nodes": 66
+              },
+              {
+                "degree": 15,
+                "nodes": 203
+              },
+              {
+                "degree": 16,
+                "nodes": 106
+              },
+              {
+                "degree": 17,
+                "nodes": 4
+              },
+              {
+                "degree": 18,
+                "nodes": 26
+              },
+              {
+                "degree": 19,
+                "nodes": 11
+              },
+              {
+                "degree": 21,
+                "nodes": 3
+              },
+              {
+                "degree": 22,
+                "nodes": 2
+              },
+              {
+                "degree": 23,
+                "nodes": 40
+              },
+              {
+                "degree": 24,
+                "nodes": 1
+              }
+            ],
+            "node_count": 3000
+          },
+          "side": "S"
+        }
+      ],
+      "positive_candidate_margin_by_side": [
+        {
+          "episode": {
+            "best": {
+              "count": 35,
+              "quantiles": {
+                "0.0": 0.6564636822722932,
+                "0.25": 0.8473647911054978,
+                "0.5": 0.9206840646528966,
+                "0.75": 0.9715904659128748,
+                "0.9": 0.9861957375146367,
+                "0.99": 0.9962812313990823,
+                "1.0": 0.996679380453959
+              },
+              "total": 31.325084816746052
+            },
+            "gap": {
+              "count": 35,
+              "quantiles": {
+                "0.0": 2.259643421542723e-05,
+                "0.25": 0.0007916890466360682,
+                "0.5": 0.0033688538813086977,
+                "0.75": 0.07391764658097316,
+                "0.9": 0.12807972253326558,
+                "0.99": 0.26034871846074636,
+                "1.0": 0.2962596857529113
+              },
+              "total": 1.4248221414956364
+            },
+            "second": {
+              "count": 35,
+              "quantiles": {
+                "0.0": 0.46582448855516,
+                "0.25": 0.7763478249596967,
+                "0.5": 0.8991076100169597,
+                "0.75": 0.9688623453509341,
+                "0.9": 0.9779612954980001,
+                "0.99": 0.9946411329303951,
+                "1.0": 0.9966111275420826
+              },
+              "total": 29.900262675250413
+            },
+            "tied_best_nodes": 0
+          },
+          "matched_edges": 35,
+          "replacement_order": {
+            "best": {
+              "count": 2161,
+              "quantiles": {
+                "0.0": 0.020574044192922452,
+                "0.25": 0.21106403848459268,
+                "0.5": 0.7183332457854917,
+                "0.75": 0.868984314619757,
+                "0.9": 0.8972535647251372,
+                "0.99": 0.9852574204381932,
+                "1.0": 0.996679380453959
+              },
+              "total": 1249.0129863509424
+            },
+            "gap": {
+              "count": 2086,
+              "quantiles": {
+                "0.0": 1.0642027885310323e-06,
+                "0.25": 0.013902124146090766,
+                "0.5": 0.05175218703281953,
+                "0.75": 0.07389625135430233,
+                "0.9": 0.2070984632222454,
+                "0.99": 0.7627997363770865,
+                "1.0": 0.966113037878491
+              },
+              "total": 190.0100162970408
+            },
+            "second": {
+              "count": 2086,
+              "quantiles": {
+                "0.0": 0.01981182679980879,
+                "0.25": 0.14711631050355017,
+                "0.5": 0.6327133169958701,
+                "0.75": 0.8059515601945024,
+                "0.9": 0.8409451745106211,
+                "0.99": 0.9148220437571922,
+                "1.0": 0.971413035626976
+              },
+              "total": 1040.2221339765933
+            },
+            "tied_best_nodes": 0
+          },
+          "side": "S"
+        }
+      ],
+      "retained_candidates": 18446
+    },
+    "diagnostic": true,
+    "episodes": 3000,
+    "factor_production_accepted": false,
+    "numpy_version": "2.4.6",
+    "orders": 3000,
+    "prepared_manifest_sha256": "3babbc4b94c74bfbf2374c06c6f3abc48a23c7d27b3f571c5b7790eed4009cda",
+    "results": [
+      {
+        "all_assignments_exact": true,
+        "columns": 2196,
+        "edges": 18481,
+        "input_arrays": [
+          {
+            "dtype": "int32",
+            "sha256": "920da45c9c14941c179b0adced4c0fcae9d68fdb8fdfae33b24d0a11db0d3832",
+            "shape": [
+              36
+            ]
+          },
+          {
+            "dtype": "int32",
+            "sha256": "a8e9d75ba418db46a11f94d6feacd97c33ec28260c57a752e1339bae17e4fa11",
+            "shape": [
+              18481
+            ]
+          },
+          {
+            "dtype": "float64",
+            "sha256": "fb90aa86a181bcde56777587e7d7025b5c2e1071bcf7d08164d4bfa99dce566e",
+            "shape": [
+              18481
+            ]
+          }
+        ],
+        "records": [
+          {
+            "backend": "numba",
+            "cpu_seconds": 4.686899999994942e-05,
+            "repeat": 0,
+            "wall_seconds": 4.907138645648956e-05,
+            "warmup": true
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.000295626999999965,
+            "repeat": 0,
+            "wall_seconds": 0.00029520876705646515,
+            "warmup": true
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.00017478799999992578,
+            "repeat": 1,
+            "wall_seconds": 0.00017465464770793915,
+            "warmup": false
+          },
+          {
+            "backend": "numba",
+            "cpu_seconds": 4.558900000006805e-05,
+            "repeat": 1,
+            "wall_seconds": 4.55416738986969e-05,
+            "warmup": false
+          },
+          {
+            "backend": "numba",
+            "cpu_seconds": 3.695999999997479e-05,
+            "repeat": 2,
+            "wall_seconds": 3.696046769618988e-05,
+            "warmup": false
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.0001527080000000014,
+            "repeat": 2,
+            "wall_seconds": 0.00015254318714141846,
+            "warmup": false
+          }
+        ],
+        "rows": 35,
+        "selected_columns_sha256": "e1d7e250bb0ef4de2cfad9a9d9ab98c6f31664403de46a023de086935aca6d3f"
+      },
+      {
+        "all_assignments_exact": true,
+        "columns": 2196,
+        "edges": 18481,
+        "input_arrays": [
+          {
+            "dtype": "int64",
+            "sha256": "5c0dcabbc87f3db9c4a4623d947aee841ee57f633593373a7ba9106d60e0746f",
+            "shape": [
+              36
+            ]
+          },
+          {
+            "dtype": "int64",
+            "sha256": "8d41b2439c83456529ab6fa10ae260918eaa7b6334140f5b8d24508cfe38bce0",
+            "shape": [
+              18481
+            ]
+          },
+          {
+            "dtype": "float64",
+            "sha256": "fb90aa86a181bcde56777587e7d7025b5c2e1071bcf7d08164d4bfa99dce566e",
+            "shape": [
+              18481
+            ]
+          }
+        ],
+        "records": [
+          {
+            "backend": "numba",
+            "cpu_seconds": 0.0028742419999999713,
+            "repeat": 0,
+            "wall_seconds": 0.0028737690299749374,
+            "warmup": true
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.0002553570000000116,
+            "repeat": 0,
+            "wall_seconds": 0.00025519728660583496,
+            "warmup": true
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.00018843799999990196,
+            "repeat": 1,
+            "wall_seconds": 0.00018838606774806976,
+            "warmup": false
+          },
+          {
+            "backend": "numba",
+            "cpu_seconds": 3.865000000002894e-05,
+            "repeat": 1,
+            "wall_seconds": 3.863126039505005e-05,
+            "warmup": false
+          },
+          {
+            "backend": "numba",
+            "cpu_seconds": 3.351900000003738e-05,
+            "repeat": 2,
+            "wall_seconds": 3.349967300891876e-05,
+            "warmup": false
+          },
+          {
+            "backend": "scipy",
+            "cpu_seconds": 0.00016883800000000448,
+            "repeat": 2,
+            "wall_seconds": 0.00016872398555278778,
+            "warmup": false
+          }
+        ],
+        "rows": 35,
+        "selected_columns_sha256": "e1d7e250bb0ef4de2cfad9a9d9ab98c6f31664403de46a023de086935aca6d3f"
+      }
+    ],
+    "revision": "5a7745ac1e43f953db67d663fd1155e2aaedf99f",
+    "schema_version": "sse-f40-solver-tail-diagnostic-v1",
+    "scipy_version": "1.18.0",
+    "subset_identity": {
+      "episodes_sha256": "f5cbcbfe48b69f63bd5fa4a7a1f6a6a883bbbe3fbf8cad46fcce10a8ce03ede1",
+      "orders_sha256": "5d09bbcc8ac93a869680d0e0409f3ee30a126b1b700fe4e172f34472653c7eb9",
+      "parameters": {
+        "f40_episode_event_gap": 217992,
+        "f40_episode_wall_seconds": 46.16,
+        "f40_price_upper_ticks": 1215,
+        "f40_search_event_gap": 166138,
+        "f40_search_wall_seconds": 31.53,
+        "lambda40": 0.01969435181397171,
+        "p": 1.0,
+        "theta_bbo_ticks": 2.8853900817779268,
+        "theta_events": 14602.237856357644,
+        "theta_marketability_ticks": 2.8853900817779268,
+        "theta_price_ticks": 4.328085122666891,
+        "theta_qty": 0.09953567355091437,
+        "theta_wall_seconds": 2.1207617101067764
+      },
+      "raw_units_per_tick": 100.0,
+      "schema_version": "f40-exact-matching-edges-v1",
+      "stock": "2025-07-16/600930"
+    },
+    "wall_seconds": 0.09864824637770653
+  }
+}
