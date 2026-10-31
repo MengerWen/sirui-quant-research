@@ -210,6 +210,51 @@ def project(preflight, complete):
             '工期为计算业务时间，按实际启动日期另计交易冻结和外部等待'])
 
 
+def cold_read_scenario(args,preflight,complete):
+    path = production.MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027/sql-grade-workload-r11-shared-b100-current-3.json'
+    source,digest = production.publication().read_json(path,with_sha256=True)
+    if (digest!='096d43afea99bb3c796711bc33caabdb43d12b0feacd7b0c62e0fd7403999a42'
+            or source['configuration']['limit']!=3 or source['page_workload_target']!=1.
+            or {table['parser_threads_per_query'] for row in source['records'] for table in row['telemetry']['tables']}!={4}):
+        raise ValueError('历史冷供给的来源、账户额度或解析线程不匹配')
+    throughput = sum(row['rows'] for row in source['records'])/sum(row['seconds'] for row in source['records'])
+    proxy = {row['date']:row['proxy'] for row in preflight['workload']['days']}
+    samples = []
+    for row in complete['accepted']:
+        day = row['date']
+        clock = json.loads((args.hot/'clocks'/day/'clock.json').read_text(encoding='utf-8'))
+        samples.append(dict(date=day,clock_rows=sum(query['read_rows'] for query in clock['queries']),
+            scoring_rows=sum(query['read_rows'] for query in row['worker']['queries'])))
+    scale = sum(proxy.values())/sum(proxy[row['date']] for row in samples)
+    full_rows = sum(row['clock_rows']+row['scoring_rows'] for row in samples)*scale
+    return dict(source_path=str(path),source_sha256=digest,dates=[row['date'] for row in source['records']],
+        sql_limit=3,parser_threads=4,measured_rows_per_second=throughput,samples=samples,
+        extrapolated_read_rows=full_rows,whole_period_supply_hours=full_rows/throughput/3600,
+        interpretation='历史首次读取吞吐下的两遍供给情景；已测并发吞吐，不再除以三；非物理下限',
+        narrower_clock_projection_included=True,server_cache_state_unverified=True)
+
+
+def verify_recovery(args,preflight):
+    pub = production.publication()
+    identity = pub.read_json(args.output/'factor-bank/run_identity.json')
+    store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=pub)
+    first = production.counter()
+    records = []
+    class NoCompute:
+        def __getattr__(self,name):
+            raise ValueError('已签收日恢复不应访问取数或计算资源：'+name)
+    for day in preflight['dates']:
+        called = []
+        result = production.collect_day(args,preflight,store,NoCompute(),day,lambda:called.append(day))
+        if result['existing'] is None or called!=[day]:
+            raise ValueError('已签收日未从正式恢复分支复用')
+        records.append(dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
+            reused=True,measurement=production.delta(result['first'])))
+    return production.save(args,Path('recovery')/(args.attempt+'.json'),dict(passed=True,
+        records=records,measurement=production.delta(first),raw_queries=0,stock_recomputations=0,
+        scope='三个真实完整日的来源、对象内容、日签收与正式 collect_day 恢复分支；未代替 601 日恢复规模测量'))
+
+
 def measurement_preflight(args):
     value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
     source = value['revision']
@@ -217,7 +262,9 @@ def measurement_preflight(args):
         cwd=production.ROOT,text=True).splitlines()
     allowed = {'scripts/benchmark_sse_public340_factor_production.py',
         'scripts/tests/test_benchmark_sse_public340_factor_production.py'}
-    if any(name not in allowed and not name.startswith('reports/') for name in changed):
+    if any(name not in allowed and not name.startswith('reports/')
+            and not (name.endswith('.md') and name.startswith(('PLAN/','docs/','research/')))
+            for name in changed):
         raise ValueError('三日生产之后的计算依赖改变，不能直接沿用测速收据')
     frozen = copy(args)
     frozen.expected_revision = source
@@ -229,15 +276,19 @@ def measurement_preflight(args):
 
 
 def main(argv=None):
-    parser = production.parser(commands=('accept','project'))
+    parser = production.parser(commands=('accept','project','recover'))
     parser.add_argument('--baseline-output',type=Path)
     args = parser.parse_args(argv)
     production.revision(args.expected_revision)
     preflight = measurement_preflight(args)
     if args.command=='accept':
         return independent_acceptance(args,preflight)
+    if args.command=='recover':
+        return verify_recovery(args,preflight)
     complete = production.publication().read_json(args.output/'complete.json')
     value = project(preflight,complete)
+    value['cold_read_scenario'] = cold_read_scenario(args,preflight,complete)
+    value['point_hours'] = max(value['point_hours'],value['cold_read_scenario']['whole_period_supply_hours'])
     value['storage'] = production.check_storage(args)
     return production.save(args,Path('projection.json'),value)
 
