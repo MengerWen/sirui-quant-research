@@ -89,7 +89,8 @@ data:
   coverage: 沪深股票
   point_in_time: true
   note: 沪市最终撮合记录位置待核，不由窄窗无记录推断无竞价 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
-  status: to_check
+    本轮2026-10-31核到600000/2026-06-30，09:25:01.280共118笔214700股，价格8.69等于日线open；验证范围仅该样本字段，最终竞价量及实时到达不在本条签收内。凭证：reviews/2026-10-31-round3-feasibility.json。
+  status: verified
   history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
 - source: 公司开盘集合竞价快照
   fields:

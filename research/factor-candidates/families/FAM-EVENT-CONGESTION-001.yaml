@@ -49,6 +49,11 @@ data:
   point_in_time: true
   note: 覆盖不明不得把缺报公司计为无公告
   status: to_check
+- source: RQData get_announcement 的分钟级首次公开时间字段
+  fields:
+  - 分钟级首次公开时间
+  status: unavailable
+  note: 2026-10-31核实际客户端3.5.3.1全字段及000001/2026-04-30样本：只有日精度info_date、秒精度入库create_tm/rice_create_tm，无分钟首发字段；不代表PIT财务或其他公司认可来源也不可得。见reviews/2026-10-31-round3-feasibility.json。
 computed_forms:
 - raw
 - ts_zscore_own_history
