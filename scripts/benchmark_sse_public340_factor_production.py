@@ -10,6 +10,7 @@ import subprocess
 
 import _bootstrap
 import numpy as np
+import pandas as pd
 
 import run_sse_public340_factor_production as production
 from algobench.artifact_io import publish_file
@@ -43,6 +44,36 @@ def exact_values(actual, expected):
         |(np.isnan(left)&np.isnan(right))))
 
 
+def compare_baseline(args, preflight):
+    if args.baseline_output is None:
+        return None
+    pub = production.publication()
+    stores = []
+    for root in (args.baseline_output,args.output):
+        identity = pub.read_json(root/'factor-bank/run_identity.json')
+        if identity['canonical_dates']!=preflight['dates'] or identity['runtime_sha256']!=preflight['runtime_sha256']:
+            raise ValueError('三日对照的范围或冻结参数改变')
+        stores.append(ReceiptStore(root/'factor-bank',args.hot/'comparison',identity,preflight['manifest'],publisher=pub))
+    args.hot.joinpath('comparison').mkdir(exist_ok=True)
+    compared = []
+    for day in preflight['dates']:
+        panels,stocks = [],[]
+        for store in stores:
+            receipt = store.load(day,'model328')
+            if receipt is None:
+                raise ValueError('三日对照存在未签收日期')
+            panels.append(source_panel_frame(store,next(row for row in receipt['artifacts'] if row['role']=='panel')))
+            stocks.append(store.read_json(Path('stock_diagnostics')/(day+'.json'))['stocks'])
+        pd.testing.assert_frame_equal(*panels,check_exact=True)
+        scientific = lambda rows:[{key:row.get(key) for key in
+            ('code','status','reason','input_rows','events','orders','audit','pair_counts','special_positive_gap_edges','censoring')}
+            for row in rows]
+        if scientific(stocks[0])!=scientific(stocks[1]):
+            raise ValueError('并行建钟改变逐股科学身份或候选计数')
+        compared.append(dict(date=day,rows=len(panels[0]),columns=340,values_exact=True,order_audits_exact=True))
+    return dict(baseline_output=str(args.baseline_output),compared=compared,passed=True)
+
+
 def independent_acceptance(args, preflight):
     day = '2024-10-29'
     if day not in preflight['dates']:
@@ -67,6 +98,7 @@ def independent_acceptance(args, preflight):
     initialize_worker(*initargs)
     references,queries,artifacts = [],[],[]
     first = production.counter()
+    baseline = compare_baseline(args,preflight)
     audit_root = args.hot/'independent-order-audits'
     for item in production.read_stocks(day,selected,queries):
         lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='independent-reference')
@@ -117,6 +149,7 @@ def independent_acceptance(args, preflight):
         independent_codes=selected,heavy_codes=heavy,reference_mode='reference',compared_columns=340,
         values_exact=True,nan_positions_exact=True,order_audits_exact=True,
         production_workers=16,reverse_workers=4,reversed_priority=list(reversed(heavy)),
+        baseline_comparison=baseline,
         references=references,reversed_stocks=reversed_rows,audit_artifacts=artifacts,
         queries=queries,reverse_queries=reverse_queries,measurement=production.delta(first)))
 
@@ -197,6 +230,7 @@ def measurement_preflight(args):
 
 def main(argv=None):
     parser = production.parser(commands=('accept','project'))
+    parser.add_argument('--baseline-output',type=Path)
     args = parser.parse_args(argv)
     production.revision(args.expected_revision)
     preflight = measurement_preflight(args)

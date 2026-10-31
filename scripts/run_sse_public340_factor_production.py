@@ -26,7 +26,7 @@ from algobench.formal_factor_run_schedule import ReceiptStore, business_clock, S
 from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
 from algobench.formal_factor_resources import observe_scope_resources, staging_bytes
 from algobench.formal_sse_production import production_manifest, initialize_worker, score_stock
-from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns
+from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, stock_clock_part
 from algobench.formal_sse_inputs import context_plan, FIELDS
 from algobench.formal_sse_calibration_records import cleaned
 from algobench.formal_sse_runtime import validate_sse_runtime, verify_sse_resolvers
@@ -194,8 +194,21 @@ def ensure_clock(args, preflight, day, shared=None):
         data_time_upper_bound=day+' 09:35:00')
     from contextlib import nullcontext
     with shared.extraction(4) if shared else nullcontext():
+        parts = []
         for item in iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row))):
-            stream.consume(item)
+            if not item.input_rows:
+                continue
+            if shared is None:
+                stream.consume(item)
+                continue
+            while True:
+                future = shared.try_submit(max(16*1024**2,item.input_rows*4096),stock_clock_part,item)
+                if future is not None:
+                    parts.append(future)
+                    break
+                shared.wait_change()
+        for part in parts:
+            stream.merge(part.result())
     clocks,proof = stream.finish()
     if set(clocks) != set(range(1,7)):
         raise ValueError('沪市完整上下文未覆盖六频道')

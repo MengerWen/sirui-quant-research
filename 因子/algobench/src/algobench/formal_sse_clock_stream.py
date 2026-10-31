@@ -31,6 +31,21 @@ def clock_source_identity(item):
     return content_hash(result)
 
 
+def stock_clock_part(item):
+    frames = {name:getattr(item,name) for name in FIELDS}
+    channels = {int(value) for frame in frames.values() for value in frame.channel_no.unique()}
+    if not channels:
+        return None
+    if len(channels)!=1:
+        raise ValueError('streaming clock stock spans channels')
+    channel = channels.pop()
+    source = clock_source_identity(item)
+    index = build_channel_index(frames['trade'],frames['order'],frames['cancel'],
+        day=item.date,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=source)
+    return dict(date=item.date,code=item.code,channel=channel,source=source,index=index,
+        input_rows=sum(len(frame) for frame in frames.values()))
+
+
 class StreamingEquityClock:
     """订单身份按股票隔离，出生和残单支持先逐股计算，再按频道精确合并。"""
     def __init__(self, day):
@@ -42,20 +57,19 @@ class StreamingEquityClock:
     def consume(self, item):
         if item.date != self.day:
             raise ValueError('streaming clock date differs')
-        if item.code in self.sources:
-            raise ValueError('duplicate streaming clock stock')
-        frames = {name:getattr(item,name) for name in FIELDS}
-        channels = {int(value) for frame in frames.values() for value in frame.channel_no.unique()}
-        if not channels:
+        self.merge(stock_clock_part(item))
+
+    def merge(self, part):
+        if part is None:
             return
-        if len(channels) != 1:
-            raise ValueError('streaming clock stock spans channels')
-        channel = channels.pop()
-        self.sources[item.code] = clock_source_identity(item)
-        self.stock_rows[item.code] = sum(len(frame) for frame in frames.values())
-        value = build_channel_index(frames['trade'],frames['order'],frames['cancel'],
-            day=self.day,channel_no=channel,clock=EQUITY_CLOCK,input_sha256=self.sources[item.code])
-        self.parts[channel].append(value)
+        if part['date']!=self.day:
+            raise ValueError('streaming clock date differs')
+        code = part['code']
+        if code in self.sources:
+            raise ValueError('duplicate streaming clock stock')
+        self.sources[code] = part['source']
+        self.stock_rows[code] = part['input_rows']
+        self.parts[part['channel']].append(part['index'])
 
     def finish(self):
         proof = dict(schema_version='sse-streaming-equity-clock-v1', date=self.day,

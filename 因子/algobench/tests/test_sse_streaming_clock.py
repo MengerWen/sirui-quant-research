@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns
+from algobench.formal_sse_clock_stream import StreamingEquityClock, clock_columns, stock_clock_part
 from algobench.sse_channel_sequence import build_channel_index, EQUITY_CLOCK
 
 DAY = '2024-10-29'
@@ -62,3 +62,19 @@ def test_streaming_clock_isolated_channels_and_duplicate_stock_rejection():
 def test_clock_query_uses_only_required_fields_and_keeps_cancel_cutoff():
     assert clock_columns()['cancel'] == ('seq','channel_no','code','data_time')
     assert all('price' not in columns and 'qty' not in columns for columns in clock_columns().values())
+
+
+def test_independently_built_stock_parts_merge_identically_in_reverse_order():
+    items = [stock('600000',1,0),stock('600001',1,50),stock('688000',2,0)]
+    serial,parallel = StreamingEquityClock(DAY),StreamingEquityClock(DAY)
+    for item in items:
+        serial.consume(item)
+    for part in reversed([stock_clock_part(item) for item in items]):
+        parallel.merge(part)
+    left,proof = serial.finish()
+    right,other = parallel.finish()
+    assert proof==other
+    for channel in left:
+        assert left[channel].identity==right[channel].identity
+        for name in ('births','residuals','observed'):
+            np.testing.assert_array_equal(getattr(left[channel],name),getattr(right[channel],name))
