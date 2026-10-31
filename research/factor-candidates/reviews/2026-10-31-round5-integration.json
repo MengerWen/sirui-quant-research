@@ -484,5 +484,17 @@
     "model": "gpt-6.1-sol",
     "effort": "xhigh",
     "additional_model_calls": 0
+  },
+  "B": {
+    "preregister": "PLAN/factor_preregister_candidates_batch1_v1.yaml",
+    "sha256": "fb6e883d2a67d005568df1ac23a75eaad7304ce3f28e99287bd36b75e596eae2",
+    "records": 49,
+    "batch_1a": 33,
+    "batch_1b": 16,
+    "market": 13,
+    "shared_loader_pass": true,
+    "definitions_exact": true,
+    "columns_unique": true,
+    "compute_plan": "PLAN/2026-10-31-factor-candidates-batch1-compute.md"
   }
 }

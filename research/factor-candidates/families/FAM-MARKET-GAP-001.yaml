@@ -15,7 +15,7 @@ logic:
 
     隔夜系统性信息会让大量股票同向跳空；连续竞价开始后，做市式流动性、风险调整和指数篮子交易决定这次共同冲击是被快速吸收还是继续扩散。系统性流越强，单股算法流越可能只是市场 beta 的一部分。'
   observation: '主量为 T-1 已确定的沪深 A 股名单里，各股机械调整后开盘跳空的等权截面中位数，用当日日线 open 和开盘前已知有效参考昨收，计算 (open / 有效参考昨收 - 1) × 10000，单位
-    bp。只使用 09:35 前已经形成且已收到的开盘价；当日其他日线字段不作输入。指数跳空保留为变体：报告a的中证全指首根已完成分钟线 open 相对 T-1 收盘，未拉取时事先固定沪深300；报告b的宽基指数隔夜开盘收益。市场值当天对所有股票相同；报告b逐目标剔除本股的口径不用于本主定义。（第
+    bp。只使用 09:35 前已经形成且已收到的开盘价；当日其他日线字段不作输入。指数跳空保留为变体：固定沪深300（000300.XSHG）日线开盘价相对T-1收盘；报告b的宽基指数隔夜开盘收益。市场值当天对所有股票相同；报告b逐目标剔除本股的口径不用于本主定义。（第
     2 轮审核修改，用户 2026-10-31 确认）
 
 
@@ -56,11 +56,11 @@ availability:
   - T 日 09:35 前已形成且实际收到的日线 open
   - T 日开盘前已知有效参考昨收及机械调整资料
   - 固定宽基指数T-1收盘点位
-  - 当日09:31标签首根已完成且已收到的分钟线open；结束标签仍须按指数核对
   - 指数历史序列截至T-1
   - 宽基指数前一交易日收盘与当日开盘
   - 宽基指数 09:30–09:35 已完成分钟线
   - 全市场股票 09:30–09:35 的已发生价格和成交
+  - 沪深300日线open在09:30开盘形成，最晚09:35已收到；T日其他指数日线字段不参与
 data:
 - source: 公司股票日线、证券名单及机械调整参考
   fields:
@@ -74,15 +74,15 @@ data:
   point_in_time: true
   status: per_inventory_1027
   note: 依据 data-inventory-20261027.md 公司库股票日线和参考数据；T日只读开盘价，不读当日最终高低收量。
-- source: RQData指数1分钟线
+- source: RQData get_price 1d 沪深300指数
   fields:
   - open
   - close
-  frequency: 1m
-  history_from: 按实际指数可得起点，附件未逐品种核实
-  coverage: market
+  frequency: 1d
+  history_from: 热身期起至实际完整截止日（运行manifest冻结）
+  coverage: 000300.XSHG
   point_in_time: true
-  note: 要求使用当时已收到的首分钟记录；首分钟open是否等于官方开盘点位须核，不能用最终日线反填；PIT字段表示所要求的计算合同，不表示已验收。
+  note: 只用T日开盘价和T-1收盘；3日首分钟对照见round5-checks。合并报告b的五分钟共同收益属于MARKET-ABSORB，不由本批计算。
   status: to_check
 - source: RQData 指数 1m
   fields:
@@ -113,7 +113,7 @@ overlap:
   note: 旧列量个股订单附近价格趋势的算法加权命中；本族加入昨收至今开这一隔夜区间及外部指数共同状态。
   measured_max_abs_corr: null
 cost: C0
-download_estimate: 宽基指数分钟线随既定RQData任务读取；若未含中证全指则新增这一品种，下载完成状态待核。
+download_estimate: 优先复用指数日线；必要时在wenjie按单连接约定取沪深300日线，分钟线仅作3日开盘核对。
 sources:
 - type: theory
   authors: Markus K. Brunnermeier; Lasse Heje Pedersen
@@ -189,9 +189,10 @@ variants:
   dropped_reason: P08：族逻辑未提出逐日变化，不登记change_vs_prev_day
 - variant_id: VAR-MARKET-GAP-001-04
   family_id: FAM-MARKET-GAP-001
-  definition: 固定沪深300指数000300.XSHG首根已完成且实际收到分钟线open相对T-1收盘的跳空：(open/前收−1)×10000，单位bp；端点不得晚于09:35，指数/前收缺失或分母非正时缺失。
+  definition: 固定沪深300指数000300.XSHG日线开盘价相对T-1收盘的跳空：(open/前收−1)×10000，单位bp；当日仅用09:35前已形成的开盘价，指数/前收缺失或分母非正时缺失；开算前3日核对日线开盘与首根分钟线开盘，一例不等则本变体暂停。
   inputs:
-  - 固定指数T-1收盘：最晚T-1收盘
-  - 固定指数当日第一根分钟线open：已完成且实际到达，最晚09:35
+  - 沪深300指数000300.XSHG日线open：当日09:30开盘形成，最晚09:35已收到
+  - 沪深300指数T-1收盘；历史数据截至T-1
   computed_form: raw
-  basis: 族observation：“指数跳空保留为变体”；原报告a主定义的中证全指/沪深300固定退路。；第3轮审核第2节，用户2026-10-31确认。
+  basis: 族observation：“指数跳空保留为变体”；原报告a主定义的中证全指/沪深300固定退路。；第3轮审核第2节，用户2026-10-31确认。 第4轮审核第4.3节：改用指数日线开盘价，3日核对后启用。
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml

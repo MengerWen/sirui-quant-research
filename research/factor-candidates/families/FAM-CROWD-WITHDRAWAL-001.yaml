@@ -194,3 +194,4 @@ variants:
   - f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
   - f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
   dropped_reason: P15：族逻辑未提出逐日变化，不登记change_vs_prev_day
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml

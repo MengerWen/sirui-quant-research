@@ -101,3 +101,4 @@ variants:
   computed_form: vs_prior_window
   basis: 族computed_forms：vs_prior_window。
   dropped_reason: P07：离散状态量不登记vs_prior_window
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml

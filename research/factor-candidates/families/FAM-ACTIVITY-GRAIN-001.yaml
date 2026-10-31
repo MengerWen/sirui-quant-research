@@ -173,3 +173,4 @@ variants:
   inputs: *id001
   computed_form: raw
   basis: 族observation报告b：“前一日及过去若干日的成交额除以成交笔数”。；第3轮审核第2节，用户2026-10-31确认。
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml

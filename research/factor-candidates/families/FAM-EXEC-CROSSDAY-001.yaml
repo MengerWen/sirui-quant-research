@@ -284,3 +284,4 @@ variants:
   - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
   - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
   dropped_reason: P14：主量已登记自身历史标准化，不再登记vs_prior_window
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml

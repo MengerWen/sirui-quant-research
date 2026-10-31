@@ -1,0 +1,1487 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch1_v1_20261031
+mutation_policy: versioned_frozen_contract
+review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+decision_time: 09:35
+counts:
+  total: 49
+  market: 13
+  batch_1a: 33
+  batch_1b: 16
+  batch_1a_market: 3
+  batch_1b_market: 10
+research_scope:
+  batch_1a: 至少81个前置交易日热身起点至Doris日线和RQ参考均完整的最近交易日；实际截止写manifest
+  batch_1b: 2024-01-02至2026-06-30；等待两市601日完整签收
+  universe: 沿用两市因子库同一逐日PIT规则；2026-06-30之后继续同规则；不以最新存续名单回填
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  daily:
+    source: DorisL1 l1.daily_bar
+    fields:
+    - open
+    - prev_close
+    - close
+    - high
+    - low
+    - volume
+    - total_turnover
+    - num_trades
+    - limit_up
+    - limit_down
+    source_code: 因子/algobench/src/algobench/anchors/l1_io.py
+    latest: 历史完整日线最晚T-1收盘；T日只允许open及开盘前有效参考昨收
+    dataset_identity: 逐日读取；实际provider/fetched_at/载荷SHA与覆盖绑定在运行manifest
+    source_code_sha256: e1d21a25ae118be6c2358035eeea68675c69f84a11512b627dfed829722c57e3
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  shares:
+    source: DorisL1 l1.share_structure
+    fields:
+    - circulation_a
+    source_code: 因子/algobench/src/algobench/anchors/l1_io.py
+    latest: 截至T-1已生效且当时已知的稀疏as-of股本，须有起点前合法锚
+    dataset_identity: 运行manifest逐源冻结；无合法历史锚则缺失
+    source_code_sha256: e1d21a25ae118be6c2358035eeea68675c69f84a11512b627dfed829722c57e3
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  adjustments:
+    source: DorisL1 l1.adjustment_factor及开盘前有效参考价
+    fields:
+    - ex_cum_factor
+    - prev_close
+    source_code: 因子/algobench/src/algobench/anchors/l1_io.py
+    latest: 历史决策日已生效且当时已知；禁止用最终复权锚回填
+    dataset_identity: 运行manifest冻结稀疏历史和输入SHA；未核验PIT字段不得使用
+    source_code_sha256: e1d21a25ae118be6c2358035eeea68675c69f84a11512b627dfed829722c57e3
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  industry:
+    source: RQData get_instrument_industry 申万一级历史月末快照
+    fields:
+    - industry_name
+    - industry_code
+    - snapshot_date
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_industry_dataset.py
+    latest: D-1之前最近一个月末；严格snapshot_date < D-1，不用latest回填
+    dataset_identity: 既有176日深市manifest原SHA=38c673f1dbe74e95fa696149aab3ee1371838a665fd8ef716874e42a10cdf7ef；只复用满足月末历史合同的对象；两市缺口另核
+    source_code_sha256: 0f496b28ad34594daa1909bb2ae850de2326563c4f06ff090bbbe629b2e242df
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  index_daily:
+    source: RQData get_price 1d 000300.XSHG
+    fields:
+    - open
+    - close
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_fetch.py
+    latest: T日仅open；close最晚T-1，C核对不通过则暂停-04
+    dataset_identity: C三日核对凭证及实际日线载荷SHA在运行manifest绑定
+    source_code_sha256: 2d06521aa39c65f26ddebb865dfb44a344a16cba6aff6793d07764772f977bbf
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  factors:
+    source: 两市已签收因子库f54/f126/f133各buy/sell
+    fields:
+    - f126_algo_shock_withdrawal
+    - f133_directional_taker_net
+    - f54_algo_union_strength
+    source_code: 因子/algobench/src/algobench/ml/data.py
+    latest: 当日09:35截断或前日；具体按变体inputs
+    dataset_identity: 两市生产manifest和签收内容SHA；两市601日未全交付前1b不运行
+    source_code_sha256: a922f44d191b89922d65ccc09a4c2ff459390ec898f6facf5f022916351c2042
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+records:
+- record_id: VAR-ACTIVITY-ATTENTION-001-01
+  variant_id: VAR-ACTIVITY-ATTENTION-001-01
+  family_id: FAM-ACTIVITY-ATTENTION-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_attention_001_01__mkt_szse
+    sse: fc__activity_attention_001_01__mkt_sse
+  shared_market_column: null
+  definition: 历史日换手=单边成交股数/当时可知流通股本；主量=T-1换手/T-21至T-2的20日平均换手，停牌剔除，至少15个有效日；分母为0或股本不可知时缺失。
+  computed_form: vs_prior_window
+  scope: stock
+  inputs: &id001
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml
+    sha256: 71870edbd61ae53213c548e0bc0eb2a6f5c44ad2e4e584fbba81e93e450da6fa
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-ATTENTION-001-02
+  variant_id: VAR-ACTIVITY-ATTENTION-001-02
+  family_id: FAM-ACTIVITY-ATTENTION-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_attention_001_02__mkt_szse
+    sse: fc__activity_attention_001_02__mkt_sse
+  shared_market_column: null
+  definition: T-1单边成交股数除以T-1当时可知流通股本的原始日换手；股本不可知或非正时缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id001
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml
+    sha256: 71870edbd61ae53213c548e0bc0eb2a6f5c44ad2e4e584fbba81e93e450da6fa
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-ATTENTION-001-03
+  variant_id: VAR-ACTIVITY-ATTENTION-001-03
+  family_id: FAM-ACTIVITY-ATTENTION-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_attention_001_03__mkt_szse
+    sse: fc__activity_attention_001_03__mkt_sse
+  shared_market_column: null
+  definition: 历史日换手=单边成交股数/当时可知流通股本；主量=T-1换手/T-21至T-2的20日平均换手，停牌剔除，至少15个有效日；分母为0或股本不可知时缺失。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - shares
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml
+    sha256: 71870edbd61ae53213c548e0bc0eb2a6f5c44ad2e4e584fbba81e93e450da6fa
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-ATTENTION-001-04
+  variant_id: VAR-ACTIVITY-ATTENTION-001-04
+  family_id: FAM-ACTIVITY-ATTENTION-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_attention_001_04__mkt_szse
+    sse: fc__activity_attention_001_04__mkt_sse
+  shared_market_column: null
+  definition: 历史日换手=单边成交股数/当时可知流通股本；主量=T-1换手/T-21至T-2的20日平均换手，停牌剔除，至少15个有效日；分母为0或股本不可知时缺失。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - shares
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml
+    sha256: 71870edbd61ae53213c548e0bc0eb2a6f5c44ad2e4e584fbba81e93e450da6fa
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-CAPACITY-001-01
+  variant_id: VAR-ACTIVITY-CAPACITY-001-01
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_capacity_001_01__mkt_szse
+    sse: fc__activity_capacity_001_01__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。
+  computed_form: raw
+  scope: stock
+  inputs: &id002
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
+    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-CAPACITY-001-02
+  variant_id: VAR-ACTIVITY-CAPACITY-001-02
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_capacity_001_02__mkt_szse
+    sse: fc__activity_capacity_001_02__mkt_sse
+  shared_market_column: null
+  definition: ADV20除以T-1已知流通市值（T-1未复权收盘价×当时已生效流通股本），有效日条件沿主量；市值缺失或为0时缺失。
+  computed_form: ratio_to_float_cap
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 流通股本、价格：最晚T-1收盘
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
+    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-CAPACITY-001-03
+  variant_id: VAR-ACTIVITY-CAPACITY-001-03
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_capacity_001_03__mkt_szse
+    sse: fc__activity_capacity_001_03__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。 行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - shares
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
+    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-CAPACITY-001-04
+  variant_id: VAR-ACTIVITY-CAPACITY-001-04
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_capacity_001_04__mkt_szse
+    sse: fc__activity_capacity_001_04__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1过去20个交易日实际人民币日成交额均值ADV20；剔除停牌/无效日，至少15个有效日，否则缺失。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - shares
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
+    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-CAPACITY-001-07
+  variant_id: VAR-ACTIVITY-CAPACITY-001-07
+  family_id: FAM-ACTIVITY-CAPACITY-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_capacity_001_07__mkt_szse
+    sse: fc__activity_capacity_001_07__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1过去20个交易日的公开日成交笔数均值；剔除停牌及笔数口径未知日，至少15个有效日，否则缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id002
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml
+    sha256: 9d70211d7940e2e91c0b19ab6273bde63cb72288523992f8e3367b3b9839a473
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-01
+  variant_id: VAR-ACTIVITY-GRAIN-001-01
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_01__mkt_szse
+    sse: fc__activity_grain_001_01__mkt_sse
+  shared_market_column: null
+  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。
+  computed_form: raw
+  scope: stock
+  inputs: &id003
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-02
+  variant_id: VAR-ACTIVITY-GRAIN-001-02
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_02__mkt_szse
+    sse: fc__activity_grain_001_02__mkt_sse
+  shared_market_column: null
+  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；口径未知或分母非正时缺失。先对正粒度取自然对数，以T-21至T-2的20个交易日同口径对数粒度的均值和样本标准差标准化，至少15个有效日，标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史基准：最晚T-2收盘
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-03
+  variant_id: VAR-ACTIVITY-GRAIN-001-03
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_03__mkt_szse
+    sse: fc__activity_grain_001_03__mkt_sse
+  shared_market_column: null
+  definition: T-1全日成交额/同日公开成交笔数，单位人民币/笔；分母为0或笔数口径未知时缺失，不拼接日线笔数和L2行数。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。 行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-04
+  variant_id: VAR-ACTIVITY-GRAIN-001-04
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_04__mkt_szse
+    sse: fc__activity_grain_001_04__mkt_sse
+  shared_market_column: null
+  definition: log(T-1全日成交额/同日公开成交笔数)−log(T-2全日成交额/同日公开成交笔数)；两日口径一致，粒度必须为正，任一缺失或非正即缺失。
+  computed_form: change_vs_prev_day
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-05
+  variant_id: VAR-ACTIVITY-GRAIN-001-05
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_05__mkt_szse
+    sse: fc__activity_grain_001_05__mkt_sse
+  shared_market_column: null
+  definition: T-1单边成交股数/同日公开成交笔数，单位股/笔；笔数为0或口径未知时缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id003
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-ACTIVITY-GRAIN-001-06
+  variant_id: VAR-ACTIVITY-GRAIN-001-06
+  family_id: FAM-ACTIVITY-GRAIN-001
+  batch: 1a
+  market_columns:
+    szse: fc__activity_grain_001_06__mkt_szse
+    sse: fc__activity_grain_001_06__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1过去20个交易日逐日成交额/同日公开成交笔数的算术均值，单位人民币/笔；剔除停牌、无效日和笔数口径未知日，至少15个有效日，否则缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id003
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml
+    sha256: 73db24f7b9485326d78a6b6239f6793fd62372ba8273cf96b85c2995e327c423
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-CROWD-COMMONFLOW-001-01
+  variant_id: VAR-CROWD-COMMONFLOW-001-01
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_01__mkt_szse
+    sse: fc__crowd_commonflow_001_01__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_01
+  definition: 全市场有效沪深A股f54买侧减卖侧的等权均值；每股买侧>卖侧为买向、<为卖向、相等为零，不把缺失/不可观测当零。
+  computed_form: raw
+  scope: market
+  inputs: &id004
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-COMMONFLOW-001-02
+  variant_id: VAR-CROWD-COMMONFLOW-001-02
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_02__mkt_szse
+    sse: fc__crowd_commonflow_001_02__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_02
+  definition: 全市场有效沪深A股f133买侧减卖侧的等权均值；方向取差值符号，相等为零；本量是现有方向主动压力份额差，不是人民币净成交金额。
+  computed_form: raw
+  scope: market
+  inputs: *id004
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+    - old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+    - f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-COMMONFLOW-001-03
+  variant_id: VAR-CROWD-COMMONFLOW-001-03
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_03__mkt_szse
+    sse: fc__crowd_commonflow_001_03__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_03
+  definition: 用f54买侧减卖侧的符号确定每股方向；(买向股票数-卖向股票数)/有效股票数，相等为零方向并留在有效分母，缺失/不可观测剔除；记录有效覆盖率。
+  computed_form: raw
+  scope: market
+  inputs: *id004
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-COMMONFLOW-001-04
+  variant_id: VAR-CROWD-COMMONFLOW-001-04
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_04__mkt_szse
+    sse: fc__crowd_commonflow_001_04__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_04
+  definition: 全市场有效沪深A股f54买侧减卖侧的等权均值；每股买侧>卖侧为买向、<为卖向、相等为零，不把缺失/不可观测当零。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-COMMONFLOW-001-06
+  variant_id: VAR-CROWD-COMMONFLOW-001-06
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_06__mkt_szse
+    sse: fc__crowd_commonflow_001_06__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_06
+  definition: 全市场有效沪深A股f133买侧减卖侧的等权均值；方向取差值符号，相等为零；本量是现有方向主动压力份额差，不是人民币净成交金额。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+    - old__f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f133_directional_taker_net__side_buy__den_all_orders__win_0930_0935
+    - f133_directional_taker_net__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-COMMONFLOW-001-08
+  variant_id: VAR-CROWD-COMMONFLOW-001-08
+  family_id: FAM-CROWD-COMMONFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_commonflow_001_08__mkt_szse
+    sse: fc__crowd_commonflow_001_08__mkt_sse
+  shared_market_column: fc__crowd_commonflow_001_08
+  definition: 用f54买侧减卖侧的符号确定每股方向；(买向股票数-卖向股票数)/有效股票数，相等为零方向并留在有效分母，缺失/不可观测剔除；记录有效覆盖率。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml
+    sha256: 8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-SYNC-001-02
+  variant_id: VAR-CROWD-SYNC-001-02
+  family_id: FAM-CROWD-SYNC-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_sync_001_02__mkt_szse
+    sse: fc__crowd_sync_001_02__mkt_sse
+  shared_market_column: fc__crowd_sync_001_02
+  definition: 全市场有效沪深A股上令x_i=|f54买侧−卖侧|，N为有效股票数；集中度=N×sum_i((x_i/sum_j x_j)^2)，各股相等时为1，越集中越大；缺失/不可观测股剔除并记录覆盖率，N=0或sum_j
+    x_j=0时缺失。
+  computed_form: other
+  scope: market
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml
+    sha256: 2e341f858e872c4096ffc880afa3bea4e5d1f17bd3a5d2285b788c6f562efbca
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-SYNC-001-05
+  variant_id: VAR-CROWD-SYNC-001-05
+  family_id: FAM-CROWD-SYNC-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_sync_001_05__mkt_szse
+    sse: fc__crowd_sync_001_05__mkt_sse
+  shared_market_column: fc__crowd_sync_001_05
+  definition: 全市场有效沪深A股上令x_i=|f54买侧−卖侧|，N为有效股票数；集中度=N×sum_i((x_i/sum_j x_j)^2)，各股相等时为1，越集中越大；缺失/不可观测股剔除并记录覆盖率，N=0或sum_j
+    x_j=0时缺失。；减去截至T-1前60个同口径观测的均值并除样本标准差，至少40个有效值；标准差为0或有效值不足时缺失。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml
+    sha256: 2e341f858e872c4096ffc880afa3bea4e5d1f17bd3a5d2285b788c6f562efbca
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-WITHDRAWAL-001-01
+  variant_id: VAR-CROWD-WITHDRAWAL-001-01
+  family_id: FAM-CROWD-WITHDRAWAL-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_withdrawal_001_01__mkt_szse
+    sse: fc__crowd_withdrawal_001_01__mkt_sse
+  shared_market_column: fc__crowd_withdrawal_001_01
+  definition: 每股当日f126买卖侧平均值，超过该股截至T-1最近20个有效日同口径90%分位的股票数/全市场有效股票数；至少10个历史有效日，分位数线性插值，旧列不可观测者剔除并记录覆盖率。
+  computed_form: raw
+  scope: market
+  inputs:
+  - 当日f126买卖侧及可观测状态：事件和实际到达严格早于09:35
+  - 相同版本f126最近20个有效日：最晚T-1收盘
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml
+    sha256: 49f1d08477e833af8100fa354f9c85d6015aab774c8499c1dbfc5b2bb7482df2
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
+    - old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
+    - f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-CROWD-WITHDRAWAL-001-02
+  variant_id: VAR-CROWD-WITHDRAWAL-001-02
+  family_id: FAM-CROWD-WITHDRAWAL-001
+  batch: 1b
+  market_columns:
+    szse: fc__crowd_withdrawal_001_02__mkt_szse
+    sse: fc__crowd_withdrawal_001_02__mkt_sse
+  shared_market_column: fc__crowd_withdrawal_001_02
+  definition: 每股当日f126买卖侧平均值，减去截至T-1最近60个同口径有效日均值并除样本标准差，至少40个有效值、标准差0时缺失；再对全市场有效股票的z-score取等权均值并记录覆盖率。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 当日f126买卖侧及可观测状态：事件和实际到达严格早于09:35
+  - 相同版本f126最近20个有效日：最晚T-1收盘
+  - 每股60日同口径f126历史：最晚T-1收盘
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml
+    sha256: 49f1d08477e833af8100fa354f9c85d6015aab774c8499c1dbfc5b2bb7482df2
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
+    - old__f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f126_algo_shock_withdrawal__side_buy__den_all_orders__win_0930_0935
+    - f126_algo_shock_withdrawal__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-EXEC-CROSSDAY-001-01
+  variant_id: VAR-EXEC-CROSSDAY-001-01
+  family_id: FAM-EXEC-CROSSDAY-001
+  batch: 1b
+  market_columns:
+    szse: fc__exec_crossday_001_01__mkt_szse
+    sse: fc__exec_crossday_001_01__mkt_sse
+  shared_market_column: null
+  definition: 对T-5至T-1各日正式f54买侧值减卖侧值，取5日等权平均，买正卖负；相同规则版本、5日均有效，停牌/质量缺失不当零；不乘今日方向。
+  computed_form: raw
+  scope: stock
+  inputs: &id005
+  - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
+  - 各日规则版本、停牌、有效性：最晚T-1收盘
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml
+    sha256: 7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-EXEC-CROSSDAY-001-02
+  variant_id: VAR-EXEC-CROSSDAY-001-02
+  family_id: FAM-EXEC-CROSSDAY-001
+  batch: 1b
+  market_columns:
+    szse: fc__exec_crossday_001_02__mkt_szse
+    sse: fc__exec_crossday_001_02__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1，f54买侧减卖侧连续同号的天数，买为正、卖为负；零值、缺失或停牌即中断，T-1为零时记0、为缺失时缺失；最多回看5个交易日（T-5至T-1），不按今日方向筛选。
+  computed_form: raw
+  scope: stock
+  inputs: *id005
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml
+    sha256: 7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-EXEC-CROSSDAY-001-04
+  variant_id: VAR-EXEC-CROSSDAY-001-04
+  family_id: FAM-EXEC-CROSSDAY-001
+  batch: 1b
+  market_columns:
+    szse: fc__exec_crossday_001_04__mkt_szse
+    sse: fc__exec_crossday_001_04__mkt_sse
+  shared_market_column: null
+  definition: 对T-5至T-1各日正式f54买侧值减卖侧值，取5日等权平均，买正卖负；相同规则版本、5日均有效，停牌/质量缺失不当零；不乘今日方向。；减去T-1已生效且当时已公开的行业内剔除本股后的同口径中位数。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
+  - 各日规则版本、停牌、有效性：最晚T-1收盘
+  - 历史行业成员：T-1已公开且已生效；同业主量按相同输入截止
+  input_contracts:
+  - factors
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml
+    sha256: 7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-EXEC-CROSSDAY-001-05
+  variant_id: VAR-EXEC-CROSSDAY-001-05
+  family_id: FAM-EXEC-CROSSDAY-001
+  batch: 1b
+  market_columns:
+    szse: fc__exec_crossday_001_05__mkt_szse
+    sse: fc__exec_crossday_001_05__mkt_sse
+  shared_market_column: null
+  definition: 对T-5至T-1各日正式f54买侧值减卖侧值，取5日等权平均，买正卖负；相同规则版本、5日均有效，停牌/质量缺失不当零；不乘今日方向。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - T-5至T-1各日09:35截断的f54买卖侧：最晚T-1收盘前已可得
+  - 各日规则版本、停牌、有效性：最晚T-1收盘
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml
+    sha256: 7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-GAP-STATE-001-01
+  variant_id: VAR-GAP-STATE-001-01
+  family_id: FAM-GAP-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__gap_state_001_01__mkt_szse
+    sse: fc__gap_state_001_01__mkt_sse
+  shared_market_column: null
+  definition: (当日日线open/当日开盘前已生效有效参考昨收-1)×10000，单位bp，保留有符号值；09:35前必须已形成且实际收到open，不读T日高低收量；开盘来源/参考价不可确认时缺失。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日日线open：已形成且实际收到，最晚09:35
+  - 有效参考昨收及公司行动：当日开盘前已公开生效
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-STATE-001.yaml
+    sha256: d3d7cf7cd86a1dd7ca289de4378dae41c6958845a013ce3ca8ef0de5cba34612
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-GAP-STATE-001-02
+  variant_id: VAR-GAP-STATE-001-02
+  family_id: FAM-GAP-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__gap_state_001_02__mkt_szse
+    sse: fc__gap_state_001_02__mkt_sse
+  shared_market_column: null
+  definition: (当日日线open/当日开盘前已生效有效参考昨收-1)×10000，单位bp，保留有符号值；09:35前必须已形成且实际收到open，不读T日高低收量；开盘来源/参考价不可确认时缺失。；减去T-1已生效且当时已公开的行业内剔除本股后的同口径中位数。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - T日日线open：已形成且实际收到，最晚09:35
+  - 有效参考昨收及公司行动：当日开盘前已公开生效
+  - 历史行业成员：T-1已公开且已生效；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - adjustments
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-STATE-001.yaml
+    sha256: d3d7cf7cd86a1dd7ca289de4378dae41c6958845a013ce3ca8ef0de5cba34612
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-GAP-STATE-001-03
+  variant_id: VAR-GAP-STATE-001-03
+  family_id: FAM-GAP-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__gap_state_001_03__mkt_szse
+    sse: fc__gap_state_001_03__mkt_sse
+  shared_market_column: null
+  definition: (当日日线open/当日开盘前已生效有效参考昨收-1)×10000，单位bp，保留有符号值；09:35前必须已形成且实际收到open，不读T日高低收量；开盘来源/参考价不可确认时缺失。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - T日日线open：已形成且实际收到，最晚09:35
+  - 有效参考昨收及公司行动：当日开盘前已公开生效
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-GAP-STATE-001.yaml
+    sha256: d3d7cf7cd86a1dd7ca289de4378dae41c6958845a013ce3ca8ef0de5cba34612
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-INDUSTRY-ALGOFLOW-001-01
+  variant_id: VAR-INDUSTRY-ALGOFLOW-001-01
+  family_id: FAM-INDUSTRY-ALGOFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__industry_algoflow_001_01__mkt_szse
+    sse: fc__industry_algoflow_001_01__mkt_sse
+  shared_market_column: null
+  definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。 有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 申万一级历史行业成员：T-1已生效且已公开
+  input_contracts:
+  - factors
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml
+    sha256: 61a2898918e2bb930904a1d6f1a7f1b5c4383ba1661abb763846df5e11389bcd
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-INDUSTRY-ALGOFLOW-001-02
+  variant_id: VAR-INDUSTRY-ALGOFLOW-001-02
+  family_id: FAM-INDUSTRY-ALGOFLOW-001
+  batch: 1b
+  market_columns:
+    szse: fc__industry_algoflow_001_02__mkt_szse
+    sse: fc__industry_algoflow_001_02__mkt_sse
+  shared_market_column: null
+  definition: 以T-1已生效且已公开的申万一级行业分组；剔除本股后行业内其他有效成员的f54买侧减卖侧等权均值，减行业外有效股票同口径等权均值；同行有效成员少于5只时缺失并记录覆盖率；正差表示行业相对买向。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 全市场当日对应因子双侧值、版本/可观测状态：均由[09:30,09:35)已收到事件生成，最晚09:35
+  - 有效沪深A股名单和交易状态：最晚09:35已知
+  - 申万一级历史行业成员：T-1已生效且已公开
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - factors
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml
+    sha256: 61a2898918e2bb930904a1d6f1a7f1b5c4383ba1661abb763846df5e11389bcd
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+  source_columns:
+    szse:
+    - old__f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - old__f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+    sse:
+    - f54_algo_union_strength__side_buy__den_all_orders__win_0930_0935
+    - f54_algo_union_strength__side_sell__den_all_orders__win_0930_0935
+- record_id: VAR-MARKET-GAP-001-01
+  variant_id: VAR-MARKET-GAP-001-01
+  family_id: FAM-MARKET-GAP-001
+  batch: 1a
+  market_columns:
+    szse: fc__market_gap_001_01__mkt_szse
+    sse: fc__market_gap_001_01__mkt_sse
+  shared_market_column: fc__market_gap_001_01
+  definition: T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。
+  computed_form: raw
+  scope: market
+  inputs:
+  - 沪深A股固定名单、已知状态：最晚T-1收盘
+  - 各股有效参考昨收/机械调整：当日开盘前公开生效
+  - 各股T日日线open：最晚09:35已形成且实际收到
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
+    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-MARKET-GAP-001-02
+  variant_id: VAR-MARKET-GAP-001-02
+  family_id: FAM-MARKET-GAP-001
+  batch: 1a
+  market_columns:
+    szse: fc__market_gap_001_02__mkt_szse
+    sse: fc__market_gap_001_02__mkt_sse
+  shared_market_column: fc__market_gap_001_02
+  definition: T-1固定的沪深A股名单中，取各股(open/开盘前已知有效参考昨收-1)×10000的等权截面中位数，所有股票当天相同；各股open最晚09:35已形成且实际收到，数据不齐不当零。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - 沪深A股固定名单、已知状态：最晚T-1收盘
+  - 各股有效参考昨收/机械调整：当日开盘前公开生效
+  - 各股T日日线open：最晚09:35已形成且实际收到
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
+    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-MARKET-GAP-001-04
+  variant_id: VAR-MARKET-GAP-001-04
+  family_id: FAM-MARKET-GAP-001
+  batch: 1a
+  market_columns:
+    szse: fc__market_gap_001_04__mkt_szse
+    sse: fc__market_gap_001_04__mkt_sse
+  shared_market_column: fc__market_gap_001_04
+  definition: 固定沪深300指数000300.XSHG日线开盘价相对T-1收盘的跳空：(open/前收−1)×10000，单位bp；当日仅用09:35前已形成的开盘价，指数/前收缺失或分母非正时缺失；开算前3日核对日线开盘与首根分钟线开盘，一例不等则本变体暂停。
+  computed_form: raw
+  scope: market
+  inputs:
+  - 沪深300指数000300.XSHG日线open：当日09:30开盘形成，最晚09:35已收到
+  - 沪深300指数T-1收盘；历史数据截至T-1
+  input_contracts:
+  - index_daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-MARKET-GAP-001.yaml
+    sha256: 84fc34b57299abd6fcc72c53efcdd209585133d7a4bdcc0a3e49bdd8a85d1e9f
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-LIMIT-001-01
+  variant_id: VAR-PREV-LIMIT-001-01
+  family_id: FAM-PREV-LIMIT-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_limit_001_01__mkt_szse
+    sse: fc__prev_limit_001_01__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘按最小价位单位等于实际涨停价记+1、等于实际跌停价记-1、其余0；无价格限制、复牌特殊安排或上下限不可验证时缺失。
+  computed_form: raw
+  scope: stock
+  inputs: &id006
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 实际涨跌停价、ST/板块/上市复牌状态：最晚T-1收盘
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml
+    sha256: aeafa736add4be267fd9cddb9c4a49172aac93789933caf51da6649e2155f440
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-LIMIT-001-02
+  variant_id: VAR-PREV-LIMIT-001-02
+  family_id: FAM-PREV-LIMIT-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_limit_001_02__mkt_szse
+    sse: fc__prev_limit_001_02__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1连续收在实际涨停价的交易日数记正、连续收在实际跌停价的交易日数记负；无受限收盘时为0，方向改变、零状态或停牌即中断；最多回看10个交易日。价格限制、交易状态或必要历史未知时缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id006
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml
+    sha256: aeafa736add4be267fd9cddb9c4a49172aac93789933caf51da6649e2155f440
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-01
+  variant_id: VAR-PREV-PATH-001-01
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_01__mkt_szse
+    sse: fc__prev_path_001_01__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。
+  computed_form: raw
+  scope: stock
+  inputs: &id007
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-02
+  variant_id: VAR-PREV-PATH-001-02
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_02__mkt_szse
+    sse: fc__prev_path_001_02__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘相对T-4收盘的3交易日可比累计收益，只用截至T-1已生效公司行动和有效价格。
+  computed_form: raw
+  scope: stock
+  inputs: *id007
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-03
+  variant_id: VAR-PREV-PATH-001-03
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_03__mkt_szse
+    sse: fc__prev_path_001_03__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘相对T-6收盘的5交易日可比累计收益，只用截至T-1已生效公司行动和有效价格。
+  computed_form: raw
+  scope: stock
+  inputs: *id007
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-04
+  variant_id: VAR-PREV-PATH-001-04
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_04__mkt_szse
+    sse: fc__prev_path_001_04__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。；减去当时已公开且已生效的行业内剔除本股后的同口径中位数。 有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。
+    行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 行业成员：决策前已公开且已生效，最晚09:35；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - adjustments
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-05
+  variant_id: VAR-PREV-PATH-001-05
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_05__mkt_szse
+    sse: fc__prev_path_001_05__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘相对T-2收盘的可比收益，使用各时点已生效的分红送转/除权参考使两价可比，买卖方向保留原始收益正负。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    有正负号的收益、跳空、买卖差不取对数；本变体直接作用于上述原量。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-PREV-PATH-001-06
+  variant_id: VAR-PREV-PATH-001-06
+  family_id: FAM-PREV-PATH-001
+  batch: 1a
+  market_columns:
+    szse: fc__prev_path_001_06__mkt_szse
+    sse: fc__prev_path_001_06__mkt_sse
+  shared_market_column: null
+  definition: T-1收盘位置=(close−low)/(high−low)，只用T-1日线，取值0到1；high等于low或任一价格缺失时缺失。
+  computed_form: raw
+  scope: stock
+  inputs: *id007
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-PREV-PATH-001.yaml
+    sha256: 48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-VOL-STATE-001-01
+  variant_id: VAR-VOL-STATE-001-01
+  family_id: FAM-VOL-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__vol_state_001_01__mkt_szse
+    sse: fc__vol_state_001_01__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1的前20个交易日当时可比复权收盘收益的样本标准差（ddof=1），至少15个有效收益；停牌日剔除，不记零；不足15个或价格/公司行动不可知时缺失，不使用T日收盘或未来公司行动回填。
+  computed_form: raw
+  scope: stock
+  inputs: &id008
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-STATE-001.yaml
+    sha256: f6be0d05518ddfd8ca3764bc2334b13bc380cb86f8c2a4c46e84b483cc1067a6
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-VOL-STATE-001-02
+  variant_id: VAR-VOL-STATE-001-02
+  family_id: FAM-VOL-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__vol_state_001_02__mkt_szse
+    sse: fc__vol_state_001_02__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1的前20个交易日当时可比复权收盘收益的样本标准差（ddof=1），至少15个有效收益；停牌日剔除，不记零；不足15个或价格/公司行动不可知时缺失，不使用T日收盘或未来公司行动回填。；减去T-1已生效且当时已公开的行业内剔除本股后的同口径中位数。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 行业相对值减去当时已公开且生效的行业内、剔除本股后的同口径中位数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 历史行业成员：T-1已公开且已生效；同业主量按相同输入截止
+  input_contracts:
+  - daily
+  - adjustments
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-STATE-001.yaml
+    sha256: f6be0d05518ddfd8ca3764bc2334b13bc380cb86f8c2a4c46e84b483cc1067a6
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-VOL-STATE-001-03
+  variant_id: VAR-VOL-STATE-001-03
+  family_id: FAM-VOL-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__vol_state_001_03__mkt_szse
+    sse: fc__vol_state_001_03__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1的前20个交易日当时可比复权收盘收益的样本标准差（ddof=1），至少15个有效收益；停牌日剔除，不记零；不足15个或价格/公司行动不可知时缺失，不使用T日收盘或未来公司行动回填。；减去截至T-1最近60个同口径观测的均值并除样本标准差，至少40个有效值、标准差为0时缺失。
+    行业相对及自身历史标准化均先对正的主量取自然对数；非正值缺失。 历史基准为截至T-1的前60个同口径观测、至少40个有效值、样本标准差；不足或标准差为0时缺失。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - 历史日线量价与交易状态：最晚T-1收盘；只用当时已知公司行动/有效股本
+  - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
+  input_contracts:
+  - daily
+  - adjustments
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-STATE-001.yaml
+    sha256: f6be0d05518ddfd8ca3764bc2334b13bc380cb86f8c2a4c46e84b483cc1067a6
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+- record_id: VAR-VOL-STATE-001-05
+  variant_id: VAR-VOL-STATE-001-05
+  family_id: FAM-VOL-STATE-001
+  batch: 1a
+  market_columns:
+    szse: fc__vol_state_001_05__mkt_szse
+    sse: fc__vol_state_001_05__mkt_sse
+  shared_market_column: null
+  definition: 截至T-1前20个交易日(high−low)/当日有效参考前收的算术均值×10000，单位bp，至少15个有效日；剔除停牌日，前收非正、价格无效或有效日不足时缺失。
+  computed_form: vs_prior_window
+  scope: stock
+  inputs: *id008
+  input_contracts:
+  - daily
+  - adjustments
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 本记录definition中的逐项有效日、零分母、停牌和可观测性规则优先；未知不填零
+  - 非正对数、有效日不足、样本标准差为零、缺少有效价格/历史股本/公司行动时缺失
+  - 行业相对剔除本股；未知行业或无有效其他同业则缺失；market量不作截面标准化
+  source_family:
+    path: research/factor-candidates/families/FAM-VOL-STATE-001.yaml
+    sha256: f6be0d05518ddfd8ca3764bc2334b13bc380cb86f8c2a4c46e84b483cc1067a6
+  review_commit: 8885b1986a0235dd56831899edb2a76b6ebd6076
+run_binding_required:
+- code_sha
+- preregister_file_sha256
+- calendar_sha256
+- input_manifest_sha256
+- actual_cutoff
+- universe_rule
+constraints:
+- 当前只授权1a；1b不计算；无模型训练，不改正式引擎
+- C核对失败按PLAN逐项暂停；不得为凑数换变体
+- definition逐字复制族文件；实际输入身份在执行manifest绑定，不把尚未签收的数据写成已签收

@@ -131,3 +131,4 @@ variants:
   - 自身历史/对照日主量：最晚T-1收盘，逐日按原决策截止构建
   computed_form: ts_zscore_own_history
   basis: 族observation及第2轮审核4.6/PLAN A.4已批准日线open口径。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
+preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
