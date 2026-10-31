@@ -209,6 +209,7 @@ def test_resume_after_delete_before_local_commit_uses_prepared_identity(registry
     monkeypatch.setattr(operation,'durable_json',original)
     result=operation.apply(objects,tmp_path,sha)
     assert result['complete'] and result['removed_bytes']==7 and len(objects.deleted)==1
+    assert operation.apply(objects,tmp_path,sha)==result
     verified=operation.verify(objects,tmp_path,sha)
     assert verified['passed'] and verified['categories']=={'facts':1}
 
@@ -240,6 +241,20 @@ def test_changed_retained_source_and_foreign_account_stop_before_delete(registry
     objects.body[plan['retained'][0]['identity']['key']]=b'changed'
     with pytest.raises(ValueError,match='保留来源'):operation.apply(objects,tmp_path,sha)
     assert objects.deleted==[]
+
+
+def test_duplicate_cleanup_hashes_retained_source_without_consuming_next_target(registry,tmp_path,monkeypatch):
+    objects=FakeObjects({});plan,sha=deletion_plan(tmp_path,objects)
+    target='outputs/sirui/sse-calibration-speed-20261025/p75-r20/supports.npz'
+    retained=target.replace('p75-r20','p75-r19');objects.body[target]=objects.body[retained]=b'duplicate payload'
+    plan.update(batch='small-s3',allowed_prefixes=['outputs/sirui/sse-calibration-speed-20261025/p75-r20/'])
+    plan['entries']=[dict(target=objects.head(target),sha256=objects.hash(objects.head(target)),classification='duplicate',reason='完整SHA相同',
+        retained_source=objects.head(retained),proof=dict(category='duplicate',status='retired'))]
+    plan['max_delete_bytes']=len(objects.body[target]);operation.durable_json(tmp_path/'plan.json',plan);sha=operation.digest(tmp_path/'plan.json')
+    monkeypatch.setattr(operation,'no_references',lambda *a,**kw:None);monkeypatch.setattr(operation,'filesystem_check',lambda *a:None)
+    monkeypatch.setattr(operation.storage,'BUCKET','wenjie');monkeypatch.setattr(operation.storage,'MOUNT','/home/wenjie/hdd-store/')
+    result=operation.apply(objects,tmp_path,sha)
+    assert result['complete'] and target not in objects.body and objects.body[retained]==b'duplicate payload'
 
 
 def test_legacy_retirement_keeps_metadata_and_stops_recollection_before_budget(registry,monkeypatch,tmp_path):

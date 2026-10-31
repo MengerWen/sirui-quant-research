@@ -462,6 +462,21 @@ def apply(objects,control,expected_sha,*,workers=2):
         raise ValueError('对象客户端与删除计划账户不符')
     verify_preserved(objects,plan['retained'])
     register(objects,plan,control,expected_sha)
+    receipt_path=control/'receipt.json'
+    existing=json.loads(receipt_path.read_bytes()) if receipt_path.exists() else {}
+    if existing.get('complete'):
+        if existing.get('plan_sha256')!=expected_sha or len(existing.get('removed',[]))!=len(plan['entries']):
+            raise ValueError('已完成回执与本计划不符')
+        if any(not objects.absent(row['target']['key']) for row in plan['entries']):
+            raise ValueError('已完成批次有目标重新出现')
+        put(objects,account,policy.CERTIFICATE+account+'/'+control.name+'/receipt-final.json',receipt_path.read_bytes())
+        replacement_bytes=sum(r['proof'].get('replacement',{}).get('identity',{}).get('bytes',0) for r in plan['entries'])
+        result=dict(existing)
+        result.update(replacement_body_bytes=replacement_bytes,body_net_reduction=result.get('removed_bytes',0)-replacement_bytes,
+            retained_full_hashes_verified=True,skipped=len(plan['skipped']))
+        durable_json(control/'final.json',result)
+        put(objects,account,policy.CERTIFICATE+account+'/'+control.name+'/final.json',(control/'final.json').read_bytes())
+        return result
     reference_paths = [full_path(account,p) for p in plan['allowed_prefixes']]
     no_references(reference_paths,login_user=account)
     original_delete = objects.delete
@@ -479,7 +494,6 @@ def apply(objects,control,expected_sha,*,workers=2):
         filesystem_check(account,identity,objects)
         original_delete(identity)
     objects.delete = delete
-    receipt_path = control/'receipt.json'
     def receipt(path,value):
         durable_json(path,value)
         prefix = policy.CERTIFICATE+account+'/'+control.name+'/'
@@ -498,12 +512,12 @@ def apply(objects,control,expected_sha,*,workers=2):
     pending = previous.get('prepared')
     remaining = [r for r in plan['entries'] if r['target']['key'] not in removed and not
         (pending and pending['key']==r['target']['key'] and objects.absent(pending['key']))]
-    prefetch = PrefetchedHashes(objects,remaining,workers=workers)
+    prefetch = PrefetchedHashes(objects,remaining,workers=workers) if all(r['classification']=='obsolete' for r in remaining) else objects
     try:
         result = storage.apply(prefetch,plan_path,receipt_path,expected_sha,
             reference_check=lambda roots:no_references(roots,login_user=account),entry_validator=lambda row,p:validate_entry(row,p,expected_sha,objects),receipt_writer=receipt)
     finally:
-        prefetch.close()
+        if isinstance(prefetch,PrefetchedHashes):prefetch.close()
     verify_preserved(objects,plan['retained'])
     replacement_bytes = sum(r['proof'].get('replacement',{}).get('identity',{}).get('bytes',0) for r in plan['entries'])
     result.update(replacement_body_bytes=replacement_bytes,body_net_reduction=result.get('removed_bytes',0)-replacement_bytes,
