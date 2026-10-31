@@ -50,10 +50,11 @@ def emit(event, **values):
     print(json.dumps(dict(event=event, at=now().isoformat(), **values), default=str, ensure_ascii=False), flush=True)
 
 
-def capacity_check(args):
+def capacity_check(args, *, task_bytes_upper_bound=None):
     account = storage_client("wenjie").account()
     quota = int(account["details"]["quota"]["quota"])
-    existing = sum(p.stat().st_size for p in args.root.rglob("*") if p.is_file()) if args.root.exists() else 0
+    existing = (sum(p.stat().st_size for p in args.root.rglob("*") if p.is_file()) if args.root.exists() else 0
+                ) if task_bytes_upper_bound is None else task_bytes_upper_bound
     if not 0 <= existing <= args.output_budget_bytes:
         raise ValueError("minute dataset exceeded its admitted output budget")
     peak = max(account["size"], args.account_baseline_bytes + existing) + (
@@ -61,7 +62,8 @@ def capacity_check(args):
     if peak > quota:
         raise ValueError(f"minute capacity admission failed: {peak} > {quota}")
     result = dict(at=now().isoformat(), account=account, baseline_bytes=args.account_baseline_bytes,
-        task_bytes=existing, output_budget_bytes=args.output_budget_bytes,
+        task_bytes=existing, task_bytes_are_upper_bound=task_bytes_upper_bound is not None,
+        output_budget_bytes=args.output_budget_bytes,
         other_pending_bytes=args.other_pending_bytes, failure_reserve_bytes=args.failure_reserve_bytes,
         projected_peak_bytes=peak, quota_bytes=quota, passed=True)
     durable_json(args.control / "capacity-latest.json", result)
@@ -279,12 +281,14 @@ def run_download(args, requests):
         days = ds.dates
     stopped = set(read_json(args.root / "stopped_markets.json")) if (args.root / "stopped_markets.json").exists() else set()
     checks = []
+    task_bytes = capacity_check(args)["task_bytes"]
     for day in days:
-        capacity_check(args)
+        capacity_check(args, task_bytes_upper_bound=task_bytes)
         for market in ("XSHE", "XSHG"):
             if market in stopped:
                 continue
             result = ds.stock_day(day, market=market)
+            task_bytes += sum(part["bytes"] for part in result["parts"] if part["status"] == "fetched")
             summary_path = args.root / "checks" / market / day / "summary.json"
             check = signed_json(summary_path) if summary_path.exists() else check_stock_day(args, ds, result)
             checks.append(check)
@@ -295,6 +299,9 @@ def run_download(args, requests):
         ds.market_minutes(days=[day])
         market_check = market_day_check(ds, day)
         durable_json(args.root / "checks" / "market" / f"{day}.json", market_check)
+        # 指数、期指和检查侧车按每个日周期预留 1 MiB，启动/恢复时重新盘点实际文件。
+        task_bytes += 1024**2
+        capacity_check(args, task_bytes_upper_bound=task_bytes)
         emit("market_day", **market_check)
     if args.phase == "pilot":
         per_code = sum(c["bytes"] for c in checks if "bytes" in c) / max(1, sum(c["expected_codes"] for c in checks))
@@ -332,6 +339,7 @@ def main(argv=None):
     p.add_argument("--output-budget-bytes", type=int, default=12_000_000_000)
     p.add_argument("--factor-pool-catalog", type=Path, action="append", default=[])
     p.add_argument("--wait-for-quota", action="store_true")
+    p.add_argument("--seal-on-complete", action="store_true")
     a = p.parse_args(argv)
     if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
         p.error("revision differs from executing checkout")
@@ -380,6 +388,9 @@ def main(argv=None):
                             at=now().isoformat(), until=until.isoformat()))
                         time.sleep(min(30, max(0, (until-now()).total_seconds())))
                     capacity_check(a)
+        if a.seal_on_complete and a.phase == "download" and result["K1_passed"]:
+            result["publication"] = publish(a.root, producer="wenjie", producer_host="dataserver-1",
+                git_revision=a.revision, run_id=a.root.name)
         emit("phase_complete", phase=a.phase, result=result)
         durable_json(a.control / f"{a.phase}-result.json", result)
         return 0

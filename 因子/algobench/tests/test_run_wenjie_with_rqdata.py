@@ -36,3 +36,20 @@ def test_default_checkout_and_explicit_rqdata2_precedence(monkeypatch, capsys):
     launcher.main(["--", "--name", "existing"])
     assert "/home/wenjie/src/sirui-quant-research" in " ".join(calls[0][0])
     assert json.loads(calls[0][1]["input"])["conf"] == "conf2"
+
+
+def test_detached_guard_keeps_credential_in_stdin_and_returns_only_receipt(monkeypatch, capsys):
+    monkeypatch.setenv("RQDATAC_CONF", "dummy-secret")
+    monkeypatch.delenv("RQDATAC2_CONF", raising=False)
+    calls = []
+    log = "/home/wenjie/.local/state/sirui/rq1m-full/controller.log"
+    def run(command, **kwargs):
+        calls.append((command, kwargs))
+        return SimpleNamespace(returncode=0, stdout=json.dumps(dict(launched_pid=123, launch_log=log)))
+    monkeypatch.setattr(launcher.subprocess, "run", run)
+    assert launcher.main(["--checkout", "/tmp/task", "--launch-log", log, "--", "--name", "task"]) == 0
+    assert "start_new_session=True" in calls[0][0][-1]
+    assert "dummy-secret" not in " ".join(calls[0][0])
+    assert json.loads(calls[0][1]["input"])["launch_log"] == log
+    output = capsys.readouterr().out
+    assert "dummy-secret" not in output and '"launched_pid": 123' in output

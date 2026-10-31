@@ -37,7 +37,7 @@ class Client:
 
 
 def test_discovery_pilot_download_and_resume_without_data_network_calls(tmp_path, monkeypatch):
-    monkeypatch.setattr(full, "capacity_check", lambda args: None)
+    monkeypatch.setattr(full, "capacity_check", lambda args, **kwargs: dict(task_bytes=0))
     monkeypatch.setattr(importlib.metadata, "version", lambda name: "test")
     monkeypatch.setattr(full, "prior_coverage", lambda root: ({}, None))
     args = SimpleNamespace(root=tmp_path/"rq-full", prior_root=tmp_path/"prior", revision="a"*40,
