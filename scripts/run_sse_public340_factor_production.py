@@ -150,13 +150,20 @@ def prepare(args):
         validate_sse_runtime(runtime)
         acceptance = verify_sse_resolvers(runtime,members)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    if getattr(args,'bbo_native_build',None) is not None:
+        resources['production_pair_sharding']['bbo_native_build_manifest'] = str(args.bbo_native_build)
     from algobench.formal_model328_sources import resource_settings
     resource_settings(resources)
+    native_bbo = None
+    if resources['production_pair_sharding'].get('bbo_native_build_manifest'):
+        from algobench.formal_pair_native import NativePairLibrary
+        path = resources['production_pair_sharding']['bbo_native_build_manifest']
+        native_bbo = dict(path=path,identity=NativePairLibrary(path).identity)
     workload = pub.read_json(MOUNT/'outputs/sirui/sse-h2-h3-speed-20261027/workload.json')
     value = dict(schema_version='sse-public340-preflight-v1',revision=args.expected_revision,
         dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
         phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=RUNTIME_SHA,sources=sources,
-        resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,
+        resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,native_bbo=native_bbo,
         manifest=production_manifest(),workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             system=system,retained_limit=OUTPUT_LIMIT,hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
@@ -173,6 +180,11 @@ def load_preflight(args):
             or value['revision'] != args.expected_revision or sha(value['runtime_path']) != value['runtime_sha256']
             or sha(args.resource_config) != value['resource_config_sha256']):
         raise ValueError('沪市验收输入身份改变')
+    if value.get('native_bbo'):
+        from algobench.formal_pair_native import NativePairLibrary
+        native = value['native_bbo']
+        if NativePairLibrary(native['path']).identity != native['identity']:
+            raise ValueError('沪市原生 BBO 构建身份改变')
     return value
 
 
@@ -261,6 +273,8 @@ def accepted_stock_reference(args,preflight,day,code):
 def stock_probe(args, preflight):
     if len(args.date) != 1 or not args.code or len(args.code)>32:
         raise ValueError('单股验收要求一个日期及一至 32 个明确代码')
+    if args.stock_mode=='bbo-diagnostic' and len(args.code)!=1:
+        raise ValueError('BBO 首批对照只接受一只明确股票')
     day = args.date[0]
     ensure_clock(args,preflight,day)
     pub = publication()
@@ -269,12 +283,17 @@ def stock_probe(args, preflight):
     shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
     if getattr(args, 'stock_bbo_side_partitions', False):
         shard_config['bbo_side_partition_minimum_pairs'] = 1
+    if getattr(args,'bbo_native_build',None) is not None:
+        shard_config['bbo_native_build_manifest'] = str(args.bbo_native_build)
     if args.stock_mode == 'bbo-diagnostic':
-        shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True)
+        shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
+            bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'))
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2)
     records,queries = [],[]
-    for item in read_stocks(day,sorted(args.code),queries):
+    diagnostic = None
+    items = read_stocks(day,sorted(args.code),queries)
+    for item in items:
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
         lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='probe-parent')
@@ -294,9 +313,9 @@ def stock_probe(args, preflight):
             except BboBatchDiagnostic as error:
                 if args.stock_mode != 'bbo-diagnostic':
                     raise
-                return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
-                    dict(code=item.code,input_rows=item.input_rows,diagnostic=error.record,
-                        factor_production_accepted=False,queries=queries))
+                diagnostic = dict(code=item.code,input_rows=item.input_rows,diagnostic=error.record,
+                    factor_production_accepted=False)
+                break
             if args.stock_mode == 'bbo-diagnostic':
                 raise ValueError('BBO 首批诊断没有执行；不发布生产结果')
         if reference is not None:
@@ -313,6 +332,11 @@ def stock_probe(args, preflight):
             candidate={k:v for k,v in candidate.items() if k!='values'}))
         print(json.dumps(dict(event='sse_stock_probe',code=item.code,serial=reference['wall_seconds'] if paired else None,
             candidate=candidate['wall_seconds'],shards=candidate.get('shards'))),flush=True)
+    if diagnostic is not None:
+        for unexpected in items:
+            raise ValueError('单股首批诊断存在额外股票输入：'+unexpected.code)
+        return save(args,Path('bbo_diagnostics')/(args.attempt+'.json'),
+            dict(diagnostic,queries=queries,query_telemetry_complete=True))
     return save(args,Path('probes')/(args.attempt+'.json'),dict(records=records,queries=queries,ledger=ledger.snapshot()))
 
 
@@ -437,6 +461,8 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--stock-bbo-side-partitions',action='store_true',
         help='单股对照时强制验证完整买卖侧 BBO 匹配路径')
     result.add_argument('--stock-baseline-output',type=Path,help='复用已签收的同参数完整日基准')
+    result.add_argument('--bbo-native-build',type=Path,help='冻结并使用已核验的 BBO 原生图构建')
+    result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 
 

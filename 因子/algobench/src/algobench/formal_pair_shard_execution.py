@@ -17,7 +17,8 @@ class PairShardExecution:
     memory_reserve_mib: int = 10240
     admission_wait_seconds: int = 30
     bbo_side_partition_minimum_pairs: int = 0
-    bbo_general_range_index: bool = False
+    bbo_native_build_manifest: str | None = None
+    bbo_diagnostic_backend: str = 'range_index'
     bbo_first_batch_diagnostic: bool = False
     ledger: object = None
     input_rows: int = 0
@@ -25,8 +26,14 @@ class PairShardExecution:
     def __post_init__(self):
         if type(self.enabled) is not bool:
             raise ValueError('pair sharding enabled must be boolean')
-        if any(type(value) is not bool for value in (self.bbo_general_range_index, self.bbo_first_batch_diagnostic)):
+        if type(self.bbo_first_batch_diagnostic) is not bool:
             raise ValueError('BBO execution switches must be boolean')
+        if self.bbo_native_build_manifest is not None and (not isinstance(self.bbo_native_build_manifest,str) or not self.bbo_native_build_manifest):
+            raise ValueError('BBO native execution requires a build manifest path')
+        if self.bbo_diagnostic_backend not in ('range_index','native_graph'):
+            raise ValueError('unknown BBO diagnostic backend')
+        if self.bbo_first_batch_diagnostic and self.bbo_diagnostic_backend=='native_graph' and not self.bbo_native_build_manifest:
+            raise ValueError('BBO native diagnostic requires a build manifest')
         for name in ('max_shards', 'minimum_input_rows', 'minimum_candidate_pairs',
                      'target_pairs_per_shard', 'memory_mib_per_shard', 'memory_bytes_per_input_row',
                      'memory_reserve_mib', 'admission_wait_seconds'):

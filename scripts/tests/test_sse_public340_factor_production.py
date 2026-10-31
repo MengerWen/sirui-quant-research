@@ -34,7 +34,10 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     monkeypatch.setattr(entry,'publication',lambda:None)
     monkeypatch.setattr(entry,'read_day',lambda *a,**k:None)
     monkeypatch.setattr(entry,'phase_statuses',lambda *a,**k:{code:None})
-    monkeypatch.setattr(entry,'read_stocks',lambda *a,**k:iter([SimpleNamespace(code=code,input_rows=576444)]))
+    def read_stocks(day,codes,queries,**kwargs):
+        yield SimpleNamespace(code=code,input_rows=576444)
+        queries.append({'query_completed':True})
+    monkeypatch.setattr(entry,'read_stocks',read_stocks)
     def score(*args,**kwargs):
         if measured:raise BboBatchDiagnostic({'passed':True})
         return {'status':'computed'}
@@ -47,6 +50,7 @@ def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatc
     if measured:
         value=entry.stock_probe(args,preflight)
         assert value['factor_production_accepted'] is False
+        assert value['query_telemetry_complete'] and value['queries']==[{'query_completed':True}]
         assert Path(saved[0][0]).parts[0]=='bbo_diagnostics'
     else:
         with pytest.raises(ValueError,match='没有执行'):entry.stock_probe(args,preflight)

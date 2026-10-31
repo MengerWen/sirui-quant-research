@@ -228,7 +228,8 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         shared = dict(lifecycle=lifecycle, prestate=prestate, context=context, plan=parallel_plan,
             kwargs=child_kwargs, shards=lease.slots,
             bbo_specs=original_plan.bbo_specs if side_partitioned_bbo else (),
-            bbo_general_range_index=settings.bbo_general_range_index,
+            bbo_native_build_manifest=settings.bbo_native_build_manifest,
+            bbo_diagnostic_backend=settings.bbo_diagnostic_backend,
             bbo_first_batch_diagnostic=settings.bbo_first_batch_diagnostic,
             shard_cuts=contiguous_workload_cuts(workload, lease.slots),
             enable_adaptive_response_prelookup=sink.enable_adaptive_response_prelookup)
@@ -290,7 +291,7 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
                     side_results[spec.identity] = merge_bbo_sides(sides)
                     side_records.extend({name:row[name] for name in ('specification', 'side', 'pid',
                         'wall_seconds', 'cpu_seconds', 'matching_seconds', 'response_seconds',
-                        'graph_edges', 'traversal', 'transferred_graph_edges')} for row in sides)
+                        'graph_edges', 'traversal', 'native_graph_identity','transferred_graph_edges')} for row in sides)
                     del futures, sides
     finally:
         _FORK_INPUT = None

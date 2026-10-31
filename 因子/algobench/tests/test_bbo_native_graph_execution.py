@@ -1,0 +1,47 @@
+from dataclasses import replace
+import os
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_bbo_matching import BboEdgeAccumulator,BboResponseCollector
+from algobench.formal_bbo_side_execution import NativeBboEdgeAccumulator,compare_complete_graphs
+from algobench.formal_pair_native import current_pair_native_execution
+from test_production_pair_shards import _append,_graph_rows
+
+
+def test_native_graph_context_is_confined_to_graph_mutation(monkeypatch):
+    import algobench.formal_bbo_matching as matching
+    source=_graph_rows();reference=BboEdgeAccumulator();_append(reference,source)
+    monkeypatch.setattr('algobench.formal_pair_native.current_native_library',
+        lambda:SimpleNamespace(identity={'frozen':'identity'}))
+    seen=[]
+    def selected(name,function):
+        settings=current_pair_native_execution()
+        assert settings.enabled and settings.threads==1 and not settings.production_algorithms
+        seen.append(name)
+        return function
+    monkeypatch.setattr(matching,'_graph_function',selected)
+    native=NativeBboEdgeAccumulator('frozen-build');_append(native,source)
+    assert seen and not current_pair_native_execution().enabled
+    np.testing.assert_array_equal(reference.data[:,:reference.count],native.data[:,:native.count])
+    np.testing.assert_array_equal(reference.scores[:reference.count].view(np.uint64),native.scores[:native.count].view(np.uint64))
+
+
+@pytest.mark.parametrize('own',[True,False])
+def test_frozen_native_graph_preserves_complete_edges_and_matching(own):
+    manifest=os.environ.get('PAIR_NATIVE_TEST_BUILD')
+    if not manifest:pytest.skip('requires an explicitly frozen PAIR_NATIVE_TEST_BUILD')
+    from test_formal_bbo_matching import _fixture,_pairs,PARAMS
+    artifacts=_fixture(side='B' if own else 'S',old_price=99 if own else 105)
+    params=replace(PARAMS,registered_logic='best_quote_response_own_bbo' if own else 'best_quote_response_opposite_bbo')
+    reference,candidate=(BboResponseCollector(artifacts,params) for _ in range(2))
+    candidate._accumulator=NativeBboEdgeAccumulator(manifest)
+    for score in (.4,.9,.9,np.nextafter(.9,1.)):
+        arrays=_pairs(edge_score=[score],side=['B' if own else 'S'])
+        reference.consume(arrays);candidate.consume(arrays)
+    assert compare_complete_graphs(reference,candidate)['passed']
+    pd.testing.assert_frame_equal(reference.finish().matches,candidate.finish().matches,check_exact=True)
+    assert not current_pair_native_execution().enabled

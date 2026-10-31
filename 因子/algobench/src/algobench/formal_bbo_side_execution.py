@@ -54,16 +54,44 @@ def compare_complete_graphs(reference, indexed):
         float_bits_exact=True,source_ordinals_exact=True,best_support_exact=True)
 
 
-def configure_general_index(collector,minimum_density=None):
-    from . import formal_bbo_matching as matching
+def configure_range_index_comparison(collector):
     collector.general_range_index = True
-    collector.range_index_min_density = (min(1,matching._INDEXED_MIN_DENSITY)
-        if minimum_density is None else minimum_density)
+    collector.range_index_min_density = 0
     collector._accumulator = BboEdgeAccumulator()
+
+
+class NativeBboEdgeAccumulator(BboEdgeAccumulator):
+    """原生调用只更新既有图数组，响应核与完整匹配沿用共用实现。"""
+    def __init__(self,manifest):
+        from .formal_pair_native import PairNativeExecution,pair_native_execution,current_native_library
+        super().__init__()
+        self.execution = PairNativeExecution(enabled=True,build_manifest=str(manifest),
+            threads=1,maximum_workspace_bytes=1024**3)
+        with pair_native_execution(self.execution):
+            self.native_identity = dict(current_native_library().identity)
+
+    def _native_call(self,name,*args,**kwargs):
+        from .formal_pair_native import pair_native_execution
+        with pair_native_execution(self.execution):
+            return getattr(BboEdgeAccumulator,name)(self,*args,**kwargs)
+
+    def append(self,*args,**kwargs):
+        return self._native_call('append',*args,**kwargs)
+
+    def append_ranges(self,*args,**kwargs):
+        return self._native_call('append_ranges',*args,**kwargs)
+
+    def append_event_ranges(self,*args,**kwargs):
+        return self._native_call('append_event_ranges',*args,**kwargs)
+
+    def append_indexed_event_ranges(self,*args,**kwargs):
+        return self._native_call('append_indexed_event_ranges',*args,**kwargs)
 
 
 class BboSideSink(PairReducerSink):
     first_batch_diagnostic = False
+    diagnostic_backend = 'range_index'
+    native_build_manifest = None
 
     def _consume_response_sources(self,view,scored_arrays,response_arrays):
         if not self.first_batch_diagnostic:
@@ -76,16 +104,21 @@ class BboSideSink(PairReducerSink):
         reference.consume(arrays)
         reference_seconds = time.perf_counter()-started
         indexed = BboResponseCollector(self._native_artifacts,spec.params)
-        configure_general_index(indexed,minimum_density=0)
+        if self.diagnostic_backend=='native_graph':
+            indexed._accumulator = NativeBboEdgeAccumulator(self.native_build_manifest)
+        else:
+            configure_range_index_comparison(indexed)
         started = time.perf_counter()
         indexed.consume(arrays)
         indexed_seconds = time.perf_counter()-started
         comparison = compare_complete_graphs(reference,indexed)
         raise BboBatchDiagnostic(dict(diagnostic=True,factor_production_accepted=False,
-            input_candidate_rows=view.num_rows,reference_seconds=reference_seconds,indexed_seconds=indexed_seconds,
+            input_candidate_rows=view.num_rows,reference_seconds=reference_seconds,candidate_seconds=indexed_seconds,
+            candidate_backend=self.diagnostic_backend,
+            native_identity=getattr(indexed._accumulator,'native_identity',None),
             reference_accumulator=type(reference._accumulator).__name__,
             reference_traversal=dict(reference.traversal_diagnostics),
-            indexed_traversal=dict(indexed.traversal_diagnostics),comparison=comparison))
+            candidate_traversal=dict(indexed.traversal_diagnostics),comparison=comparison))
 
     def consume_view(self, view):
         super().consume_view(view)
@@ -126,9 +159,13 @@ def run_bbo_side(source, task):
     sink = BboSideSink(plan, response_execution_mode='optimized')
     sink.bind_context(source['context'])
     sink.first_batch_diagnostic = source.get('bbo_first_batch_diagnostic',False)
-    if source.get('bbo_general_range_index',False) and not sink.first_batch_diagnostic:
+    sink.diagnostic_backend = source.get('bbo_diagnostic_backend','range_index')
+    sink.native_build_manifest = source.get('bbo_native_build_manifest')
+    native_identity = None
+    if sink.native_build_manifest and not sink.first_batch_diagnostic:
         for collector in sink._bbo_collectors.values():
-            configure_general_index(collector)
+            collector._accumulator = NativeBboEdgeAccumulator(sink.native_build_manifest)
+            native_identity = collector._accumulator.native_identity
     try:
         with pair_batch_execution(PairBatchExecution()):
             value = _produce_pair_candidate_source(source['lifecycle'], source['prestate'],
@@ -143,6 +180,7 @@ def run_bbo_side(source, task):
             response_seconds=result.telemetry['response_seconds'],
             graph_edges=result.telemetry['matching_graph_edges'],
             traversal=dict(result.telemetry['traversal_diagnostics']),
+            native_graph_identity=native_identity,
             wall_seconds=time.perf_counter()-started, cpu_seconds=time.process_time()-cpu)
         print(json.dumps({k:v for k,v in row.items() if k not in {'stats','matches','best_positive','telemetry'}},
             default=str), flush=True)
