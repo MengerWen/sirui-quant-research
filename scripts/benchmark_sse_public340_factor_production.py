@@ -255,16 +255,21 @@ def verify_recovery(args,preflight):
         scope='三个真实完整日的来源、对象内容、日签收与正式 collect_day 恢复分支；未代替 601 日恢复规模测量'))
 
 
+def postcheck_changes_compatible(changed):
+    allowed = {'scripts/benchmark_sse_public340_factor_production.py',
+        'scripts/tests/test_benchmark_sse_public340_factor_production.py'}
+    return all(name in allowed or name.startswith('reports/')
+        or (name.endswith('.md') and name.startswith(('PLAN/','docs/','research/')))
+        or (name.startswith('research/factor-candidates/') and Path(name).suffix in ('.yaml','.json'))
+        for name in changed)
+
+
 def measurement_preflight(args):
     value = json.loads((args.control/'preflight.json').read_text(encoding='utf-8'))
     source = value['revision']
     changed = subprocess.check_output(['git','diff','--name-only',source,args.expected_revision],
         cwd=production.ROOT,text=True).splitlines()
-    allowed = {'scripts/benchmark_sse_public340_factor_production.py',
-        'scripts/tests/test_benchmark_sse_public340_factor_production.py'}
-    if any(name not in allowed and not name.startswith('reports/')
-            and not (name.endswith('.md') and name.startswith(('PLAN/','docs/','research/')))
-            for name in changed):
+    if not postcheck_changes_compatible(changed):
         raise ValueError('三日生产之后的计算依赖改变，不能直接沿用测速收据')
     frozen = copy(args)
     frozen.expected_revision = source

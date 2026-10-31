@@ -39,3 +39,14 @@ def test_cpu_projection_uses_whole_dispatch_cycle_and_scope_overhead_once():
     complete['accepted'][1]['reused']=True
     with pytest.raises(ValueError,match='全新'):
         entry.project(preflight,complete)
+
+
+def test_postcheck_compatibility_preserves_frozen_compute_dependencies():
+    assert entry.postcheck_changes_compatible(['reports/performance.json',
+        'research/factor-candidates/families/FAM-NEW.yaml','PLAN/research-review.md',
+        'scripts/benchmark_sse_public340_factor_production.py'])
+    for path in ('PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml',
+            '因子/algobench/src/algobench/formal_engine.py',
+            'scripts/run_sse_public340_factor_production.py','requirements/server-py314.lock',
+            'research/factor-candidates/scorer.py'):
+        assert not entry.postcheck_changes_compatible([path])
