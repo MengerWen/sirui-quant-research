@@ -88,7 +88,7 @@ wenjie 控制目录为 `/home/wenjie/.local/state/sirui/sse-factor-production-20
 
 `2025-07-16 / 600930` 有 1,501,909 行输入。首次两片对照运行 2,145.877 秒、4,312.487 CPU 秒后触发 scope OOM，峰值到达 100 GiB，退出码 137；未产出验收结果。完整 guard 见 [极端股内存证据](2026-10-31-sse-factor-production-evidence/extreme-r01-oom.json)。账本按输入行数预留的 69.94 GiB 没有覆盖完整响应图及导出峰值，不能用它证明该股票日能完成。
 
-超大候选任务改用规格与买卖侧的完整匹配分区。`run_bbo_side` 复用 `_produce_pair_candidate_source`、`PairReducerSink`、`BboResponseCollector.finish`；每一分区包含该侧全部撤单锚，沿用现有完整图求解，只回传匹配边和响应支持，不向父进程传送候选图。`merge_bbo_sides` 按原 B、S 顺序合并结果；其依据是原 `BboEdgeAccumulator.match` 已按侧独立求解。普通撤单锚分片仍用于其余可精确归约的评分，公共分组、爆发定义和完整候选指纹继续由原顺序扫描负责。新配置仅在沪市候选上界达到十亿时启用，深市默认关闭。Linux 真实进程对照 52 项通过；强制完整侧分区的 P75 重股与同输入串行结果，全部 340 列、NaN、四类审计与候选数相同。该对照串行 234.723 秒、侧分区 214.310 秒，scope 峰值 21.998 GiB。证据见 [完整侧分区重股对照](2026-10-31-sse-factor-production-evidence/bbo-side-heavy-r02.json)。
+超大候选任务改用规格与买卖侧的完整匹配分区。`run_bbo_side` 复用 `_produce_pair_candidate_source`、`PairReducerSink`、`BboResponseCollector.finish`；每一分区包含该侧全部撤单锚，沿用现有完整图求解，只回传匹配边和响应支持，不向父进程传送候选图。`merge_bbo_sides` 按原 B、S 顺序合并结果；其依据是原 `BboEdgeAccumulator.match` 已按侧独立求解。普通撤单锚分片仍用于其余可精确归约的评分，公共分组、爆发定义和完整候选指纹继续由原顺序扫描负责。新配置在沪市输入达到 25 万行、候选上界达到十亿且通过 CPU/内存准入时启用，深市默认关闭。Linux 真实进程对照 52 项通过；强制完整侧分区的 P75 重股与同输入串行结果，全部 340 列、NaN、四类审计与候选数相同。该对照串行 234.723 秒、侧分区 214.310 秒，scope 峰值 21.998 GiB。证据见 [完整侧分区重股对照](2026-10-31-sse-factor-production-evidence/bbo-side-heavy-r02.json)。
 
 Windows 相关检查 42 项通过、9 项平台跳过；既有 burst observer 夹具依赖 Numba 的数组归约器，在本机无 Numba 的路径单列失败，该路径已由 Linux 真实数组实现检查通过，不将 Windows 结果写成全部通过。日志为 `bbo-side-r02.log` 与 `bbo-side-r03.log`。
 
@@ -98,18 +98,28 @@ Windows 相关检查 42 项通过、9 项平台跳过；既有 burst observer �
 
 首批完整图对照覆盖 B、S 共 141,065,168 条边及全部九列整数载荷、浮点位、获胜来源序号、响应支持。区间索引在该输入未改善速度，不进入生产选项。现有 `pair_engine.cpp` 的图更新在相同输入上由 100.037 秒降至 82.810 秒，墙钟减少 17.2%；响应公式、候选生成和完整匹配仍沿用公共实现。这只证明首批更新收益，不能换算成完整极端股提速比例。见 [范围索引诊断](2026-10-31-sse-factor-production-evidence/bbo-range-first-batch-r03.json) 与 [原生图更新对照](2026-10-31-sse-factor-production-evidence/bbo-native-first-batch-r04.json)。
 
-原生图源 SHA 为 `1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234`，库 SHA 为 `7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53`，构建清单 SHA 为 `50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6`；编译禁用 fast-math 和浮点收缩，单调用 1 线程、原生工作区 1 GiB。Python 图数组仍在同一资源账本及 100 GiB scope 内。CLI 准备步骤冻结并复核构建清单，没有依赖机器上的可变默认库。
+原生图源 SHA 为 `1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234`，库 SHA 为 `7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53`，构建清单 SHA 为 `50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6`；编译禁用 fast-math 和浮点收缩，单调用 1 线程、原生工作区 1 GiB。Python 图数组仍在同一资源账本及 100 GiB scope 内。CLI 准备步骤冻结并复核构建清单，没有依赖机器上的可变默认库。选定入口通过 `prepare --bbo-native-build /tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json` 绑定该构建；清单随本次准入材料保留到 2026-11-02 复核，正式运行前重新确认身份及引用。 四文件构建共 283,432 B，另持久保存在本任务 S3 根的 `native-bbo-r01/`，完整回读、实际恢复和加载的身份均一致；恢复测试副本已释放。见 [原生依赖保留与恢复](2026-10-31-sse-factor-production-evidence/native-build-preservation.json)。
 
 强制原生哈希路径的 P75 重股与已签收 R03 的 340 列、NaN、状态、四类审计、候选数逐项相同，正 gap 为零。该次候选 280.584 秒，因参考结果复用，收据明确 `timing_comparison_paired=false`，不报告配对提速。正式选择保留原区间图结构，只有原已选哈希图才使用原生更新；这避免对小图强制改存储。原生相关 Linux 检查 110 项通过，包含冻结库实调、真实 fork、完整图与匹配一致性。
 
-三日已签收的 6,843 股票日均未达到十亿候选上界，故罕见长尾分支没有改变这三日的实际路径；范围证明见 [分支覆盖核对](2026-10-31-sse-factor-production-evidence/three-day-tail-branch-coverage.json)。三日 ETA 仍绑定 R03 的实测身份，极端股另作尾部情景。
+按选定门槛回看三日已签收的 6,843 股票日，新长尾分支不会触发；已经进入股内分片准入的股票，其记录的候选上界均低于十亿。低于 25 万输入行门槛的股票没有执行候选上界预估，不能将缺失估计解释为零，也不能据此证明所有稠密图都已覆盖。实际分支范围见 [分支覆盖核对](2026-10-31-sse-factor-production-evidence/three-day-tail-branch-coverage.json)。三日 ETA 仍绑定 R03 的实测身份，极端股另作尾部情景。
 
 全期 601 日的既有 L1 描述符中，三日样本最大的单股成交笔数为 831,723；51 日超过该值，`2025-07-16` 为 2,793,631，居全期最高。此字段是全天成交笔数，不能代替开盘窗口候选边数，也不能把 51 日解释为 51 个同成本极端股。它证明三日 CPU 代理的高相关性并未覆盖单股集中度尾部，见 [全期尾部覆盖提示](2026-10-31-sse-factor-production-evidence/workload-tail-coverage.json)。
 
 极端侧分区只回传匹配结果与响应支持，避免完整候选图的进程传输；同一规格的 B、S 可以并行，规格之间有完整匹配屏障。B 侧结束后，尚未完成的 S 侧仍是单核工作，故不能将该尾部墙钟除以 16。常规跨日队列允许后续日越过未完成重股，已由 `test_later_days_pass_long_tail_and_signing_without_reordering_or_unbounded_backlog` 检查；在途日及未签收积压仍受配置上限约束，不承诺尾部等待全部被掩蔽。
+
+完整原生极端股 R04 的四个 BBO 侧分区全部完成，共 560,019,004 条图边，未通过进程传输完整图；BBO 阶段 scope 峰值约 76.913 GiB。随后 F40 匹配分配触发 100 GiB OOM，退出码 137，整轮 12,925.566 秒、14,534.236 CPU 秒，无整股因子回执，不能签收。见 [完整轮失败证据](2026-10-31-sse-factor-production-evidence/extreme-r04-oom.json)。
+
+隔离诊断定位到 `f40_default_v2 / iceberg_like_replenishment`：第一侧 179,184,016 条正边完成，第二侧为 2,523,898,249 条正边，主进程已有 19,497,406,464 B 常驻内存。第二侧 CSR 为 40,383,868,024 B，后续目标和求解数组叠加导致 OOM。诊断整轮 878.248 秒、1,255.691 CPU 秒；诊断关闭了 BBO 响应，仅用于定位内存，任何输出都不作因子验收。见 [F40 阶段和原始计数](2026-10-31-sse-factor-production-evidence/post-bbo-f40-oom.json)。
+
+F40 复用既有 `match_f40_sources`、流式候选与精确缓存，不改变算法和冻结参数。准备入口从真实 scorer 调用截取必要派生列，保留行序、类型、股票、tick 和全部匹配参数的完整身份，往返哈希一致后供独占恢复消费。实际派生输入为 243,606 个片段、735,104 个订单，压缩合计 6,192,640 B；准备耗时 471.156 秒、849.141 CPU 秒，峰值 26.107 GiB。该准备阶段不签收因子。见 [派生输入身份](2026-10-31-sse-factor-production-evidence/f40-prepared-inputs.json)。
+
+完整侧 BBO 断点只保存已选匹配边、响应支持及科学统计，提交回执前逐文件发布和完整回读；复用时核对实际输入、有序字段、参数、关键源码和原生库身份。每侧上限 128 MiB，损坏回执拒绝复用；缺回执保持待计算。恢复计时与历史计算成本分别记录。Linux 已通过 98 项相关检查，包含真实 fork、完整匹配对照、断点恢复和损坏/身份失效。
 
 极端单股完整复验、本任务累计成本和最终容量核对仍在执行。601 日正式生产没有启动。
 
 ## 本地产物处置
 
 验收后核对本任务 12 个 pytest 目录的 551 个文件、完整 SHA-256、路径边界和活动引用；无链接、无活动测试消费者，使用 PowerShell 原生命令普通删除，并逐项确认文件和目录缺失。释放逻辑字节 **20,091,472 B**，未测量 NTFS 实际分配变化。源代码和测试已进入已发布 main，39 批本地检查的日志及收据保留到本轮交付复核；复查日期 2026-11-02。删除证明见 [本地测试清理](2026-10-31-sse-factor-production-evidence/local-test-cleanup.json)。本任务没有创建临时 worktree。
+
+服务器已结束测试的五个夹具目录经路径、完整哈希、属主、链接和无运行引用检查，释放 718 个文件与 77 个 pytest 链接，共 **30,634,680 B** 逻辑字节。24 股独立验收的 96 个审计文件另释放热副本 **100,087,112 B**；S3 保留源在删除前后都经原生完整 SHA-256 回读，全部一致，恢复映射保存在控制目录清单中。未删除 S3 审计对象，未处理正在运行的原生库和时钟。证明见 [服务器夹具清理](2026-10-31-sse-factor-production-evidence/server-fixture-cleanup.json) 与 [审计热副本清理](2026-10-31-sse-factor-production-evidence/audit-hot-cleanup.json)。这些是逻辑字节，未用它们宣称实际分配空间变化。

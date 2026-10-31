@@ -1,0 +1,3952 @@
+{
+  "observed_epoch": 1793445681.7510338,
+  "s3": {
+    "prefix": "outputs/sirui/sse-factor-production-20261031-01a18fa1/",
+    "pages": 1,
+    "complete": true,
+    "objects": 594,
+    "bytes": 566723953,
+    "by_top_level": {
+      "clocks": {
+        "objects": 13,
+        "bytes": 27641028
+      },
+      "extreme-r01": {
+        "objects": 14,
+        "bytes": 22658879
+      },
+      "memory-r05": {
+        "objects": 1,
+        "bytes": 274215
+      },
+      "memory-r06": {
+        "objects": 4,
+        "bytes": 6469132
+      },
+      "native-bbo-r01": {
+        "objects": 4,
+        "bytes": 283432
+      },
+      "preflight.json": {
+        "objects": 1,
+        "bytes": 457074
+      },
+      "r02": {
+        "objects": 2,
+        "bytes": 494688
+      },
+      "tail-r02": {
+        "objects": 2,
+        "bytes": 389306
+      },
+      "tail-r03": {
+        "objects": 2,
+        "bytes": 367481
+      },
+      "tail-r04": {
+        "objects": 3,
+        "bytes": 410390
+      },
+      "three-day-r01": {
+        "objects": 167,
+        "bytes": 155399648
+      },
+      "three-day-r02": {
+        "objects": 112,
+        "bytes": 96028541
+      },
+      "three-day-r03": {
+        "objects": 269,
+        "bytes": 255850139
+      }
+    },
+    "object_inventory": [
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/clock.json",
+        "bytes": 200360,
+        "etag": "\"e538dfbd78bf9f85a99817d92eb7dcac\"",
+        "modified": "2026-10-31T02:36:21.449Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "etag": "\"00f87615c0ac349c8a96b49b16d5b386\"",
+        "modified": "2026-10-31T02:36:14.701Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"0a5209b6fd6a6437a4f5f1c348250cae\"",
+        "modified": "2026-10-31T02:36:14.854Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "etag": "\"f38967308c221674132d5c51c56bf322\"",
+        "modified": "2026-10-31T02:36:16.140Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"9ac2078d2aa6fed62389b1a02b1dcabe\"",
+        "modified": "2026-10-31T02:36:16.334Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "etag": "\"c6d3a3e963ad8c1d1c72901cd075190c\"",
+        "modified": "2026-10-31T02:36:17.512Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"2ba703d15ddded1d9512cfaede175692\"",
+        "modified": "2026-10-31T02:36:17.589Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "etag": "\"05e5e43098aa3a51b91e39fa34d8eefd\"",
+        "modified": "2026-10-31T02:36:18.562Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "etag": "\"8f158d0a71326a0b0cee13c93bee7db3\"",
+        "modified": "2026-10-31T02:36:18.630Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "etag": "\"43012ee584283ecaa9e40bb4a640387b\"",
+        "modified": "2026-10-31T02:36:19.815Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"7415f454d72866781e411ab12ac7cbe1\"",
+        "modified": "2026-10-31T02:36:19.947Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "etag": "\"5422be7e592b90e4f8dead64e236d369\"",
+        "modified": "2026-10-31T02:36:21.245Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"11637891c825b0c0ed785c5692ac31a3\"",
+        "modified": "2026-10-31T02:36:21.392Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/clock.json",
+        "bytes": 247406,
+        "etag": "\"63cb05688e36f01b503eb09d9d4dca06\"",
+        "modified": "2026-10-31T04:12:49.047Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-1.npz",
+        "bytes": 3370617,
+        "etag": "\"b41a40249bfe3aa07ed124927cdf7941\"",
+        "modified": "2026-10-31T04:12:40.287Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"dc9d24b726eb8713d57ea1849522fe6a\"",
+        "modified": "2026-10-31T04:12:40.488Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-2.npz",
+        "bytes": 3305680,
+        "etag": "\"984e456158b05a0971534e937367aeb4\"",
+        "modified": "2026-10-31T04:12:41.578Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-2.npz.json",
+        "bytes": 1390,
+        "etag": "\"a0ccd19a560208485fdd73b787aaabe6\"",
+        "modified": "2026-10-31T04:12:41.751Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-3.npz",
+        "bytes": 3851732,
+        "etag": "\"a58c755a1dbb93032c40b0c85f4a6f6e\"",
+        "modified": "2026-10-31T04:12:43.320Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"ef2a9f4ff77f73c6eb6e38105a6b4dcf\"",
+        "modified": "2026-10-31T04:12:43.552Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-4.npz",
+        "bytes": 4244948,
+        "etag": "\"7549619096d698e82fff26e2ce406a7a\"",
+        "modified": "2026-10-31T04:12:44.846Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-4.npz.json",
+        "bytes": 1390,
+        "etag": "\"c822ce713de700ad803d38d9a2a52d64\"",
+        "modified": "2026-10-31T04:12:45.017Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-5.npz",
+        "bytes": 3529968,
+        "etag": "\"f4d75f5432f3d10b7eff5e50f132b445\"",
+        "modified": "2026-10-31T04:12:46.629Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"0324f886ac9fb8ea30a587c0a656b306\"",
+        "modified": "2026-10-31T04:12:47.017Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-6.npz",
+        "bytes": 3827319,
+        "etag": "\"42e045bdf9e9dc5b3a93d9f59bf2653d\"",
+        "modified": "2026-10-31T04:12:48.698Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/clocks/2025-07-16/equity-2025-07-16-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"a0e231ce9acbb3786c6bb3a79773ba1d\"",
+        "modified": "2026-10-31T04:12:48.939Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/extreme-r01/preflight.json",
+        "bytes": 272866,
+        "etag": "\"5ef31ad8220dc3373c4d12298ca496e4\"",
+        "modified": "2026-10-31T04:11:16.389Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r05/preflight.json",
+        "bytes": 274215,
+        "etag": "\"f3b56d5828631ce1c415e0ddcab04ed9\"",
+        "modified": "2026-10-31T10:39:01.746Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/preflight.json",
+        "bytes": 274215,
+        "etag": "\"5de286daa203945a5e8c733fe002b0aa\"",
+        "modified": "2026-10-31T11:07:02.632Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/episodes.parquet",
+        "bytes": 2673371,
+        "etag": "\"bfada1ea31d220a0e65ea6c69363edb5\"",
+        "modified": "2026-10-31T11:15:13.081Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/manifest.json",
+        "bytes": 2277,
+        "etag": "\"3bf07d527250c7fc7290b2f32e661cbf\"",
+        "modified": "2026-10-31T11:15:14.295Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/memory-r06/prepared-f40/orders.parquet",
+        "bytes": 3519269,
+        "etag": "\"e9fe32032e1e9ad8fe9f96a2cb2e1083\"",
+        "modified": "2026-10-31T11:15:13.915Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json",
+        "bytes": 1628,
+        "etag": "\"a80abd000648f81c4793f6bcf75b9a33\"",
+        "modified": "2026-10-31T08:20:32.495Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.log",
+        "bytes": 535,
+        "etag": "\"5385295cb3f1416aeba856f86fd46595\"",
+        "modified": "2026-10-31T08:20:32.685Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/THIRD_PARTY_NOTICE.txt",
+        "bytes": 1677,
+        "etag": "\"5ed55ebc3490ace7e70100f05b1cbf3f\"",
+        "modified": "2026-10-31T08:20:32.881Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/libalgobench_pair.so",
+        "bytes": 279592,
+        "etag": "\"066b2e483858ea2b0322ee8d5be3511d\"",
+        "modified": "2026-10-31T08:20:33.042Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/preflight.json",
+        "bytes": 457074,
+        "etag": "\"d09c85789db3d468b8d7b20db6b4b6a3\"",
+        "modified": "2026-10-31T02:32:21.070Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/r02/preflight.json",
+        "bytes": 457086,
+        "etag": "\"dadb67cf193e22110fc89dab027060ee\"",
+        "modified": "2026-10-31T02:41:26.727Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/r02/probes/stock-r02.json",
+        "bytes": 37602,
+        "etag": "\"046820bddc802432b4a0a6a84def8c2a\"",
+        "modified": "2026-10-31T02:49:30.506Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r02/preflight.json",
+        "bytes": 364648,
+        "etag": "\"a4d0f62445e766c50635e4bb3445f12e\"",
+        "modified": "2026-10-31T04:59:36.445Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r02/probes/heavy-r02.json",
+        "bytes": 24658,
+        "etag": "\"6867b502c5b8e75ba90edd423ab5d350\"",
+        "modified": "2026-10-31T05:07:41.246Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r03/bbo_diagnostics/first-batch-r03.json",
+        "bytes": 2833,
+        "etag": "\"cae46ec3d4065e899e49dd78df7f5a56\"",
+        "modified": "2026-10-31T05:56:52.417Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r03/preflight.json",
+        "bytes": 364648,
+        "etag": "\"067f7bf5d27c5ee690b485c8b284be57\"",
+        "modified": "2026-10-31T05:49:15.255Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r04/bbo_diagnostics/native-first-batch-r04.json",
+        "bytes": 9915,
+        "etag": "\"8e10a283b5f3152ebb6572fbd693966d\"",
+        "modified": "2026-10-31T06:26:08.423Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r04/preflight.json",
+        "bytes": 365946,
+        "etag": "\"a80433ffaee50d3edc3fc1f15135e40c\"",
+        "modified": "2026-10-31T06:20:46.144Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/tail-r04/probes/native-heavy-r04.json",
+        "bytes": 34529,
+        "etag": "\"e06b905edb371c45e43c49ee475eedd0\"",
+        "modified": "2026-10-31T06:35:49.946Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/clock.json",
+        "bytes": 245822,
+        "etag": "\"bc44f04ca88a5335305b76411ec67fa1\"",
+        "modified": "2026-10-31T02:52:19.195Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "etag": "\"3e453154a8d56356ee5d8228e1e30b6b\"",
+        "modified": "2026-10-31T02:52:13.780Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"8f2109c3d8780b694c46395a782b0b4a\"",
+        "modified": "2026-10-31T02:52:13.995Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "etag": "\"72e83f51a92230be0f58aac998f63090\"",
+        "modified": "2026-10-31T02:52:14.844Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"945968e191a1db3d5a36323e44597c4a\"",
+        "modified": "2026-10-31T02:52:14.958Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "etag": "\"03a49089c340412adfb64e56c7a51906\"",
+        "modified": "2026-10-31T02:52:15.708Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"894d82abda14dddfc473eb562042fea3\"",
+        "modified": "2026-10-31T02:52:15.871Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "etag": "\"feaae75699a6b95238db07bb63dbc07b\"",
+        "modified": "2026-10-31T02:52:16.465Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+        "bytes": 1381,
+        "etag": "\"f2a59932a717edb16245291da47f0989\"",
+        "modified": "2026-10-31T02:52:16.663Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "etag": "\"8459c4091b3f93caceb28211c2e97355\"",
+        "modified": "2026-10-31T02:52:17.843Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"411c9056d83cd213c50713dbbc1fd95b\"",
+        "modified": "2026-10-31T02:52:18.081Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "etag": "\"f21943c633b6f63c53a7b9db445fdff9\"",
+        "modified": "2026-10-31T02:52:19.011Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"932ea178df89000f9da660958894505d\"",
+        "modified": "2026-10-31T02:52:19.075Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/clock.json",
+        "bytes": 245726,
+        "etag": "\"7dc3e5c8e49521ceb7c9fed91d2a48ce\"",
+        "modified": "2026-10-31T02:56:17.305Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "etag": "\"00f87615c0ac349c8a96b49b16d5b386\"",
+        "modified": "2026-10-31T02:56:09.174Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"80a83849b5d208e2a9d2bfd359b49f22\"",
+        "modified": "2026-10-31T02:56:09.271Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "etag": "\"f38967308c221674132d5c51c56bf322\"",
+        "modified": "2026-10-31T02:56:10.830Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"820b18e17446f1c446c0d6c407a80b75\"",
+        "modified": "2026-10-31T02:56:11.069Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "etag": "\"c6d3a3e963ad8c1d1c72901cd075190c\"",
+        "modified": "2026-10-31T02:56:12.422Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"32262531f6645a776436e9463642cd3e\"",
+        "modified": "2026-10-31T02:56:12.521Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "etag": "\"05e5e43098aa3a51b91e39fa34d8eefd\"",
+        "modified": "2026-10-31T02:56:13.657Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "etag": "\"869db5dc1981a4c8de3e9f3127ec2d93\"",
+        "modified": "2026-10-31T02:56:13.784Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "etag": "\"43012ee584283ecaa9e40bb4a640387b\"",
+        "modified": "2026-10-31T02:56:15.056Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"ec2986b4a008b52e6dcf516d7074584c\"",
+        "modified": "2026-10-31T02:56:15.240Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "etag": "\"5422be7e592b90e4f8dead64e236d369\"",
+        "modified": "2026-10-31T02:56:16.921Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"cb136b88a4db827f2b018114e9639492\"",
+        "modified": "2026-10-31T02:56:17.171Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/clock.json",
+        "bytes": 251221,
+        "etag": "\"8e4c960ccc576bf5dc2e8746623ecd0b\"",
+        "modified": "2026-10-31T03:02:27.340Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-1.npz",
+        "bytes": 5148137,
+        "etag": "\"e2be489107734cf70de66f43cab8e481\"",
+        "modified": "2026-10-31T03:02:18.416Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-1.npz.json",
+        "bytes": 1390,
+        "etag": "\"281bec507324eb8e19fa045d6d7fabaa\"",
+        "modified": "2026-10-31T03:02:18.636Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-2.npz",
+        "bytes": 5860408,
+        "etag": "\"fbaf5f1bc355e3db729770f026a24c56\"",
+        "modified": "2026-10-31T03:02:20.214Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"2629fe303df63aeb7b62ee1c9e5478e4\"",
+        "modified": "2026-10-31T03:02:20.479Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-3.npz",
+        "bytes": 6512180,
+        "etag": "\"1fea3aad6c613c149dc6006e8abf99cf\"",
+        "modified": "2026-10-31T03:02:22.309Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"a93890d003c2c0d9ac67b9b422582cba\"",
+        "modified": "2026-10-31T03:02:22.542Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-4.npz",
+        "bytes": 2932411,
+        "etag": "\"4d3e49705433a6012b72b3e6abe14884\"",
+        "modified": "2026-10-31T03:02:23.452Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-4.npz.json",
+        "bytes": 1390,
+        "etag": "\"da4a518faf8c58baa456a738dbf9cee8\"",
+        "modified": "2026-10-31T03:02:23.588Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-5.npz",
+        "bytes": 5969046,
+        "etag": "\"2b6b0abce907c01489d64d83c8e03caa\"",
+        "modified": "2026-10-31T03:02:25.235Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-5.npz.json",
+        "bytes": 1391,
+        "etag": "\"92321a2789555855b62a744e80e64c57\"",
+        "modified": "2026-10-31T03:02:25.447Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-6.npz",
+        "bytes": 5245226,
+        "etag": "\"2e8b3035dd452598479973936228aeba\"",
+        "modified": "2026-10-31T03:02:26.892Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/clocks/2026-06-10/equity-2026-06-10-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"742df7fc9e83f451ba690699768d8681\"",
+        "modified": "2026-10-31T03:02:27.188Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/complete.json",
+        "bytes": 30212,
+        "etag": "\"e16dc5bbf96caba1868c8a3d38c75377\"",
+        "modified": "2026-10-31T03:07:56.301Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/days/2024-02-22.json",
+        "bytes": 8712,
+        "etag": "\"380054011af860dcfc29a48a2fba7095\"",
+        "modified": "2026-10-31T02:55:17.472Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/days/2024-10-29.json",
+        "bytes": 8734,
+        "etag": "\"8656139e17b62d11cf7d761c284d9e55\"",
+        "modified": "2026-10-31T03:01:21.261Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/days/2026-06-10.json",
+        "bytes": 8539,
+        "etag": "\"d0beb4b319735f506c9e786b6df88dc6\"",
+        "modified": "2026-10-31T03:07:55.959Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-02-22/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"d420d978df161d7b04016db90343d397\"",
+        "modified": "2026-10-31T02:55:09.791Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-02-22/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"fe284360192f0b4f6894aeebccdb3b48\"",
+        "modified": "2026-10-31T02:55:11.188Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-02-22/depth.json",
+        "bytes": 258,
+        "etag": "\"1a76d448da558c44a2a9f5c6cb80b368\"",
+        "modified": "2026-10-31T02:55:12.434Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-02-22/model328.json",
+        "bytes": 261,
+        "etag": "\"48b1721de57d4542725ae1fe15d77e47\"",
+        "modified": "2026-10-31T02:55:15.763Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-02-22/old.json",
+        "bytes": 256,
+        "etag": "\"c13c6de00e3d683a533a4113f84ffb66\"",
+        "modified": "2026-10-31T02:55:08.393Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-10-29/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"92fe80a093e73bb85a4802ee02ae9e88\"",
+        "modified": "2026-10-31T03:01:10.979Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-10-29/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"75b7d8a99b81d47f5d8e0570b558c231\"",
+        "modified": "2026-10-31T03:01:13.220Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-10-29/depth.json",
+        "bytes": 258,
+        "etag": "\"56571ad8a094a3296de2257d7360bf70\"",
+        "modified": "2026-10-31T03:01:15.084Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-10-29/model328.json",
+        "bytes": 261,
+        "etag": "\"ba485436f60a4c485470bc6186df5381\"",
+        "modified": "2026-10-31T03:01:19.321Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2024-10-29/old.json",
+        "bytes": 256,
+        "etag": "\"6d7a21de1701c259547e7e205402c65a\"",
+        "modified": "2026-10-31T03:01:07.807Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2026-06-10/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"5cddd7cf35ad945e0f02313a5c4d4601\"",
+        "modified": "2026-10-31T03:07:50.282Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2026-06-10/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"8a007db78a09351b7ac5873f0efd5410\"",
+        "modified": "2026-10-31T03:07:51.336Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2026-06-10/depth.json",
+        "bytes": 258,
+        "etag": "\"42033fe8976f3beceb8965dca22148fb\"",
+        "modified": "2026-10-31T03:07:52.229Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2026-06-10/model328.json",
+        "bytes": 261,
+        "etag": "\"c5d5a53a9f25cce39d7439c2508d382a\"",
+        "modified": "2026-10-31T03:07:54.764Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/attempts/three-day-r01/source_states/2026-06-10/old.json",
+        "bytes": 256,
+        "etag": "\"48f8d10768954a70d8fedd2e019fe7a8\"",
+        "modified": "2026-10-31T03:07:49.141Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-02-22/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T02:55:09.179Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-02-22/three-day-r01/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T02:55:08.849Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-02-22/three-day-r01/factors.parquet",
+        "bytes": 562973,
+        "etag": "\"46c3f6e611f5c9070802568d103f7b17\"",
+        "modified": "2026-10-31T02:55:08.682Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-02-22/three-day-r01/manifest.json",
+        "bytes": 4960,
+        "etag": "\"dd6923729008cc0628b47d66853de3ff\"",
+        "modified": "2026-10-31T02:55:09.323Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-02-22/three-day-r01/telemetry.json",
+        "bytes": 4733,
+        "etag": "\"1c614357eeef53f8e89621e0b63340d3\"",
+        "modified": "2026-10-31T02:55:09.042Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-10-29/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:01:10.145Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-10-29/three-day-r01/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:01:09.587Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-10-29/three-day-r01/factors.parquet",
+        "bytes": 565451,
+        "etag": "\"be210d9e83955ffde244ea606404a9fb\"",
+        "modified": "2026-10-31T03:01:09.392Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-10-29/three-day-r01/manifest.json",
+        "bytes": 4960,
+        "etag": "\"b93a4ba2da1bd3f6c2378ee3387c5471\"",
+        "modified": "2026-10-31T03:01:10.438Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2024-10-29/three-day-r01/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"e1b3e1d1f21dd5899db4b2f55e4568ef\"",
+        "modified": "2026-10-31T03:01:09.929Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2026-06-10/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:07:49.801Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2026-06-10/three-day-r01/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:07:49.584Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2026-06-10/three-day-r01/factors.parquet",
+        "bytes": 576126,
+        "etag": "\"166398fd17655c3fe86b790d6be5a111\"",
+        "modified": "2026-10-31T03:07:49.360Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2026-06-10/three-day-r01/manifest.json",
+        "bytes": 4960,
+        "etag": "\"df3e51f2b9ec55d670192cf880625a2a\"",
+        "modified": "2026-10-31T03:07:49.894Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-buy24/days/2026-06-10/three-day-r01/telemetry.json",
+        "bytes": 4634,
+        "etag": "\"23efa006008828b11041b4b67e576815\"",
+        "modified": "2026-10-31T03:07:49.714Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-02-22/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T02:55:10.679Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-02-22/three-day-r01/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T02:55:10.348Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-02-22/three-day-r01/factors.parquet",
+        "bytes": 555411,
+        "etag": "\"d64360e6eef4d560a54f4699fd72dba9\"",
+        "modified": "2026-10-31T02:55:10.152Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-02-22/three-day-r01/manifest.json",
+        "bytes": 4965,
+        "etag": "\"19467dc7307db4d349d13e52fcbfc822\"",
+        "modified": "2026-10-31T02:55:10.793Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-02-22/three-day-r01/telemetry.json",
+        "bytes": 4733,
+        "etag": "\"1c614357eeef53f8e89621e0b63340d3\"",
+        "modified": "2026-10-31T02:55:10.558Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-10-29/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:01:12.347Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-10-29/three-day-r01/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:01:11.975Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-10-29/three-day-r01/factors.parquet",
+        "bytes": 563999,
+        "etag": "\"04f066afc54c617d7b4b91405e1e9bc6\"",
+        "modified": "2026-10-31T03:01:11.497Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-10-29/three-day-r01/manifest.json",
+        "bytes": 4965,
+        "etag": "\"bdecc5fe71972dfe67c117a9a7a49a15\"",
+        "modified": "2026-10-31T03:01:12.759Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2024-10-29/three-day-r01/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"e1b3e1d1f21dd5899db4b2f55e4568ef\"",
+        "modified": "2026-10-31T03:01:12.175Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2026-06-10/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:07:50.995Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2026-06-10/three-day-r01/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:07:50.821Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2026-06-10/three-day-r01/factors.parquet",
+        "bytes": 574124,
+        "etag": "\"6d47d4fd3f2f4a108216f5565d58cb42\"",
+        "modified": "2026-10-31T03:07:50.614Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2026-06-10/three-day-r01/manifest.json",
+        "bytes": 4965,
+        "etag": "\"26f8b7ffbd1f834a0492daa6f12a003d\"",
+        "modified": "2026-10-31T03:07:51.088Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/cancel-sell24/days/2026-06-10/three-day-r01/telemetry.json",
+        "bytes": 4634,
+        "etag": "\"23efa006008828b11041b4b67e576815\"",
+        "modified": "2026-10-31T03:07:50.893Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"af8905604346dec20e37209bd5405d43\"",
+        "modified": "2026-10-31T02:55:09.682Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"f4f4f44d543ee2b54819c612095cf5d9\"",
+        "modified": "2026-10-31T02:55:09.531Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"9893b544d11cb6e90a9ee5846ef05e07\"",
+        "modified": "2026-10-31T02:55:11.082Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"7f04f68553271d49efffe0ebbe400f83\"",
+        "modified": "2026-10-31T02:55:10.954Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"b78f15c0105bf243bb1a143a0f9a4107\"",
+        "modified": "2026-10-31T02:55:12.264Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"287756236ade237e2eec13b0cd5158ce\"",
+        "modified": "2026-10-31T02:55:12.105Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"99c8ff7d130f88477eb03094361ec085\"",
+        "modified": "2026-10-31T02:55:15.636Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/model328/completion_timing.json",
+        "bytes": 514,
+        "etag": "\"7359450d6775734752fb353e1ed1269f\"",
+        "modified": "2026-10-31T02:55:15.829Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/model328/receipt.json",
+        "bytes": 27778,
+        "etag": "\"641bfe6844721ec3052732e784834463\"",
+        "modified": "2026-10-31T02:55:15.407Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ab2fe2e04e7fe786fc22e4c79ed02834\"",
+        "modified": "2026-10-31T02:55:08.316Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-02-22/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"b8980c786b0d2157c705755591b6d890\"",
+        "modified": "2026-10-31T02:55:08.167Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"2b1cb8e7c6f10a296804dc54e97b101f\"",
+        "modified": "2026-10-31T03:01:10.765Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"03062b8930069a06ac3b2b3f37b46093\"",
+        "modified": "2026-10-31T03:01:10.612Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"c22b862ec1344d6bfa8684a6c2825cb6\"",
+        "modified": "2026-10-31T03:01:13.041Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"e4f34c4bcefc6e9ea510eaf4967116e4\"",
+        "modified": "2026-10-31T03:01:12.871Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"d0224960f27fd5a22d1e39e0368a7a47\"",
+        "modified": "2026-10-31T03:01:14.980Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"376d8e992035224868dce7606ce19c37\"",
+        "modified": "2026-10-31T03:01:14.918Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"af4bf35325e49f3cd47f353fccbc8283\"",
+        "modified": "2026-10-31T03:01:19.139Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/model328/completion_timing.json",
+        "bytes": 514,
+        "etag": "\"17418914344214091fa5d69acafb2059\"",
+        "modified": "2026-10-31T03:01:19.506Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "bytes": 27777,
+        "etag": "\"9bfa91ad9752b1ba614f30c802258069\"",
+        "modified": "2026-10-31T03:01:18.843Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"d2953ad3fc63dc4c1d07ce0e9b33b3e8\"",
+        "modified": "2026-10-31T03:01:06.192Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"14e4462a6eb86c0c7c1357d33d321050\"",
+        "modified": "2026-10-31T03:01:05.429Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"c02a376a8f5ff8754447915d9a076565\"",
+        "modified": "2026-10-31T03:07:50.190Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"0fd61827781ca9df6620314dd25aa812\"",
+        "modified": "2026-10-31T03:07:50.003Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"44c44b68a5199b7f37d3d0b5dcfee1c9\"",
+        "modified": "2026-10-31T03:07:51.235Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"1acc16f1dc008958ad987d2af7c76d09\"",
+        "modified": "2026-10-31T03:07:51.208Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"5bd9663b834efc52ae05e2a57d20a8e9\"",
+        "modified": "2026-10-31T03:07:52.118Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"8193fe0f989edb51b629e71a93b5581a\"",
+        "modified": "2026-10-31T03:07:52.006Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"487b214e6575492209320b32c8f12d63\"",
+        "modified": "2026-10-31T03:07:54.689Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/model328/completion_timing.json",
+        "bytes": 516,
+        "etag": "\"c9091cdd32330758e0285f52d3cb4dad\"",
+        "modified": "2026-10-31T03:07:54.839Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/model328/receipt.json",
+        "bytes": 27778,
+        "etag": "\"6738a9e961a2df46306791b9e6735a6c\"",
+        "modified": "2026-10-31T03:07:54.604Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"6a2971770a56657bdc086e9cde20bb3e\"",
+        "modified": "2026-10-31T03:07:49.072Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/day_receipts/2026-06-10/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"17e34b99b0619bc36a00c435245fa0e2\"",
+        "modified": "2026-10-31T03:07:49.006Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-02-22/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T02:55:11.800Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-02-22/three-day-r01/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T02:55:11.529Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-02-22/three-day-r01/factors.parquet",
+        "bytes": 34080,
+        "etag": "\"6d3edc4b3cd7931331422b9eb4e286e9\"",
+        "modified": "2026-10-31T02:55:11.369Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-02-22/three-day-r01/manifest.json",
+        "bytes": 2206,
+        "etag": "\"0d34674e26788f3e3bae1bc4088541a5\"",
+        "modified": "2026-10-31T02:55:11.922Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-02-22/three-day-r01/telemetry.json",
+        "bytes": 4733,
+        "etag": "\"1c614357eeef53f8e89621e0b63340d3\"",
+        "modified": "2026-10-31T02:55:11.717Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-10-29/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:01:14.117Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-10-29/three-day-r01/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:01:13.552Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-10-29/three-day-r01/factors.parquet",
+        "bytes": 33118,
+        "etag": "\"8636eb0c9812682f77fe575e7287a44f\"",
+        "modified": "2026-10-31T03:01:13.423Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-10-29/three-day-r01/manifest.json",
+        "bytes": 2206,
+        "etag": "\"2728ba2cca805296ed1f3f9d5f3e080c\"",
+        "modified": "2026-10-31T03:01:14.589Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2024-10-29/three-day-r01/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"e1b3e1d1f21dd5899db4b2f55e4568ef\"",
+        "modified": "2026-10-31T03:01:14.053Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2026-06-10/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:07:51.771Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2026-06-10/three-day-r01/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:07:51.597Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2026-06-10/three-day-r01/factors.parquet",
+        "bytes": 33677,
+        "etag": "\"d518b288a47c87b8f299764a30831d1c\"",
+        "modified": "2026-10-31T03:07:51.481Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2026-06-10/three-day-r01/manifest.json",
+        "bytes": 2206,
+        "etag": "\"b923d1070ebf7c56d606f851866341b9\"",
+        "modified": "2026-10-31T03:07:51.807Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/depth24/days/2026-06-10/three-day-r01/telemetry.json",
+        "bytes": 4634,
+        "etag": "\"23efa006008828b11041b4b67e576815\"",
+        "modified": "2026-10-31T03:07:51.697Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/audits/2024-02-22.json",
+        "bytes": 26145,
+        "etag": "\"a985550334e9cc9862487f6894b2e19c\"",
+        "modified": "2026-10-31T02:55:14.707Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/audits/2024-10-29.json",
+        "bytes": 26145,
+        "etag": "\"d86065e171634b34e21c06c4aa2443c2\"",
+        "modified": "2026-10-31T03:01:17.816Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/audits/2026-06-10.json",
+        "bytes": 26145,
+        "etag": "\"96fd1cacfcaecb7f85d69045c38f8e2a\"",
+        "modified": "2026-10-31T03:07:54.115Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/manifests/2024-02-22.json",
+        "bytes": 872,
+        "etag": "\"d02264ab9f833825d7bfbe28c2273cd2\"",
+        "modified": "2026-10-31T02:55:14.852Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/manifests/2024-10-29.json",
+        "bytes": 872,
+        "etag": "\"a925404ee2d9fb0cbf6f481c4560b518\"",
+        "modified": "2026-10-31T03:01:18.037Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/manifests/2026-06-10.json",
+        "bytes": 872,
+        "etag": "\"dccf89d1caa3062f38066d255f624552\"",
+        "modified": "2026-10-31T03:07:54.230Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/shards/date=2024-02-22.parquet",
+        "bytes": 6844080,
+        "etag": "\"114d5a8dbe5ccd303719c73a2486a394\"",
+        "modified": "2026-10-31T02:55:14.527Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "bytes": 6972221,
+        "etag": "\"d95a59e8350468c104943543f3be3abc\"",
+        "modified": "2026-10-31T03:01:17.581Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/model328/shards/date=2026-06-10.parquet",
+        "bytes": 7093231,
+        "etag": "\"9ca44140268faef3d3fa407e08474991\"",
+        "modified": "2026-10-31T03:07:53.954Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-02-22/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T02:55:07.675Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-02-22/three-day-r01/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T02:55:07.354Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-02-22/three-day-r01/factors.parquet",
+        "bytes": 5732196,
+        "etag": "\"69d8f74d73ff3546acd31d93e1efa574\"",
+        "modified": "2026-10-31T02:55:07.180Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-02-22/three-day-r01/manifest.json",
+        "bytes": 20149,
+        "etag": "\"6e81d580e02b2b2acaaca0419ff23bd8\"",
+        "modified": "2026-10-31T02:55:07.879Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-02-22/three-day-r01/telemetry.json",
+        "bytes": 4733,
+        "etag": "\"1c614357eeef53f8e89621e0b63340d3\"",
+        "modified": "2026-10-31T02:55:07.520Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-10-29/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:01:03.726Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-10-29/three-day-r01/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:01:00.619Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-10-29/three-day-r01/factors.parquet",
+        "bytes": 5850293,
+        "etag": "\"c843d63b56d2dd54dd81fd5ac1008609\"",
+        "modified": "2026-10-31T03:00:59.745Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-10-29/three-day-r01/manifest.json",
+        "bytes": 20149,
+        "etag": "\"69d2c7e666c4ca87ddb2babe321f12d5\"",
+        "modified": "2026-10-31T03:01:04.116Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2024-10-29/three-day-r01/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"e1b3e1d1f21dd5899db4b2f55e4568ef\"",
+        "modified": "2026-10-31T03:01:02.877Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2026-06-10/three-day-r01/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:07:48.789Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2026-06-10/three-day-r01/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:07:48.544Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2026-06-10/three-day-r01/factors.parquet",
+        "bytes": 5950715,
+        "etag": "\"68363722e32a44effe5655722cc93c04\"",
+        "modified": "2026-10-31T03:07:48.410Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2026-06-10/three-day-r01/manifest.json",
+        "bytes": 20149,
+        "etag": "\"611a265cd46426acb6108cc55eeffbcc\"",
+        "modified": "2026-10-31T03:07:48.867Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/old256/days/2026-06-10/three-day-r01/telemetry.json",
+        "bytes": 4634,
+        "etag": "\"23efa006008828b11041b4b67e576815\"",
+        "modified": "2026-10-31T03:07:48.629Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/run_identity.json",
+        "bytes": 2253,
+        "etag": "\"1556b6227440aed6c1d31a925feffd50\"",
+        "modified": "2026-10-31T02:51:12.057Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/stock_diagnostics/2024-02-22.json",
+        "bytes": 12116867,
+        "etag": "\"0f9cba3230a22481534361386e5557d7\"",
+        "modified": "2026-10-31T02:55:13.143Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/stock_diagnostics/2024-10-29.json",
+        "bytes": 12088055,
+        "etag": "\"e7dfbbbb1986f26e71c8de448abef43e\"",
+        "modified": "2026-10-31T03:01:15.992Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/factor-bank/stock_diagnostics/2026-06-10.json",
+        "bytes": 12365778,
+        "etag": "\"95b374f81c488948ae4b0b263fd1f55f\"",
+        "modified": "2026-10-31T03:07:52.899Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/pipeline.json",
+        "bytes": 632,
+        "etag": "\"cd985e1cae6487be8b5c0e77c0715174\"",
+        "modified": "2026-10-31T03:07:56.056Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/preflight.json",
+        "bytes": 457116,
+        "etag": "\"25cc20bb94a0e8de9725f101feb2a5f6\"",
+        "modified": "2026-10-31T02:50:48.724Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r01/projection.json",
+        "bytes": 2128,
+        "etag": "\"ca880dc744ae7373974f07bebc91cb59\"",
+        "modified": "2026-10-31T03:08:23.721Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/clock.json",
+        "bytes": 245833,
+        "etag": "\"a74bfb1b26ed12bc6550c92dea43cff3\"",
+        "modified": "2026-10-31T03:11:40.484Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "etag": "\"3e453154a8d56356ee5d8228e1e30b6b\"",
+        "modified": "2026-10-31T03:11:35.069Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"6e3d6d5afe30a3496ce9e5c6205f222d\"",
+        "modified": "2026-10-31T03:11:35.334Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "etag": "\"72e83f51a92230be0f58aac998f63090\"",
+        "modified": "2026-10-31T03:11:36.235Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"8d835e9cdaf619aa084c092ec2c1fde5\"",
+        "modified": "2026-10-31T03:11:36.356Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "etag": "\"03a49089c340412adfb64e56c7a51906\"",
+        "modified": "2026-10-31T03:11:37.087Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"abc84f1a40fe2025103d436a938ff05c\"",
+        "modified": "2026-10-31T03:11:37.175Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "etag": "\"feaae75699a6b95238db07bb63dbc07b\"",
+        "modified": "2026-10-31T03:11:37.832Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+        "bytes": 1381,
+        "etag": "\"5cd7b2a38ede6d1e02f96f0f22aec4b3\"",
+        "modified": "2026-10-31T03:11:38.142Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "etag": "\"8459c4091b3f93caceb28211c2e97355\"",
+        "modified": "2026-10-31T03:11:39.072Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"0941e153e0393117a23bb90c064eb0a5\"",
+        "modified": "2026-10-31T03:11:39.289Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "etag": "\"f21943c633b6f63c53a7b9db445fdff9\"",
+        "modified": "2026-10-31T03:11:40.195Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"e9186a763e91bd7211b3fd24fc2ad028\"",
+        "modified": "2026-10-31T03:11:40.401Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/clock.json",
+        "bytes": 245725,
+        "etag": "\"2216bc6e99d92bb3e8d949e8b5423b37\"",
+        "modified": "2026-10-31T03:14:51.890Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "etag": "\"00f87615c0ac349c8a96b49b16d5b386\"",
+        "modified": "2026-10-31T03:14:44.452Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"d3db53663cb744feb17f99b6ae3a149f\"",
+        "modified": "2026-10-31T03:14:44.573Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "etag": "\"f38967308c221674132d5c51c56bf322\"",
+        "modified": "2026-10-31T03:14:45.857Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"2672bc60d472c137d7d88fba36f0b25f\"",
+        "modified": "2026-10-31T03:14:46.000Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "etag": "\"c6d3a3e963ad8c1d1c72901cd075190c\"",
+        "modified": "2026-10-31T03:14:47.246Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"0d4e479c338e2b01333b5855fb089aee\"",
+        "modified": "2026-10-31T03:14:47.395Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "etag": "\"05e5e43098aa3a51b91e39fa34d8eefd\"",
+        "modified": "2026-10-31T03:14:48.391Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "etag": "\"21ee1cbc99c4694d99b8060720b53086\"",
+        "modified": "2026-10-31T03:14:48.484Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "etag": "\"43012ee584283ecaa9e40bb4a640387b\"",
+        "modified": "2026-10-31T03:14:49.886Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"bdb80630434eb50825adb2d4defa943d\"",
+        "modified": "2026-10-31T03:14:50.062Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "etag": "\"5422be7e592b90e4f8dead64e236d369\"",
+        "modified": "2026-10-31T03:14:51.569Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"b85ba26d237e7d630b94b0bee95e954a\"",
+        "modified": "2026-10-31T03:14:51.800Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/days/2024-02-22.json",
+        "bytes": 10526,
+        "etag": "\"d34328e512b7eef386bbb6413c509bc2\"",
+        "modified": "2026-10-31T03:14:40.509Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/sources-r05/source_states/2024-10-29/model328.json",
+        "bytes": 259,
+        "etag": "\"356f7628941e7ff06c08b777d5f14020\"",
+        "modified": "2026-10-31T04:08:29.517Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-02-22/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"de08cd294ef97e691926f58694d68954\"",
+        "modified": "2026-10-31T03:14:30.538Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-02-22/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"7a222b7f35044179056a9f12597a96d9\"",
+        "modified": "2026-10-31T03:14:31.705Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-02-22/depth.json",
+        "bytes": 258,
+        "etag": "\"d281f857f196e432f1fe61cd0850a2ad\"",
+        "modified": "2026-10-31T03:14:32.948Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-02-22/model328.json",
+        "bytes": 261,
+        "etag": "\"f71a1fe7afd6de9fa41e4c558543753d\"",
+        "modified": "2026-10-31T03:14:36.713Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-02-22/old.json",
+        "bytes": 256,
+        "etag": "\"3d6032969b786d35ce544644b808e79d\"",
+        "modified": "2026-10-31T03:14:29.279Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-10-29/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"8fa68072101b485577294797dea407a5\"",
+        "modified": "2026-10-31T03:19:35.979Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-10-29/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"8e5df0b42c90fb62ff50eff2a40829c2\"",
+        "modified": "2026-10-31T03:19:36.866Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-10-29/depth.json",
+        "bytes": 258,
+        "etag": "\"48c198279ec1637a4b00b317225d8729\"",
+        "modified": "2026-10-31T03:19:38.185Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/attempts/three-day-r02/source_states/2024-10-29/old.json",
+        "bytes": 256,
+        "etag": "\"4b8738aa0b9a37a69f21e22f6e23cc25\"",
+        "modified": "2026-10-31T03:19:34.624Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-02-22/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:14:30.093Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-02-22/three-day-r02/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:14:29.847Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-02-22/three-day-r02/factors.parquet",
+        "bytes": 562973,
+        "etag": "\"46c3f6e611f5c9070802568d103f7b17\"",
+        "modified": "2026-10-31T03:14:29.622Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-02-22/three-day-r02/manifest.json",
+        "bytes": 4960,
+        "etag": "\"259741a1774484c80723470a735fa8b0\"",
+        "modified": "2026-10-31T03:14:30.186Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-02-22/three-day-r02/telemetry.json",
+        "bytes": 5744,
+        "etag": "\"dc14824d7e6b97f8682fdb3177632c8e\"",
+        "modified": "2026-10-31T03:14:29.957Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-10-29/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:19:35.254Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-10-29/three-day-r02/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:19:35.030Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-10-29/three-day-r02/factors.parquet",
+        "bytes": 565451,
+        "etag": "\"be210d9e83955ffde244ea606404a9fb\"",
+        "modified": "2026-10-31T03:19:34.839Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-10-29/three-day-r02/manifest.json",
+        "bytes": 4960,
+        "etag": "\"f07bfeed404ca446df2a1f22ac8311e6\"",
+        "modified": "2026-10-31T03:19:35.396Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-buy24/days/2024-10-29/three-day-r02/telemetry.json",
+        "bytes": 4653,
+        "etag": "\"108e062ee04e9c57fd86898ace086571\"",
+        "modified": "2026-10-31T03:19:35.159Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-02-22/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:14:31.277Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-02-22/three-day-r02/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:14:30.926Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-02-22/three-day-r02/factors.parquet",
+        "bytes": 555411,
+        "etag": "\"d64360e6eef4d560a54f4699fd72dba9\"",
+        "modified": "2026-10-31T03:14:30.781Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-02-22/three-day-r02/manifest.json",
+        "bytes": 4965,
+        "etag": "\"a7ca13a13aaaa53be123c5f1a4cb428b\"",
+        "modified": "2026-10-31T03:14:31.354Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-02-22/three-day-r02/telemetry.json",
+        "bytes": 5744,
+        "etag": "\"dc14824d7e6b97f8682fdb3177632c8e\"",
+        "modified": "2026-10-31T03:14:31.054Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-10-29/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:19:36.438Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-10-29/three-day-r02/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:19:36.261Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-10-29/three-day-r02/factors.parquet",
+        "bytes": 563999,
+        "etag": "\"04f066afc54c617d7b4b91405e1e9bc6\"",
+        "modified": "2026-10-31T03:19:36.145Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-10-29/three-day-r02/manifest.json",
+        "bytes": 4965,
+        "etag": "\"9a841b82492b51db47ad5498707fd05a\"",
+        "modified": "2026-10-31T03:19:36.530Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/cancel-sell24/days/2024-10-29/three-day-r02/telemetry.json",
+        "bytes": 4653,
+        "etag": "\"108e062ee04e9c57fd86898ace086571\"",
+        "modified": "2026-10-31T03:19:36.398Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"d8ba7e661fe12aa97d6e1f87f8d4c9ca\"",
+        "modified": "2026-10-31T03:14:30.448Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"3bff6c078788f928ae3c8c609176c8e8\"",
+        "modified": "2026-10-31T03:14:30.368Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"bd5f01adba993bcc3513a882e690f1e5\"",
+        "modified": "2026-10-31T03:14:31.602Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"1f78c7b48b94b2c0c9bdf3593c1b95c4\"",
+        "modified": "2026-10-31T03:14:31.554Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"18cf1e845330b4a0de859f882a05701e\"",
+        "modified": "2026-10-31T03:14:32.889Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"6d92f9aa4cf7e1aa3c7a50f7663ec5f9\"",
+        "modified": "2026-10-31T03:14:32.723Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"5d05d1684d46771794008e27f7a21e5c\"",
+        "modified": "2026-10-31T03:14:36.596Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/model328/completion_timing.json",
+        "bytes": 516,
+        "etag": "\"15ca8ee128a1db54d0564fdeb95c773d\"",
+        "modified": "2026-10-31T03:14:36.794Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/model328/receipt.json",
+        "bytes": 27778,
+        "etag": "\"cdd6164f3bf434a80f5948c8c3786f72\"",
+        "modified": "2026-10-31T03:14:36.476Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"82155a130a8360ec553be8a0f53a6239\"",
+        "modified": "2026-10-31T03:14:29.176Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-02-22/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"d3ad64b5c43ab1205f27bc1dc2dd7209\"",
+        "modified": "2026-10-31T03:14:29.038Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"1bf402051843992681127af7fcb679bb\"",
+        "modified": "2026-10-31T03:19:35.888Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"9dab3781c20f28857cd385043e58e6e7\"",
+        "modified": "2026-10-31T03:19:35.712Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"829863bd7890cacf3c747aa806d92905\"",
+        "modified": "2026-10-31T03:19:36.758Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"43bded3d7f284f98049ac055d1f11d45\"",
+        "modified": "2026-10-31T03:19:36.689Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"4578acd007c8171ebb360ad79501230a\"",
+        "modified": "2026-10-31T03:19:38.027Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"b534d5775767f8110b344f75770204cd\"",
+        "modified": "2026-10-31T03:19:37.818Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"dbd8b8a60295ad3762009e884cc51812\"",
+        "modified": "2026-10-31T04:08:29.393Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/model328/completion_timing.json",
+        "bytes": 515,
+        "etag": "\"c5553de925dc4b3ca6040e98546cc73a\"",
+        "modified": "2026-10-31T04:08:29.636Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "bytes": 27783,
+        "etag": "\"17d036201a4dab741f814f4956884e2a\"",
+        "modified": "2026-10-31T04:08:29.289Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"141bd0b709fe422d65a0df69aaae4fcd\"",
+        "modified": "2026-10-31T03:19:34.578Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"f88c6b9ae741f58adfc9c28ce732451e\"",
+        "modified": "2026-10-31T03:19:34.519Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-02-22/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:14:32.454Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-02-22/three-day-r02/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:14:32.177Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-02-22/three-day-r02/factors.parquet",
+        "bytes": 34080,
+        "etag": "\"6d3edc4b3cd7931331422b9eb4e286e9\"",
+        "modified": "2026-10-31T03:14:31.994Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-02-22/three-day-r02/manifest.json",
+        "bytes": 2206,
+        "etag": "\"279c16ae857860ac150fd20e172b585d\"",
+        "modified": "2026-10-31T03:14:32.542Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-02-22/three-day-r02/telemetry.json",
+        "bytes": 5744,
+        "etag": "\"dc14824d7e6b97f8682fdb3177632c8e\"",
+        "modified": "2026-10-31T03:14:32.293Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-10-29/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:19:37.534Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-10-29/three-day-r02/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:19:37.229Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-10-29/three-day-r02/factors.parquet",
+        "bytes": 33118,
+        "etag": "\"8636eb0c9812682f77fe575e7287a44f\"",
+        "modified": "2026-10-31T03:19:37.017Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-10-29/three-day-r02/manifest.json",
+        "bytes": 2206,
+        "etag": "\"2a752b94fdac5c5af1dd974128889814\"",
+        "modified": "2026-10-31T03:19:37.672Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/depth24/days/2024-10-29/three-day-r02/telemetry.json",
+        "bytes": 4653,
+        "etag": "\"108e062ee04e9c57fd86898ace086571\"",
+        "modified": "2026-10-31T03:19:37.315Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/audits/2024-02-22.json",
+        "bytes": 26145,
+        "etag": "\"36935e2d0e764ec8c3b75437a99a9a43\"",
+        "modified": "2026-10-31T03:14:35.820Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/audits/2024-10-29.json",
+        "bytes": 26145,
+        "etag": "\"0b98f2bb84de6a1490633f12ebe9dd58\"",
+        "modified": "2026-10-31T04:08:28.659Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/manifests/2024-02-22.json",
+        "bytes": 872,
+        "etag": "\"a51f5e09d2131f6812c67209d9610ea3\"",
+        "modified": "2026-10-31T03:14:35.907Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/manifests/2024-10-29.json",
+        "bytes": 879,
+        "etag": "\"b1db5a794df71017a52979a00b0f6960\"",
+        "modified": "2026-10-31T04:08:28.888Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/shards/date=2024-02-22.parquet",
+        "bytes": 6844080,
+        "etag": "\"114d5a8dbe5ccd303719c73a2486a394\"",
+        "modified": "2026-10-31T03:14:35.651Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "bytes": 6972221,
+        "etag": "\"d95a59e8350468c104943543f3be3abc\"",
+        "modified": "2026-10-31T04:08:28.372Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-02-22/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:14:28.741Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-02-22/three-day-r02/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:14:28.533Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-02-22/three-day-r02/factors.parquet",
+        "bytes": 5732196,
+        "etag": "\"69d8f74d73ff3546acd31d93e1efa574\"",
+        "modified": "2026-10-31T03:14:28.311Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-02-22/three-day-r02/manifest.json",
+        "bytes": 20149,
+        "etag": "\"8ec0dea3e94176df6c486d0ad9359cda\"",
+        "modified": "2026-10-31T03:14:28.802Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-02-22/three-day-r02/telemetry.json",
+        "bytes": 5744,
+        "etag": "\"dc14824d7e6b97f8682fdb3177632c8e\"",
+        "modified": "2026-10-31T03:14:28.621Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-10-29/three-day-r02/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:19:34.356Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-10-29/three-day-r02/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:19:34.141Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-10-29/three-day-r02/factors.parquet",
+        "bytes": 5850293,
+        "etag": "\"c843d63b56d2dd54dd81fd5ac1008609\"",
+        "modified": "2026-10-31T03:19:33.741Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-10-29/three-day-r02/manifest.json",
+        "bytes": 20149,
+        "etag": "\"743eafbb520517988465ab90fb4cef80\"",
+        "modified": "2026-10-31T03:19:34.398Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/old256/days/2024-10-29/three-day-r02/telemetry.json",
+        "bytes": 4653,
+        "etag": "\"108e062ee04e9c57fd86898ace086571\"",
+        "modified": "2026-10-31T03:19:34.302Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/run_identity.json",
+        "bytes": 2253,
+        "etag": "\"7ebf58faf3fe947e8a44e75c2f9e9831\"",
+        "modified": "2026-10-31T03:11:19.914Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/stock_diagnostics/2024-02-22.json",
+        "bytes": 12118174,
+        "etag": "\"090f30badb963a2349a4258f6f0f96bf\"",
+        "modified": "2026-10-31T03:14:33.589Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/factor-bank/stock_diagnostics/2024-10-29.json",
+        "bytes": 12087680,
+        "etag": "\"cf2a02c8775a229da4a40c9c4bfee5a6\"",
+        "modified": "2026-10-31T03:19:38.755Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/pipeline.json",
+        "bytes": 714,
+        "etag": "\"314cc25aa3307be2be7cf4805dc43d51\"",
+        "modified": "2026-10-31T03:19:39.003Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/postcheck-code-compatibility/sources-r05.json",
+        "bytes": 8742,
+        "etag": "\"40e81b93be4f18d97b32897ce645fa51\"",
+        "modified": "2026-10-31T04:08:24.362Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/preflight.json",
+        "bytes": 457116,
+        "etag": "\"b2ad761f4a7604be43ab213585ed414f\"",
+        "modified": "2026-10-31T03:10:56.103Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r02/recovery/sources-r05.json",
+        "bytes": 1214,
+        "etag": "\"9ee6a95a1b18ac7025d9df9154130a52\"",
+        "modified": "2026-10-31T04:08:30.727Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/clock.json",
+        "bytes": 245845,
+        "etag": "\"f7d698fca3e8841626dd901fdf4e2b5b\"",
+        "modified": "2026-10-31T03:22:41.107Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-1.npz",
+        "bytes": 2613251,
+        "etag": "\"3e453154a8d56356ee5d8228e1e30b6b\"",
+        "modified": "2026-10-31T03:22:36.388Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"6e3d6d5afe30a3496ce9e5c6205f222d\"",
+        "modified": "2026-10-31T03:22:36.495Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-2.npz",
+        "bytes": 2678366,
+        "etag": "\"72e83f51a92230be0f58aac998f63090\"",
+        "modified": "2026-10-31T03:22:37.285Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"8d835e9cdaf619aa084c092ec2c1fde5\"",
+        "modified": "2026-10-31T03:22:37.343Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-3.npz",
+        "bytes": 2346769,
+        "etag": "\"03a49089c340412adfb64e56c7a51906\"",
+        "modified": "2026-10-31T03:22:38.114Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"abc84f1a40fe2025103d436a938ff05c\"",
+        "modified": "2026-10-31T03:22:38.234Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-4.npz",
+        "bytes": 1239019,
+        "etag": "\"feaae75699a6b95238db07bb63dbc07b\"",
+        "modified": "2026-10-31T03:22:38.771Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-4.npz.json",
+        "bytes": 1381,
+        "etag": "\"5cd7b2a38ede6d1e02f96f0f22aec4b3\"",
+        "modified": "2026-10-31T03:22:38.888Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-5.npz",
+        "bytes": 2760441,
+        "etag": "\"8459c4091b3f93caceb28211c2e97355\"",
+        "modified": "2026-10-31T03:22:39.904Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"0941e153e0393117a23bb90c064eb0a5\"",
+        "modified": "2026-10-31T03:22:40.058Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-6.npz",
+        "bytes": 2428944,
+        "etag": "\"f21943c633b6f63c53a7b9db445fdff9\"",
+        "modified": "2026-10-31T03:22:40.885Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-02-22/equity-2024-02-22-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"e9186a763e91bd7211b3fd24fc2ad028\"",
+        "modified": "2026-10-31T03:22:41.014Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/clock.json",
+        "bytes": 245730,
+        "etag": "\"58fbc397ee9eb3383f8920b56b6bd4c7\"",
+        "modified": "2026-10-31T03:25:55.207Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz",
+        "bytes": 5063430,
+        "etag": "\"00f87615c0ac349c8a96b49b16d5b386\"",
+        "modified": "2026-10-31T03:25:47.418Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-1.npz.json",
+        "bytes": 1391,
+        "etag": "\"d3db53663cb744feb17f99b6ae3a149f\"",
+        "modified": "2026-10-31T03:25:47.514Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz",
+        "bytes": 4839665,
+        "etag": "\"f38967308c221674132d5c51c56bf322\"",
+        "modified": "2026-10-31T03:25:49.020Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"2672bc60d472c137d7d88fba36f0b25f\"",
+        "modified": "2026-10-31T03:25:49.214Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz",
+        "bytes": 4462468,
+        "etag": "\"c6d3a3e963ad8c1d1c72901cd075190c\"",
+        "modified": "2026-10-31T03:25:50.462Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"0d4e479c338e2b01333b5855fb089aee\"",
+        "modified": "2026-10-31T03:25:50.709Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz",
+        "bytes": 3531129,
+        "etag": "\"05e5e43098aa3a51b91e39fa34d8eefd\"",
+        "modified": "2026-10-31T03:25:51.947Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-4.npz.json",
+        "bytes": 1391,
+        "etag": "\"21ee1cbc99c4694d99b8060720b53086\"",
+        "modified": "2026-10-31T03:25:52.038Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz",
+        "bytes": 4357393,
+        "etag": "\"43012ee584283ecaa9e40bb4a640387b\"",
+        "modified": "2026-10-31T03:25:53.297Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-5.npz.json",
+        "bytes": 1390,
+        "etag": "\"bdb80630434eb50825adb2d4defa943d\"",
+        "modified": "2026-10-31T03:25:53.518Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz",
+        "bytes": 5178238,
+        "etag": "\"5422be7e592b90e4f8dead64e236d369\"",
+        "modified": "2026-10-31T03:25:54.909Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2024-10-29/equity-2024-10-29-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"b85ba26d237e7d630b94b0bee95e954a\"",
+        "modified": "2026-10-31T03:25:55.093Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/clock.json",
+        "bytes": 251228,
+        "etag": "\"1f4ea911d03bec57ba2d45bbdd2064e7\"",
+        "modified": "2026-10-31T03:30:59.450Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-1.npz",
+        "bytes": 5148137,
+        "etag": "\"e2be489107734cf70de66f43cab8e481\"",
+        "modified": "2026-10-31T03:30:49.810Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-1.npz.json",
+        "bytes": 1390,
+        "etag": "\"186f7ee62f1e337b3683f66b6f72848a\"",
+        "modified": "2026-10-31T03:30:50.120Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-2.npz",
+        "bytes": 5860408,
+        "etag": "\"fbaf5f1bc355e3db729770f026a24c56\"",
+        "modified": "2026-10-31T03:30:51.828Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-2.npz.json",
+        "bytes": 1391,
+        "etag": "\"33441a01d8b5e0018cdf891c9d33dce3\"",
+        "modified": "2026-10-31T03:30:52.080Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-3.npz",
+        "bytes": 6512180,
+        "etag": "\"1fea3aad6c613c149dc6006e8abf99cf\"",
+        "modified": "2026-10-31T03:30:54.079Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-3.npz.json",
+        "bytes": 1391,
+        "etag": "\"06bad332ea84c9efd5f0539bf34c6c23\"",
+        "modified": "2026-10-31T03:30:54.311Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-4.npz",
+        "bytes": 2932411,
+        "etag": "\"4d3e49705433a6012b72b3e6abe14884\"",
+        "modified": "2026-10-31T03:30:55.429Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-4.npz.json",
+        "bytes": 1390,
+        "etag": "\"6baf4fa776ce27387985d52b8628e4fe\"",
+        "modified": "2026-10-31T03:30:55.576Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-5.npz",
+        "bytes": 5969046,
+        "etag": "\"2b6b0abce907c01489d64d83c8e03caa\"",
+        "modified": "2026-10-31T03:30:57.377Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-5.npz.json",
+        "bytes": 1391,
+        "etag": "\"415a890f438ceae4417ccf34980c6d2c\"",
+        "modified": "2026-10-31T03:30:57.602Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-6.npz",
+        "bytes": 5245226,
+        "etag": "\"2e8b3035dd452598479973936228aeba\"",
+        "modified": "2026-10-31T03:30:59.108Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/clocks/2026-06-10/equity-2026-06-10-channel-6.npz.json",
+        "bytes": 1391,
+        "etag": "\"82572c2234a0a1dd08d6c8d381ee7c96\"",
+        "modified": "2026-10-31T03:30:59.286Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/complete.json",
+        "bytes": 31689,
+        "etag": "\"6576b7d6744266f9f5d332c8817fdb17\"",
+        "modified": "2026-10-31T03:36:31.225Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/days/2024-02-22.json",
+        "bytes": 8731,
+        "etag": "\"d03e7a93ca4f68b52606e7021b2d79a7\"",
+        "modified": "2026-10-31T03:25:44.341Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/days/2024-10-29.json",
+        "bytes": 10011,
+        "etag": "\"3e2fa0bee8aa81bc7f279083ee508781\"",
+        "modified": "2026-10-31T03:30:51.367Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/days/2026-06-10.json",
+        "bytes": 8547,
+        "etag": "\"aa7cde037077a156c481e8c0ced24662\"",
+        "modified": "2026-10-31T03:36:30.175Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-02-22/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"be204fc32e6b6a69444c338ff5f0c1ba\"",
+        "modified": "2026-10-31T03:25:33.888Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-02-22/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"da26db4971f016be2eba19e017bd3f5d\"",
+        "modified": "2026-10-31T03:25:35.397Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-02-22/depth.json",
+        "bytes": 258,
+        "etag": "\"c220a481ee68b0cb9838922398d63c07\"",
+        "modified": "2026-10-31T03:25:37.392Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-02-22/model328.json",
+        "bytes": 261,
+        "etag": "\"aeba2cc798bde5f4b16b4d32efbc9909\"",
+        "modified": "2026-10-31T03:25:40.652Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-02-22/old.json",
+        "bytes": 256,
+        "etag": "\"714503c51e3f698099556af53cae8ce1\"",
+        "modified": "2026-10-31T03:25:32.403Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-10-29/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"f769b798444d742a5588baf30c608d7e\"",
+        "modified": "2026-10-31T03:30:42.614Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-10-29/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"390a9ceb9c69a55bcccb45b7c2b673fe\"",
+        "modified": "2026-10-31T03:30:44.802Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-10-29/depth.json",
+        "bytes": 258,
+        "etag": "\"4a2d05d8fba9ccd4863547c564ba72da\"",
+        "modified": "2026-10-31T03:30:46.432Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-10-29/model328.json",
+        "bytes": 261,
+        "etag": "\"ce87c09a1d2dfaa905773765234230b5\"",
+        "modified": "2026-10-31T03:30:50.016Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2024-10-29/old.json",
+        "bytes": 256,
+        "etag": "\"42967f62f3fa8698fe148d329954bad5\"",
+        "modified": "2026-10-31T03:30:39.430Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2026-06-10/cancel_buy.json",
+        "bytes": 263,
+        "etag": "\"0686b6654be7c9aff79db19fb0e1de2d\"",
+        "modified": "2026-10-31T03:36:21.132Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2026-06-10/cancel_sell.json",
+        "bytes": 264,
+        "etag": "\"5eca8399c4bdce522a7b597427adc2a6\"",
+        "modified": "2026-10-31T03:36:23.515Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2026-06-10/depth.json",
+        "bytes": 258,
+        "etag": "\"67449571a323952997f18288f404f16b\"",
+        "modified": "2026-10-31T03:36:25.064Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2026-06-10/model328.json",
+        "bytes": 261,
+        "etag": "\"5bac4370bf10f8e108b81a0034fc457e\"",
+        "modified": "2026-10-31T03:36:28.795Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/attempts/three-day-r03/source_states/2026-06-10/old.json",
+        "bytes": 256,
+        "etag": "\"0ca6323ce8e2c12ad2086a27dbad9644\"",
+        "modified": "2026-10-31T03:36:19.301Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-02-22/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:25:33.417Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-02-22/three-day-r03/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:25:32.936Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-02-22/three-day-r03/factors.parquet",
+        "bytes": 562973,
+        "etag": "\"46c3f6e611f5c9070802568d103f7b17\"",
+        "modified": "2026-10-31T03:25:32.815Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-02-22/three-day-r03/manifest.json",
+        "bytes": 4960,
+        "etag": "\"c051041238b9436837c276b6d980f55d\"",
+        "modified": "2026-10-31T03:25:33.568Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-02-22/three-day-r03/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"a1b0ec86f2c8383440567a59de8c006c\"",
+        "modified": "2026-10-31T03:25:33.157Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-10-29/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:30:41.433Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-10-29/three-day-r03/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:30:40.662Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-10-29/three-day-r03/factors.parquet",
+        "bytes": 565451,
+        "etag": "\"be210d9e83955ffde244ea606404a9fb\"",
+        "modified": "2026-10-31T03:30:40.319Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-10-29/three-day-r03/manifest.json",
+        "bytes": 4960,
+        "etag": "\"46f6d3c8855a9157c56bd3023a8fe7cb\"",
+        "modified": "2026-10-31T03:30:41.821Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2024-10-29/three-day-r03/telemetry.json",
+        "bytes": 5466,
+        "etag": "\"0f1605b25596a97d1bb6f66ed5015fcd\"",
+        "modified": "2026-10-31T03:30:41.055Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2026-06-10/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:36:20.148Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2026-06-10/three-day-r03/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:36:19.972Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2026-06-10/three-day-r03/factors.parquet",
+        "bytes": 576126,
+        "etag": "\"166398fd17655c3fe86b790d6be5a111\"",
+        "modified": "2026-10-31T03:36:19.797Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2026-06-10/three-day-r03/manifest.json",
+        "bytes": 4960,
+        "etag": "\"59736aedef53401b9ea77e41c759d23c\"",
+        "modified": "2026-10-31T03:36:20.609Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-buy24/days/2026-06-10/three-day-r03/telemetry.json",
+        "bytes": 4647,
+        "etag": "\"44242ae88eee88ff6a02a198d839d86e\"",
+        "modified": "2026-10-31T03:36:20.101Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-02-22/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:25:34.765Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-02-22/three-day-r03/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:25:34.375Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-02-22/three-day-r03/factors.parquet",
+        "bytes": 555411,
+        "etag": "\"d64360e6eef4d560a54f4699fd72dba9\"",
+        "modified": "2026-10-31T03:25:34.199Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-02-22/three-day-r03/manifest.json",
+        "bytes": 4965,
+        "etag": "\"ed1cdda840d18270da3a0eb889abedbf\"",
+        "modified": "2026-10-31T03:25:34.932Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-02-22/three-day-r03/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"a1b0ec86f2c8383440567a59de8c006c\"",
+        "modified": "2026-10-31T03:25:34.614Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-10-29/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:30:44.067Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-10-29/three-day-r03/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:30:43.615Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-10-29/three-day-r03/factors.parquet",
+        "bytes": 563999,
+        "etag": "\"04f066afc54c617d7b4b91405e1e9bc6\"",
+        "modified": "2026-10-31T03:30:43.290Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-10-29/three-day-r03/manifest.json",
+        "bytes": 4965,
+        "etag": "\"526f3d3667437d5bfcc13bc1c4a29b65\"",
+        "modified": "2026-10-31T03:30:44.178Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2024-10-29/three-day-r03/telemetry.json",
+        "bytes": 5466,
+        "etag": "\"0f1605b25596a97d1bb6f66ed5015fcd\"",
+        "modified": "2026-10-31T03:30:44.000Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2026-06-10/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:36:22.209Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2026-06-10/three-day-r03/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:36:21.787Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2026-06-10/three-day-r03/factors.parquet",
+        "bytes": 574124,
+        "etag": "\"6d47d4fd3f2f4a108216f5565d58cb42\"",
+        "modified": "2026-10-31T03:36:21.580Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2026-06-10/three-day-r03/manifest.json",
+        "bytes": 4965,
+        "etag": "\"dac093ad41749cd54ec68a497b1abe20\"",
+        "modified": "2026-10-31T03:36:22.537Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/cancel-sell24/days/2026-06-10/three-day-r03/telemetry.json",
+        "bytes": 4647,
+        "etag": "\"44242ae88eee88ff6a02a198d839d86e\"",
+        "modified": "2026-10-31T03:36:21.971Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ce29747b651447631b197a862fbe8e00\"",
+        "modified": "2026-10-31T03:25:33.830Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"521044a75cb27c571e19e7628454c244\"",
+        "modified": "2026-10-31T03:25:33.765Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"50c0b0ca6a6b29fee687526ac04cc156\"",
+        "modified": "2026-10-31T03:25:35.271Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"f3f58a1c8233bbc6dad64e6f25da1efe\"",
+        "modified": "2026-10-31T03:25:35.109Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ccac4d8cbddd84ee9778e5e387d7e57a\"",
+        "modified": "2026-10-31T03:25:37.223Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"9eb7510e60cb17e6fc5f9be8b47d09e7\"",
+        "modified": "2026-10-31T03:25:37.108Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"97c4aa063ec135e37de2ccee0bd958ba\"",
+        "modified": "2026-10-31T03:25:40.528Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/model328/completion_timing.json",
+        "bytes": 516,
+        "etag": "\"e15707a29b55e493ea63d8951dce5ce2\"",
+        "modified": "2026-10-31T03:25:40.935Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/model328/receipt.json",
+        "bytes": 27777,
+        "etag": "\"6d462c611076c9791c9acd675631b3b5\"",
+        "modified": "2026-10-31T03:25:40.451Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"50d4ddcecd9ece6db82624ad239250bf\"",
+        "modified": "2026-10-31T03:25:32.292Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-02-22/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"094c934155440a31db922ee2e77d6c7c\"",
+        "modified": "2026-10-31T03:25:32.159Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"e75551a9601736c793161f36e74978ed\"",
+        "modified": "2026-10-31T03:30:42.281Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"f1bd39dca99538373bd871e4c0acbb2d\"",
+        "modified": "2026-10-31T03:30:41.999Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ef1e34703935e1fb4a20759eef9e9d34\"",
+        "modified": "2026-10-31T03:30:44.579Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"a419821447cbaf99738b2e301abd90d7\"",
+        "modified": "2026-10-31T03:30:44.399Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"171ad0c5ec2ec5f39e7c5b2c0953ba13\"",
+        "modified": "2026-10-31T03:30:46.216Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"9e386d8203ee1b02d80c53291c6d7a74\"",
+        "modified": "2026-10-31T03:30:46.023Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"d78c7db1333d2b0e792daf4a074d2e04\"",
+        "modified": "2026-10-31T03:30:49.973Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/model328/completion_timing.json",
+        "bytes": 513,
+        "etag": "\"0377b483b2821718b1576ef3f968e129\"",
+        "modified": "2026-10-31T03:30:50.064Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/model328/receipt.json",
+        "bytes": 27777,
+        "etag": "\"a38f365d37d2085d79fb09c59da1b753\"",
+        "modified": "2026-10-31T03:30:49.739Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"9a88baf4f11ccff7a05f2d816e37bdfa\"",
+        "modified": "2026-10-31T03:30:39.093Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2024-10-29/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"22b95f202276803ef2117a65ad7fd14b\"",
+        "modified": "2026-10-31T03:30:38.896Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/cancel_buy/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"bb3a88259624f91104e5d42f6b463011\"",
+        "modified": "2026-10-31T03:36:20.815Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/cancel_buy/receipt.json",
+        "bytes": 5249,
+        "etag": "\"787e24230970748de6ac29e1e5459a92\"",
+        "modified": "2026-10-31T03:36:20.744Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/cancel_sell/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ad9c3574aa5eadffaca4cb19875aa557\"",
+        "modified": "2026-10-31T03:36:23.125Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/cancel_sell/receipt.json",
+        "bytes": 5255,
+        "etag": "\"310396f72a3194c598e2fb265259ca97\"",
+        "modified": "2026-10-31T03:36:22.981Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/depth/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"08d91367fa3fa32c576a3e29109d3304\"",
+        "modified": "2026-10-31T03:36:25.004Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/depth/receipt.json",
+        "bytes": 2490,
+        "etag": "\"2dfd1491b046917e3ef30a82ddadd612\"",
+        "modified": "2026-10-31T03:36:24.891Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/model328/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"33a0676a529edeca48aa35f682fca300\"",
+        "modified": "2026-10-31T03:36:28.585Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/model328/completion_timing.json",
+        "bytes": 515,
+        "etag": "\"b63fba9e8f077c6f66fd35d49f679880\"",
+        "modified": "2026-10-31T03:36:28.916Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/model328/receipt.json",
+        "bytes": 27778,
+        "etag": "\"84552c9a9809aab3539604839dc52d71\"",
+        "modified": "2026-10-31T03:36:28.248Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/old/COMMIT.json",
+        "bytes": 175,
+        "etag": "\"ac7edae759cbf6e34f332b6ba847c20c\"",
+        "modified": "2026-10-31T03:36:19.003Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/day_receipts/2026-06-10/old/receipt.json",
+        "bytes": 20432,
+        "etag": "\"5490b001c6109e3c32e47f551bce4aa6\"",
+        "modified": "2026-10-31T03:36:18.728Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-02-22/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:25:36.674Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-02-22/three-day-r03/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:25:35.976Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-02-22/three-day-r03/factors.parquet",
+        "bytes": 34080,
+        "etag": "\"6d3edc4b3cd7931331422b9eb4e286e9\"",
+        "modified": "2026-10-31T03:25:35.695Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-02-22/three-day-r03/manifest.json",
+        "bytes": 2206,
+        "etag": "\"8bce34dcef7485b7eca1dadb93c04a20\"",
+        "modified": "2026-10-31T03:25:36.920Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-02-22/three-day-r03/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"a1b0ec86f2c8383440567a59de8c006c\"",
+        "modified": "2026-10-31T03:25:36.399Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-10-29/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:30:45.613Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-10-29/three-day-r03/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:30:45.414Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-10-29/three-day-r03/factors.parquet",
+        "bytes": 33118,
+        "etag": "\"8636eb0c9812682f77fe575e7287a44f\"",
+        "modified": "2026-10-31T03:30:45.205Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-10-29/three-day-r03/manifest.json",
+        "bytes": 2206,
+        "etag": "\"a3420971d078154f1c80ab597b37a384\"",
+        "modified": "2026-10-31T03:30:45.726Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2024-10-29/three-day-r03/telemetry.json",
+        "bytes": 5466,
+        "etag": "\"0f1605b25596a97d1bb6f66ed5015fcd\"",
+        "modified": "2026-10-31T03:30:45.526Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2026-06-10/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:36:24.561Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2026-06-10/three-day-r03/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:36:24.271Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2026-06-10/three-day-r03/factors.parquet",
+        "bytes": 33677,
+        "etag": "\"d518b288a47c87b8f299764a30831d1c\"",
+        "modified": "2026-10-31T03:36:23.821Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2026-06-10/three-day-r03/manifest.json",
+        "bytes": 2206,
+        "etag": "\"9f8b8ceac9d4d4d26806529459530cba\"",
+        "modified": "2026-10-31T03:36:24.754Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/depth24/days/2026-06-10/three-day-r03/telemetry.json",
+        "bytes": 4647,
+        "etag": "\"44242ae88eee88ff6a02a198d839d86e\"",
+        "modified": "2026-10-31T03:36:24.404Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/audits/2024-02-22.json",
+        "bytes": 26145,
+        "etag": "\"f71e75a67500d07e026dc8774838da7b\"",
+        "modified": "2026-10-31T03:25:39.700Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/audits/2024-10-29.json",
+        "bytes": 26145,
+        "etag": "\"5bbe99d0773c48f7f57e072fb454dba9\"",
+        "modified": "2026-10-31T03:30:49.229Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/audits/2026-06-10.json",
+        "bytes": 26145,
+        "etag": "\"2a90204e0b85fda5cd517e2f12f575dd\"",
+        "modified": "2026-10-31T03:36:27.274Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/manifests/2024-02-22.json",
+        "bytes": 872,
+        "etag": "\"bbc3674e57c1dcdb50b64ce6dbb4ab46\"",
+        "modified": "2026-10-31T03:25:39.851Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/manifests/2024-10-29.json",
+        "bytes": 872,
+        "etag": "\"698d0f9227d2443c0eeed3c094594631\"",
+        "modified": "2026-10-31T03:30:49.358Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/manifests/2026-06-10.json",
+        "bytes": 872,
+        "etag": "\"488a26967d6336aaac8858bfe7be2d47\"",
+        "modified": "2026-10-31T03:36:27.667Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/shards/date=2024-02-22.parquet",
+        "bytes": 6844080,
+        "etag": "\"114d5a8dbe5ccd303719c73a2486a394\"",
+        "modified": "2026-10-31T03:25:39.438Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/shards/date=2024-10-29.parquet",
+        "bytes": 6972221,
+        "etag": "\"d95a59e8350468c104943543f3be3abc\"",
+        "modified": "2026-10-31T03:30:49.103Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/model328/shards/date=2026-06-10.parquet",
+        "bytes": 7093231,
+        "etag": "\"9ca44140268faef3d3fa407e08474991\"",
+        "modified": "2026-10-31T03:36:26.995Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-02-22/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"5087f57a06f761e42578bad19ad7697b\"",
+        "modified": "2026-10-31T03:25:31.778Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-02-22/three-day-r03/audit.parquet",
+        "bytes": 169092,
+        "etag": "\"45b063f8027444e1facc8390e7adff3a\"",
+        "modified": "2026-10-31T03:25:31.437Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-02-22/three-day-r03/factors.parquet",
+        "bytes": 5732196,
+        "etag": "\"69d8f74d73ff3546acd31d93e1efa574\"",
+        "modified": "2026-10-31T03:25:31.206Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-02-22/three-day-r03/manifest.json",
+        "bytes": 20149,
+        "etag": "\"f0a3c68e39ebc6558fdf1dadacdf847b\"",
+        "modified": "2026-10-31T03:25:31.953Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-02-22/three-day-r03/telemetry.json",
+        "bytes": 4740,
+        "etag": "\"a1b0ec86f2c8383440567a59de8c006c\"",
+        "modified": "2026-10-31T03:25:31.626Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-10-29/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"815865c54ebd7b186e355c40d70a1670\"",
+        "modified": "2026-10-31T03:30:38.544Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-10-29/three-day-r03/audit.parquet",
+        "bytes": 163917,
+        "etag": "\"9c784462e0de11c14319ab74ca1e8e5a\"",
+        "modified": "2026-10-31T03:30:38.278Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-10-29/three-day-r03/factors.parquet",
+        "bytes": 5850293,
+        "etag": "\"c843d63b56d2dd54dd81fd5ac1008609\"",
+        "modified": "2026-10-31T03:30:37.479Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-10-29/three-day-r03/manifest.json",
+        "bytes": 20149,
+        "etag": "\"9c89f7ec6be92ab99a550d39d5277632\"",
+        "modified": "2026-10-31T03:30:38.665Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2024-10-29/three-day-r03/telemetry.json",
+        "bytes": 5466,
+        "etag": "\"0f1605b25596a97d1bb6f66ed5015fcd\"",
+        "modified": "2026-10-31T03:30:38.443Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2026-06-10/three-day-r03/acceptance.json",
+        "bytes": 116,
+        "etag": "\"af48d401bac984578706a3a41390caa9\"",
+        "modified": "2026-10-31T03:36:18.116Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2026-06-10/three-day-r03/audit.parquet",
+        "bytes": 168795,
+        "etag": "\"67dbfb2f504816722b3d62ed4c71adcc\"",
+        "modified": "2026-10-31T03:36:17.289Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2026-06-10/three-day-r03/factors.parquet",
+        "bytes": 5950715,
+        "etag": "\"68363722e32a44effe5655722cc93c04\"",
+        "modified": "2026-10-31T03:36:17.108Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2026-06-10/three-day-r03/manifest.json",
+        "bytes": 20149,
+        "etag": "\"a82fece03d549d8c795c83e05c606a60\"",
+        "modified": "2026-10-31T03:36:18.230Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/old256/days/2026-06-10/three-day-r03/telemetry.json",
+        "bytes": 4647,
+        "etag": "\"44242ae88eee88ff6a02a198d839d86e\"",
+        "modified": "2026-10-31T03:36:18.000Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/run_identity.json",
+        "bytes": 2253,
+        "etag": "\"90b23dfb1ee3fa97d17fa547133cf6e1\"",
+        "modified": "2026-10-31T03:22:21.687Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-02-22.json",
+        "bytes": 12116564,
+        "etag": "\"f66a078eeee2ad98a939ec00683a7152\"",
+        "modified": "2026-10-31T03:25:37.902Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-10-29.json",
+        "bytes": 12088276,
+        "etag": "\"b2bbc24f162b92c83e92f08589333837\"",
+        "modified": "2026-10-31T03:30:47.281Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2026-06-10.json",
+        "bytes": 12365551,
+        "etag": "\"08b5c12320d453073971b3c77dfb5e8e\"",
+        "modified": "2026-10-31T03:36:25.938Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-acceptance.json",
+        "bytes": 322901,
+        "etag": "\"5709c28d3c60b356ef8e3bc94ba5de8a\"",
+        "modified": "2026-10-31T04:01:19.999Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600119/f40_matching_edges.arrow",
+        "bytes": 18762,
+        "etag": "\"c66f53c71ad24a2f3bb10d49745ce8cd\"",
+        "modified": "2026-10-31T03:51:45.930Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600119/f63_scale_comparison.arrow",
+        "bytes": 43122,
+        "etag": "\"ca81c02921d4fb300218b851bffe1c71\"",
+        "modified": "2026-10-31T03:51:46.107Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600119/raw_consensus_orders.arrow",
+        "bytes": 63538,
+        "etag": "\"efe176771e7609aed47fece8cee59359\"",
+        "modified": "2026-10-31T03:51:45.770Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600119/response_template_winners.arrow",
+        "bytes": 166754,
+        "etag": "\"22f4d663c487cc55f4628d62c400137e\"",
+        "modified": "2026-10-31T03:51:45.660Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600141/f40_matching_edges.arrow",
+        "bytes": 26450,
+        "etag": "\"90ebc9e5e8ead8aadfa8701eea147ee9\"",
+        "modified": "2026-10-31T03:51:48.569Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600141/f63_scale_comparison.arrow",
+        "bytes": 65594,
+        "etag": "\"02f9d73aa23c2b955dc6fe5d65031bee\"",
+        "modified": "2026-10-31T03:51:48.668Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600141/raw_consensus_orders.arrow",
+        "bytes": 105858,
+        "etag": "\"d1fa6636a32bc43951570bd06ba6e44d\"",
+        "modified": "2026-10-31T03:51:48.315Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600141/response_template_winners.arrow",
+        "bytes": 275850,
+        "etag": "\"33e6b0c3fd47457a9f8d46ef285dc543\"",
+        "modified": "2026-10-31T03:51:47.686Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600173/f40_matching_edges.arrow",
+        "bytes": 11138,
+        "etag": "\"7e73064e4a8a42d2fce1dbf52adf21e5\"",
+        "modified": "2026-10-31T03:51:50.112Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600173/f63_scale_comparison.arrow",
+        "bytes": 31018,
+        "etag": "\"f10e82176343e2290b9ceb4c20835761\"",
+        "modified": "2026-10-31T03:51:50.270Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600173/raw_consensus_orders.arrow",
+        "bytes": 43690,
+        "etag": "\"5d60c0d17b32ff9a57a8c966def757dc\"",
+        "modified": "2026-10-31T03:51:50.020Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600173/response_template_winners.arrow",
+        "bytes": 96690,
+        "etag": "\"76ee432ef3235ce66578bf19b11e95da\"",
+        "modified": "2026-10-31T03:51:49.883Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600400/f40_matching_edges.arrow",
+        "bytes": 17610,
+        "etag": "\"6f108e5dd8ab94aa8a9b839734f9e793\"",
+        "modified": "2026-10-31T03:51:52.096Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600400/f63_scale_comparison.arrow",
+        "bytes": 48106,
+        "etag": "\"919db12187f5b9915d15f921acc11a2f\"",
+        "modified": "2026-10-31T03:51:52.328Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600400/raw_consensus_orders.arrow",
+        "bytes": 69794,
+        "etag": "\"1a40c649d6f84ba3b22088c7082815d2\"",
+        "modified": "2026-10-31T03:51:51.927Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600400/response_template_winners.arrow",
+        "bytes": 141586,
+        "etag": "\"3cd7406303904353e44947c6e286d718\"",
+        "modified": "2026-10-31T03:51:51.597Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600636/f40_matching_edges.arrow",
+        "bytes": 52554,
+        "etag": "\"6c0b71c3c50c988ea8d038a5ccf43807\"",
+        "modified": "2026-10-31T03:51:55.509Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600636/f63_scale_comparison.arrow",
+        "bytes": 114234,
+        "etag": "\"ac2aba0ead12a496356304aee3a3649e\"",
+        "modified": "2026-10-31T03:51:55.807Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600636/raw_consensus_orders.arrow",
+        "bytes": 204474,
+        "etag": "\"1abc1d6727d8f01ffdca712bf60963f5\"",
+        "modified": "2026-10-31T03:51:55.249Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600636/response_template_winners.arrow",
+        "bytes": 572642,
+        "etag": "\"07e7d3875e2eb92822d1190388b82e51\"",
+        "modified": "2026-10-31T03:51:54.883Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600671/f40_matching_edges.arrow",
+        "bytes": 6754,
+        "etag": "\"c0529e10a65ab0ac9f5c40288a093a2b\"",
+        "modified": "2026-10-31T03:51:56.951Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600671/f63_scale_comparison.arrow",
+        "bytes": 12930,
+        "etag": "\"eae1832daa15cfeb092e90505a8b8ab4\"",
+        "modified": "2026-10-31T03:51:57.259Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600671/raw_consensus_orders.arrow",
+        "bytes": 10282,
+        "etag": "\"f75379ead9fa5b0d32b1508ff9dfb064\"",
+        "modified": "2026-10-31T03:51:56.833Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600671/response_template_winners.arrow",
+        "bytes": 20866,
+        "etag": "\"c2b426034332ba24dc1176607810f9a0\"",
+        "modified": "2026-10-31T03:51:56.693Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600839/f40_matching_edges.arrow",
+        "bytes": 1083058,
+        "etag": "\"33ab0cceb6aaafc359848ef986ad8971\"",
+        "modified": "2026-10-31T03:55:11.650Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600839/f63_scale_comparison.arrow",
+        "bytes": 2780338,
+        "etag": "\"2893417020dd28eae4220e2f3faa1683\"",
+        "modified": "2026-10-31T03:55:12.154Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600839/raw_consensus_orders.arrow",
+        "bytes": 9328818,
+        "etag": "\"9e87fe2fa52f9f7f3ebb8c2223886f27\"",
+        "modified": "2026-10-31T03:55:11.379Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=600839/response_template_winners.arrow",
+        "bytes": 32022706,
+        "etag": "\"f926dcf3f0bc88a5bb4c44e4a36ded6d\"",
+        "modified": "2026-10-31T03:55:10.700Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601162/f40_matching_edges.arrow",
+        "bytes": 800074,
+        "etag": "\"1c0e3887f8351b15dcd41c54e079155d\"",
+        "modified": "2026-10-31T03:56:08.429Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601162/f63_scale_comparison.arrow",
+        "bytes": 2010754,
+        "etag": "\"4df908f54d3de6aeb4913333e0984af3\"",
+        "modified": "2026-10-31T03:56:08.940Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601162/raw_consensus_orders.arrow",
+        "bytes": 5844730,
+        "etag": "\"74c809552f7c4daa8f3c0b474b645b42\"",
+        "modified": "2026-10-31T03:56:07.602Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601162/response_template_winners.arrow",
+        "bytes": 20896450,
+        "etag": "\"206fc9bb226d1132e7998456bcdeee67\"",
+        "modified": "2026-10-31T03:56:07.049Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601727/f40_matching_edges.arrow",
+        "bytes": 624346,
+        "etag": "\"42e2f076d3cb4b4ed556b2014e29f5b6\"",
+        "modified": "2026-10-31T03:56:54.569Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601727/f63_scale_comparison.arrow",
+        "bytes": 1131986,
+        "etag": "\"836be2a93187831ef6b0f349c7a06e57\"",
+        "modified": "2026-10-31T03:56:54.876Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601727/raw_consensus_orders.arrow",
+        "bytes": 3332794,
+        "etag": "\"7a8c44f3d1210343894bf4d46876c1e9\"",
+        "modified": "2026-10-31T03:56:54.048Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=601727/response_template_winners.arrow",
+        "bytes": 5458082,
+        "etag": "\"e87a12cdeeae206bbab8d730e3439c78\"",
+        "modified": "2026-10-31T03:56:53.608Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603212/f40_matching_edges.arrow",
+        "bytes": 34250,
+        "etag": "\"3bbad6ffbaf4c3515d418562ccb8bd0c\"",
+        "modified": "2026-10-31T03:56:57.768Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603212/f63_scale_comparison.arrow",
+        "bytes": 91394,
+        "etag": "\"4ebbd5ac6c2b2d5ab86dfbcbd5d3a52d\"",
+        "modified": "2026-10-31T03:56:58.133Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603212/raw_consensus_orders.arrow",
+        "bytes": 200554,
+        "etag": "\"3b72d9ae5685a0c9111ea4cb4dd240ad\"",
+        "modified": "2026-10-31T03:56:57.396Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603212/response_template_winners.arrow",
+        "bytes": 627986,
+        "etag": "\"b3bea3be52d5451306e2d87eebe7e4eb\"",
+        "modified": "2026-10-31T03:56:57.301Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603689/f40_matching_edges.arrow",
+        "bytes": 9882,
+        "etag": "\"ce891ee58004bce2774143d6cf7d38b0\"",
+        "modified": "2026-10-31T03:56:59.410Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603689/f63_scale_comparison.arrow",
+        "bytes": 23370,
+        "etag": "\"7ba53f66a4979e290c8245e6851fcb3e\"",
+        "modified": "2026-10-31T03:56:59.546Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603689/raw_consensus_orders.arrow",
+        "bytes": 26194,
+        "etag": "\"17f08ca28f550fa9abb62a4cd1f62520\"",
+        "modified": "2026-10-31T03:56:59.255Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603689/response_template_winners.arrow",
+        "bytes": 49434,
+        "etag": "\"a71a4b198e9ad92c1dd9db1957dd9f55\"",
+        "modified": "2026-10-31T03:56:59.046Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603737/f40_matching_edges.arrow",
+        "bytes": 14186,
+        "etag": "\"ece0c8d366f966151102f55f765bd005\"",
+        "modified": "2026-10-31T03:57:00.999Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603737/f63_scale_comparison.arrow",
+        "bytes": 40194,
+        "etag": "\"66ff1195c626dcd1316505d4a279ccc5\"",
+        "modified": "2026-10-31T03:57:01.088Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603737/raw_consensus_orders.arrow",
+        "bytes": 71930,
+        "etag": "\"e9b6ba0dc0c3c75f729df7c69b9b61d5\"",
+        "modified": "2026-10-31T03:57:00.863Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=603737/response_template_winners.arrow",
+        "bytes": 230554,
+        "etag": "\"fae0adcfc2a15aaec373cf709ca82bd4\"",
+        "modified": "2026-10-31T03:57:00.585Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688002/f40_matching_edges.arrow",
+        "bytes": 19218,
+        "etag": "\"55caeb6ccc4099b0f59ac396e00be066\"",
+        "modified": "2026-10-31T03:57:02.608Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688002/f63_scale_comparison.arrow",
+        "bytes": 49314,
+        "etag": "\"3318f2cc379492f706cd3758d0d5e83d\"",
+        "modified": "2026-10-31T03:57:02.843Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688002/raw_consensus_orders.arrow",
+        "bytes": 88138,
+        "etag": "\"a09811e3eabaa79b65a06289d17d581f\"",
+        "modified": "2026-10-31T03:57:02.508Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688002/response_template_winners.arrow",
+        "bytes": 297290,
+        "etag": "\"a1e07361e7f9569e81526b220a895e49\"",
+        "modified": "2026-10-31T03:57:02.354Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688146/f40_matching_edges.arrow",
+        "bytes": 10090,
+        "etag": "\"4e9d27fc799ffe26fec14b5505bfa4e4\"",
+        "modified": "2026-10-31T03:57:03.972Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688146/f63_scale_comparison.arrow",
+        "bytes": 24418,
+        "etag": "\"b0baa964ddbcbdcc40d57caf91fb54b5\"",
+        "modified": "2026-10-31T03:57:04.100Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688146/raw_consensus_orders.arrow",
+        "bytes": 32962,
+        "etag": "\"ccfdbdbc12025d97a413abb39967904a\"",
+        "modified": "2026-10-31T03:57:03.780Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688146/response_template_winners.arrow",
+        "bytes": 83410,
+        "etag": "\"b01213611fdd7280d476e2a47ab113cb\"",
+        "modified": "2026-10-31T03:57:03.635Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688166/f40_matching_edges.arrow",
+        "bytes": 15386,
+        "etag": "\"1b6e72563553d4325dba237bd3af13d5\"",
+        "modified": "2026-10-31T03:57:06.257Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688166/f63_scale_comparison.arrow",
+        "bytes": 39546,
+        "etag": "\"093a1a6bfc7cdffd5926eff1739fb6be\"",
+        "modified": "2026-10-31T03:57:06.426Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688166/raw_consensus_orders.arrow",
+        "bytes": 61930,
+        "etag": "\"7a5ba227e18bbf75a6883885af548fb9\"",
+        "modified": "2026-10-31T03:57:06.149Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688166/response_template_winners.arrow",
+        "bytes": 169162,
+        "etag": "\"84cbfbb2980f039260fedfbf3f7d24de\"",
+        "modified": "2026-10-31T03:57:06.020Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688223/f40_matching_edges.arrow",
+        "bytes": 81210,
+        "etag": "\"b3027f0d89952083d4be4e2f4fc4e79f\"",
+        "modified": "2026-10-31T03:57:10.495Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688223/f63_scale_comparison.arrow",
+        "bytes": 195978,
+        "etag": "\"ea7916b4d425c38515309628078acfcb\"",
+        "modified": "2026-10-31T03:57:10.597Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688223/raw_consensus_orders.arrow",
+        "bytes": 430578,
+        "etag": "\"7469eb99232f87d3ba11aba971d32b3f\"",
+        "modified": "2026-10-31T03:57:10.249Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688223/response_template_winners.arrow",
+        "bytes": 1151618,
+        "etag": "\"848d533dba63dad09c67db2e8a79e7e1\"",
+        "modified": "2026-10-31T03:57:10.169Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688290/f40_matching_edges.arrow",
+        "bytes": 8002,
+        "etag": "\"a094489df6a3086162fefb2e74953422\"",
+        "modified": "2026-10-31T03:57:11.597Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688290/f63_scale_comparison.arrow",
+        "bytes": 17730,
+        "etag": "\"ee81dde3aea3f342dc7f2828f5ce4397\"",
+        "modified": "2026-10-31T03:57:11.990Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688290/raw_consensus_orders.arrow",
+        "bytes": 18242,
+        "etag": "\"9a7eeda097bb3fd8c5ff7fc20c4ca74b\"",
+        "modified": "2026-10-31T03:57:11.453Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688290/response_template_winners.arrow",
+        "bytes": 40618,
+        "etag": "\"bb3c12f27bafc86eadeae9ee18985c2a\"",
+        "modified": "2026-10-31T03:57:11.344Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688298/f40_matching_edges.arrow",
+        "bytes": 9874,
+        "etag": "\"ff5631c313cf250f75469ca5c4a9547d\"",
+        "modified": "2026-10-31T03:57:13.819Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688298/f63_scale_comparison.arrow",
+        "bytes": 28378,
+        "etag": "\"41687ead584f579ac4d8a4f0bce96f56\"",
+        "modified": "2026-10-31T03:57:14.400Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688298/raw_consensus_orders.arrow",
+        "bytes": 46266,
+        "etag": "\"41196c7dbf8697c4717d2208d7f1d7a6\"",
+        "modified": "2026-10-31T03:57:13.330Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688298/response_template_winners.arrow",
+        "bytes": 138634,
+        "etag": "\"25efd4916835866364c750da0fba712c\"",
+        "modified": "2026-10-31T03:57:12.984Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688391/f40_matching_edges.arrow",
+        "bytes": 7722,
+        "etag": "\"dd7cbe37dc6bff197e4613ff3917304a\"",
+        "modified": "2026-10-31T03:57:15.776Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688391/f63_scale_comparison.arrow",
+        "bytes": 19330,
+        "etag": "\"7f46ef8df27e0b490a598c4fa7f4a799\"",
+        "modified": "2026-10-31T03:57:15.932Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688391/raw_consensus_orders.arrow",
+        "bytes": 23674,
+        "etag": "\"095815998d702d3148ba1507862f9845\"",
+        "modified": "2026-10-31T03:57:15.593Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688391/response_template_winners.arrow",
+        "bytes": 56802,
+        "etag": "\"a5dde47991753fa2effc2e877ec7a04d\"",
+        "modified": "2026-10-31T03:57:15.462Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688543/f40_matching_edges.arrow",
+        "bytes": 13138,
+        "etag": "\"8d21a62f5b9ed553b7e649039d71eaf5\"",
+        "modified": "2026-10-31T03:57:17.313Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688543/f63_scale_comparison.arrow",
+        "bytes": 27522,
+        "etag": "\"fd59cdfbdaf76557767568fbaa3fd177\"",
+        "modified": "2026-10-31T03:57:17.486Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688543/raw_consensus_orders.arrow",
+        "bytes": 27418,
+        "etag": "\"a13a8820f3735ed9a006c4b3e88b2345\"",
+        "modified": "2026-10-31T03:57:17.094Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688543/response_template_winners.arrow",
+        "bytes": 53890,
+        "etag": "\"b32d9500d17ca172f55a5a9753e7c25e\"",
+        "modified": "2026-10-31T03:57:16.923Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688623/f40_matching_edges.arrow",
+        "bytes": 5074,
+        "etag": "\"8a8e90dc68188c456b9ccaa5782200eb\"",
+        "modified": "2026-10-31T03:57:18.420Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688623/f63_scale_comparison.arrow",
+        "bytes": 11586,
+        "etag": "\"9e04776226219915fc9357522e090d83\"",
+        "modified": "2026-10-31T03:57:18.797Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688623/raw_consensus_orders.arrow",
+        "bytes": 8130,
+        "etag": "\"491e274007cd3bee70f4cf61e6295de5\"",
+        "modified": "2026-10-31T03:57:18.330Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688623/response_template_winners.arrow",
+        "bytes": 14506,
+        "etag": "\"59bfd215b074194121e5ceca431406ea\"",
+        "modified": "2026-10-31T03:57:18.243Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688655/f40_matching_edges.arrow",
+        "bytes": 9746,
+        "etag": "\"c7ef94a8eb438d7219e1ca4c1a86d090\"",
+        "modified": "2026-10-31T03:57:20.137Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688655/f63_scale_comparison.arrow",
+        "bytes": 22514,
+        "etag": "\"c8b4568d2dd9f817a4ce3da7967c6343\"",
+        "modified": "2026-10-31T03:57:20.365Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688655/raw_consensus_orders.arrow",
+        "bytes": 28458,
+        "etag": "\"00c5f39d5d5fb8b06a3e71951155ff17\"",
+        "modified": "2026-10-31T03:57:19.875Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688655/response_template_winners.arrow",
+        "bytes": 68730,
+        "etag": "\"8f6673f71e59d7b83a0e30c1c300ebb9\"",
+        "modified": "2026-10-31T03:57:19.753Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688726/f40_matching_edges.arrow",
+        "bytes": 66154,
+        "etag": "\"3065dd2fb889865b8c1689ece67347d0\"",
+        "modified": "2026-10-31T03:57:28.493Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688726/f63_scale_comparison.arrow",
+        "bytes": 267482,
+        "etag": "\"13dda3c48208cbdd969489955c4e459e\"",
+        "modified": "2026-10-31T03:57:28.951Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688726/raw_consensus_orders.arrow",
+        "bytes": 989290,
+        "etag": "\"f041c08b62f2a0ff193ec90956d142d5\"",
+        "modified": "2026-10-31T03:57:28.136Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688726/response_template_winners.arrow",
+        "bytes": 4739882,
+        "etag": "\"244e8720ee4343c06e058ba7dbda911c\"",
+        "modified": "2026-10-31T03:57:27.815Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688981/f40_matching_edges.arrow",
+        "bytes": 79186,
+        "etag": "\"022f15be5348a1428cb265bc6d1a45ff\"",
+        "modified": "2026-10-31T03:57:32.971Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688981/f63_scale_comparison.arrow",
+        "bytes": 190386,
+        "etag": "\"ff3ca916cec208475d45688479499bdb\"",
+        "modified": "2026-10-31T03:57:33.107Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688981/raw_consensus_orders.arrow",
+        "bytes": 379890,
+        "etag": "\"5fcb60d03f97aee8aea359cfd69ec353\"",
+        "modified": "2026-10-31T03:57:32.788Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/independent-order-audits/h4-independent-reference/date=2024-10-29/code=688981/response_template_winners.arrow",
+        "bytes": 964250,
+        "etag": "\"e5d9022c20cb55aaefe5e570fe6143fe\"",
+        "modified": "2026-10-31T03:57:32.568Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/pipeline.json",
+        "bytes": 632,
+        "etag": "\"76f7aeea399515744a5eaab74e302eb8\"",
+        "modified": "2026-10-31T03:36:30.934Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/postcheck-code-compatibility/independent-r03.json",
+        "bytes": 8197,
+        "etag": "\"8f6faf9e30c74ec6f018043b1cac28a7\"",
+        "modified": "2026-10-31T03:51:35.410Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/postcheck-code-compatibility/projection-r04.json",
+        "bytes": 8067,
+        "etag": "\"11cab95480314c34e9320395b3ffe0f4\"",
+        "modified": "2026-10-31T03:47:36.394Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/postcheck-code-compatibility/recovery-r03.json",
+        "bytes": 8067,
+        "etag": "\"11cab95480314c34e9320395b3ffe0f4\"",
+        "modified": "2026-10-31T03:49:01.417Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/postcheck-code-compatibility/recovery-r04.json",
+        "bytes": 8067,
+        "etag": "\"11cab95480314c34e9320395b3ffe0f4\"",
+        "modified": "2026-10-31T03:49:35.594Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/preflight.json",
+        "bytes": 457116,
+        "etag": "\"3f56b9e9197a35341a561ec1339e8047\"",
+        "modified": "2026-10-31T03:21:09.806Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/projection.json",
+        "bytes": 3238,
+        "etag": "\"1a6c1aada0459b1aa5edccc0969ec5fd\"",
+        "modified": "2026-10-31T03:47:36.785Z"
+      },
+      {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/recovery/recovery-r04.json",
+        "bytes": 1481,
+        "etag": "\"807b55501a52eee316e9be7560a4f95b\"",
+        "modified": "2026-10-31T03:49:37.597Z"
+      }
+    ]
+  },
+  "account": {
+    "name": "wenjie",
+    "size": 351376637392,
+    "objects": 235949,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 124732,
+      "BETWEEN_1024_B_AND_64_KB": 88906,
+      "BETWEEN_10_MB_AND_64_MB": 4965,
+      "BETWEEN_128_MB_AND_512_MB": 215,
+      "BETWEEN_1_MB_AND_10_MB": 16204,
+      "BETWEEN_256_KB_AND_512_KB": 6971,
+      "BETWEEN_512_KB_AND_1_MB": 9603,
+      "BETWEEN_64_KB_AND_256_KB": 19252,
+      "BETWEEN_64_MB_AND_128_MB": 1149,
+      "GREATER_THAN_512_MB": 8,
+      "LESS_THAN_1024_B": 88676
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 235949
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".cache": 0,
+      ".cache/": 0,
+      ".venvs": 5702372844,
+      ".venvs/": 0,
+      "bin": 66144008,
+      "bin/": 0,
+      "data/": 0,
+      "outputs": 345113003016,
+      "outputs/": 0,
+      "python-envs": 163568796,
+      "python-envs/": 0,
+      "scratch": 59134966,
+      "scratch/": 0,
+      "sirui-quant-research": 190880428,
+      "sirui-quant-research-a4f9d35": 32379764,
+      "sirui-quant-research-a4f9d35/": 0,
+      "sirui-quant-research-zero-pair": 29054485,
+      "sirui-quant-research-zero-pair/": 0,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+      "sirui-quant-research/": 0,
+      "tmp/": 0
+    },
+    "created": "2026-07-13T07:29:58.833312257Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6497480  10000000 10000000          129196       0       0        \n",
+    "available_bytes": 3586580480
+  },
+  "control": {
+    "files": 210,
+    "bytes": 40831807,
+    "links": [],
+    "by_top_level": {
+      "audit-hot-cleanup-preflight.json": 94009,
+      "audit-hot-cleanup-result.json": 691,
+      "bbo-index-linux-r05-guard.txt": 191,
+      "bbo-index-linux-r05.log": 915,
+      "bbo-native-linux-r06-guard.txt": 192,
+      "bbo-native-linux-r06.log": 916,
+      "bbo-side-linux-r04-guard.txt": 190,
+      "bbo-side-linux-r04.log": 831,
+      "clock-duplicate-preflight.json": 56771,
+      "extreme-r01": 3457299,
+      "f40-exclusive-r07": 3091,
+      "guard-output": 46459,
+      "linux-unit-r01-guard.txt": 186,
+      "linux-unit-r01.log": 903,
+      "memory-r05": 3500827,
+      "memory-r06": 3524367,
+      "memory-r07": 8208,
+      "native-bbo-build-r01-guard.txt": 192,
+      "native-bbo-build-r01.log": 400,
+      "native-build-preservation.json": 5359,
+      "parameters": 3169937,
+      "preflight.json": 457074,
+      "prepare-r01-guard.txt": 183,
+      "prepare-r01.log": 577,
+      "r02": 3681339,
+      "server-fixture-cleanup-preflight.json": 341933,
+      "server-fixture-cleanup-result.json": 940,
+      "stock-r01-guard.txt": 181,
+      "stock-r01.log": 1987,
+      "tail-r02": 3609437,
+      "tail-r03": 3552741,
+      "tail-r04": 3807685,
+      "three-day-r01": 3710192,
+      "three-day-r02": 3689445,
+      "three-day-r03": 4106159
+    }
+  },
+  "hot": {
+    "files": 751,
+    "bytes": 407013978,
+    "links": [
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_timing_only_runtime_cannocurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_timing_only_runtime_canno0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_parameter_source_change_icurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_parameter_source_change_i0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_formal_sse_runtime_binds_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_formal_sse_runtime_binds_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_accepted_stock_reference_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_accepted_stock_reference_2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_bbo_diagnostic_cannot_pubcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_bbo_diagnostic_cannot_pub1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_burst_observer_matches_cacurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_burst_observer_matches_ca0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_transform_blocked_state_kcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_transform_blocked_state_k0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_large_bbo_waits_for_two_acurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_large_bbo_waits_for_two_a1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_production_glue_merges_chcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_production_glue_merges_ch15"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_comparison_reads_decurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_comparison_reads_de0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_comparison_checks_acurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_comparison_checks_a0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_pending_heavy_stock_admiscurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_pending_heavy_stock_admis0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_cancellation_partition_kecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_cancellation_partition_ke2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_input_row_memory_forecastcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_input_row_memory_forecast2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_actual_memory_headroom_recurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_actual_memory_headroom_re0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_independent_processes_shacurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_independent_processes_sha0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_external_and_child_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_stock_external_and_child_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_identity_seals_input_sequcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_identity_seals_input_sequ0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_complete_side_receipt_reqcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_complete_side_receipt_req0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_run_identity_rejects_chancurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_run_identity_rejects_chan0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_serialized_consumer_uses_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_serialized_consumer_uses_1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_runner_reuses_explicit_macurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_runner_reuses_explicit_ma0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_runner_carries_resources_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_runner_carries_resources_11"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_interrupted_cache_publicacurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_interrupted_cache_publica0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_light_stock_matching_doescurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_light_stock_matching_does0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_matching_evidence_tampericurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_matching_evidence_tamperi2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_matching_reuse_requires_icurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_matching_reuse_requires_i4"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_persistent_matching_reusecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_persistent_matching_reuse0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_cached_edges_gain_degree_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_cached_edges_gain_degree_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_required_cache_miss_refuscurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_required_cache_miss_refus0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_prepare_f40_stops_before_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-checkpoint-linux-r09/test_prepare_f40_stops_before_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_run_identity_rejects_chancurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_run_identity_rejects_chan0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_serialized_consumer_uses_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_serialized_consumer_uses_1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_runner_reuses_explicit_macurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_runner_reuses_explicit_ma0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_runner_carries_resources_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_runner_carries_resources_11"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_interrupted_cache_publicacurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_interrupted_cache_publica0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_light_stock_matching_doescurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_light_stock_matching_does0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_matching_evidence_tampericurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_matching_evidence_tamperi2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_matching_reuse_requires_icurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_matching_reuse_requires_i4"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_persistent_matching_reusecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_persistent_matching_reuse0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_cached_edges_gain_degree_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_cached_edges_gain_degree_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_required_cache_miss_refuscurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_required_cache_miss_refus0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_prepare_f40_stops_before_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-f40-linux-r08/test_prepare_f40_stops_before_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-memory-linux-r07/test_accepted_stock_reference_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-memory-linux-r07/test_accepted_stock_reference_2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-memory-linux-r07/test_bbo_diagnostic_cannot_pubcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/pytest-memory-linux-r07/test_bbo_diagnostic_cannot_pub1"
+      }
+    ],
+    "by_top_level": {
+      "clocks": 27641028,
+      "extreme-r01": 22386386,
+      "f40-exclusive-r07": 6192640,
+      "guard-scratch": 0,
+      "memory-r05": 0,
+      "memory-r06": 0,
+      "memory-r07": 0,
+      "native-bbo-r01": 283432,
+      "probe-ledger": 234,
+      "pytest-checkpoint-linux-r09": 5889452,
+      "pytest-f40-linux-r08": 138343,
+      "pytest-memory-linux-r07": 236,
+      "source-recovery-r02": 55756,
+      "tail-r02": 56266485,
+      "three-day-r01": 110876963,
+      "three-day-r02": 66406218,
+      "three-day-r03": 110876805
+    }
+  },
+  "hot_disk_free_bytes": 401055625216
+}

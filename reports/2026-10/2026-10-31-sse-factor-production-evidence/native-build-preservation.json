@@ -1,0 +1,119 @@
+{
+  "observed_epoch": 1793434833.30265,
+  "source_root": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01",
+  "retained_root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01",
+  "restore_root": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-restore-check-r01",
+  "files": [
+    {
+      "name": "BUILD.json",
+      "source": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json",
+      "retained": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json",
+      "restored": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-restore-check-r01/BUILD.json",
+      "bytes": 1628,
+      "sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+      "mode": 436,
+      "identity": {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.json",
+        "bytes": 1628,
+        "etag": "\"a80abd000648f81c4793f6bcf75b9a33\"",
+        "modified": "Sat, 31 Oct 2026 08:20:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "name": "BUILD.log",
+      "source": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.log",
+      "retained": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.log",
+      "restored": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-restore-check-r01/BUILD.log",
+      "bytes": 535,
+      "sha256": "464632458caba580794a5210844cff714360676c32a5970f876d9b5dfab6915d",
+      "mode": 436,
+      "identity": {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/BUILD.log",
+        "bytes": 535,
+        "etag": "\"5385295cb3f1416aeba856f86fd46595\"",
+        "modified": "Sat, 31 Oct 2026 08:20:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "name": "THIRD_PARTY_NOTICE.txt",
+      "source": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01/THIRD_PARTY_NOTICE.txt",
+      "retained": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/THIRD_PARTY_NOTICE.txt",
+      "restored": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-restore-check-r01/THIRD_PARTY_NOTICE.txt",
+      "bytes": 1677,
+      "sha256": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29",
+      "mode": 436,
+      "identity": {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/THIRD_PARTY_NOTICE.txt",
+        "bytes": 1677,
+        "etag": "\"5ed55ebc3490ace7e70100f05b1cbf3f\"",
+        "modified": "Sat, 31 Oct 2026 08:20:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "name": "libalgobench_pair.so",
+      "source": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-r01/libalgobench_pair.so",
+      "retained": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/libalgobench_pair.so",
+      "restored": "/tmp/wenjie-sse-factor-production-20261031-01a18fa1/native-bbo-restore-check-r01/libalgobench_pair.so",
+      "bytes": 279592,
+      "sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+      "mode": 509,
+      "identity": {
+        "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/native-bbo-r01/libalgobench_pair.so",
+        "bytes": 279592,
+        "etag": "\"066b2e483858ea2b0322ee8d5be3511d\"",
+        "modified": "Sat, 31 Oct 2026 08:20:33 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    }
+  ],
+  "objects": 4,
+  "bytes": 283432,
+  "native_identity": {
+    "schema_version": "formal-pair-native-build-v1",
+    "abi": 1,
+    "source_sha256": "1abf66b089af4fd74942e88f5ec5f56126b52f177abadfbe506b3f38e8c92234",
+    "library_sha256": "7e61eb33f67aed28fd3fb9e2de8b1ee5a0217fb471de8c7eeaffeb0f0915dd53",
+    "build_manifest_sha256": "50f5c4f6e422e297ad56107a5340b0e1568f620386a9c5daa82005769831bfb6",
+    "compiler_version": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+    "flags": [
+      "-O3",
+      "-std=c++20",
+      "-fPIC",
+      "-shared",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fno-fast-math",
+      "-ffp-contract=off",
+      "-march=x86-64",
+      "-mtune=generic",
+      "-pthread"
+    ],
+    "third_party_notices": {
+      "THIRD_PARTY_NOTICE.txt": "a071b5423e2bfb001b59fe2edf135e1c843c4dfda6f3a9da202ddc99cdc45c29"
+    }
+  },
+  "restore_load_identity_exact": true,
+  "source_current_revision": "37aba29a84aa4161fe56e88b078083da894530df",
+  "consumer": "frozen H4/H5 native BBO dependency and exact runtime restoration",
+  "review_date": "2026-11-02",
+  "restoration_test_cleanup": {
+    "verified_absent_files": 4,
+    "released_logical_bytes": 283432,
+    "retained_sources_verified_after": true,
+    "observed_epoch": 1793434866.423304,
+    "allocated_space_change_measured": false
+  },
+  "checkout_verification": {
+    "revision": "37aba29a84aa4161fe56e88b078083da894530df",
+    "clean": true,
+    "observed_epoch": 1793435112.8391476
+  }
+}

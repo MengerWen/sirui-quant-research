@@ -1,0 +1,8 @@
+{
+  "before": "27d26bad7c55ac7919cbc69c00e99645c64dd570",
+  "after": "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+  "branch": "main",
+  "clean": true,
+  "no_references": true,
+  "origin": "git@github.com:MengerWen/sirui-quant-research.git"
+}

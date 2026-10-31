@@ -1,0 +1,82 @@
+{
+  "completed": "2026-10-31T11:21:48.8960641Z",
+  "preflight_sha256": "5cd02c1a029527f240ec8d6f5dce2e3b9e1f021fcfa16182218cc3b95484a980",
+  "results": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-checkpoint-r13",
+      "removed": true,
+      "bytes": 1715427.0,
+      "files": 175
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-checkpoint-r14",
+      "removed": true,
+      "bytes": 1720079.0,
+      "files": 175
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-checkpoint-r15",
+      "removed": true,
+      "bytes": 1790071.0,
+      "files": 199
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-bbo-checkpoint-r16",
+      "removed": true,
+      "bytes": 1790055.0,
+      "files": 199
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-r08",
+      "removed": true,
+      "bytes": 141609.0,
+      "files": 77
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-r10",
+      "removed": true,
+      "bytes": 141610.0,
+      "files": 78
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-r11",
+      "removed": true,
+      "bytes": 141610.0,
+      "files": 78
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-r12",
+      "removed": true,
+      "bytes": 141611.0,
+      "files": 79
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-stock-index-r19",
+      "removed": true,
+      "bytes": 3186372.0,
+      "files": 11
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-f40-telemetry-r17",
+      "removed": true,
+      "bytes": 8454.0,
+      "files": 4
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-post-bbo-r01",
+      "removed": true,
+      "bytes": 238.0,
+      "files": 4
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\pytest-sse-entry-r18",
+      "removed": true,
+      "bytes": 3186328.0,
+      "files": 10
+    }
+  ],
+  "released_bytes": 13963464.0,
+  "released_files": 1089.0,
+  "verified_absent_after_cleanup": true,
+  "preflight_path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a18fa1\\local-final-test-cleanup-preflight.json"
+}

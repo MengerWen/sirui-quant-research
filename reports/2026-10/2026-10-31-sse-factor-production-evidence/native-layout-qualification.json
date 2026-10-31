@@ -1,0 +1,24 @@
+{
+  "running_revision": "37aba29a84aa4161fe56e88b078083da894530df",
+  "published_selector_revision": "1f3a5465ccf85f58663e0c61a32cf2c82ef94ccd",
+  "same_function_ast": {
+    "NativeBboEdgeAccumulator": true,
+    "compare_complete_graphs": true,
+    "merge_bbo_sides": true
+  },
+  "interval_module_sha256": "04b32fe1191b608ee2401d1979b5fe5bee3d1f2e28e391e5ab554fa3daf5ff35",
+  "selected_hash_branch_unchanged": true,
+  "hash_layout_evidence": "extreme first-batch reference_accumulator=BboEdgeAccumulator; build_interval_accumulator cell count uses common order/time axes and changes only event_sides for own/opposite; both frozen specifications therefore select the same graph layout",
+  "interval_behavior": "retain the original interval accumulator; no native manifest is used by this layout",
+  "tests": {
+    "windows_log": "bbo-layout-r02.log",
+    "passed": 3,
+    "skipped": 2,
+    "linux_final": {
+      "source_revision": "afb65cfa1375104dc6042f6a62fcced5b860bae9",
+      "passed": 98,
+      "guard_log": "/home/wenjie/.local/state/sirui/sse-factor-production-20261031-01a18fa1/memory-r07/checkpoint-linux-r09.log",
+      "includes_actual_fork_and_checkpoint_resume": true
+    }
+  }
+}

@@ -5,74 +5,79 @@
       "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-02-22.json",
       "sha256": "85b38377f500193dd6381f41ab3e6821c702ddb72e39bf5e0dd614efd0c92914",
       "stocks": 2264,
-      "new_branch_triggered": [],
-      "heaviest": [
+      "examples_from_recorded_estimates": [
         {
           "code": "600000",
-          "pairs": 0,
-          "input_rows": 6747
+          "input_rows": 6747,
+          "estimated_candidate_pairs": null
         },
         {
           "code": "600004",
-          "pairs": 0,
-          "input_rows": 3257
+          "input_rows": 3257,
+          "estimated_candidate_pairs": null
         },
         {
           "code": "600006",
-          "pairs": 0,
-          "input_rows": 11703
+          "input_rows": 11703,
+          "estimated_candidate_pairs": null
         }
-      ]
+      ],
+      "selected_threshold_candidates_in_recorded_eligible_stocks": []
     },
     {
       "date": "2024-10-29",
       "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2024-10-29.json",
       "sha256": "c4194a3cfddafa5bd3572581c64b2cf045d4a67cd1332ba1fd5ccc94834d99de",
       "stocks": 2266,
-      "new_branch_triggered": [],
-      "heaviest": [
+      "examples_from_recorded_estimates": [
         {
           "code": "600839",
-          "pairs": 386409438,
-          "input_rows": 576444
+          "input_rows": 576444,
+          "estimated_candidate_pairs": 386409438
         },
         {
           "code": "601162",
-          "pairs": 74699265,
-          "input_rows": 269581
+          "input_rows": 269581,
+          "estimated_candidate_pairs": 74699265
         },
         {
           "code": "601727",
-          "pairs": 38901243,
-          "input_rows": 277621
+          "input_rows": 277621,
+          "estimated_candidate_pairs": 38901243
         }
-      ]
+      ],
+      "selected_threshold_candidates_in_recorded_eligible_stocks": []
     },
     {
       "date": "2026-06-10",
       "key": "outputs/sirui/sse-factor-production-20261031-01a18fa1/three-day-r03/factor-bank/stock_diagnostics/2026-06-10.json",
       "sha256": "fdf1cc632949b1d1f0efeb5e3f7090d057eff4dfd9d723ed248b35583bca620d",
       "stocks": 2313,
-      "new_branch_triggered": [],
-      "heaviest": [
+      "examples_from_recorded_estimates": [
         {
           "code": "600522",
-          "pairs": 96314246,
-          "input_rows": 261770
+          "input_rows": 261770,
+          "estimated_candidate_pairs": 96314246
         },
         {
           "code": "600000",
-          "pairs": 0,
-          "input_rows": 8932
+          "input_rows": 8932,
+          "estimated_candidate_pairs": null
         },
         {
           "code": "600004",
-          "pairs": 0,
-          "input_rows": 1860
+          "input_rows": 1860,
+          "estimated_candidate_pairs": null
         }
-      ]
+      ],
+      "selected_threshold_candidates_in_recorded_eligible_stocks": []
     }
   ],
   "threshold": 1000000000,
-  "raw_input_exported": false
+  "raw_input_exported": false,
+  "schema_version": "sse-bbo-branch-coverage-v2",
+  "minimum_input_rows": 250000,
+  "estimate_coverage": "recorded estimates apply only after input/runtime eligibility; missing estimates are not zero workload",
+  "execution_revision": "98110c6163bd0f8c2a8c40e517b822d4735c9df0",
+  "qualification": "retrospective eligibility under the selected threshold; not a repeat calculation on the final source"
 }
