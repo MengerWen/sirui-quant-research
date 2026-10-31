@@ -1,0 +1,11 @@
+{
+  "scope": "当前登记任务专属临时根已分别按精确清单处理；共享根不纳入删除",
+  "path": "C:\\Users\\19927\\AppData\\Local\\Temp\\pytest-of-19927",
+  "verified_utc": "2026-10-31T05:01:00.7479492Z",
+  "status": "保留",
+  "tool_error": "Get-ChildItem: Access to the path is denied",
+  "listed": false,
+  "permissions_changed": false,
+  "reason": "共享目录无法列举；早期默认tmp_path试跑缺少逐项清单，无法确认是否还有本任务材料",
+  "force_delete_used": false
+}

@@ -1,0 +1,9 @@
+{
+  "verified_utc": "2026-10-31T04:46:57.0492016Z",
+  "retained_logs": 7,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-recovery-20261031",
+  "absent": true,
+  "removed_logical_bytes": 66408,
+  "removed_files": 56,
+  "removed_directories": 48
+}

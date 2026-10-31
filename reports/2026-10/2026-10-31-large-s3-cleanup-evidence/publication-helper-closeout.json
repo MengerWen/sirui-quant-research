@@ -1,0 +1,102 @@
+{
+  "remaining": [],
+  "processes": [
+    {
+      "ProcessId": 54592,
+      "ParentProcessId": 43716,
+      "Name": "pwsh.exe",
+      "CreationDate": "2026-10-31T12:38:37.807932+08:00"
+    },
+    {
+      "ProcessId": 51608,
+      "ParentProcessId": 43716,
+      "Name": "pwsh.exe",
+      "CreationDate": "2026-10-31T12:41:43.51665+08:00"
+    },
+    {
+      "ProcessId": 57548,
+      "ParentProcessId": 54592,
+      "Name": "conhost.exe",
+      "CreationDate": "2026-10-31T12:38:37.825768+08:00"
+    },
+    {
+      "ProcessId": 66804,
+      "ParentProcessId": 54592,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:38:38.306134+08:00"
+    },
+    {
+      "ProcessId": 58648,
+      "ParentProcessId": 51608,
+      "Name": "conhost.exe",
+      "CreationDate": "2026-10-31T12:41:43.535658+08:00"
+    },
+    {
+      "ProcessId": 72964,
+      "ParentProcessId": 51608,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:41:48.55182+08:00"
+    },
+    {
+      "ProcessId": 72076,
+      "ParentProcessId": 66804,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:38:38.32413+08:00"
+    },
+    {
+      "ProcessId": 38100,
+      "ParentProcessId": 72964,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:41:48.573896+08:00"
+    },
+    {
+      "ProcessId": 77004,
+      "ParentProcessId": 72076,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:38:38.357126+08:00"
+    },
+    {
+      "ProcessId": 69732,
+      "ParentProcessId": 38100,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:41:48.604341+08:00"
+    },
+    {
+      "ProcessId": 39616,
+      "ParentProcessId": 77004,
+      "Name": "git-remote-https.exe",
+      "CreationDate": "2026-10-31T12:38:38.38286+08:00"
+    },
+    {
+      "ProcessId": 73616,
+      "ParentProcessId": 69732,
+      "Name": "git-remote-https.exe",
+      "CreationDate": "2026-10-31T12:41:48.631753+08:00"
+    },
+    {
+      "ProcessId": 17644,
+      "ParentProcessId": 39616,
+      "Name": "sh.exe",
+      "CreationDate": "2026-10-31T12:38:39.937892+08:00"
+    },
+    {
+      "ProcessId": 28412,
+      "ParentProcessId": 73616,
+      "Name": "sh.exe",
+      "CreationDate": "2026-10-31T12:41:50.109345+08:00"
+    },
+    {
+      "ProcessId": 74740,
+      "ParentProcessId": 17644,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:38:39.972797+08:00"
+    },
+    {
+      "ProcessId": 42748,
+      "ParentProcessId": 28412,
+      "Name": "git.exe",
+      "CreationDate": "2026-10-31T12:41:50.141665+08:00"
+    }
+  ],
+  "purpose": "停止本任务挂起的发布和只读连接；GitHub已确认包含目标提交"
+}

@@ -1,0 +1,959 @@
+{
+  "retained_logs": [
+    "batch-recovery-tests-r02.log",
+    "batch-recovery-tests-r02.log.json",
+    "legacy-reader-tests.log",
+    "legacy-reader-tests.log.json",
+    "reader-regression-r01.log",
+    "reader-regression-r01.log.json",
+    "retention-tests-final.log",
+    "retention-tests-final.log.json"
+  ],
+  "files": [
+    {
+      "attributes": "Archive",
+      "relative": "batch-recovery-tests-r02.log",
+      "mtime_utc_ticks": "639290149408410061",
+      "bytes": 198,
+      "sha256": "75cb1df14515f9a06d89fa45fb7d1db111d83ee449299acbfc1311d23f6e4307"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "batch-recovery-tests-r02.log.json",
+      "mtime_utc_ticks": "639290149414560790",
+      "bytes": 770,
+      "sha256": "25ea7a5e84259b81a7e081d0b839f5b6a741576c04b274db39ec8815daacb8dc"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "batch-recovery-tests.log",
+      "mtime_utc_ticks": "639290148366014698",
+      "bytes": 1430,
+      "sha256": "1cd2b0180ed0e4bc33d356fda413ec06f7427f376300105d8c99b0a7335531ec"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "batch-recovery-tests.log.json",
+      "mtime_utc_ticks": "639290148372589995",
+      "bytes": 766,
+      "sha256": "df45650e719b410613ef4d6740c4386d32eca6bc7d41b1dd01f52f7a2a9fde59"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "legacy-reader-tests.log",
+      "mtime_utc_ticks": "639290147025573190",
+      "bytes": 198,
+      "sha256": "401f1a5bd4ea7defe12646fe4b88674a556b15a90e10b5511a31d70054fb2b74"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "legacy-reader-tests.log.json",
+      "mtime_utc_ticks": "639290147030987091",
+      "bytes": 803,
+      "sha256": "1fd9baea51689fa7c463f14180890f01ba95a958c5c0b8bf24bc2722032153f5"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "reader-regression-r01.log",
+      "mtime_utc_ticks": "639290138511146111",
+      "bytes": 280,
+      "sha256": "0c4e075c3b1a8c80e82f5206a2d2c750c5f4445f0ea0c0fd0a809827ee2358b7"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "reader-regression-r01.log.json",
+      "mtime_utc_ticks": "639290138515876395",
+      "bytes": 781,
+      "sha256": "9b53bb4b8bfed3385666399c63939cf3d277d28a819db0234146a6fe15afb155"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-final.log",
+      "mtime_utc_ticks": "639290139613757618",
+      "bytes": 198,
+      "sha256": "0ba01c95d0032ab6ea0a4f260d29b04d792cead48c08b3c7ad771f564321a417"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-final.log.json",
+      "mtime_utc_ticks": "639290139619962455",
+      "bytes": 903,
+      "sha256": "e0bcc1009644dde3f7d9143e5d64b9efbacfb22a6ccb88edee7295bd15d23382"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-final2.log",
+      "mtime_utc_ticks": "639290139903581196",
+      "bytes": 65668,
+      "sha256": "1898364b9f15dd9c324d4d611546414a717e4d89dee369ea860bddb055b51f54"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-final2.log.json",
+      "mtime_utc_ticks": "639290139905468002",
+      "bytes": 655,
+      "sha256": "8f4b99852a7a21bfaa74123db76ea616bcf30bc11b0c35531364bb292eb6968c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r01.log",
+      "mtime_utc_ticks": "639290136160576366",
+      "bytes": 5131,
+      "sha256": "e66414a189b036c7809de21efb9d2c9807a2bc96d9c9d5d1cfb2e26d5a3fc361"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r01.log.json",
+      "mtime_utc_ticks": "639290136165193004",
+      "bytes": 847,
+      "sha256": "973f8999f8d768b896e470c797511ee64ccd1c4315c7b109613e5facb179d0a2"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r02.log",
+      "mtime_utc_ticks": "639290136494156689",
+      "bytes": 198,
+      "sha256": "bfba1a6bef4269e301eff790eb326e07bee0143a957ba90613f70e87433d3186"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r02.log.json",
+      "mtime_utc_ticks": "639290136500282302",
+      "bytes": 847,
+      "sha256": "f4883b8a6f91f2d0599fcc347f4afd51e9c3e8da91d04f822a270550fac18b97"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r03.log",
+      "mtime_utc_ticks": "639290138145678067",
+      "bytes": 1931,
+      "sha256": "7070eb483856b8f4041bd22e7b27729ddf7f012d6291a56198aad6c21dbb240d"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r03.log.json",
+      "mtime_utc_ticks": "639290138150842686",
+      "bytes": 903,
+      "sha256": "8f2c8bf29f0805b38417257ffecf715f6135cc024bab7d53d7fa59de824630cb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r04.log",
+      "mtime_utc_ticks": "639290138364708039",
+      "bytes": 198,
+      "sha256": "a6c3e6714b9e3fe3ed32d792897dff4dc28ee9a10cd2d625fbf31f5a070b9387"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r04.log.json",
+      "mtime_utc_ticks": "639290138369942925",
+      "bytes": 891,
+      "sha256": "b5b803b4acb1a54e27e9c75b5e02d019bc1374f1444fe8f48d8c4e8c95818574"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r05.log",
+      "mtime_utc_ticks": "639290140145732314",
+      "bytes": 198,
+      "sha256": "c7896679ed1b82db4dcdb70a58f967177768f478dde4c15e88ee07966ba67ac1"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "retention-tests-r05.log.json",
+      "mtime_utc_ticks": "639290140150027086",
+      "bytes": 755,
+      "sha256": "d6db5da209021cd1aa47fa83bc1e1ee94729a538b613224baf8a3d6d7bcd5a9a"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_changed_retained_source_a0\\plan.json",
+      "mtime_utc_ticks": "639290148356890627",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0\\final.json",
+      "mtime_utc_ticks": "639290148357770497",
+      "bytes": 1018,
+      "sha256": "a6cbd5c0c6af4a4ad785c112adf6de78d7814d27e62a5ab876f0f15381c7f4bd"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0\\plan.json",
+      "mtime_utc_ticks": "639290148357127642",
+      "bytes": 1647,
+      "sha256": "f1867bcbce1dd92d662c04d306c68c35032e7e030cfb9d546b65791bbfbff0d3"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0\\receipt.json",
+      "mtime_utc_ticks": "639290148357671147",
+      "bytes": 902,
+      "sha256": "4f234a1276672f214305e0052eba122928884bb212011b27ebebb3eccc351766"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0\\registry\\2a0125076159898dff23bc7e02772b57d72ebe370324890618f8fef1471148aa.json",
+      "mtime_utc_ticks": "639290148357287070",
+      "bytes": 813,
+      "sha256": "f66256274d3e9ba7512bdd1448e6c6f09fc630b682b564e8995a441f36578875"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_legacy_reader_rejects_ret0\\registry\\3b9ed8ba0d5f54301197f572a78c4745482b5b1787e5180b8f032b8256dc71d2.json",
+      "mtime_utc_ticks": "639290148365751143",
+      "bytes": 495,
+      "sha256": "4534310882816a5a5f6850f647731fb2ddb8e4f50769843597e7a5adb33a5ce2"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02\\orders-0000.parquet",
+      "mtime_utc_ticks": "639290148365899107",
+      "bytes": 8,
+      "sha256": "65e2c41ac94172f6e00b93aafdc68b026b25791c4455809f24e04f52fdcd28b7"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_legacy_retirement_keeps_m0\\registry\\wenjie-legacy-scope.json",
+      "mtime_utc_ticks": "639290148358619673",
+      "bytes": 487,
+      "sha256": "58e00c6b863179240cd0ae120ee1bc7c2da9dc1cbf07170f81b81f2e29a950e6"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_numeric_original_bytes_an0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148328376318",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_numeric_original_bytes_an1\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148328483780",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_numeric_original_bytes_an2\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148328627462",
+      "bytes": 902,
+      "sha256": "23019e0e49691667a1ceab1555c3b2df90cddd21ae9e1437eec323c09a695569"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_numeric_original_bytes_an3\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148328693303",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_numeric_original_bytes_an4\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148328814980",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_persistent_prepared_recei0\\plan.json",
+      "mtime_utc_ticks": "639290148349356988",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_persistent_prepared_recei0\\receipt.json",
+      "mtime_utc_ticks": "639290148349564719",
+      "bytes": 561,
+      "sha256": "2b9b494f8ba8608b08b7dfb0f12dd18dea8223f4704d902a7bbc618a7b738a11"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_persistent_prepared_recei0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290148349469798",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_resume_after_delete_befor0\\final.json",
+      "mtime_utc_ticks": "639290148350458648",
+      "bytes": 784,
+      "sha256": "1b06eadac1a42737208de73b2a74188db2458659b97b0d3dafa6359ea877df97"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_resume_after_delete_befor0\\plan.json",
+      "mtime_utc_ticks": "639290148349705321",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_resume_after_delete_befor0\\receipt.json",
+      "mtime_utc_ticks": "639290148350219262",
+      "bytes": 669,
+      "sha256": "0265e52e33617eef721cac04670976b23e5afce89737fedc8a20a801595d2b5a"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_resume_after_delete_befor0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290148349799483",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_retired_missing_is_explic0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290148348211468",
+      "bytes": 528,
+      "sha256": "1264b744370f17c58f80018a62d0ef804a855f42094c27afc2fa40159a1b0498"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_stage_reuses_compressed_s0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290148348761791",
+      "bytes": 980,
+      "sha256": "efc19f138d4f5c449e0e2a9572bde8e62db30b56076d113b15771f88e4703d0c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.json",
+      "mtime_utc_ticks": "639290148348924788",
+      "bytes": 1002,
+      "sha256": "e677705dc66a9269d15a3c05d0f084e701c5962d685b8bccde5ade57f942aeb0"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.payload",
+      "mtime_utc_ticks": "639290148348818527",
+      "bytes": 129,
+      "sha256": "005b5b328b3442658fc8757d7e6e2af110f0dcb0977a07a240bc597af0b3a6e0"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.json",
+      "mtime_utc_ticks": "639290148348527556",
+      "bytes": 1005,
+      "sha256": "2c634e02b9160d901654da4bec12007c8e55525509ed429153a7218a9b525a7b"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.payload",
+      "mtime_utc_ticks": "639290148348592682",
+      "bytes": 526,
+      "sha256": "55975510de6affe02c0fd3659f221875258283376af0b614bdfc2df4a1584ccf"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_changed_retained_source_a0\\plan.json",
+      "mtime_utc_ticks": "639290149399919580",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0\\final.json",
+      "mtime_utc_ticks": "639290149400794901",
+      "bytes": 1018,
+      "sha256": "8b6258f2a2db1300270321c51f310198159a2ab38e4848b0dbd9c8ff060bbf6d"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0\\plan.json",
+      "mtime_utc_ticks": "639290149400204175",
+      "bytes": 1647,
+      "sha256": "f1867bcbce1dd92d662c04d306c68c35032e7e030cfb9d546b65791bbfbff0d3"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0\\receipt.json",
+      "mtime_utc_ticks": "639290149400670269",
+      "bytes": 902,
+      "sha256": "9aa466f136772bc0f6b5abf938f2e6c163213af7e88c8ff47abd34f355b707b8"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0\\registry\\2a0125076159898dff23bc7e02772b57d72ebe370324890618f8fef1471148aa.json",
+      "mtime_utc_ticks": "639290149400353524",
+      "bytes": 813,
+      "sha256": "f66256274d3e9ba7512bdd1448e6c6f09fc630b682b564e8995a441f36578875"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0\\registry\\3b9ed8ba0d5f54301197f572a78c4745482b5b1787e5180b8f032b8256dc71d2.json",
+      "mtime_utc_ticks": "639290149408261977",
+      "bytes": 495,
+      "sha256": "4534310882816a5a5f6850f647731fb2ddb8e4f50769843597e7a5adb33a5ce2"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02\\orders-0000.parquet",
+      "mtime_utc_ticks": "639290149408314169",
+      "bytes": 8,
+      "sha256": "65e2c41ac94172f6e00b93aafdc68b026b25791c4455809f24e04f52fdcd28b7"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_legacy_retirement_keeps_m0\\registry\\wenjie-legacy-scope.json",
+      "mtime_utc_ticks": "639290149401650755",
+      "bytes": 487,
+      "sha256": "58e00c6b863179240cd0ae120ee1bc7c2da9dc1cbf07170f81b81f2e29a950e6"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_numeric_original_bytes_an0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149377874488",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_numeric_original_bytes_an1\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149377980088",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_numeric_original_bytes_an2\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149378114106",
+      "bytes": 902,
+      "sha256": "23019e0e49691667a1ceab1555c3b2df90cddd21ae9e1437eec323c09a695569"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_numeric_original_bytes_an3\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149378194316",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_numeric_original_bytes_an4\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149378329401",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_persistent_prepared_recei0\\plan.json",
+      "mtime_utc_ticks": "639290149398231925",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_persistent_prepared_recei0\\receipt.json",
+      "mtime_utc_ticks": "639290149398527127",
+      "bytes": 561,
+      "sha256": "fff805f77e45d460c8a511cd72391b3ac6fc378d26b8ebe2bf12331d376ce4e4"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_persistent_prepared_recei0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290149398390987",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\final.json",
+      "mtime_utc_ticks": "639290149399677497",
+      "bytes": 784,
+      "sha256": "53b898194c05125b96f9ed4960c4f36f746b01cec03b4821df0c18e8e7e17097"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\plan.json",
+      "mtime_utc_ticks": "639290149398691212",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\receipt.json",
+      "mtime_utc_ticks": "639290149399374047",
+      "bytes": 669,
+      "sha256": "c91273d9d6df877d35491f76018dab7baf205ff53c2f354acc7daf022b23966b"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\verification.json",
+      "mtime_utc_ticks": "639290149399805291",
+      "bytes": 186,
+      "sha256": "982031f72904aa78b1e3375299c77d916508e503f4537e019b58e1203d78a086"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290149398839305",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_retired_missing_is_explic0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290149397004756",
+      "bytes": 528,
+      "sha256": "1264b744370f17c58f80018a62d0ef804a855f42094c27afc2fa40159a1b0498"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_stage_reuses_compressed_s0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290149397580235",
+      "bytes": 980,
+      "sha256": "efc19f138d4f5c449e0e2a9572bde8e62db30b56076d113b15771f88e4703d0c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.json",
+      "mtime_utc_ticks": "639290149397758490",
+      "bytes": 1002,
+      "sha256": "0193ad54e562292f99c0edd369aab16bc1d67abf9e255bbd5c3518bcef3f89f6"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.payload",
+      "mtime_utc_ticks": "639290149397646092",
+      "bytes": 129,
+      "sha256": "1e556e50f69a33b64fd71fc03dcc06bee0ff27947046ce15915c3b7d5ef7e9aa"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.json",
+      "mtime_utc_ticks": "639290149397320195",
+      "bytes": 1005,
+      "sha256": "2c634e02b9160d901654da4bec12007c8e55525509ed429153a7218a9b525a7b"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-batch-recovery-r02\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.payload",
+      "mtime_utc_ticks": "639290149397394809",
+      "bytes": 526,
+      "sha256": "55975510de6affe02c0fd3659f221875258283376af0b614bdfc2df4a1584ccf"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_changed_retained_source_a0\\plan.json",
+      "mtime_utc_ticks": "639290147017697517",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_legacy_reader_rejects_ret0\\registry\\3b9ed8ba0d5f54301197f572a78c4745482b5b1787e5180b8f032b8256dc71d2.json",
+      "mtime_utc_ticks": "639290147024890328",
+      "bytes": 495,
+      "sha256": "4534310882816a5a5f6850f647731fb2ddb8e4f50769843597e7a5adb33a5ce2"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02\\orders-0000.parquet",
+      "mtime_utc_ticks": "639290147025008615",
+      "bytes": 8,
+      "sha256": "65e2c41ac94172f6e00b93aafdc68b026b25791c4455809f24e04f52fdcd28b7"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_legacy_retirement_keeps_m0\\registry\\wenjie-legacy-scope.json",
+      "mtime_utc_ticks": "639290147018450012",
+      "bytes": 487,
+      "sha256": "58e00c6b863179240cd0ae120ee1bc7c2da9dc1cbf07170f81b81f2e29a950e6"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_numeric_original_bytes_an0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290146996696921",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_numeric_original_bytes_an1\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290146996899399",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_numeric_original_bytes_an2\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290146997026215",
+      "bytes": 902,
+      "sha256": "23019e0e49691667a1ceab1555c3b2df90cddd21ae9e1437eec323c09a695569"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_numeric_original_bytes_an3\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290146997094054",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_numeric_original_bytes_an4\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290146997206056",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_persistent_prepared_recei0\\plan.json",
+      "mtime_utc_ticks": "639290147016476918",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_persistent_prepared_recei0\\receipt.json",
+      "mtime_utc_ticks": "639290147016682262",
+      "bytes": 561,
+      "sha256": "22e066e0d457ea14978bdcbb1ec905bd6158e6308719450cc91d6b9067f981c8"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_persistent_prepared_recei0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290147016576584",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_resume_after_delete_befor0\\final.json",
+      "mtime_utc_ticks": "639290147017458292",
+      "bytes": 784,
+      "sha256": "ffd72a78a6459fcd84bd19ad334ce8b9a38f208f7983cbb1d91ba6ca6319f35f"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_resume_after_delete_befor0\\plan.json",
+      "mtime_utc_ticks": "639290147016842589",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_resume_after_delete_befor0\\receipt.json",
+      "mtime_utc_ticks": "639290147017365350",
+      "bytes": 669,
+      "sha256": "cc44bc86314f5f734e01967fb360e388c7f83d2d1f37a81e4c2887efcea7b28c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_resume_after_delete_befor0\\verification.json",
+      "mtime_utc_ticks": "639290147017594186",
+      "bytes": 186,
+      "sha256": "982031f72904aa78b1e3375299c77d916508e503f4537e019b58e1203d78a086"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_resume_after_delete_befor0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290147016957686",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_retired_missing_is_explic0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290147015276782",
+      "bytes": 528,
+      "sha256": "1264b744370f17c58f80018a62d0ef804a855f42094c27afc2fa40159a1b0498"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_stage_reuses_compressed_s0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290147015863503",
+      "bytes": 980,
+      "sha256": "efc19f138d4f5c449e0e2a9572bde8e62db30b56076d113b15771f88e4703d0c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.json",
+      "mtime_utc_ticks": "639290147016037060",
+      "bytes": 1002,
+      "sha256": "8de3528f247b36caeb53d85f56e54388c49e478c5a38d4364fb0d735237776fa"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.payload",
+      "mtime_utc_ticks": "639290147015919779",
+      "bytes": 129,
+      "sha256": "deee255361f2ea26ded239ef3c31fd1d79275243368703e2f73d6462854c2929"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.json",
+      "mtime_utc_ticks": "639290147015594968",
+      "bytes": 1005,
+      "sha256": "2c634e02b9160d901654da4bec12007c8e55525509ed429153a7218a9b525a7b"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-legacy\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.payload",
+      "mtime_utc_ticks": "639290147015710743",
+      "bytes": 526,
+      "sha256": "55975510de6affe02c0fd3659f221875258283376af0b614bdfc2df4a1584ccf"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_changed_retained_source_a0\\plan.json",
+      "mtime_utc_ticks": "639290140145504475",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_numeric_original_bytes_an0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140125942467",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_numeric_original_bytes_an1\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140126063484",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_numeric_original_bytes_an2\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140126233328",
+      "bytes": 902,
+      "sha256": "23019e0e49691667a1ceab1555c3b2df90cddd21ae9e1437eec323c09a695569"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_numeric_original_bytes_an3\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140126293378",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_numeric_original_bytes_an4\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140126427695",
+      "bytes": 979,
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_persistent_prepared_recei0\\plan.json",
+      "mtime_utc_ticks": "639290140144166111",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_persistent_prepared_recei0\\receipt.json",
+      "mtime_utc_ticks": "639290140144401280",
+      "bytes": 561,
+      "sha256": "f7a9564c7e1ad38ce4ea2de8280c2cb8b759147d344521fc3611ed7eeb9d1644"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_persistent_prepared_recei0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290140144304362",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_resume_after_delete_befor0\\final.json",
+      "mtime_utc_ticks": "639290140145203056",
+      "bytes": 784,
+      "sha256": "8f52808fb884b46b465ea903ae1914fadc0dde16d24d803ce4276f995de82868"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_resume_after_delete_befor0\\plan.json",
+      "mtime_utc_ticks": "639290140144550749",
+      "bytes": 1410,
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_resume_after_delete_befor0\\receipt.json",
+      "mtime_utc_ticks": "639290140145095893",
+      "bytes": 669,
+      "sha256": "f89c9e5ad87671942b3b6f8e744535b52da6707883649ebfde406041917c5d82"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_resume_after_delete_befor0\\verification.json",
+      "mtime_utc_ticks": "639290140145354295",
+      "bytes": 186,
+      "sha256": "982031f72904aa78b1e3375299c77d916508e503f4537e019b58e1203d78a086"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_resume_after_delete_befor0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290140144673358",
+      "bytes": 582,
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_retired_missing_is_explic0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290140143086395",
+      "bytes": 528,
+      "sha256": "1264b744370f17c58f80018a62d0ef804a855f42094c27afc2fa40159a1b0498"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_stage_reuses_compressed_s0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "mtime_utc_ticks": "639290140143600534",
+      "bytes": 980,
+      "sha256": "efc19f138d4f5c449e0e2a9572bde8e62db30b56076d113b15771f88e4703d0c"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.json",
+      "mtime_utc_ticks": "639290140143771073",
+      "bytes": 1002,
+      "sha256": "5c3fd75126a0615d71a6f2702cae7d364326c27190ad42ae07e29ac3f2a481cc"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.payload",
+      "mtime_utc_ticks": "639290140143657363",
+      "bytes": 129,
+      "sha256": "7f9319ee73b4421f39efcb1247c01195f95f880488622ae839960ef9912e6c73"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.json",
+      "mtime_utc_ticks": "639290140143358638",
+      "bytes": 1005,
+      "sha256": "2c634e02b9160d901654da4bec12007c8e55525509ed429153a7218a9b525a7b"
+    },
+    {
+      "attributes": "Archive",
+      "relative": "pytest-r05\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.payload",
+      "mtime_utc_ticks": "639290140143429821",
+      "bytes": 526,
+      "sha256": "55975510de6affe02c0fd3659f221875258283376af0b614bdfc2df4a1584ccf"
+    }
+  ],
+  "directories": [
+    "pytest-batch-recovery",
+    "pytest-batch-recovery-r02",
+    "pytest-legacy",
+    "pytest-r05",
+    "pytest-batch-recovery\\test_changed_retained_source_a0",
+    "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0",
+    "pytest-batch-recovery\\test_legacy_reader_rejects_ret0",
+    "pytest-batch-recovery\\test_legacy_retirement_keeps_m0",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an0",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an1",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an2",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an3",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an4",
+    "pytest-batch-recovery\\test_numeric_retirement_and_un0",
+    "pytest-batch-recovery\\test_persistent_prepared_recei0",
+    "pytest-batch-recovery\\test_resume_after_delete_befor0",
+    "pytest-batch-recovery\\test_retired_missing_is_explic0",
+    "pytest-batch-recovery\\test_stage_reuses_compressed_s0",
+    "pytest-batch-recovery\\test_summary_preserves_scienti0",
+    "pytest-batch-recovery\\test_duplicate_cleanup_hashes_0\\registry",
+    "pytest-batch-recovery\\test_legacy_reader_rejects_ret0\\registry",
+    "pytest-batch-recovery\\test_legacy_reader_rejects_ret0\\XSHG",
+    "pytest-batch-recovery\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02",
+    "pytest-batch-recovery\\test_legacy_retirement_keeps_m0\\registry",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an0\\registry",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an1\\registry",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an2\\registry",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an3\\registry",
+    "pytest-batch-recovery\\test_numeric_original_bytes_an4\\registry",
+    "pytest-batch-recovery\\test_persistent_prepared_recei0\\registry",
+    "pytest-batch-recovery\\test_resume_after_delete_befor0\\registry",
+    "pytest-batch-recovery\\test_retired_missing_is_explic0\\registry",
+    "pytest-batch-recovery\\test_stage_reuses_compressed_s0\\registry",
+    "pytest-batch-recovery\\test_summary_preserves_scienti0\\registry",
+    "pytest-batch-recovery-r02\\test_changed_retained_source_a0",
+    "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0",
+    "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0",
+    "pytest-batch-recovery-r02\\test_legacy_retirement_keeps_m0",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an0",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an1",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an2",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an3",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an4",
+    "pytest-batch-recovery-r02\\test_numeric_retirement_and_un0",
+    "pytest-batch-recovery-r02\\test_persistent_prepared_recei0",
+    "pytest-batch-recovery-r02\\test_resume_after_delete_befor0",
+    "pytest-batch-recovery-r02\\test_retired_missing_is_explic0",
+    "pytest-batch-recovery-r02\\test_stage_reuses_compressed_s0",
+    "pytest-batch-recovery-r02\\test_summary_preserves_scienti0",
+    "pytest-batch-recovery-r02\\test_duplicate_cleanup_hashes_0\\registry",
+    "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0\\registry",
+    "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0\\XSHG",
+    "pytest-batch-recovery-r02\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02",
+    "pytest-batch-recovery-r02\\test_legacy_retirement_keeps_m0\\registry",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an0\\registry",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an1\\registry",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an2\\registry",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an3\\registry",
+    "pytest-batch-recovery-r02\\test_numeric_original_bytes_an4\\registry",
+    "pytest-batch-recovery-r02\\test_persistent_prepared_recei0\\registry",
+    "pytest-batch-recovery-r02\\test_resume_after_delete_befor0\\registry",
+    "pytest-batch-recovery-r02\\test_retired_missing_is_explic0\\registry",
+    "pytest-batch-recovery-r02\\test_stage_reuses_compressed_s0\\registry",
+    "pytest-batch-recovery-r02\\test_summary_preserves_scienti0\\registry",
+    "pytest-legacy\\test_changed_retained_source_a0",
+    "pytest-legacy\\test_legacy_reader_rejects_ret0",
+    "pytest-legacy\\test_legacy_retirement_keeps_m0",
+    "pytest-legacy\\test_numeric_original_bytes_an0",
+    "pytest-legacy\\test_numeric_original_bytes_an1",
+    "pytest-legacy\\test_numeric_original_bytes_an2",
+    "pytest-legacy\\test_numeric_original_bytes_an3",
+    "pytest-legacy\\test_numeric_original_bytes_an4",
+    "pytest-legacy\\test_numeric_retirement_and_un0",
+    "pytest-legacy\\test_persistent_prepared_recei0",
+    "pytest-legacy\\test_resume_after_delete_befor0",
+    "pytest-legacy\\test_retired_missing_is_explic0",
+    "pytest-legacy\\test_stage_reuses_compressed_s0",
+    "pytest-legacy\\test_summary_preserves_scienti0",
+    "pytest-legacy\\test_legacy_reader_rejects_ret0\\registry",
+    "pytest-legacy\\test_legacy_reader_rejects_ret0\\XSHG",
+    "pytest-legacy\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02",
+    "pytest-legacy\\test_legacy_retirement_keeps_m0\\registry",
+    "pytest-legacy\\test_numeric_original_bytes_an0\\registry",
+    "pytest-legacy\\test_numeric_original_bytes_an1\\registry",
+    "pytest-legacy\\test_numeric_original_bytes_an2\\registry",
+    "pytest-legacy\\test_numeric_original_bytes_an3\\registry",
+    "pytest-legacy\\test_numeric_original_bytes_an4\\registry",
+    "pytest-legacy\\test_persistent_prepared_recei0\\registry",
+    "pytest-legacy\\test_resume_after_delete_befor0\\registry",
+    "pytest-legacy\\test_retired_missing_is_explic0\\registry",
+    "pytest-legacy\\test_stage_reuses_compressed_s0\\registry",
+    "pytest-legacy\\test_summary_preserves_scienti0\\registry",
+    "pytest-r05\\test_changed_retained_source_a0",
+    "pytest-r05\\test_numeric_original_bytes_an0",
+    "pytest-r05\\test_numeric_original_bytes_an1",
+    "pytest-r05\\test_numeric_original_bytes_an2",
+    "pytest-r05\\test_numeric_original_bytes_an3",
+    "pytest-r05\\test_numeric_original_bytes_an4",
+    "pytest-r05\\test_numeric_retirement_and_un0",
+    "pytest-r05\\test_persistent_prepared_recei0",
+    "pytest-r05\\test_resume_after_delete_befor0",
+    "pytest-r05\\test_retired_missing_is_explic0",
+    "pytest-r05\\test_stage_reuses_compressed_s0",
+    "pytest-r05\\test_summary_preserves_scienti0",
+    "pytest-r05\\test_numeric_original_bytes_an0\\registry",
+    "pytest-r05\\test_numeric_original_bytes_an1\\registry",
+    "pytest-r05\\test_numeric_original_bytes_an2\\registry",
+    "pytest-r05\\test_numeric_original_bytes_an3\\registry",
+    "pytest-r05\\test_numeric_original_bytes_an4\\registry",
+    "pytest-r05\\test_persistent_prepared_recei0\\registry",
+    "pytest-r05\\test_resume_after_delete_befor0\\registry",
+    "pytest-r05\\test_retired_missing_is_explic0\\registry",
+    "pytest-r05\\test_stage_reuses_compressed_s0\\registry",
+    "pytest-r05\\test_summary_preserves_scienti0\\registry"
+  ],
+  "purpose": "已验收的维护代码测试暂存；成功日志保留于证据目录",
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-20261031",
+  "no_command_line_reference": true
+}

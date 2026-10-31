@@ -1,0 +1,38 @@
+{
+  "account": "wangly",
+  "plan": {
+    "path": "/home/wangly/.local/state/sirui/large-s3-cleanup-20261031-release-plan.json.gz",
+    "bytes": 381341,
+    "sha256": "cd928682248949646210c5f2035894b854fdd96286c0fab7269ed6ad138687da"
+  },
+  "late_metadata": {
+    "bytes": 915534,
+    "sha256": "1eab6548fa647466964d7cdb1b29fe440565aa668e56f55f583e53159b68b048"
+  },
+  "roots": [
+    {
+      "root": "/home/wangly/.local/state/sirui/large-s3-cleanup-20261031",
+      "files": 2147,
+      "bytes": 14976092,
+      "allocated_bytes": 21512192
+    },
+    {
+      "root": "/home/wangly/.local/state/sirui/large-s3-cleanup-20261031-closeout",
+      "files": 27,
+      "bytes": 608260,
+      "allocated_bytes": 692224
+    },
+    {
+      "root": "/tmp/wangly-large-s3-cleanup-20261031",
+      "files": 470,
+      "bytes": 16764993,
+      "allocated_bytes": 17981440
+    },
+    {
+      "root": "/home/wangly/src/sirui-large-cleanup-20261031",
+      "files": 2676,
+      "bytes": 62192745,
+      "allocated_bytes": 67768320
+    }
+  ]
+}

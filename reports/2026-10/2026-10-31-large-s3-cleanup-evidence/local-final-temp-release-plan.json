@@ -1,0 +1,314 @@
+{
+  "retained_logs": [
+    "recovery-final.log",
+    "recovery-final.log.json"
+  ],
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-recovery-20261031",
+  "files": [
+    {
+      "relative": "recovery-final.log",
+      "sha256": "e3bd4847a860708a0d46f36adc37ffab4f93f03efab5a3fe899c4480c2f85d79",
+      "mtime_utc_ticks": "639290189731383839",
+      "bytes": 198
+    },
+    {
+      "relative": "recovery-final.log.json",
+      "sha256": "70471b8ea1e99aee6bc9c3ab23b4b8626901471e107aadf0461f824cf8d89dca",
+      "mtime_utc_ticks": "639290189737862262",
+      "bytes": 838
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite0\\final.json",
+      "sha256": "bd783c95824803858f3fff7b9304d5c1d29e94e4a9b046954498077c791773de",
+      "mtime_utc_ticks": "639290189708632702",
+      "bytes": 784
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite0\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189708070020",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite0\\receipt.json",
+      "sha256": "7f6f5f663e63223afe0f1b009b7f1e88fca0312a3bc4743781cf50ae2bf669f5",
+      "mtime_utc_ticks": "639290189708523772",
+      "bytes": 669
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611",
+      "mtime_utc_ticks": "639290189708179653",
+      "bytes": 582
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite1\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189708788808",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite1\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611",
+      "mtime_utc_ticks": "639290189708916189",
+      "bytes": 582
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite2\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189729179916",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_apply_rechecks_only_exite2\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611",
+      "mtime_utc_ticks": "639290189729381198",
+      "bytes": 582
+    },
+    {
+      "relative": "pytest-final\\test_changed_retained_source_a0\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189700357424",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_duplicate_cleanup_hashes_0\\final.json",
+      "sha256": "544b61125c7d22bafec0e5754e881c9bec76c16ac7baa2265eff912baa46317d",
+      "mtime_utc_ticks": "639290189701140994",
+      "bytes": 1018
+    },
+    {
+      "relative": "pytest-final\\test_duplicate_cleanup_hashes_0\\plan.json",
+      "sha256": "f1867bcbce1dd92d662c04d306c68c35032e7e030cfb9d546b65791bbfbff0d3",
+      "mtime_utc_ticks": "639290189700596178",
+      "bytes": 1647
+    },
+    {
+      "relative": "pytest-final\\test_duplicate_cleanup_hashes_0\\receipt.json",
+      "sha256": "df3857446f6a93edda492dec6a976db6c9a1f50916d84b423456f359085c6663",
+      "mtime_utc_ticks": "639290189701026279",
+      "bytes": 902
+    },
+    {
+      "relative": "pytest-final\\test_duplicate_cleanup_hashes_0\\registry\\2a0125076159898dff23bc7e02772b57d72ebe370324890618f8fef1471148aa.json",
+      "sha256": "f66256274d3e9ba7512bdd1448e6c6f09fc630b682b564e8995a441f36578875",
+      "mtime_utc_ticks": "639290189700701508",
+      "bytes": 813
+    },
+    {
+      "relative": "pytest-final\\test_legacy_reader_rejects_ret0\\registry\\3b9ed8ba0d5f54301197f572a78c4745482b5b1787e5180b8f032b8256dc71d2.json",
+      "sha256": "4534310882816a5a5f6850f647731fb2ddb8e4f50769843597e7a5adb33a5ce2",
+      "mtime_utc_ticks": "639290189707850340",
+      "bytes": 495
+    },
+    {
+      "relative": "pytest-final\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02\\orders-0000.parquet",
+      "sha256": "65e2c41ac94172f6e00b93aafdc68b026b25791c4455809f24e04f52fdcd28b7",
+      "mtime_utc_ticks": "639290189708002564",
+      "bytes": 8
+    },
+    {
+      "relative": "pytest-final\\test_legacy_retirement_keeps_m0\\registry\\wenjie-legacy-scope.json",
+      "sha256": "58e00c6b863179240cd0ae120ee1bc7c2da9dc1cbf07170f81b81f2e29a950e6",
+      "mtime_utc_ticks": "639290189701328791",
+      "bytes": 487
+    },
+    {
+      "relative": "pytest-final\\test_numeric_original_bytes_an0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046",
+      "mtime_utc_ticks": "639290189697067220",
+      "bytes": 979
+    },
+    {
+      "relative": "pytest-final\\test_numeric_original_bytes_an1\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046",
+      "mtime_utc_ticks": "639290189697203907",
+      "bytes": 979
+    },
+    {
+      "relative": "pytest-final\\test_numeric_original_bytes_an2\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "23019e0e49691667a1ceab1555c3b2df90cddd21ae9e1437eec323c09a695569",
+      "mtime_utc_ticks": "639290189697357575",
+      "bytes": 902
+    },
+    {
+      "relative": "pytest-final\\test_numeric_original_bytes_an3\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046",
+      "mtime_utc_ticks": "639290189697428085",
+      "bytes": 979
+    },
+    {
+      "relative": "pytest-final\\test_numeric_original_bytes_an4\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "55f2b6c6d8e1a5954a5242539e430cd01c9cd6c96443e2da9b1338b5b9b23046",
+      "mtime_utc_ticks": "639290189697561705",
+      "bytes": 979
+    },
+    {
+      "relative": "pytest-final\\test_persistent_prepared_recei0\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189698976871",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_persistent_prepared_recei0\\receipt.json",
+      "sha256": "967b15a1fd4d7f003d3e3802e41bc8925728efea5920c66d691c6d93d29badc2",
+      "mtime_utc_ticks": "639290189699183797",
+      "bytes": 561
+    },
+    {
+      "relative": "pytest-final\\test_persistent_prepared_recei0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611",
+      "mtime_utc_ticks": "639290189699084751",
+      "bytes": 582
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\final.json",
+      "sha256": "250740c73074bae7c886ed7e07f4ff34a2fbddb5c0961d01b85143f5b13fedbb",
+      "mtime_utc_ticks": "639290189731185821",
+      "bytes": 4129
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\plan.json",
+      "sha256": "367796e8514da35ef4ce76466fd397a2e81b215c4399d6b29f830d8c104d7f4e",
+      "mtime_utc_ticks": "639290189729560450",
+      "bytes": 5356
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\receipt.json",
+      "sha256": "da32e5e30c5362db54510e2ccd8238d6267a94a19dd19d6ec15509fe243dfb01",
+      "mtime_utc_ticks": "639290189730876206",
+      "bytes": 4009
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\registry\\1cce3be6cd2f1965ad575cc842df33d2aa1417519af9e1740cce680faf6b6915.json",
+      "sha256": "aa7bbaf1b2d19d79d5d26aad8448284f3397414839883402a647ea8aba989cb8",
+      "mtime_utc_ticks": "639290189729744646",
+      "bytes": 1056
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\registry\\7913f6b652ebdd61868ae10dfd89cc76f5a2d93022944bec3cca7bc06b7553c0.json",
+      "sha256": "125b0dd53b66fc8d4e249d4086cda044f8d3456db467be40ca97096f7a686810",
+      "mtime_utc_ticks": "639290189729744646",
+      "bytes": 1056
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\registry\\8d883f40603ac0dfd634bb4f4988b1effd3d99d3dbd199016d099782fe7110a6.json",
+      "sha256": "3469a5da0adbd37837b2a64d9425ea720f8e6b772953db90efdb4f3f5460f766",
+      "mtime_utc_ticks": "639290189729744646",
+      "bytes": 1056
+    },
+    {
+      "relative": "pytest-final\\test_registration_verifies_ind0\\registry\\be1a1a23b0d45efd99cb4c5863fbc5706543f38a63b99c61546ce03c4fec3085.json",
+      "sha256": "fe587331f06f7efc397b4ec23f71128002501479118b4c8f429de3d228c6ea6d",
+      "mtime_utc_ticks": "639290189729724620",
+      "bytes": 1056
+    },
+    {
+      "relative": "pytest-final\\test_resume_after_delete_befor0\\final.json",
+      "sha256": "507366cf8d5850690c9835cdabc36668761d08411d930271a1f5061fc7a26e1e",
+      "mtime_utc_ticks": "639290189700146573",
+      "bytes": 784
+    },
+    {
+      "relative": "pytest-final\\test_resume_after_delete_befor0\\plan.json",
+      "sha256": "4e5aad0da3e4e6e489740f95999f8dd746f40f6afcdfc2dbac52633e54434ffb",
+      "mtime_utc_ticks": "639290189699334939",
+      "bytes": 1410
+    },
+    {
+      "relative": "pytest-final\\test_resume_after_delete_befor0\\receipt.json",
+      "sha256": "ecc5d08de5fe5d9bc8ae82f0b83b7e2cb36b770b12cda61881d26763ca07da30",
+      "mtime_utc_ticks": "639290189699886525",
+      "bytes": 669
+    },
+    {
+      "relative": "pytest-final\\test_resume_after_delete_befor0\\verification.json",
+      "sha256": "982031f72904aa78b1e3375299c77d916508e503f4537e019b58e1203d78a086",
+      "mtime_utc_ticks": "639290189700247975",
+      "bytes": 186
+    },
+    {
+      "relative": "pytest-final\\test_resume_after_delete_befor0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "099fa6cae5b9e1cbb2ef2e822564c9744898dfa95b465bb9a6e472cac6d18611",
+      "mtime_utc_ticks": "639290189699463763",
+      "bytes": 582
+    },
+    {
+      "relative": "pytest-final\\test_retired_missing_is_explic0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "sha256": "1264b744370f17c58f80018a62d0ef804a855f42094c27afc2fa40159a1b0498",
+      "mtime_utc_ticks": "639290189697885467",
+      "bytes": 528
+    },
+    {
+      "relative": "pytest-final\\test_stage_reuses_compressed_s0\\registry\\a52e7e5d8c3ae127db765daf84eb018387bc7b09477950fc112f903823faa9c7.json",
+      "sha256": "efc19f138d4f5c449e0e2a9572bde8e62db30b56076d113b15771f88e4703d0c",
+      "mtime_utc_ticks": "639290189698346595",
+      "bytes": 980
+    },
+    {
+      "relative": "pytest-final\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.json",
+      "sha256": "18190b4eecf906b22f8e1a7402116ebe7cee47cf408a55c767d5bf2f47b1d534",
+      "mtime_utc_ticks": "639290189698525278",
+      "bytes": 1002
+    },
+    {
+      "relative": "pytest-final\\test_stage_reuses_compressed_s0\\registry\\da26e7af6734e47127f0d288f5e8394ee624882a6249960c9f621350dbe725fd.payload",
+      "sha256": "3e036b130dc7aea490a801b8cb5bdc4f99c9ae1758d755d25480e7241fdfb8f4",
+      "mtime_utc_ticks": "639290189698404371",
+      "bytes": 129
+    },
+    {
+      "relative": "pytest-final\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.json",
+      "sha256": "2c634e02b9160d901654da4bec12007c8e55525509ed429153a7218a9b525a7b",
+      "mtime_utc_ticks": "639290189698106551",
+      "bytes": 1005
+    },
+    {
+      "relative": "pytest-final\\test_summary_preserves_scienti0\\registry\\341331fd184b19e50fe9c3fc9c0e565714f49b8cb2f9da233b7c4d338094911b.payload",
+      "sha256": "55975510de6affe02c0fd3659f221875258283376af0b614bdfc2df4a1584ccf",
+      "mtime_utc_ticks": "639290189698179622",
+      "bytes": 526
+    }
+  ],
+  "directories": [
+    "pytest-final",
+    "pytest-final\\test_apply_rechecks_only_exite0",
+    "pytest-final\\test_apply_rechecks_only_exite1",
+    "pytest-final\\test_apply_rechecks_only_exite2",
+    "pytest-final\\test_changed_retained_source_a0",
+    "pytest-final\\test_duplicate_cleanup_hashes_0",
+    "pytest-final\\test_legacy_reader_rejects_ret0",
+    "pytest-final\\test_legacy_retirement_keeps_m0",
+    "pytest-final\\test_numeric_original_bytes_an0",
+    "pytest-final\\test_numeric_original_bytes_an1",
+    "pytest-final\\test_numeric_original_bytes_an2",
+    "pytest-final\\test_numeric_original_bytes_an3",
+    "pytest-final\\test_numeric_original_bytes_an4",
+    "pytest-final\\test_numeric_retirement_and_un0",
+    "pytest-final\\test_persistent_prepared_recei0",
+    "pytest-final\\test_registration_verifies_ind0",
+    "pytest-final\\test_resume_after_delete_befor0",
+    "pytest-final\\test_retired_missing_is_explic0",
+    "pytest-final\\test_stage_reuses_compressed_s0",
+    "pytest-final\\test_summary_preserves_scienti0",
+    "pytest-final\\test_apply_rechecks_only_exite0\\registry",
+    "pytest-final\\test_apply_rechecks_only_exite1\\registry",
+    "pytest-final\\test_apply_rechecks_only_exite2\\registry",
+    "pytest-final\\test_duplicate_cleanup_hashes_0\\registry",
+    "pytest-final\\test_legacy_reader_rejects_ret0\\registry",
+    "pytest-final\\test_legacy_reader_rejects_ret0\\XSHG",
+    "pytest-final\\test_legacy_reader_rejects_ret0\\XSHG\\2024-01-02",
+    "pytest-final\\test_legacy_retirement_keeps_m0\\registry",
+    "pytest-final\\test_numeric_original_bytes_an0\\registry",
+    "pytest-final\\test_numeric_original_bytes_an1\\registry",
+    "pytest-final\\test_numeric_original_bytes_an2\\registry",
+    "pytest-final\\test_numeric_original_bytes_an3\\registry",
+    "pytest-final\\test_numeric_original_bytes_an4\\registry",
+    "pytest-final\\test_persistent_prepared_recei0\\registry",
+    "pytest-final\\test_registration_verifies_ind0\\registry",
+    "pytest-final\\test_resume_after_delete_befor0\\registry",
+    "pytest-final\\test_retired_missing_is_explic0\\registry",
+    "pytest-final\\test_stage_reuses_compressed_s0\\registry",
+    "pytest-final\\test_summary_preserves_scienti0\\registry"
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "absent": true,
+  "removed_directories": 115,
+  "removed_files": 118,
+  "new_archive_bytes": 0,
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-20261031",
+  "removed_logical_bytes": 162421,
+  "retained_success_logs": 8,
+  "verified_at": "2026-10-31T04:02:23.9970371Z"
+}

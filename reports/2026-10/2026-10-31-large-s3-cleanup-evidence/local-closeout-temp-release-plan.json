@@ -1,0 +1,770 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-closeout-20261031",
+  "files": [
+    {
+      "relative": "closeout-compatibility-tests.log",
+      "mtime_utc_ticks": "639290213025761139",
+      "bytes": 197,
+      "sha256": "9b277f033bd9e4bb3ddf9e9b440c8c6b7c27649e6baf7676f976907293b0bfca"
+    },
+    {
+      "relative": "closeout-compatibility-tests.log.json",
+      "mtime_utc_ticks": "639290213030632770",
+      "bytes": 841,
+      "sha256": "e30a19311799da889ba9def78553acde670aee2ec92c64f2969667556b4843b4"
+    },
+    {
+      "relative": "closeout-final-tests.log",
+      "mtime_utc_ticks": "639290214018241502",
+      "bytes": 197,
+      "sha256": "f732b7a22db6c257efe2f782c98888357b4591bcd2e61dc53477c457332c50e2"
+    },
+    {
+      "relative": "closeout-final-tests.log.json",
+      "mtime_utc_ticks": "639290214022588742",
+      "bytes": 819,
+      "sha256": "ab46c59290eea45a1c94dad6176bdb8eb8be6aab0f6068735bc529d931e3c531"
+    },
+    {
+      "relative": "closeout-tests.log",
+      "mtime_utc_ticks": "639290211369523535",
+      "bytes": 197,
+      "sha256": "22749a7c56382552351c0be4dd77af319ab74f71d6d4b1e9f8538a042c5feb64"
+    },
+    {
+      "relative": "closeout-tests.log.json",
+      "mtime_utc_ticks": "639290211371756538",
+      "bytes": 743,
+      "sha256": "93fdc8a033c470c53563953dcee92799bad72677522da1463851eed7f38a211e"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290211366856980",
+      "bytes": 1649,
+      "sha256": "e9c0cbd281eeb1bb63d10bd2bffd171f8fe40f86dfbd2a185e1cc25f243c5ac3"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290211366626508",
+      "bytes": 784,
+      "sha256": "e35c8415d7c8efe1a52a7040e819bedf37feb48fd82e092e9dbf6a71ac7bfdc2"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290211365996307",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290211366504570",
+      "bytes": 669,
+      "sha256": "a74e5a5a9d411c35c8f82a3821b7c6975f2154124489fdab1f077a3e628061b3"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290211366782698",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest\\test_corrupt_signed_verificati0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290211366138834",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290211369364507",
+      "bytes": 1834,
+      "sha256": "7dd31fe91694f59df429acd5a5000b52df9d483817a1ed070430e47a8d09240c"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290211369112067",
+      "bytes": 784,
+      "sha256": "f9c2a9861b3056c6bb423413448a60e5739c51b771e0fa0bb306760098657ec1"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290211368453818",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290211368993316",
+      "bytes": 669,
+      "sha256": "a4b8c6fc417001430e8bba2ccb009d87df5a03b1267d00170b026c6fc27c1a7e"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290211369262946",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest\\test_foreign_ledger_entry_and_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290211368604629",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290211365847181",
+      "bytes": 2247,
+      "sha256": "6625503ef02628ed2677eeb74a5501d2d6b2b0c396d13eed29e4ba39b085bae2"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290211365333310",
+      "bytes": 784,
+      "sha256": "4ee83a00d8f7e7160c8b51eaf2b9f4215f1d970883a767f08a731286006b3e83"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290211364669442",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290211365191856",
+      "bytes": 669,
+      "sha256": "7aa408d98340b080b86285b07c4486b2d0ff472b90f78647493465d95e5f0000"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290211365475797",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest\\test_interrupted_final_receipt0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290211364814092",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290211368197817",
+      "bytes": 2233,
+      "sha256": "cb1b1d20453af6a3259e6c383d198b79bf6027eeb7aeb324356fcb4f489500ce"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290211367763000",
+      "bytes": 784,
+      "sha256": "a09370229b9f1e22ddeb07842ea62ece586fec7f1f6517914eda1802015e50a8"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290211367029159",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290211367619456",
+      "bytes": 669,
+      "sha256": "9149bb5a548be1301989fd09eae1998c265c9141862b3ba04d2b5f3daafb8b87"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290211367923710",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest\\test_late_addition_cannot_sile0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290211367177629",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290211364402145",
+      "bytes": 2051,
+      "sha256": "4a2a09a855ec77dbaa0b23c9a9298972418d2581bc669352dfea48997aedec5a"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290211363954267",
+      "bytes": 784,
+      "sha256": "fafd9c621f323776473fac22df72f47a4063bebd844494e97c15b2c844de0032"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290211363183372",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290211363836923",
+      "bytes": 669,
+      "sha256": "a02b41864781a1952a45bd5cfe5904473e0914d856d58e60eca1840fe69f76a3"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290211364108378",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest\\test_space_closure_counts_its_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290211363402278",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290213021956630",
+      "bytes": 1649,
+      "sha256": "a334bda34d3a26ccebfaafcd033cf98ebae03cd186889372d3a980b5ac4c2de5"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290213021706471",
+      "bytes": 784,
+      "sha256": "06e1998ff8bad954d5846be321d9e5cefff7dec9a1e87d078648fde4beb73911"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290213021008300",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290213021574122",
+      "bytes": 669,
+      "sha256": "ff12ccd92819a57c6afe2b717f132a42b417457ce41c7ec84694493085aacdb5"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290213021891928",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-compatibility\\test_corrupt_signed_verificati0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290213021177070",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290213025511305",
+      "bytes": 1834,
+      "sha256": "44b46841fc562d2a744a19075097f8dc467af684edfbecac41bd837375b50afc"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290213025252018",
+      "bytes": 784,
+      "sha256": "e1079824ad66795d20df29b64c32093be1270fa7c7c37c9287c6c5cf4f72859e"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290213024568695",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290213025130843",
+      "bytes": 669,
+      "sha256": "0c969c26b678097c127f3b0055a46d13ff3abb04177c607ecd5b914c7bca45e0"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290213025421615",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-compatibility\\test_foreign_ledger_entry_and_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290213024720559",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290213020843123",
+      "bytes": 2247,
+      "sha256": "ee6d31e07b138e2a0455f715cbee090269df918c2b873d49fbd5f5acf9523164"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290213020260166",
+      "bytes": 784,
+      "sha256": "06dd1e32263c62d029b5b0f05db1f929f83e71a3377f1434ca2e836067b76b5f"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290213019474707",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290213020119338",
+      "bytes": 669,
+      "sha256": "d405b796c2408137d0f1c4621713f7746a72f3fe289dd5d677c4296c9f8b2058"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290213020432771",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-compatibility\\test_interrupted_final_receipt0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290213019655186",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290213024276855",
+      "bytes": 2233,
+      "sha256": "6b056e18dcefcedfce67ddf0071d04ee10bc9fe801141e7c11dafffecea78eb6"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290213022855670",
+      "bytes": 784,
+      "sha256": "394387a8560fbb7de3efebf904eaa4e7b9fa4f9b18a0e7baf4e44886687b3c60"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290213022140234",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290213022723132",
+      "bytes": 669,
+      "sha256": "4ffef9f884f96788cad21ce2cb0822fc132ba6d094f5e6efb77b5e456c9ba68a"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290213023023175",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-compatibility\\test_late_addition_cannot_sile0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290213022305292",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290213019136333",
+      "bytes": 2051,
+      "sha256": "03fd4fa3083b372bab5e3d74d3c6fbc04db047f323a0c2f2e40b8f07a7c11c9d"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290213018725649",
+      "bytes": 784,
+      "sha256": "ad60c6758badcdd10d8ee56596a05059ff48bdf9355974493c1e0a42baf827be"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290213018008453",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290213018594815",
+      "bytes": 669,
+      "sha256": "1d30f14d90606bd8be9b223ab9944ffa09caed4dfa70f4f279e2e8d58c516743"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290213018882067",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-compatibility\\test_space_closure_counts_its_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290213018170028",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214013983061",
+      "bytes": 1649,
+      "sha256": "6b27c0c33d27ec3d3ef6775060facc676ef27021781756392c2ecd9e865f06a7"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214013743243",
+      "bytes": 784,
+      "sha256": "6035ae32b130838bb772e4eff0a38cb163b5a87e71ab4ec588beb8e4f789b473"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214013038814",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214013614342",
+      "bytes": 669,
+      "sha256": "36b1eaa784d756c8bca7d90c185703cc81a17d1502f2d86d957f984b598e660c"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214013923157",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_corrupt_signed_verificati0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214013204174",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214016700049",
+      "bytes": 1834,
+      "sha256": "7edefa878db25c71e7719a394fddada2d8638ad06dc954e565790c5d09a9cfc7"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214016415211",
+      "bytes": 784,
+      "sha256": "27c31a28217ee299c8fe19cbc83a8f485cd5f99c134ff034434c3919ca992179"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214015638360",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214016260294",
+      "bytes": 669,
+      "sha256": "5ca1bf8b940ff6c18846c1ae733c6f7b7f613f46141e65bc2d0fd449caafc9d0"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214016590475",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_foreign_ledger_entry_and_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214015794401",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214012869818",
+      "bytes": 2247,
+      "sha256": "ef6cee9f57f291b9de8ed3749bd624a108fccf9da75f5a3664c61f60845a6531"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214012258762",
+      "bytes": 784,
+      "sha256": "68b0b51f4655dd99ec3fc7a2478ba2e3e2a37fdc25009f140fb7823e12d7396d"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214011569860",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214012131056",
+      "bytes": 669,
+      "sha256": "8dd91d91de470241ee60e3e32d09bee5872439df47abd50df9a11b23e59349da"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214012425092",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_interrupted_final_receipt0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214011722855",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214015355659",
+      "bytes": 2233,
+      "sha256": "9d774441e8738bcb681fcbdb87adcf2888a0d4ec7e0cd8cb9770ec40b90fc4ed"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214014886561",
+      "bytes": 784,
+      "sha256": "a0eb4c559edb62cfa34eaa7f75a8ed05cb3a4f4d54b43c84deb5c89b6210d889"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214014177879",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214014749921",
+      "bytes": 669,
+      "sha256": "27c11dcc7d767a6c0db5c95084a0f75e39eff25009929d55fc0bed21937767fa"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214015055682",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_late_addition_cannot_sile0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214014337116",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214011252910",
+      "bytes": 2051,
+      "sha256": "3c37985157fd2c4e0a8470c147c675f55703812e5640c0a64c9b9d8fb2e631a5"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214010777271",
+      "bytes": 784,
+      "sha256": "dfd148e82a07bf0608f4473f45e524857bb616a1767916cd4ba341a0ea3ac290"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214010040732",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214010637808",
+      "bytes": 669,
+      "sha256": "ad207ebc7a206d25f5e8dbf5770e5d564eee9648fb180cabc5e686ef142c8e0f"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214010977491",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_space_closure_counts_its_0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214010214338",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\s3-additions.jsonl",
+      "mtime_utc_ticks": "639290214017972176",
+      "bytes": 1834,
+      "sha256": "bc0d695cb1d1e66427afdb04ec1f4d0d58014a2cd61ad8c4bab7c090e1ae652a"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\final.json",
+      "mtime_utc_ticks": "639290214017683120",
+      "bytes": 784,
+      "sha256": "c86b77783161f91eba3539cf78e771a3808206061c0e765ddc5c9826276eecd6"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\plan.json",
+      "mtime_utc_ticks": "639290214016980064",
+      "bytes": 1466,
+      "sha256": "dffc8df194b83f90a539305819c86dcde83ff78a71148ffb08e5a1613ae6acb3"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\receipt.json",
+      "mtime_utc_ticks": "639290214017562978",
+      "bytes": 669,
+      "sha256": "b79d03c1dee1eec8c413a9af0c0a774654582b2988f8d54ef705f8d0a6412816"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01\\verification.json",
+      "mtime_utc_ticks": "639290214017871619",
+      "bytes": 218,
+      "sha256": "34f7c81b4e458c65d31a47a7200e1b547c788d56b71546b61415234272e78033"
+    },
+    {
+      "relative": "pytest-final\\test_write_intent_and_equal_si0\\registry\\a9eec92e33b1c7cc6b4e7f15d352b9b6ebad0785838815c16126b029db55165a.json",
+      "mtime_utc_ticks": "639290214017136971",
+      "bytes": 614,
+      "sha256": "5be0d0335a617a96318443913da674d1fe3ad445884285fb5afbfac9b66ccb23"
+    }
+  ],
+  "retained_logs": [
+    "closeout-final-tests.log",
+    "closeout-final-tests.log.json"
+  ],
+  "directories": [
+    "pytest",
+    "pytest-compatibility",
+    "pytest-final",
+    "pytest\\test_corrupt_signed_verificati0",
+    "pytest\\test_foreign_ledger_entry_and_0",
+    "pytest\\test_interrupted_final_receipt0",
+    "pytest\\test_late_addition_cannot_sile0",
+    "pytest\\test_space_closure_counts_its_0",
+    "pytest\\test_corrupt_signed_verificati0\\home",
+    "pytest\\test_corrupt_signed_verificati0\\registry",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest\\test_foreign_ledger_entry_and_0\\home",
+    "pytest\\test_foreign_ledger_entry_and_0\\registry",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest\\test_interrupted_final_receipt0\\home",
+    "pytest\\test_interrupted_final_receipt0\\registry",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest\\test_late_addition_cannot_sile0\\home",
+    "pytest\\test_late_addition_cannot_sile0\\registry",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest\\test_space_closure_counts_its_0\\home",
+    "pytest\\test_space_closure_counts_its_0\\registry",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-compatibility\\test_corrupt_signed_verificati0",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0",
+    "pytest-compatibility\\test_interrupted_final_receipt0",
+    "pytest-compatibility\\test_late_addition_cannot_sile0",
+    "pytest-compatibility\\test_space_closure_counts_its_0",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\registry",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-compatibility\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\registry",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-compatibility\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\registry",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-compatibility\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\registry",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-compatibility\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\registry",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-compatibility\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_corrupt_signed_verificati0",
+    "pytest-final\\test_foreign_ledger_entry_and_0",
+    "pytest-final\\test_interrupted_final_receipt0",
+    "pytest-final\\test_late_addition_cannot_sile0",
+    "pytest-final\\test_space_closure_counts_its_0",
+    "pytest-final\\test_write_intent_and_equal_si0",
+    "pytest-final\\test_corrupt_signed_verificati0\\home",
+    "pytest-final\\test_corrupt_signed_verificati0\\registry",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_corrupt_signed_verificati0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\registry",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_foreign_ledger_entry_and_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_interrupted_final_receipt0\\home",
+    "pytest-final\\test_interrupted_final_receipt0\\registry",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_interrupted_final_receipt0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_late_addition_cannot_sile0\\home",
+    "pytest-final\\test_late_addition_cannot_sile0\\registry",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_late_addition_cannot_sile0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_space_closure_counts_its_0\\home",
+    "pytest-final\\test_space_closure_counts_its_0\\registry",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_space_closure_counts_its_0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01",
+    "pytest-final\\test_write_intent_and_equal_si0\\home",
+    "pytest-final\\test_write_intent_and_equal_si0\\registry",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031",
+    "pytest-final\\test_write_intent_and_equal_si0\\home\\wenjie\\.local\\state\\sirui\\large-s3-cleanup-20261031\\sources-r01"
+  ]
+}

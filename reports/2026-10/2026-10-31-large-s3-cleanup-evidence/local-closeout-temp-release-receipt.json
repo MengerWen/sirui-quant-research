@@ -1,0 +1,8 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-closeout-20261031",
+  "logical_bytes": 94886,
+  "verified_utc": "2026-10-31T05:55:52.3905332Z",
+  "method": "PowerShell Remove-Item -LiteralPath -Recurse; ordinary deletion",
+  "absent": true,
+  "files": 102
+}

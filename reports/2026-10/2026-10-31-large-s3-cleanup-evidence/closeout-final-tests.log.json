@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-10-31T05:29:56.761959+00:00",
+  "command": [
+    "D:\\miniconda\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_close_large_s3_cleanup.py",
+    "scripts/tests/test_benchmark_sse_public340_factor_production.py",
+    "-q",
+    "--tb=short",
+    "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\large-s3-cleanup-closeout-20261031\\pytest-final"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 120.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 77264,
+  "exit_code": 0,
+  "wall_seconds": 5.5
+}
