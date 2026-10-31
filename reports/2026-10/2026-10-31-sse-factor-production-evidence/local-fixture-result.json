@@ -1,0 +1,17 @@
+{
+  "status": "blocked_by_command_policy",
+  "tool": "exec_command",
+  "rejection": "CreateProcess rejected: blocked by policy",
+  "automatic_approval_review_evidence": false,
+  "attempted_operation": "PowerShell Remove-Item -LiteralPath for six reviewed fixture files, then three empty directories; no Force, no recursion",
+  "deleted_files": 0,
+  "deleted_bytes": 0,
+  "retained_files": 6,
+  "retained_bytes": 3186090.0,
+  "preflight": "local-fixture-preflight.json",
+  "original_control_path": "D:/MG/_TaskRuntime/sirui/sse-factor-production-01a18fa1/cleanup-local-fixture-result.json",
+  "rejected_command": "$taskRoot = 'D:/MG/_TaskRuntime/sirui/sse-factor-production-01a18fa1'\n$review = Get-Content -LiteralPath (Join-Path $taskRoot 'cleanup-local-fixture-preflight.json') -Raw | ConvertFrom-Json\nforeach ($file in $review.files) {\n    if ((Get-FileHash -LiteralPath $file.path -Algorithm SHA256).Hash -ne $file.sha256) { throw 'fixture changed after review' }\n    Remove-Item -LiteralPath $file.path -ErrorAction Stop\n}\nforeach ($directory in $review.directories) {\n    if (@(Get-ChildItem -LiteralPath $directory -Force).Count -ne 0) { throw 'fixture directory gained contents' }\n    Remove-Item -LiteralPath $directory -ErrorAction Stop\n}",
+  "policy_changed": false,
+  "alternate_delete_attempted": false,
+  "review_date": "2026-11-02"
+}

@@ -1,0 +1,60 @@
+{
+  "root": "D:\\.pt\\a",
+  "files": [
+    {
+      "path": "D:\\.pt\\a\\test_formal_sse_runtime_binds_0\\kernel.json",
+      "bytes": 11435,
+      "sha256": "470EDC24B86663782717136EA5FA846A321AEB8099680DA0224275160187541B",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:02.8316318Z"
+    },
+    {
+      "path": "D:\\.pt\\a\\test_formal_sse_runtime_binds_0\\structural.json",
+      "bytes": 1054406,
+      "sha256": "E0A622BBAC2FB6390740976A5D327332AB9E413FDD790F7F4919CC73FF4749D5",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:02.8372238Z"
+    },
+    {
+      "path": "D:\\.pt\\a\\test_parameter_source_change_i0\\kernel.json",
+      "bytes": 2,
+      "sha256": "44136FA355B3678A1146AD16F7E8649E94FB4FC21FE77E8310C060F61CAAFF8A",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:03.8382708Z"
+    },
+    {
+      "path": "D:\\.pt\\a\\test_parameter_source_change_i0\\structural.json",
+      "bytes": 1054406,
+      "sha256": "E0A622BBAC2FB6390740976A5D327332AB9E413FDD790F7F4919CC73FF4749D5",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:03.8277549Z"
+    },
+    {
+      "path": "D:\\.pt\\a\\test_timing_only_runtime_canno0\\kernel.json",
+      "bytes": 11435,
+      "sha256": "470EDC24B86663782717136EA5FA846A321AEB8099680DA0224275160187541B",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:03.8776222Z"
+    },
+    {
+      "path": "D:\\.pt\\a\\test_timing_only_runtime_canno0\\structural.json",
+      "bytes": 1054406,
+      "sha256": "E0A622BBAC2FB6390740976A5D327332AB9E413FDD790F7F4919CC73FF4749D5",
+      "consumer": "completed SSE binding tests",
+      "retained_source": "Git test fixture and frozen runtime evidence",
+      "last_write": "2026-10-31T02:59:03.883139Z"
+    }
+  ],
+  "directories": [
+    "D:\\.pt\\a\\test_formal_sse_runtime_binds_0",
+    "D:\\.pt\\a\\test_parameter_source_change_i0",
+    "D:\\.pt\\a\\test_timing_only_runtime_canno0"
+  ],
+  "tests_completed": true,
+  "active_pytest_processes": 0
+}
