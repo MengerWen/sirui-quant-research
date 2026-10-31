@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"guard_pid\": 1321920, \"stopped\": true, \"reason\": \"watch bounded control files and batch receipt instead of recursively watching dataset\"}\n",
+  "stderr": ""
+}

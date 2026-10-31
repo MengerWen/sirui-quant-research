@@ -1,0 +1,329 @@
+{
+  "at": "2026-10-31T12:54:01.452948+08:00",
+  "code_sha": "538efdce868af635572949fb533bd0a5627463b3",
+  "guard_pid": 1392557,
+  "command_pid": 1392572,
+  "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r04-321b31c1.scope",
+  "nice": 19,
+  "ionice": [
+    3,
+    7
+  ],
+  "cpu_stat": "usage_usec 52082189\nuser_usec 44675101\nsystem_usec 7407088\nnice_usec 44540000\ncore_sched.force_idle_usec 0\nnr_periods 3700\nnr_throttled 2\nthrottled_usec 1840\nnr_bursts 0\nburst_usec 0\n",
+  "memory_current_bytes": 2272346112,
+  "memory_peak_bytes": 2773753856,
+  "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+  "state": {
+    "status": "running",
+    "phase": "download",
+    "at": "2026-10-31T12:43:13.207543+08:00",
+    "revision": "538efdce868af635572949fb533bd0a5627463b3",
+    "pid": 1392572
+  },
+  "complete_checked_dates": [
+    "2024-01-02",
+    "2024-01-03",
+    "2024-01-04",
+    "2024-01-05",
+    "2024-01-08",
+    "2024-01-09",
+    "2024-01-10",
+    "2024-01-11",
+    "2024-01-12",
+    "2024-01-15",
+    "2026-10-30"
+  ],
+  "stock_checks": {
+    "XSHE": {
+      "2024-01-03": {
+        "passed": true,
+        "rows": 680400,
+        "expected_codes": 2839,
+        "observed_codes": 2835,
+        "unexpected_missing": 0,
+        "bytes": 8849410
+      },
+      "2024-01-04": {
+        "passed": true,
+        "rows": 680400,
+        "expected_codes": 2839,
+        "observed_codes": 2835,
+        "unexpected_missing": 0,
+        "bytes": 8676954
+      },
+      "2024-01-05": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2839,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 9016524
+      },
+      "2024-01-08": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2839,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 8915078
+      },
+      "2024-01-09": {
+        "passed": true,
+        "rows": 680400,
+        "expected_codes": 2839,
+        "observed_codes": 2835,
+        "unexpected_missing": 0,
+        "bytes": 8968051
+      },
+      "2024-01-10": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2839,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 8867266
+      },
+      "2024-01-11": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2840,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 8896477
+      },
+      "2024-01-12": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2840,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 8844833
+      },
+      "2024-01-15": {
+        "passed": true,
+        "rows": 680640,
+        "expected_codes": 2840,
+        "observed_codes": 2836,
+        "unexpected_missing": 0,
+        "bytes": 8682008
+      },
+      "2024-01-16": {
+        "passed": true,
+        "rows": 680880,
+        "expected_codes": 2841,
+        "observed_codes": 2837,
+        "unexpected_missing": 0,
+        "bytes": 8997360
+      },
+      "2026-10-30": {
+        "passed": true,
+        "rows": 696720,
+        "expected_codes": 2905,
+        "observed_codes": 2903,
+        "unexpected_missing": 0,
+        "bytes": 10058120
+      },
+      "2024-01-02": {
+        "passed": true,
+        "rows": 680400,
+        "expected_codes": 2839,
+        "observed_codes": 2835,
+        "unexpected_missing": 0,
+        "bytes": 8783733
+      }
+    },
+    "XSHG": {
+      "2024-01-03": {
+        "passed": true,
+        "rows": 541440,
+        "expected_codes": 2259,
+        "observed_codes": 2256,
+        "unexpected_missing": 0,
+        "bytes": 7395074
+      },
+      "2024-01-04": {
+        "passed": true,
+        "rows": 541440,
+        "expected_codes": 2259,
+        "observed_codes": 2256,
+        "unexpected_missing": 0,
+        "bytes": 7175429
+      },
+      "2024-01-05": {
+        "passed": true,
+        "rows": 541440,
+        "expected_codes": 2259,
+        "observed_codes": 2256,
+        "unexpected_missing": 0,
+        "bytes": 7523634
+      },
+      "2024-01-08": {
+        "passed": true,
+        "rows": 541440,
+        "expected_codes": 2259,
+        "observed_codes": 2256,
+        "unexpected_missing": 0,
+        "bytes": 7366289
+      },
+      "2024-01-09": {
+        "passed": true,
+        "rows": 541680,
+        "expected_codes": 2259,
+        "observed_codes": 2257,
+        "unexpected_missing": 0,
+        "bytes": 7444308
+      },
+      "2024-01-10": {
+        "passed": true,
+        "rows": 541920,
+        "expected_codes": 2260,
+        "observed_codes": 2258,
+        "unexpected_missing": 0,
+        "bytes": 7352642
+      },
+      "2024-01-11": {
+        "passed": true,
+        "rows": 542160,
+        "expected_codes": 2261,
+        "observed_codes": 2259,
+        "unexpected_missing": 0,
+        "bytes": 7317293
+      },
+      "2024-01-12": {
+        "passed": true,
+        "rows": 541440,
+        "expected_codes": 2261,
+        "observed_codes": 2256,
+        "unexpected_missing": 0,
+        "bytes": 7282171
+      },
+      "2024-01-15": {
+        "passed": true,
+        "rows": 541680,
+        "expected_codes": 2261,
+        "observed_codes": 2257,
+        "unexpected_missing": 0,
+        "bytes": 7181096
+      },
+      "2026-10-30": {
+        "passed": true,
+        "rows": 555360,
+        "expected_codes": 2318,
+        "observed_codes": 2314,
+        "unexpected_missing": 0,
+        "bytes": 8436850
+      },
+      "2024-01-02": {
+        "passed": true,
+        "rows": 541200,
+        "expected_codes": 2258,
+        "observed_codes": 2255,
+        "unexpected_missing": 0,
+        "bytes": 7325268
+      }
+    }
+  },
+  "market_checks": {
+    "2024-01-02": true,
+    "2024-01-03": true,
+    "2024-01-04": true,
+    "2024-01-05": true,
+    "2024-01-08": true,
+    "2024-01-09": true,
+    "2024-01-10": true,
+    "2024-01-11": true,
+    "2024-01-12": true,
+    "2024-01-15": true,
+    "2026-10-30": true
+  },
+  "quota_last": {
+    "bytes_used": 236453812,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 371,
+    "license_type": "TRIAL"
+  },
+  "business_calls": 981,
+  "capacity": {
+    "at": "2026-10-31T12:53:31.063164+08:00",
+    "account": {
+      "name": "wenjie",
+      "size": 351376637392,
+      "objects": 235949,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 124732,
+        "BETWEEN_1024_B_AND_64_KB": 88906,
+        "BETWEEN_10_MB_AND_64_MB": 4965,
+        "BETWEEN_128_MB_AND_512_MB": 215,
+        "BETWEEN_1_MB_AND_10_MB": 16204,
+        "BETWEEN_256_KB_AND_512_KB": 6971,
+        "BETWEEN_512_KB_AND_1_MB": 9603,
+        "BETWEEN_64_KB_AND_256_KB": 19252,
+        "BETWEEN_64_MB_AND_128_MB": 1149,
+        "GREATER_THAN_512_MB": 8,
+        "LESS_THAN_1024_B": 88676
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 235949
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 644245094400,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".cache": 0,
+        ".cache/": 0,
+        ".venvs": 5702372844,
+        ".venvs/": 0,
+        "bin": 66144008,
+        "bin/": 0,
+        "data/": 0,
+        "outputs": 345113003016,
+        "outputs/": 0,
+        "python-envs": 163568796,
+        "python-envs/": 0,
+        "scratch": 59134966,
+        "scratch/": 0,
+        "sirui-quant-research": 190880428,
+        "sirui-quant-research-a4f9d35": 32379764,
+        "sirui-quant-research-a4f9d35/": 0,
+        "sirui-quant-research-zero-pair": 29054485,
+        "sirui-quant-research-zero-pair/": 0,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+        "sirui-quant-research/": 0,
+        "tmp/": 0
+      },
+      "created": "2026-07-13T07:29:58.833312257Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "baseline_bytes": 351376637392,
+    "task_bytes": 335487962,
+    "task_bytes_are_upper_bound": true,
+    "output_budget_bytes": 16000000000,
+    "other_pending_bytes": 200000000000,
+    "failure_reserve_bytes": 64000000000,
+    "projected_peak_bytes": 631376637392,
+    "quota_bytes": 644245094400,
+    "passed": true
+  },
+  "failure": null
+}

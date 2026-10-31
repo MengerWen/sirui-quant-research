@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"checkout\": \"/tmp/wenjie-rq1m-full-01a1901c\", \"origin\": \"git@github.com:MengerWen/sirui-quant-research.git\", \"head\": \"16cdaebf9de6016af2fc8a76de51f964c5cb0e1c\", \"branch\": \"\", \"status\": \"\", \"uid\": 1005, \"bytes\": 392093484}\n",
+  "stderr": ""
+}

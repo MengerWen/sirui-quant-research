@@ -1,0 +1,51 @@
+{
+  "at": "2026-10-31T12:38:56.120495+08:00",
+  "guard_pid": 1330558,
+  "command_pid": 1330573,
+  "guard_started_at": "2026-10-31T12:35:49.290000+08:00",
+  "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r02-c0653341.scope",
+  "argv": [
+    "python",
+    "scripts/run_rqdata_minute_full_history.py",
+    "download",
+    "--root",
+    "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+    "--control",
+    "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+    "--prior-root",
+    "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+    "--revision",
+    "1879076497a4367d2fa47220ec755c19afcdb951",
+    "--account-baseline-bytes",
+    "351376637392",
+    "--other-pending-bytes",
+    "200000000000",
+    "--failure-reserve-bytes",
+    "64000000000",
+    "--output-budget-bytes",
+    "16000000000",
+    "--factor-pool-catalog",
+    "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+    "--wait-for-quota",
+    "--seal-on-complete"
+  ],
+  "nice": 19,
+  "ionice": [
+    3,
+    7
+  ],
+  "running_sha": "1879076497a4367d2fa47220ec755c19afcdb951",
+  "quota_last": {
+    "bytes_used": 55044584,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 371,
+    "license_type": "TRIAL"
+  },
+  "business_calls": 741,
+  "failure": null,
+  "tail": [
+    "[fetched] minute_price minute_price__2024-01-02_2024-01-02__002401_002401_32e55f1685 rows=960",
+    "{\"event\": \"market_day\", \"at\": \"2026-10-31T12:37:11.723814+08:00\", \"date\": \"2024-01-02\", \"counts\": {\"indices\": {\"000016.XSHG\": 240, \"000300.XSHG\": 240, \"000905.XSHG\": 240, \"000852.XSHG\": 240, \"399006.XSHE\": 240, \"000688.XSHG\": 240}, \"futures\": {\"IF2401\": 240, \"IH2401\": 240, \"IC2401\": 240, \"IM2401\": 240}}, \"contracts\": {\"IF\": {\"contract\": \"IF2401\", \"last_trading_date\": \"2024-01-19\", \"active\": true}, \"IH\": {\"contract\": \"IH2401\", \"last_trading_date\": \"2024-01-19\", \"active\": true}, \"IC\": {\"contract\": \"IC2401\", \"last_trading_date\": \"2024-01-19\", \"active\": true}, \"IM\": {\"contract\": \"IM2401\", \"last_trading_date\": \"2024-01-19\", \"active\": true}}, \"passed\": true}",
+    "[failed] minute_price minute_price__2024-01-03_2024-01-03__000001_000731_79ba87b4cb: QuotaWait: remaining quota 10682373656 < estimated batch bytes 64211865600"
+  ]
+}

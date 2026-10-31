@@ -1,0 +1,102 @@
+{
+  "at": "2026-10-31T12:19:07.033728+08:00",
+  "processes": [
+    {
+      "pid": 1125348,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 0.71,
+      "cgroup": "/user.slice/user-1005.slice/session-291802.scope",
+      "cpu_stat": "usage_usec 12392226\nuser_usec 8055801\nsystem_usec 4336424\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 0\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "836640768\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1125362,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 0.02,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-h4-extreme-stock-r01-2efe4114.scope",
+      "cpu_stat": "usage_usec 920061433\nuser_usec 866164637\nsystem_usec 53896796\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4462\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "79134822400\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1125367,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 294.91999999999996,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-h4-extreme-stock-r01-2efe4114.scope",
+      "cpu_stat": "usage_usec 920061433\nuser_usec 866164637\nsystem_usec 53896796\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4462\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "79134822400\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1144847,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 310.14000000000004,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-h4-extreme-stock-r01-2efe4114.scope",
+      "cpu_stat": "usage_usec 920061433\nuser_usec 866164637\nsystem_usec 53896796\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4462\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "79134822400\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1144938,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 310.15,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-h4-extreme-stock-r01-2efe4114.scope",
+      "cpu_stat": "usage_usec 920061433\nuser_usec 866164637\nsystem_usec 53896796\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 4462\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "79134822400\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1182106,
+      "nice": 0,
+      "io_priority": [
+        0,
+        0
+      ],
+      "cpu_seconds": 0.02,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-pilot-r01-2eca5cc3.scope",
+      "cpu_stat": "usage_usec 3385322\nuser_usec 3160655\nsystem_usec 224666\nnice_usec 3129000\ncore_sched.force_idle_usec 0\nnr_periods 368\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "475766784\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    {
+      "pid": 1182117,
+      "nice": 19,
+      "io_priority": [
+        3,
+        7
+      ],
+      "cpu_seconds": 3.34,
+      "cgroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-pilot-r01-2eca5cc3.scope",
+      "cpu_stat": "usage_usec 3385322\nuser_usec 3160655\nsystem_usec 224666\nnice_usec 3129000\ncore_sched.force_idle_usec 0\nnr_periods 368\nnr_throttled 0\nthrottled_usec 0\nnr_bursts 0\nburst_usec 0\n",
+      "memory_current": "475766784\n",
+      "memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    }
+  ],
+  "universes": 94,
+  "log_tail": [
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:19:06.288120+08:00\", \"date\": \"2024-05-23\", \"codes\": 5116}",
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:19:06.731565+08:00\", \"date\": \"2024-05-24\", \"codes\": 5116}",
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:19:06.965287+08:00\", \"date\": \"2024-05-27\", \"codes\": 5116}"
+  ]
+}

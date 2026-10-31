@@ -1,0 +1,19 @@
+{
+  "interval_seconds": 353.796566,
+  "scopes": {
+    "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-h4-extreme-stock-r01-2efe4114.scope": {
+      "cpu_seconds_delta": 707.321515,
+      "average_effective_cores": 1.9992322791510644,
+      "memory_bytes_start": 79134822400,
+      "memory_bytes_end": 86746812416,
+      "end_memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    },
+    "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-pilot-r01-2eca5cc3.scope": {
+      "cpu_seconds_delta": 13.948562,
+      "average_effective_cores": 0.039425374185231635,
+      "memory_bytes_start": 475766784,
+      "memory_bytes_end": 1456865280,
+      "end_memory_events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n"
+    }
+  }
+}

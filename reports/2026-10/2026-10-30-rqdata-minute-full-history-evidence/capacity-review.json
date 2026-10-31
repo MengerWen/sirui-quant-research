@@ -1,0 +1,23 @@
+{
+  "wenjie": {
+    "account_summary_bytes": 351376637392,
+    "other_pending_bytes": 200000000000,
+    "new_output_peak_bytes": 12000000000,
+    "failure_reserve_bytes": 64000000000,
+    "projected_peak_bytes": 627376637392,
+    "quota_bytes": 644245094400,
+    "passed": true
+  },
+  "wangly": {
+    "production_baseline_bytes": 410773425621,
+    "production_and_incremental_joint_budget_bytes": 60000000000,
+    "temporary_bytes": 8000000000,
+    "reserve_bytes": 20000000000,
+    "new_output_peak_bytes": 12000000000,
+    "factor_candidates_1a_future_bytes": 3221225472,
+    "projected_peak_bytes": 513994651093,
+    "quota_bytes": 500000000000,
+    "passed": false,
+    "decision": "D8: no copy unless capacity is reverified against final actual dataset bytes and current production envelopes"
+  }
+}

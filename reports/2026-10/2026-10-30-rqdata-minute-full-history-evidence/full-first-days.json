@@ -1,0 +1,62 @@
+{
+  "at": "2026-10-31T12:38:09.270839+08:00",
+  "old_guard_processes": [],
+  "old_cgroups": [],
+  "stock_checks": [
+    {
+      "date": "2024-01-02",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 680400,
+      "expected_codes": 2839,
+      "observed_codes": 2835,
+      "unexpected_missing": 0,
+      "bytes": 8783733,
+      "wall_seconds": 29.86332237161696
+    },
+    {
+      "date": "2026-10-30",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 696720,
+      "expected_codes": 2905,
+      "observed_codes": 2903,
+      "unexpected_missing": 0,
+      "bytes": 10058120,
+      "wall_seconds": 24.565142216160893
+    },
+    {
+      "date": "2024-01-02",
+      "market": "XSHG",
+      "passed": true,
+      "rows": 541200,
+      "expected_codes": 2258,
+      "observed_codes": 2255,
+      "unexpected_missing": 0,
+      "bytes": 7325268,
+      "wall_seconds": 26.710028387606144
+    },
+    {
+      "date": "2026-10-30",
+      "market": "XSHG",
+      "passed": true,
+      "rows": 555360,
+      "expected_codes": 2318,
+      "observed_codes": 2314,
+      "unexpected_missing": 0,
+      "bytes": 8436850,
+      "wall_seconds": 26.244253845885396
+    }
+  ],
+  "market_checks": [
+    {
+      "date": "2026-10-30",
+      "passed": true
+    },
+    {
+      "date": "2024-01-02",
+      "passed": true
+    }
+  ],
+  "failure": null
+}

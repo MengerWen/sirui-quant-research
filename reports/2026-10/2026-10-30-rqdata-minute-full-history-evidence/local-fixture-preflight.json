@@ -1,0 +1,43 @@
+{
+  "task_root": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c",
+  "targets": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r01",
+      "files": 82,
+      "logical_bytes": 155886.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r02",
+      "files": 140,
+      "logical_bytes": 347914.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r03",
+      "files": 141,
+      "logical_bytes": 349069.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r04",
+      "files": 47,
+      "logical_bytes": 166377.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r05",
+      "files": 47,
+      "logical_bytes": 166376.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r06",
+      "files": 49,
+      "logical_bytes": 169102.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-full-01a1901c\\tests-r07",
+      "files": 138,
+      "logical_bytes": 340368.0
+    }
+  ],
+  "retained_source": "Git main: unit.txt, unit.json, entry.txt, entry.json",
+  "duplicate_log_sha256": "C09999B7CE37654579EEC1535CCD2A54F3D296B507573FAFC0BFBB323EF54FA2",
+  "retained_text_sha256": "C09999B7CE37654579EEC1535CCD2A54F3D296B507573FAFC0BFBB323EF54FA2"
+}

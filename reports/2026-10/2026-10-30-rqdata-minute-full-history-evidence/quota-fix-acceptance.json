@@ -1,0 +1,102 @@
+{
+  "at": "2026-10-31T12:46:44.975501+08:00",
+  "status": {
+    "status": "running",
+    "phase": "download",
+    "at": "2026-10-31T12:43:13.207543+08:00",
+    "revision": "538efdce868af635572949fb533bd0a5627463b3",
+    "pid": 1392572
+  },
+  "stock_checks": [
+    {
+      "date": "2024-01-02",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 680400,
+      "expected_codes": 2839,
+      "observed_codes": 2835,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2024-01-03",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 680400,
+      "expected_codes": 2839,
+      "observed_codes": 2835,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2024-01-04",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 680400,
+      "expected_codes": 2839,
+      "observed_codes": 2835,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2026-10-30",
+      "market": "XSHE",
+      "passed": true,
+      "rows": 696720,
+      "expected_codes": 2905,
+      "observed_codes": 2903,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2024-01-02",
+      "market": "XSHG",
+      "passed": true,
+      "rows": 541200,
+      "expected_codes": 2258,
+      "observed_codes": 2255,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2024-01-03",
+      "market": "XSHG",
+      "passed": true,
+      "rows": 541440,
+      "expected_codes": 2259,
+      "observed_codes": 2256,
+      "unexpected_missing": 0
+    },
+    {
+      "date": "2026-10-30",
+      "market": "XSHG",
+      "passed": true,
+      "rows": 555360,
+      "expected_codes": 2318,
+      "observed_codes": 2314,
+      "unexpected_missing": 0
+    }
+  ],
+  "market_checks": [
+    {
+      "date": "2026-10-30",
+      "passed": true
+    },
+    {
+      "date": "2024-01-02",
+      "passed": true
+    },
+    {
+      "date": "2024-01-03",
+      "passed": true
+    }
+  ],
+  "new_calls": 38,
+  "january_2_price_requests_after_fix": 0,
+  "last_quota": {
+    "bytes_used": 87789919,
+    "bytes_limit": 10737418240.0,
+    "remaining_days": 371,
+    "license_type": "TRIAL"
+  },
+  "tail": [
+    "[fetched] minute_price minute_price__2024-01-04_2024-01-04__301113_301509_83dbefd37e rows=61440",
+    "[fetched] minute_price minute_price__2024-01-04_2024-01-04__301510_302132_37f03ce27a rows=5520",
+    "{\"event\": \"stock_day\", \"at\": \"2026-10-31T12:46:25.139554+08:00\", \"date\": \"2024-01-04\", \"market\": \"XSHE\", \"passed\": true, \"unexpected_missing\": 0, \"rows\": 680400, \"expected_codes\": 2839, \"observed_codes\": 2835, \"zero_bar_codes\": 4, \"incomplete_codes\": 0, \"overfull_codes\": 0, \"traded_bars\": 660728, \"out_of_price_range_bars\": 17946, \"invalid_traded_close_bars\": 0, \"vwap_close_median_ratio\": 1.0, \"passed_units\": true, \"off_grid_bars\": 0, \"first_timestamp\": \"2024-01-04 09:31:00\", \"last_timestamp\": \"2024-01-04 15:00:00\", \"requested_codes\": 2839, \"parts\": [{\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/000/2024-01-04.parquet\", \"rows\": 60960, \"bytes\": 711536, \"sha256\": \"d352caecba097bc3827a328dcc7fb6c4a6dd08ae394d3a0f4586ad89ae57496f\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/001/2024-01-04.parquet\", \"rows\": 61200, \"bytes\": 773777, \"sha256\": \"b1db1d13fed9a17a1a8f727c7addb4952e901336ce65ae1dd15cc110ade94f59\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/002/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 739164, \"sha256\": \"758b817204c0aeb66be6d08bab0611c4d393b63296e7d09cc0d7b3c6281f576f\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/003/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 729278, \"sha256\": \"5cce0f8e04630afc154447cffafddfb1ded996dd11b8255d47ee504f8bc5c0f3\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/004/2024-01-04.parquet\", \"rows\": 61200, \"bytes\": 743096, \"sha256\": \"b8fee7f22b04011ab704cf5c5b4842e0b25ba343c6b389d674402f3cf7281737\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/005/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 813353, \"sha256\": \"baa4877f9bccbb9bef65fe0dc75dd0a7172a311b37fb4468ba4365f918723b4e\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/006/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 733480, \"sha256\": \"cea416a7d3044c2f474983a09da5189372601a7f6fff9676c7ff6d76d5317d8c\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/007/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 798522, \"sha256\": \"c0e8dc5c2ae769f24f08ea101e5e16bf9ba9327cd7961243680f7235d5f77a69\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/008/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 845614, \"sha256\": \"ffda05bdbb40ed33a07ad637dd32dc8a687995e4646d1020382414a27a46d678\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/009/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 847579, \"sha256\": \"cf80bf6cfc93f804ba711693e4637c200134efad75156f212de27d62efa36b2f\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/010/2024-01-04.parquet\", \"rows\": 61440, \"bytes\": 845921, \"sha256\": \"b4cfc48a30fdad37f778cddf06e9b5770615932148db9b00c3156acf97be7663\", \"status\": \"fetched\"}, {\"path\": \"/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/011/2024-01-04.parquet\", \"rows\": 5520, \"bytes\": 95634, \"sha256\": \"55bb2e73cfdcfd3c2d60dea9f2775c54602233546c4ae72bed5e47d991019e50\", \"status\": \"fetched\"}], \"bytes\": 8676954, \"wall_seconds\": 40.30303202755749, \"cpu_seconds\": 1.3972863969999985}"
+  ]
+}

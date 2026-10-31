@@ -1,0 +1,14 @@
+{
+  "thread_id": "01a1901c-b8f9-7ee3-a2a9-a62e727fda1c",
+  "contexts": [
+    {
+      "timestamp": "2026-10-31T03:59:34.159Z",
+      "turn_id": "01a1901c-dcfe-7dd1-8f57-fa3d85f444b0",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh",
+      "collaboration_reasoning_effort": "xhigh"
+    }
+  ],
+  "subagents_used": false,
+  "additional_model_requests": false
+}

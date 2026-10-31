@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"stopped\": true, \"guard_pid\": 1330558, \"wait\": {\"phase\": \"download\", \"reason\": \"QuotaWait\", \"at\": \"2026-10-31T12:40:12.281673+08:00\", \"until\": \"2026-11-01T00:01:00+08:00\"}, \"reason\": \"repair quota estimation using fixed minute schema budget\"}\n",
+  "stderr": ""
+}

@@ -1,0 +1,36 @@
+{
+  "prior_identity": {
+    "run_id": "rq1m-szse-signal-20261029-r01",
+    "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+    "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01"
+  },
+  "passed": true,
+  "evidence": [
+    {
+      "path": "reports\\2026-10\\2026-10-29-signal-horizon-decay-evidence\\k1.json",
+      "sha256": "930f1d272ceb29c5c918b3bf4590d69b169eca5823fb9a83e5b333bc1a5d564c",
+      "bytes": 864
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-29-signal-horizon-decay-evidence\\k1-daily.csv",
+      "sha256": "11540ea9747443fc1333679233433b2a88b943ce2e8c4726d9733c26331b4fd3",
+      "bytes": 19173
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-29-signal-horizon-decay-evidence\\k1-stock-anomalies.parquet",
+      "sha256": "fbba24db347788f2f520937c792f02975b28521834f0cceab7fff5aaeb67cc20",
+      "bytes": 7220
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-29-signal-horizon-decay-evidence\\k1-unit-daily.csv",
+      "sha256": "c50a6393e5be2fc0e3d3caf85b33a5b6546bbdb023d6c73255cf399aad3e25da",
+      "bytes": 6307
+    },
+    {
+      "path": "reports\\2026-10\\2026-10-29-signal-horizon-decay-evidence\\k1-minute-clock.csv",
+      "sha256": "9d47c4ab141fefc0d4fb4131bb7b1aa921de6402511e3e7f7e20a8d5a8d75336",
+      "bytes": 19429
+    }
+  ],
+  "decision": "reuse immutable prior source K1 for its intersection with daily active A-share universes"
+}

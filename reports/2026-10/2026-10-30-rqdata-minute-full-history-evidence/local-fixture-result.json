@@ -1,0 +1,39 @@
+{
+  "removed_fixture_files": 644,
+  "removed_fixture_logical_bytes": 1695092,
+  "targets": [
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r01",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r02",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r03",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r04",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r05",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/！Internship/26 Summer/❗思瑞投资/sirui-quant-research/reports/2026-10/2026-10-30-rqdata-minute-full-history-evidence/unit.log",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r06",
+      "absent": true
+    },
+    {
+      "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c/tests-r07",
+      "absent": true
+    }
+  ],
+  "retained": "正式测试日志和收据已进入 main；本地原始日志仍保留用于本轮执行审计，无临时 worktree"
+}

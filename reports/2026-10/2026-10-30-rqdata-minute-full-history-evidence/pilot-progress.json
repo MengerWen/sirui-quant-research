@@ -1,0 +1,15 @@
+{
+  "universes": 683,
+  "log_tail": [
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:25:40.632536+08:00\", \"date\": \"2026-10-27\", \"codes\": 5224}",
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:25:40.925774+08:00\", \"date\": \"2026-10-28\", \"codes\": 5223}",
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:25:41.713616+08:00\", \"date\": \"2026-10-29\", \"codes\": 5223}",
+    "{\"event\": \"universe\", \"at\": \"2026-10-31T12:25:42.746141+08:00\", \"date\": \"2026-10-30\", \"codes\": 5223}"
+  ],
+  "prior_transfer": {
+    "run_id": "rq1m-szse-signal-20261029-r01",
+    "producer": "wenjie",
+    "producer_host": "dataserver-1",
+    "git_revision": "040725c758e58e3d3b8df5b890bce47527f344ba"
+  }
+}
