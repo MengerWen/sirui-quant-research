@@ -84,6 +84,62 @@ def output_limit(args):
     return 60_000_000_000 if getattr(args,'formal_production',False) else OUTPUT_LIMIT
 
 
+def campaign_root(args):
+    return args.output.parent if getattr(args,'formal_production',False) and args.output.name in ('A','B') else args.output
+
+
+def capacity_projection(account,baseline,retained,signed,envelope):
+    if not 0<=signed<=min(retained,envelope):
+        raise ValueError('签收容量覆盖不能超过实际保留或全期包络')
+    return max(account,baseline['baseline_account_bytes']+retained)+(envelope-signed)+sum(
+        baseline[name] for name in ('additional_account_reserve_bytes','migration_peak_bytes','fault_reserve_bytes'))
+
+
+def formal_capacity(args,account):
+    root=campaign_root(args)
+    pub=publication()
+    baseline=pub.read_json(root/'ACCOUNT_CAPACITY_BASELINE.json')
+    if (baseline['content_sha256']!=content_hash({k:v for k,v in baseline.items() if k!='content_sha256'})
+            or baseline['account']!='wenjie' or baseline['root']!=str(root)
+            or baseline['quota_bytes']!=account['details']['quota']['quota']
+            or baseline['runtime_sha256']!=RUNTIME_SHA):
+        raise ValueError('正式生产容量基数与账户、根目录或冻结身份不一致')
+    objects=client('wenjie');prefix=root.relative_to(MOUNT).as_posix()+'/'
+    token=None;inventory={}
+    for _ in range(1000):
+        page=objects.page(prefix,token=token)
+        inventory.update({row['key']:row for row in page['rows']})
+        if page['complete']:break
+        token=page['next_token']
+    else:raise ValueError('正式生产容量盘点超过有界对象数')
+    signed_keys=set()
+    for batch in ('A','B'):
+        bank=root/batch/'factor-bank'
+        bank_prefix=bank.relative_to(MOUNT).as_posix()+'/'
+        markers=[key for key in inventory if key.startswith(bank_prefix+'day_receipts/')
+            and key.endswith('/model328/COMMIT.json')]
+        if not markers:continue
+        identity=pub.read_json(bank/'run_identity.json')
+        hot=args.hot/'capacity-check'/batch;hot.mkdir(parents=True,exist_ok=True)
+        store=ReceiptStore(bank,hot,identity,production_manifest(),publisher=pub)
+        for key in markers:
+            day=key[len(bank_prefix+'day_receipts/'):].split('/')[0]
+            if store.load(day,'model328') is None:continue
+            for source in (*SOURCES,'model328'):
+                receipt=store.load(day,source)
+                for artifact in receipt['artifacts']:
+                    artifact_key=Path(artifact['path']).relative_to(MOUNT).as_posix()
+                    if not artifact_key.startswith(prefix):raise ValueError('容量签收引用越出本任务根')
+                    if artifact_key not in inventory:inventory[artifact_key]=objects.head(artifact_key)
+                    signed_keys.add(artifact_key)
+    retained=sum(row['bytes'] for row in inventory.values())
+    signed=sum(inventory[key]['bytes'] for key in signed_keys)
+    projected=capacity_projection(account['size'],baseline,retained,signed,output_limit(args))
+    return dict(baseline=baseline,retained_bytes=retained,reusable_signed_artifact_bytes=signed,
+        remaining_envelope_bytes=output_limit(args)-signed,conservative_peak_bytes=projected,
+        objects=len(inventory),admitted=retained<=output_limit(args) and projected<=baseline['quota_bytes'])
+
+
 def counter():
     observation = observe_scope_resources()
     root = Path(observation['scope'])
@@ -132,7 +188,7 @@ def save(args, name, value):
 
 def check_storage(args):
     objects = client('wenjie')
-    prefix = args.output.relative_to(MOUNT).as_posix()+'/'
+    prefix = campaign_root(args).relative_to(MOUNT).as_posix()+'/'
     token,total,count = None,0,0
     for _ in range(1000 if getattr(args,'formal_production',False) else 20):
         page = objects.page(prefix,token=token)
@@ -153,8 +209,11 @@ def prepare(args):
     args.hot.mkdir(parents=True,exist_ok=True)
     objects = client('wenjie')
     account,system = objects.account(),quota()
-    peak = account['size']+110_000_000_000+output_limit(args)+HOT_LIMIT+64_000_000_000
+    capacity=formal_capacity(args,account) if getattr(args,'formal_production',False) else None
+    peak = (capacity['conservative_peak_bytes'] if capacity else
+        account['size']+110_000_000_000+output_limit(args)+HOT_LIMIT+64_000_000_000)
     if (peak > account['details']['quota']['quota']
+            or capacity is not None and not capacity['admitted']
             or system['available_bytes'] < SYSTEM_FREE_RESERVE_BYTES+600*1024**2):
         raise ValueError('沪市有界验收容量准入不通过')
     pub = publication()
@@ -224,6 +283,7 @@ def prepare(args):
         formal_production=getattr(args,'formal_production',False),
         workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
+            campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
     value['content_sha256'] = content_hash(value)
     save(args,Path('preflight.json'),value)

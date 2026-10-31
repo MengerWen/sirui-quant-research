@@ -107,6 +107,15 @@ def test_parameter_resume_reuses_only_exact_local_and_persistent_bytes(tmp_path)
         entry.stage_parameter(pub,Path('/preserved'),path,expected)
 
 
+def test_capacity_counts_signed_bytes_once_and_keeps_unaccepted_growth():
+    baseline=dict(baseline_account_bytes=100,additional_account_reserve_bytes=10,
+        migration_peak_bytes=5,fault_reserve_bytes=15)
+    assert entry.capacity_projection(160,baseline,60,60,60)==190
+    assert entry.capacity_projection(130,baseline,30,20,60)==200
+    assert entry.capacity_projection(180,baseline,60,60,60)==210
+    with pytest.raises(ValueError):entry.capacity_projection(100,baseline,10,11,60)
+
+
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
