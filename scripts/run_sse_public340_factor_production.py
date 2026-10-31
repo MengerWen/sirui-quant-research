@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import date
 from functools import partial
@@ -177,6 +178,21 @@ def stage_parameter(pub,source,target,expected,maximum_bytes=2*1024**2):
             raise ValueError('已暂存参数或其持久保留源身份改变')
         return
     pub.stage_verified(source,target,expected_sha256=expected,maximum_bytes=maximum_bytes)
+
+
+@contextmanager
+def require_bbo_reuse(enabled):
+    if not enabled:
+        yield
+        return
+    from unittest.mock import patch
+    from algobench import formal_bbo_checkpoint
+    load=formal_bbo_checkpoint.load_side
+    def required(source,task):
+        value=load(source,task)
+        if value is None:raise ValueError('指定复用的 BBO 侧断点未被接受；先核对完整依赖身份')
+        return value
+    with patch.object(formal_bbo_checkpoint,'load_side',required):yield
 
 
 def save(args, name, value):
@@ -449,6 +465,10 @@ def stock_probe(args, preflight):
                 break
             if args.stock_mode == 'bbo-diagnostic':
                 raise ValueError('BBO 首批诊断没有执行；不发布生产结果')
+        if getattr(args,'require_bbo_reuse',False):
+            sides=candidate.get('shards',{}).get('production_pair_bbo_side_records',[])
+            if len(sides)!=4 or not all(row.get('checkpoint_reused') for row in sides):
+                raise ValueError('指定的四侧 BBO 断点没有全部实际复用')
         if reference is not None:
             left,right = reference['values'],candidate['values']
             equal = (left.view(np.uint64)==right.view(np.uint64)) | (np.isnan(left)&np.isnan(right))
@@ -747,6 +767,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--save-stock-result',action='store_true',help='持久签收单股 340 列，供整日输入核验后复用')
     result.add_argument('--stock-result-root',type=Path,action='append')
     result.add_argument('--tail-inventory',type=Path,help='已签收全期尾部名单，供实际图规模内存准入')
+    result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 
@@ -759,7 +780,9 @@ def main(argv=None):
     if args.command == 'prepare':
         return prepare(args)
     preflight = load_preflight(args)
-    return stock_probe(args,preflight) if args.command=='stock' else run(args,preflight)
+    if args.command=='stock':
+        with require_bbo_reuse(args.require_bbo_reuse):return stock_probe(args,preflight)
+    return run(args,preflight)
 
 
 if __name__=='__main__':

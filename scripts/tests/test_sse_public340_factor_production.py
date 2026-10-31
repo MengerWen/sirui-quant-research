@@ -116,6 +116,16 @@ def test_capacity_counts_signed_bytes_once_and_keeps_unaccepted_growth():
     with pytest.raises(ValueError):entry.capacity_projection(100,baseline,10,11,60)
 
 
+def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkeypatch):
+    from algobench import formal_bbo_checkpoint
+    original=lambda *a:None
+    monkeypatch.setattr(formal_bbo_checkpoint,'load_side',original)
+    with entry.require_bbo_reuse(True):
+        with pytest.raises(ValueError,match='先核对完整依赖'):
+            formal_bbo_checkpoint.load_side({},(0,'B'))
+    assert formal_bbo_checkpoint.load_side is original
+
+
 @pytest.mark.parametrize('extra',[['--bbo-native-build','other/BUILD.json'],
     ['--f40-cache-root','other/matches'],['--bbo-side-checkpoints'],['--bbo-checkpoint-root','other/parts']])
 def test_stock_cannot_override_frozen_execution_dependencies(tmp_path,extra):
