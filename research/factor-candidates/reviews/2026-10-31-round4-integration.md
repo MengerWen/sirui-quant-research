@@ -54,7 +54,7 @@ Windows测试由`scripts/run_windows_pytest.py`隔离运行，208项通过（9.6
 
 ## B：开算前核对
 
-独立执行，结论见[单日核对](2026-10-31-round4-checks.md)及同名JSON。
+已完成30个股票日竞价、300只股票三个财报季单日公告和两张快照表结构核对，见[单日核对](2026-10-31-round4-checks.md)及同名JSON。竞价末帧17/30不等于最终价，三个快照输入保持to_check；公告下一日09:35前入库比例99.11%/100%/98.99%；本轮Doris路径缺已确认IOPV，限定路径记unavailable，建议ETF-ARB转parked，状态待用户决定。
 
 ## C：预注册和计算PLAN
 

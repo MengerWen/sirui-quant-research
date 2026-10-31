@@ -41,8 +41,9 @@ data:
 - source: 公司/RQData ETF IOPV
   fields:
   - IOPV
-  note: 附件列为可用数据种类，但 ETF 分钟历史需要单独安排下载并核对 PIT 时间戳
-  status: to_check
+  note: 第4轮检查l2.snapshot和l2.official_snapshot_history_raw共142个显式列，无已确认IOPV/NAV/参考净值列；历史referencepx/norminalpx无净值映射，510300/2026-06-25
+    09:30–09:35返回0行。unavailable仅限定本轮Doris路径；RQData其他接口和嵌套载荷未核。见reviews/2026-10-31-round4-checks.md及JSON；建议parked待用户决定。
+  status: unavailable
 - source: 公司 ETF 成分
   fields:
   - 成分

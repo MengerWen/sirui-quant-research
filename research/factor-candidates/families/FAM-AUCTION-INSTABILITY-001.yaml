@@ -76,7 +76,7 @@ data:
   history_from: 2020-01-02（清单口径）
   coverage: 沪深股票
   point_in_time: true
-  note: 字段语义与覆盖待核；重采样不能向前读取未来快照
+  note: 字段语义与覆盖待核；重采样不能向前读取未来快照 第4轮30个股票日/3673帧一档同价同量、二档无双侧正量，但19帧二档双零，17个末帧虚拟价不等于最终竞价价；未签收最终字段语义，见reviews/2026-10-31-round4-checks.md及JSON。
   status: to_check
 - source: 公司开盘集合竞价快照
   fields:
@@ -84,6 +84,7 @@ data:
   - 快照时间
   - 最终竞价价
   note: 字段路径已可读取；虚拟价及最终价业务语义仍需逐字段签收 元数据依据：data-inventory-20261027.md 公司库/米筐清单；分钟标签限制见 reviews/2026-10-30-round2-data-checks.md。只确认类别及已列样本，不证明全历史或实时到达。
+    第4轮30个股票日/3673帧一档同价同量、二档无双侧正量，但19帧二档双零，17个末帧虚拟价不等于最终竞价价；未签收最终字段语义，见reviews/2026-10-31-round4-checks.md及JSON。
   status: to_check
   frequency: 逐快照
   history_from: 2020-01-02（原始L2清单起点；识别派生字段与实时到达另核）
