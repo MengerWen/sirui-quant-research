@@ -1,0 +1,38 @@
+{
+  "observed_epoch": 1793470497.8293695,
+  "executable": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "python": "3.14.4",
+  "packages": {
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "pyarrow": "25.0.0",
+    "numba": "0.66.0"
+  },
+  "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+  "account_bytes": 250845632218,
+  "quota_bytes": 644245094400,
+  "system": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6574848  10000000 10000000          129666       0       0        \n",
+    "available_bytes": 3507355648
+  },
+  "a_days": 564,
+  "b_days": 37,
+  "tier_counts": {
+    "A": {
+      "regular": 23,
+      "tail": 0,
+      "ultra": 1
+    },
+    "B": {
+      "regular": 7,
+      "tail": 20,
+      "ultra": 19
+    }
+  },
+  "b_estimated_hours": 9.68201958472686,
+  "b_upper_scenario_hours": 22.48284701481545,
+  "interpolation_error_factor": 2.8016458795642367,
+  "extrapolation_error_factor": 14.66087153192047,
+  "schedule_sha256": "96f3352d48e80881c31e35c4eeac8c10f25a3051748f6f89938405ad2ad3d439",
+  "stock_result_float_roundtrip_exact": true
+}

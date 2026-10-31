@@ -1,0 +1,16 @@
+{
+  "schema_version": "sse-factor-capacity-baseline-v1",
+  "account": "wenjie",
+  "root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5",
+  "quota_bytes": 644245094400,
+  "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+  "baseline_account_bytes": 350198229072,
+  "baseline_observed_epoch": 1793466072.696265,
+  "baseline_source": "initial native accountinfo response in this chat before the first campaign object publication",
+  "other_active_tasks_observed": 0,
+  "additional_account_reserve_bytes": 110000000000,
+  "migration_peak_bytes": 8589934592,
+  "fault_reserve_bytes": 64000000000,
+  "units": "bytes",
+  "content_sha256": "48509a9751ff5287615a8440398e4b781e7939b2645bb9db13cd8562381f1877"
+}

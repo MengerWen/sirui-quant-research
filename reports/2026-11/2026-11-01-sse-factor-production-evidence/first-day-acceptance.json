@@ -1,0 +1,220 @@
+{
+  "passed": true,
+  "date": "2024-01-02",
+  "columns": 340,
+  "stock_days": 2257,
+  "computed": 2254,
+  "d9": {
+    "censored_node_fraction": 0.0062859439367844204,
+    "censored_nodes": 8931,
+    "censored_positive_count_numerator": 462.123981691705,
+    "censored_positive_numerator_fraction": 0.005726291930932625,
+    "nodes": 1420789,
+    "passed": true,
+    "positive_count_numerator": 80702.13451664525
+  },
+  "special_positive_gap_edges": 0,
+  "receipt_sha256": "f09b0ad4d8525a1dee5b41cce8279aec620ee08454e0e76c1bbc7e851852b94b",
+  "scientific_audit": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/old256/days/2024-01-02/A-qualification-r01/acceptance.json",
+    "sha256": "2749a446aaa209c6f6785aa04d844626043e48141aade05d633aa0851bfb005a"
+  },
+  "persistent_readback_exact": true,
+  "hot_release": {
+    "date": "2024-01-02",
+    "files": [
+      {
+        "name": "clock.json",
+        "bytes": 245087,
+        "sha256": "300c5e08ce35d8a45b2b758817281015f92bdb1cd9428ac3d7172745b33a51bc"
+      },
+      {
+        "name": "equity-2024-01-02-channel-1.npz",
+        "bytes": 2718065,
+        "sha256": "52a1c3801b17e3c7c848034c167d9f235a947def655f143a7e83f577008b0616"
+      },
+      {
+        "name": "equity-2024-01-02-channel-1.npz.json",
+        "bytes": 1391,
+        "sha256": "b622c3a61033111ac56db5e5ccdb7c643c64a95228084f76bed83b19efd712bb"
+      },
+      {
+        "name": "equity-2024-01-02-channel-2.npz",
+        "bytes": 2695128,
+        "sha256": "4c8ee45af6efd2eaba14a12329f62695ee1873ae21d9e191965855b4f40d57b0"
+      },
+      {
+        "name": "equity-2024-01-02-channel-2.npz.json",
+        "bytes": 1390,
+        "sha256": "f4d1a6882695565ce3655a0e0d310b3e164263a5fcbb9393c209d271ba004ffb"
+      },
+      {
+        "name": "equity-2024-01-02-channel-3.npz",
+        "bytes": 2756840,
+        "sha256": "d1377bbc07ee0faa03cb835abd66bf8006f7d84475b9d1c6e070319fa38225dc"
+      },
+      {
+        "name": "equity-2024-01-02-channel-3.npz.json",
+        "bytes": 1390,
+        "sha256": "2650f691070d9aafa4387396fa84062159685605653a227141f9207e410ce106"
+      },
+      {
+        "name": "equity-2024-01-02-channel-4.npz",
+        "bytes": 1210315,
+        "sha256": "2da439f33b13f50d2af3378886a0c3d9bc5ac1dd4a8b5e68f013986851f16cd9"
+      },
+      {
+        "name": "equity-2024-01-02-channel-4.npz.json",
+        "bytes": 1382,
+        "sha256": "3f5fcc3473fab647c9f681b0809230603bef604c67002882e06031628766f8d7"
+      },
+      {
+        "name": "equity-2024-01-02-channel-5.npz",
+        "bytes": 2506233,
+        "sha256": "a65c300c6b37741c0609a42153684a7de7429a66778e3a00ce6df6f04e7db685"
+      },
+      {
+        "name": "equity-2024-01-02-channel-5.npz.json",
+        "bytes": 1391,
+        "sha256": "fc83e554433e560b43e6e8c0274f90b4998f807b27a3ea89da76ad4f86440e6a"
+      },
+      {
+        "name": "equity-2024-01-02-channel-6.npz",
+        "bytes": 2582200,
+        "sha256": "6125b8fbe36f1245c651024f167f699acabb7ef70cd1a2932dcf1f6deb45ccd2"
+      },
+      {
+        "name": "equity-2024-01-02-channel-6.npz.json",
+        "bytes": 1391,
+        "sha256": "8e4402d1a88e74a2cdb60c5508a523469a2cda77f07f027ed6b75747e89990ee"
+      }
+    ],
+    "released_logical_bytes": 14722203,
+    "persistent_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2024-01-02"
+  },
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-first-day-r01_20261031T183229Z_e50004d4ad684443b0078e2abd48fafe.json",
+    "resource_usage": {
+      "average_effective_cores": 10.28476499659026,
+      "cpu_system_seconds": 66.728059,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2143.384817,
+      "cpu_user_seconds": 2076.656759,
+      "io_read_bytes": 26337280,
+      "io_read_operations": 571168,
+      "io_write_bytes": 451395,
+      "io_write_operations": 605615,
+      "memory_current_end_bytes": 34570240,
+      "memory_peak_bytes": 13196304384,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 208.4038689956069
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  },
+  "round_archive": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-qualification-r01/complete.json",
+      "sha256": "1c7e7c320f31c491444b3235b8dfafbb4b348a017da98bf9a5ff3fac18d470cc"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-qualification-r01/pipeline.json",
+      "sha256": "57f243929fb8e1d0efd842e704f436d3106bf730fcf5cb41a8bbd2ec204f1fe2"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-qualification-r01/progress.json",
+      "sha256": "b3a8405ba0de0de176ac06639b8383464cc2021c2790ee3b4f36866590af41d9"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-qualification-r01/days/2024-01-02.json",
+      "sha256": "51e08c177bef3f96f029cdd4ddb49fdba9b5d173e67b3f2aad26ec7b221f14b8"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-qualification-r01/hot_release/2024-01-02.json",
+      "sha256": "dd666b285dff40c6666d9dad8f286e376d5ee7b7a2be31b5af3d3ba1af2b1a80"
+    }
+  ],
+  "revision": "293be7f8d177ab164fcff306a15c3ab111b41e81"
+}

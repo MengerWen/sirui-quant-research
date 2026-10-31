@@ -1,0 +1,62 @@
+{
+  "schema_version": "sse-campaign-prelaunch-acceptance-v1",
+  "observed_epoch": 1793471357.6448064,
+  "revision": "293be7f8d177ab164fcff306a15c3ab111b41e81",
+  "checks": {
+    "scientific_correctness": {
+      "status": "passed",
+      "evidence": [
+        "H4 three-day and P75 independent acceptance",
+        "two actual tail stock acceptances",
+        "reuse-600930-acceptance.json"
+      ],
+      "scoring_sources_unchanged_since": "3deaf65f"
+    },
+    "execution_identity": {
+      "status": "passed",
+      "evidence": "runtime-and-schedule.json; source-restoration.json; GitHub target and wenjie main verified",
+      "total_cores": 16,
+      "scope_memory_bytes": 107374182400,
+      "dispatch_memory_bytes": 85899345920,
+      "parser_cores": 4,
+      "swap_bytes": 0
+    },
+    "full_period_scale": {
+      "status": "passed",
+      "days": 601,
+      "stock_days": 1370521,
+      "a_days": 564,
+      "b_days": 37,
+      "tails": 70,
+      "serial_ultra_stock_admission": true,
+      "evidence": "tail-schedule.json"
+    },
+    "continuous_stability": {
+      "status": "passed_for_existing_three_day_scope",
+      "evidence": "prior three-day-r03 and recovery receipts",
+      "full_601_day_residency": "unverified; observed progressively in production",
+      "new_daily_method_publication": {
+        "status": "passed",
+        "evidence": "first-day-acceptance.json"
+      }
+    },
+    "recovery_and_capacity": {
+      "status": "passed",
+      "evidence": "campaign-capacity.json; initial-state.json; source-restoration.json; reuse-600930-acceptance.json"
+    },
+    "time": {
+      "status": "record_only",
+      "ordinary_baseline_hours": 42.72,
+      "b_tail_point_hours": 9.68201958472686,
+      "b_upper_scenario_hours": 22.48284701481545,
+      "trading_freeze": "actual intervals counted; normal 08:50-09:35 weekdays",
+      "fixed_eta_kill": false
+    }
+  },
+  "next_step": "run full A using frozen preflight and reuse accepted first date",
+  "stop_conditions": [
+    "company stop request",
+    "scientific inconsistency requiring frozen definition changes",
+    "unrecoverable capacity or environment failure"
+  ]
+}

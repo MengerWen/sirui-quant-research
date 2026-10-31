@@ -1,0 +1,75 @@
+{
+  "passed": true,
+  "revision": "293be7f8d177ab164fcff306a15c3ab111b41e81",
+  "observed_epoch": 1793471178.2619185,
+  "probe_sha256": "a46777d9633b76c6ba69e4411df9ab4646c644f8de7e42f579bfa6f1c84df532",
+  "guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-reuse-600930-r01_20261031T181305Z_6b31f1aa29114e628b2aa6f54a7affc5.json",
+    "sha256": "ecffb3f47de5a5059831ff4d2172ca81f454448e34a0cd59ee5bf04ca7c39b0d",
+    "resources": {
+      "average_effective_cores": 1.6124475643818084,
+      "cpu_system_seconds": 65.782957,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 894.814553,
+      "cpu_user_seconds": 829.031596,
+      "io_read_bytes": 28119040,
+      "io_read_operations": 359743,
+      "io_write_bytes": 10217147,
+      "io_write_operations": 579849,
+      "memory_current_end_bytes": 55873536,
+      "memory_peak_bytes": 27728052224,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 554.9417995139956
+    }
+  },
+  "scientific_fields_equal": {
+    "factor_values_sha256": true,
+    "factor_column_count": true,
+    "factor_nan_count": true,
+    "status": true,
+    "reason": true,
+    "input_rows": true,
+    "events": true,
+    "orders": true,
+    "audit": true,
+    "pair_counts": true,
+    "special_positive_gap_edges": true,
+    "censoring": true
+  },
+  "factor_values_sha256": "365f374ba3bb2b8a63c74fe56199b6d00d9cbec1c541212102c9f1844ca19a27",
+  "bbo_side_hits": [
+    {
+      "specification": 0,
+      "side": "B",
+      "checkpoint_key": "b7a977af0f11d008ac9c4691ba5259352abb4e7870786ea467cfa973c7d6a515",
+      "reused": true
+    },
+    {
+      "specification": 0,
+      "side": "S",
+      "checkpoint_key": "c8d6e550c064fb5d251e2bcd10b1ce5a7ac7b4bfd34de2619522ad0aa506a510",
+      "reused": true
+    },
+    {
+      "specification": 1,
+      "side": "B",
+      "checkpoint_key": "06f789392179a41c18fd724183131e18fcc47b6d3a52329872346287c1c370c9",
+      "reused": true
+    },
+    {
+      "specification": 1,
+      "side": "S",
+      "checkpoint_key": "2237b3f564ec3d5e133fe6a0ec220a356c390001a5ea1d67c63f639646ae8d8e",
+      "reused": true
+    }
+  ],
+  "f40": {
+    "requested_keys": [
+      "3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827"
+    ],
+    "reused_keys": [
+      "3dc01a84875ae9572e1a0c91e9905e86e7c5c0650e61b96e1aad92b566ba1827"
+    ]
+  },
+  "stock_wall_seconds": 473.5966467168182
+}
