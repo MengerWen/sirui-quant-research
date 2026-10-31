@@ -1,0 +1,530 @@
+{
+  "schema_version": "sse-calibration-overrun-review-v1",
+  "review_date_shanghai": "2026-10-31",
+  "review_scope": "historical evidence analysis only; no server computation or new scientific validation",
+  "referenced_thread_id": "01a1885a-f91c-7780-8b2e-10b144abb4cf",
+  "thread_read_tool_status": "read_thread attempted twice; tool rejected oversized single turn; raw local session used for historical messages",
+  "raw_session": {
+    "path": "C:\\Users\\19927\\.codex\\sessions\\2026\\10\\29\\rollout-2026-10-29T23-50-25-01a1885a-f91c-7780-8b2e-10b144abb4cf.jsonl",
+    "sha256": "2d48293ef8548c127915c593156d23a21bf8e868dc6bb6f79ae57c878b21205b",
+    "lines": 13097,
+    "turn_contexts": [
+      {
+        "timestamp": "2026-10-29T15:51:15.484Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-29T23:56:41.240Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-30T00:56:05.254Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-30T03:27:56.994Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-30T11:20:28.644Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-30T14:45:21.158Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-10-30T18:47:38.142Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    ]
+  },
+  "source_repository_head_at_review": "24447dc4655241d777c620dabea5e7b792721ee7",
+  "sources": [
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/cumulative-run-timing.json",
+      "sha256": "482e9297f9d89e4fa576e7b8a77350edc41e30571eefb38c140b06d68626f30a"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/first-attempt-final.json",
+      "sha256": "ba979710b1c486dd6ed9cb298a77c10992306f3ab1c4ae6af0ca15eaeb736a1f"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/final-acceptance.json",
+      "sha256": "8f606bab84db0acc434d1051f9e2e2af2cf278d68c15eb54e108813309910802"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/allocator-comparison-result.json",
+      "sha256": "4777a0de9320b403816231b335c84069f5e444fa6015f5f4cffa6586c5b0bf35"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/f40-match-coverage-after-r08.json",
+      "sha256": "f3fa791c0e3b77f63295f9dc03bca213a7b0a4ec3b542da2dfda5c3b91daec1c"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/admission-probe-result.json",
+      "sha256": "99fa1e0d20740eba6daa6a5326d992837bb71e2b0c7f13a435d749f37dfa42eb"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/admission-probe-batch-result.json",
+      "sha256": "5771292ee98dedc30e3e950297d7f3542a69375c263a6b4dcc01baa2a50324bc"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/admission-real-result.json",
+      "sha256": "2db598f487206b2576f28bee2de69aef4a97fb31ff77d75d4eadcea9e9930dc7"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/exclusive-600930-telemetry-proof.json",
+      "sha256": "adf6a7b61a6bf61c61fa3852697a9cbd2f3ec1081631accc4a584edbdd4dd243"
+    },
+    {
+      "path": "reports/2026-10/2026-10-29-sse-h2-h3-r11-evidence/r11-public-copy-v6-review-r01.log.txt",
+      "sha256": "16e8643ff5707c7e7d5e0c0f33426904e6e2fd331868b62a3d8716b9728388b4"
+    }
+  ],
+  "forecast": {
+    "hours": 12.60971857752621,
+    "passed": false,
+    "cpu_seconds": 595259.4480587019,
+    "distinct_dates": [
+      "2024-02-22",
+      "2025-02-10",
+      "2026-06-10"
+    ],
+    "repetitions": 6,
+    "kernel_wall_seconds": 14225.902115347337,
+    "structural_wall_seconds": 20146.928150895226,
+    "f40_wall_seconds": 9571.163699146806,
+    "structural_freeze_wall_seconds": 1042.6100328558437,
+    "sample_proxy_maximum_leave_one_out_relative_error": {
+      "kernel": 0.19205821287963265,
+      "structural": 0.18296815151013535
+    }
+  },
+  "runs": [
+    {
+      "label": "initial",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\first-attempt-final.json",
+      "evidence_file_sha256": "ba979710b1c486dd6ed9cb298a77c10992306f3ab1c4ae6af0ca15eaeb736a1f",
+      "revision": "17e9a30313398c4799b308644e207b0b60343889",
+      "started_utc": "2026-10-29T15:57:07.532105Z",
+      "ended_utc": "2026-10-29T20:16:28.481089Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 15560.621694209054,
+      "scope_cpu_seconds": 198659.899476,
+      "average_effective_cores": 12.766835630348371,
+      "memory_peak_bytes": 81610199040,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 15560.399992700666,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume02",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-02-final.json",
+      "evidence_file_sha256": "e91b57384bfb8d60035df31e8474637e9e0feaf075e83054acdbc49e50811b30",
+      "revision": "8d774eba2517932ce80c12e8e099429d56eb6831",
+      "started_utc": "2026-10-29T20:49:37.292904Z",
+      "ended_utc": "2026-10-29T20:54:37.440021Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 299.9535805694759,
+      "scope_cpu_seconds": 94.276715,
+      "average_effective_cores": 0.3143043494297059,
+      "memory_peak_bytes": 5977731072,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 299.59449901245534,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume03",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-03-final.json",
+      "evidence_file_sha256": "4b79097a9b92d702afff5654cfe13ba8ac065aa4e47dd683e0eca87e8cfc8b39",
+      "revision": "0ba257978ad65cb3cc5e446a70852212ec8365f1",
+      "started_utc": "2026-10-29T21:01:06.646386Z",
+      "ended_utc": "2026-10-29T22:56:46.510051Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 6939.361848497763,
+      "scope_cpu_seconds": 83944.774876,
+      "average_effective_cores": 12.09690122935042,
+      "memory_peak_bytes": 82636124160,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 6939.301174731925,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume04",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-04-final.json",
+      "evidence_file_sha256": "8b7e7d6ea4c33bef69a349525624a8449709d17bca616e87188b8e46352bada8",
+      "revision": "03d0213eaa01786bbd6540caf351c4e0000072aa",
+      "started_utc": "2026-10-29T23:38:12.462049Z",
+      "ended_utc": "2026-10-30T02:18:35.928300Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 9623.22540404275,
+      "scope_cpu_seconds": 81048.153177,
+      "average_effective_cores": 8.422140163416664,
+      "memory_peak_bytes": 84268683264,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 6922.966567132622,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume05",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-05-final.json",
+      "evidence_file_sha256": "f7ba4a1e81f26651d2019b51b87a6c90f84015e79105cb2be00fbad5df1889d5",
+      "revision": "5118eddfed9be94a12c447aa4f123e4043dbabaf",
+      "started_utc": "2026-10-30T02:42:24.023353Z",
+      "ended_utc": "2026-10-30T03:46:15.426227Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 3831.2735166177154,
+      "scope_cpu_seconds": 29558.610233,
+      "average_effective_cores": 7.715087451938076,
+      "memory_peak_bytes": 83447230464,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 3831.163246171549,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume06",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-06-final.json",
+      "evidence_file_sha256": "4701c456c8c867260156496bf939509a419ff3d39ef780fb1561e28f5c5a8aa5",
+      "revision": "a41de8182af16fac1320525e7c62139ffda23848",
+      "started_utc": "2026-10-30T04:21:55.342684Z",
+      "ended_utc": "2026-10-30T08:51:14.623292Z",
+      "exit_code": 137,
+      "scope_wall_seconds": 16157.099649516866,
+      "scope_cpu_seconds": 187788.997091,
+      "average_effective_cores": 11.622692263126279,
+      "memory_peak_bytes": 107374182400,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 7,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": null,
+      "termination_reason": "memory_max_guard_cleanup",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume07",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-07-final.json",
+      "evidence_file_sha256": "76ce7cd42fbce11de0624dc94d02d4eabc40837ca2668ffad9b76dadc66e32f5",
+      "revision": "5f371e43df90f7b8fc41b89bde52d45e5a400907",
+      "started_utc": "2026-10-30T09:13:06.734694Z",
+      "ended_utc": "2026-10-30T10:58:36.105080Z",
+      "exit_code": 137,
+      "scope_wall_seconds": 6327.434064058587,
+      "scope_cpu_seconds": 7870.164673,
+      "average_effective_cores": 1.2438161493779145,
+      "memory_peak_bytes": 107374284800,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 98,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": null,
+      "termination_reason": "memory_max_guard_cleanup",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume08",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-08-final.json",
+      "evidence_file_sha256": "37625a66d27e76bf689c1a15afb2b64a0c0910839ec7e8680a05044b4e92aff0",
+      "revision": "54f0d32b32ba337664847b612db658e8fd84201f",
+      "started_utc": "2026-10-30T11:35:48.064743Z",
+      "ended_utc": "2026-10-30T12:51:09.883812Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 4520.627746526152,
+      "scope_cpu_seconds": 19156.778789,
+      "average_effective_cores": 4.237636864420192,
+      "memory_peak_bytes": 68350214144,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 4520.231215102598,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "exclusive_day",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\exclusive-monitor-20261030-2312.json",
+      "evidence_file_sha256": "263a362d1a0879b3be524c319c4decf6b678647e4ddf648cf1890d8bffd31aaf",
+      "revision": "f0396042fd4048d1758f84ac7f5abae5d3828062",
+      "started_utc": "2026-10-30T14:00:14.638944Z",
+      "ended_utc": "2026-10-30T15:12:15.184979Z",
+      "exit_code": 0,
+      "scope_wall_seconds": 4319.60158963874,
+      "scope_cpu_seconds": 4312.563294,
+      "average_effective_cores": 0.998370614628992,
+      "memory_peak_bytes": 102232887296,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 4319.314558586106,
+      "termination_reason": null,
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "resume09",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\resume-09-final.json",
+      "evidence_file_sha256": "2ee589a8787c4fbce3764d22ba36d3fb3dab5db16ce3d5ae79087be26ac6031f",
+      "revision": "f0396042fd4048d1758f84ac7f5abae5d3828062",
+      "started_utc": "2026-10-30T15:13:35.202618Z",
+      "ended_utc": "2026-10-30T18:08:16.620034Z",
+      "exit_code": 1,
+      "scope_wall_seconds": 10478.109869467095,
+      "scope_cpu_seconds": 30559.605195,
+      "average_effective_cores": 2.916518873699711,
+      "memory_peak_bytes": 74373255168,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 10478.06462752074,
+      "termination_reason": "command_nonzero_exit",
+      "guard_values_reconciled": true
+    },
+    {
+      "label": "finalization",
+      "evidence_path": "reports\\2026-10\\2026-10-29-sse-17e9a303-formal-calibration-evidence\\final-acceptance.json",
+      "evidence_file_sha256": "8f606bab84db0acc434d1051f9e2e2af2cf278d68c15eb54e108813309910802",
+      "revision": "9d0ce34670362b28454d26d5db68a18424768f5b",
+      "started_utc": "2026-10-30T18:54:30.488461Z",
+      "ended_utc": "2026-10-30T19:18:22.871603Z",
+      "exit_code": 0,
+      "scope_wall_seconds": 1432.2583983689547,
+      "scope_cpu_seconds": 3455.518884,
+      "average_effective_cores": 2.41263649627408,
+      "memory_peak_bytes": 31691231232,
+      "swap_peak_bytes": 0,
+      "memory_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "business_active_wall_seconds": 1432.154833348468,
+      "termination_reason": null,
+      "guard_values_reconciled": true
+    }
+  ],
+  "totals": {
+    "natural_seconds": 98475.339498,
+    "scope_wall_seconds": 79489.56736151315,
+    "scope_cpu_seconds": 646449.342403,
+    "outside_included_scopes_seconds": 18985.77213648685,
+    "inter_scope_timestamp_gaps_seconds": 18974.693951,
+    "timestamp_vs_monotonic_residual_seconds": 11.07818548684736,
+    "scope_effective_cores": 8.13250548292699,
+    "whole_natural_interval_effective_cores_included_scopes_only": 6.564580997622548,
+    "failed_scopes": 9,
+    "successful_scopes": 2,
+    "natural_to_forecast_ratio": 2.1692998779861,
+    "scope_to_forecast_ratio": 1.7510648824115043,
+    "cpu_to_forecast_ratio": 1.0859959375886292,
+    "scope_wall_excess_to_forecast_seconds": 34094.580482418794,
+    "kernel_wall_excess_to_forecast_ratio": 0.06889445059389332
+  },
+  "inter_scope_gaps": [
+    {
+      "after": "initial",
+      "before": "resume02",
+      "seconds": 1988.811815
+    },
+    {
+      "after": "resume02",
+      "before": "resume03",
+      "seconds": 389.206365
+    },
+    {
+      "after": "resume03",
+      "before": "resume04",
+      "seconds": 2485.951998
+    },
+    {
+      "after": "resume04",
+      "before": "resume05",
+      "seconds": 1428.095053
+    },
+    {
+      "after": "resume05",
+      "before": "resume06",
+      "seconds": 2139.916457
+    },
+    {
+      "after": "resume06",
+      "before": "resume07",
+      "seconds": 1312.111402
+    },
+    {
+      "after": "resume07",
+      "before": "resume08",
+      "seconds": 2231.959663
+    },
+    {
+      "after": "resume08",
+      "before": "exclusive_day",
+      "seconds": 4144.755132
+    },
+    {
+      "after": "exclusive_day",
+      "before": "resume09",
+      "seconds": 80.017639
+    },
+    {
+      "after": "resume09",
+      "before": "finalization",
+      "seconds": 2773.868427
+    }
+  ],
+  "restart_pre_match_lower_bounds": [
+    {
+      "run": "resume07",
+      "snapshot_utc": "2026-10-30T10:49:51Z",
+      "elapsed_seconds": 5804.265306,
+      "evidence_path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-1849.json",
+      "evidence_sha256": "7aeb280b60c27d04495061396dddbc810beeccf1bcb379ee2aa2398ab559b995",
+      "boundary": "restart through snapshot with current episode/anchor completed and no current match admission; includes inventory, signed receipt verification, freezes and preceding F40 cache/reduction work"
+    },
+    {
+      "run": "resume08",
+      "snapshot_utc": "2026-10-30T12:23:55Z",
+      "elapsed_seconds": 2886.935257,
+      "evidence_path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261030-2023.json",
+      "evidence_sha256": "250dac92be834fb806e5dde3e0f98daeebb05a9f060357e3a5d2874a22506e04",
+      "boundary": "restart through snapshot with current episode/anchor completed and no current match admission; includes inventory, signed receipt verification, freezes and preceding F40 cache/reduction work"
+    },
+    {
+      "run": "resume09",
+      "snapshot_utc": "2026-10-30T17:07:19Z",
+      "elapsed_seconds": 6823.797382,
+      "evidence_path": "reports/2026-10/2026-10-29-sse-17e9a303-formal-calibration-evidence/monitor-20261031-0107.json",
+      "evidence_sha256": "f04c64d36292d557d74132e82ffa4bdd12a3362f4e3f2a3b0822f0f324855107",
+      "boundary": "restart through snapshot with current episode/anchor completed and no current match admission; includes inventory, signed receipt verification, freezes and preceding F40 cache/reduction work"
+    }
+  ],
+  "restart_pre_match_lower_bound_seconds": 15514.997945,
+  "restart_pre_match_lower_bound_caution": "Subset of scope wall time; not additive to gaps or scope excess and not exclusively wasted I/O. Lower bounds do not reconstruct a no-failure full-period wall time.",
+  "first_pass_kernel": {
+    "dates": 601,
+    "active_wall_seconds": 15205.987825786695,
+    "cpu_seconds": 196460.640825,
+    "average_effective_cores": 12.91995252632237,
+    "dates_per_hour": 142.28605367754622
+  },
+  "final_acceptance": {
+    "dates": 601,
+    "stock_days": 1370521,
+    "timing_only": false,
+    "f40_stages": {
+      "episode": 601,
+      "anchor": 601,
+      "cost": 601,
+      "match_1": 601
+    },
+    "monthly_d9_passed": 30,
+    "runtime_file_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+    "scientific_code_sha256": "b9d1dbf73ece562681f1ffada6ee2fef3effd4da3aa7355dd7b89cda5bc8c854",
+    "coordinator_scientific_sha256": "845f8ea37ae1565ebf71b448bc0155288f446dd0b8f9d8f2c6f664e62d78ffff"
+  },
+  "artifact_lifecycle": {
+    "task": "沪市17e9a303定参超时复盘",
+    "consumers": "后续定参运行准备、工期估算与故障恢复复核",
+    "retention_source": "Git main 中的复盘报告与本证据摘要；原逐轮证据保持原位",
+    "new_files": 2,
+    "logical_byte_budget": 65536,
+    "temporary_files_created": 0,
+    "new_worktrees": 0,
+    "server_writes": 0,
+    "review_event": "后续定参前核对适用性",
+    "deletion": "无本任务临时载荷；原定参正式产物保留义务不变"
+  }
+}
