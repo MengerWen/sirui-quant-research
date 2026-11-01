@@ -1,0 +1,145 @@
+{
+  "status": "accepted",
+  "dates": [
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24"
+  ],
+  "immutable_control_objects": 25,
+  "bound_panel_artifacts": 20,
+  "immutable_control_sha256_unchanged": true,
+  "panel_sha256": {
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/old256/days/2026-09-21/incremental-bulk-r01/factors.parquet": "e0f573c70d5a46170d9666cb4838fb5187583243fa82ccc1a4324ddb6b391804",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-buy24/days/2026-09-21/incremental-bulk-r01/factors.parquet": "43820f70cbdaaf31abdc8fdfb2db6b5c51c72f818a62cca43d3c032b82f43a4a",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-sell24/days/2026-09-21/incremental-bulk-r01/factors.parquet": "1856ad41ca16c916d550e6381877d21ec16682f29df86397c57c4e605ac88b4d",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/depth24/days/2026-09-21/incremental-bulk-r01/factors.parquet": "dcd565ac446494d5164531db74ce596ee8130641c429bdb926e39c74cf34fa68",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/model328/shards/date=2026-09-21.parquet": "8ab566335205dccb585b3819e5befcedb93d185e1be6cce5bf9c281d83f3844a",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/old256/days/2026-09-22/incremental-bulk-r01/factors.parquet": "087f7008a77126f16edda0d6515df59191d89072631e173d50d4087b6c717126",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-buy24/days/2026-09-22/incremental-bulk-r01/factors.parquet": "87ddb095fb5b0e8a36bb39e999afc67703f625993d47a897a6703ea55a232c90",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-sell24/days/2026-09-22/incremental-bulk-r01/factors.parquet": "0a6df79bf0cd0fadd24e3cdbe7733080075a62dcb126a76c213d65e0e5ed23bb",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/depth24/days/2026-09-22/incremental-bulk-r01/factors.parquet": "96de3908247e409f1d2a235e1e7b6b0ad6db4854ded072e64ee5969a6405dc26",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/model328/shards/date=2026-09-22.parquet": "d46a1b8a4a9c75877b3105b17052a2242434f0cfe2da20f6d36be4ba6babdc0b",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/old256/days/2026-09-23/incremental-bulk-r01/factors.parquet": "fac5a6327b366c7b13582cf8584334b0f6be4363b63178b7e7dfe66a2e3e3128",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-buy24/days/2026-09-23/incremental-bulk-r01/factors.parquet": "1b270dd75ce0d7a1c87e92e094f89f819d0cdf4befc7ff24e97db28b17184389",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-sell24/days/2026-09-23/incremental-bulk-r01/factors.parquet": "037dc16cd57d831174ff3eb8d4287017b227002858c24b81ce1f4f024357ff57",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/depth24/days/2026-09-23/incremental-bulk-r01/factors.parquet": "4bfd6ca22428e2ea25f46b8c0f93e426c9c7067130e37fc50a58d4887c51ba8f",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/model328/shards/date=2026-09-23.parquet": "489225a544596f1354cce7429d760eb63e294e20f5002cb4774205ae395ee1d7",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/old256/days/2026-09-24/incremental-bulk-r01/factors.parquet": "ee98629d0a5ad97a2321cb62aab5e90972315e8c85d149f781af8c0e1681a602",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-buy24/days/2026-09-24/incremental-bulk-r01/factors.parquet": "27bbecfddfd00ce956a85770a68621e5cfa79ed3a8bfb37a999cff61ab0d9749",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/cancel-sell24/days/2026-09-24/incremental-bulk-r01/factors.parquet": "d86c886a187eed797afbb4a2696b0c84ac957847d43974da0d35c338b2cf73d9",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/depth24/days/2026-09-24/incremental-bulk-r01/factors.parquet": "28739199597cb4d6710698a487c78d70427f3d1b817f1a879a6b40d8bbca5629",
+    "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank/model328/shards/date=2026-09-24.parquet": "13c0f43a558f6db9f5c310baee94ccfad16c28a8361f024e3a883738a48b7344"
+  },
+  "measured_new_dates": 0,
+  "new_stock_factor_log_records": 0,
+  "fresh_pipeline_resources": {
+    "active_wall_seconds": 1201.3499992210418,
+    "average_effective_cores": 11.687303144881943,
+    "cpu_seconds": 14040.541624000001,
+    "resources": {
+      "cpu_cores": 16.0,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 41443909632,
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse80-pilot-bulk-r01-c113bf19.scope",
+      "swap_current_bytes": 0
+    }
+  },
+  "resume_pipeline_resources": {
+    "active_wall_seconds": 18.157066138461232,
+    "average_effective_cores": 0.5400804251755101,
+    "cpu_seconds": 9.806276,
+    "resources": {
+      "cpu_cores": 16.0,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 570609664,
+      "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse80-pilot-bulk-resume-r01-3a04d92b.scope",
+      "swap_current_bytes": 0
+    }
+  },
+  "resumed_native_progress_sha256": "08a414d53733b21a446a290782f9eb0a098320384fef3afb6fcf4efe2786816f",
+  "controller_exit": {
+    "exit_codes": [
+      0
+    ],
+    "error": null,
+    "request_sha256": "988b4138b5ca5de428a095fe68f5c7cfced4601c661de9bf7039fd8f2260aa7f",
+    "utc": "2026-11-01T10:44:17.443296+00:00"
+  },
+  "worker_shutdown_observations": [
+    {
+      "utc": "2026-11-01T10:31:09.662666+00:00",
+      "event": "after_worker_shutdown",
+      "date": "2026-09-22",
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse80-pilot-bulk-r01-c113bf19.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 41443909632,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16.0,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_current_bytes": 5630193664,
+        "memory_stat": {
+          "anon": 5547261952,
+          "file": 55750656,
+          "shmem": 1937408,
+          "slab": 1439088
+        }
+      }
+    },
+    {
+      "utc": "2026-11-01T10:40:22.182718+00:00",
+      "event": "after_worker_shutdown",
+      "date": "2026-09-24",
+      "resources": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse80-pilot-bulk-r01-c113bf19.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 41443909632,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16.0,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        },
+        "memory_current_bytes": 7653355520,
+        "memory_stat": {
+          "anon": 7529353216,
+          "file": 91115520,
+          "shmem": 3661824,
+          "slab": 1831240
+        }
+      }
+    }
+  ]
+}

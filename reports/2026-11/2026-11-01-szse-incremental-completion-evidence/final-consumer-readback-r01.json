@@ -1,0 +1,28 @@
+{
+  "status": "accepted",
+  "date": "2026-10-30",
+  "stock_days": 2908,
+  "factors": 344,
+  "columns": [
+    "date",
+    "code"
+  ],
+  "duplicate_stock_keys": 0,
+  "published": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/result-collection-final.json",
+      "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+      "bytes": 71416
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/final-native-audit-r01.json",
+      "sha256": "5a25ec62cfc865e8a37775acbec2076ac98b27ea7fc29bdd376713263cc1739f",
+      "bytes": 31814
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/final-performance-r01.json",
+      "sha256": "ee2a59c0529e1ca5b604b2a86a1cbdbc1e9e108a92337c406f2b4d8c92482f89",
+      "bytes": 14866
+    }
+  ]
+}

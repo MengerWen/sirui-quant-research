@@ -1,0 +1,75 @@
+{
+  "Utc": "2026-11-01T08:45:34.6499082Z",
+  "DeletedFiles": 293.0,
+  "DeletedLogicalBytes": 3563387.0,
+  "Checks": [
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\entry-data",
+      "Exists": false,
+      "Files": 20,
+      "Bytes": 9755.0
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\green-data",
+      "Exists": false,
+      "Files": 17,
+      "Bytes": 133729.0
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\heavy-admission-data",
+      "Exists": false,
+      "Files": 118,
+      "Bytes": 1638300.0
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\red-data",
+      "Exists": false,
+      "Files": 5,
+      "Bytes": 19371.0
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\resource-green-data",
+      "Exists": false,
+      "Files": 16,
+      "Bytes": 121302.0
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\shard-data",
+      "Exists": false,
+      "Files": 117,
+      "Bytes": 1640930.0
+    }
+  ],
+  "RetainedReceipts": [
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\entry-regression.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\heavy-admission.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\regression-green.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\regression-red.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\resource-binding-green.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\resource-binding-red.log.json",
+      "Unchanged": true
+    },
+    {
+      "Path": "D:\\MG\\_TaskRuntime\\sirui\\szse-incremental-completion-01a195fc\\shard-regression.log.json",
+      "Unchanged": true
+    }
+  ],
+  "PhysicalBlockRecoveryMeasured": false,
+  "FailedTargets": []
+}

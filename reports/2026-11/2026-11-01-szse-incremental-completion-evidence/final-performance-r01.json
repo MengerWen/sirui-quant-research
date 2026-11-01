@@ -1,0 +1,353 @@
+{
+  "fresh_runs": [
+    {
+      "stage": "A05-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T131131Z/factor-bank",
+      "start": "2026-11-01T13:11:32.990908Z",
+      "end": "2026-11-01T13:31:50.099214Z",
+      "business_wall_seconds": 1216.4592842180282,
+      "cpu_seconds": 14541.223118,
+      "peak_bytes": 32985862144,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B03-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T193446Z/factor-bank",
+      "start": "2026-11-01T19:34:47.785374Z",
+      "end": "2026-11-01T19:40:49.024431Z",
+      "business_wall_seconds": 360.99103558063507,
+      "cpu_seconds": 3928.216324,
+      "peak_bytes": 37860864000,
+      "guard_exit": 0
+    },
+    {
+      "stage": "pilot-qualification-r03",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T100145Z/factor-bank",
+      "start": "2026-11-01T10:06:37.273470Z",
+      "end": "2026-11-01T10:15:56.345972Z",
+      "business_wall_seconds": 558.7410395611078,
+      "cpu_seconds": 4781.157503,
+      "peak_bytes": 42750660608,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A02-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T113729Z/factor-bank",
+      "start": "2026-11-01T11:37:30.809161Z",
+      "end": "2026-11-01T11:43:04.471678Z",
+      "business_wall_seconds": 333.12296856567264,
+      "cpu_seconds": 3601.380888,
+      "peak_bytes": 28032933888,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A04-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T124307Z/factor-bank",
+      "start": "2026-11-01T12:43:09.393812Z",
+      "end": "2026-11-01T13:04:09.937684Z",
+      "business_wall_seconds": 1259.8832610212266,
+      "cpu_seconds": 15325.671967,
+      "peak_bytes": 41367277568,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A10-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T154704Z/factor-bank",
+      "start": "2026-11-01T15:47:05.646707Z",
+      "end": "2026-11-01T17:04:26.251488Z",
+      "business_wall_seconds": 4640.3524237480015,
+      "cpu_seconds": 17861.903427,
+      "peak_bytes": 46419578880,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A02-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T114353Z/factor-bank",
+      "start": "2026-11-01T11:43:54.836230Z",
+      "end": "2026-11-01T12:06:01.366828Z",
+      "business_wall_seconds": 1326.2764192726463,
+      "cpu_seconds": 16310.282793,
+      "peak_bytes": 47421333504,
+      "guard_exit": 0
+    },
+    {
+      "stage": "pilot-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/factor-bank",
+      "start": "2026-11-01T10:20:09.552046Z",
+      "end": "2026-11-01T10:40:23.268582Z",
+      "business_wall_seconds": 1213.4815562982112,
+      "cpu_seconds": 14046.781488,
+      "peak_bytes": 41443909632,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A12-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T173026Z/factor-bank",
+      "start": "2026-11-01T17:30:27.439669Z",
+      "end": "2026-11-01T17:36:23.597191Z",
+      "business_wall_seconds": 355.80000547505915,
+      "cpu_seconds": 3186.423173,
+      "peak_bytes": 23042916352,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A11-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T170503Z/factor-bank",
+      "start": "2026-11-01T17:05:05.166157Z",
+      "end": "2026-11-01T17:10:23.162841Z",
+      "business_wall_seconds": 317.3639402296394,
+      "cpu_seconds": 3119.440376,
+      "peak_bytes": 21753446400,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A13-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T175818Z/factor-bank",
+      "start": "2026-11-01T17:58:20.426325Z",
+      "end": "2026-11-01T18:04:24.152548Z",
+      "business_wall_seconds": 363.17092250846326,
+      "cpu_seconds": 3379.03073,
+      "peak_bytes": 22351691776,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A03-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T120649Z/factor-bank",
+      "start": "2026-11-01T12:06:51.336635Z",
+      "end": "2026-11-01T12:12:36.092349Z",
+      "business_wall_seconds": 344.5186352878809,
+      "cpu_seconds": 3868.205471,
+      "peak_bytes": 27626160128,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A07-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T140054Z/factor-bank",
+      "start": "2026-11-01T14:00:56.286287Z",
+      "end": "2026-11-01T14:06:23.898595Z",
+      "business_wall_seconds": 327.0622370019555,
+      "cpu_seconds": 3519.188995,
+      "peak_bytes": 25277833216,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A06-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T133855Z/factor-bank",
+      "start": "2026-11-01T13:38:56.669751Z",
+      "end": "2026-11-01T14:00:08.635266Z",
+      "business_wall_seconds": 1271.5160738695413,
+      "cpu_seconds": 14972.279641,
+      "peak_bytes": 37481910272,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B02-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T184859Z/factor-bank",
+      "start": "2026-11-01T18:49:00.780884Z",
+      "end": "2026-11-01T18:54:46.490598Z",
+      "business_wall_seconds": 345.0846966318786,
+      "cpu_seconds": 4024.003982,
+      "peak_bytes": 29375090688,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A05-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T130437Z/factor-bank",
+      "start": "2026-11-01T13:04:38.976350Z",
+      "end": "2026-11-01T13:10:54.701170Z",
+      "business_wall_seconds": 375.26409619674087,
+      "cpu_seconds": 4147.412934,
+      "peak_bytes": 32323239936,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A13-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T180512Z/factor-bank",
+      "start": "2026-11-01T18:05:14.189351Z",
+      "end": "2026-11-01T18:15:31.190608Z",
+      "business_wall_seconds": 616.7588022779673,
+      "cpu_seconds": 7028.33096,
+      "peak_bytes": 26982268928,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A08-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T143241Z/factor-bank",
+      "start": "2026-11-01T14:32:42.608982Z",
+      "end": "2026-11-01T14:52:12.867995Z",
+      "business_wall_seconds": 1169.607095491141,
+      "cpu_seconds": 13736.490323,
+      "peak_bytes": 40341463040,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A09-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T145240Z/factor-bank",
+      "start": "2026-11-01T14:52:41.808116Z",
+      "end": "2026-11-01T14:57:46.396137Z",
+      "business_wall_seconds": 304.153333183378,
+      "cpu_seconds": 3268.927054,
+      "peak_bytes": 26139217920,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A09-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T145839Z/factor-bank",
+      "start": "2026-11-01T14:58:40.942963Z",
+      "end": "2026-11-01T15:17:30.345138Z",
+      "business_wall_seconds": 1128.8445558734238,
+      "cpu_seconds": 13213.943839,
+      "peak_bytes": 30883774464,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A11-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T171057Z/factor-bank",
+      "start": "2026-11-01T17:10:58.782462Z",
+      "end": "2026-11-01T17:29:50.400572Z",
+      "business_wall_seconds": 1131.2668554522097,
+      "cpu_seconds": 12833.356599,
+      "peak_bytes": 28488486912,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A01-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T105852Z/factor-bank",
+      "start": "2026-11-01T10:58:52.888587Z",
+      "end": "2026-11-01T11:04:55.084846Z",
+      "business_wall_seconds": 361.95146319642663,
+      "cpu_seconds": 3884.369512,
+      "peak_bytes": 25291096064,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B02-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T185523Z/factor-bank",
+      "start": "2026-11-01T18:55:24.813401Z",
+      "end": "2026-11-01T19:27:21.227147Z",
+      "business_wall_seconds": 1915.7599474601448,
+      "cpu_seconds": 17210.301711,
+      "peak_bytes": 48266178560,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A03-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T121309Z/factor-bank",
+      "start": "2026-11-01T12:13:11.468496Z",
+      "end": "2026-11-01T12:36:10.859162Z",
+      "business_wall_seconds": 1378.7469271197915,
+      "cpu_seconds": 16489.008544,
+      "peak_bytes": 50282225664,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A01-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T111352Z/factor-bank",
+      "start": "2026-11-01T11:13:53.771661Z",
+      "end": "2026-11-01T11:36:52.974658Z",
+      "business_wall_seconds": 1378.9674038495868,
+      "cpu_seconds": 16424.240635,
+      "peak_bytes": 40429158400,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A12-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T173649Z/factor-bank",
+      "start": "2026-11-01T17:36:51.261660Z",
+      "end": "2026-11-01T17:57:30.611934Z",
+      "business_wall_seconds": 1238.9956284798682,
+      "cpu_seconds": 13729.82861,
+      "peak_bytes": 28124954624,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B01-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T182400Z/factor-bank",
+      "start": "2026-11-01T18:24:01.751262Z",
+      "end": "2026-11-01T18:48:16.421760Z",
+      "business_wall_seconds": 1454.2125540208071,
+      "cpu_seconds": 16641.112496,
+      "peak_bytes": 43687022592,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B01-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T181606Z/factor-bank",
+      "start": "2026-11-01T18:16:08.328911Z",
+      "end": "2026-11-01T18:23:26.232540Z",
+      "business_wall_seconds": 437.3379153031856,
+      "cpu_seconds": 4499.065095,
+      "peak_bytes": 34742710272,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A06-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T133230Z/factor-bank",
+      "start": "2026-11-01T13:32:32.458069Z",
+      "end": "2026-11-01T13:38:08.162870Z",
+      "business_wall_seconds": 335.2487060446292,
+      "cpu_seconds": 3494.166728,
+      "peak_bytes": 23642464256,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A04-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T123643Z/factor-bank",
+      "start": "2026-11-01T12:36:45.387525Z",
+      "end": "2026-11-01T12:42:36.505485Z",
+      "business_wall_seconds": 350.77195009216666,
+      "cpu_seconds": 3769.143721,
+      "peak_bytes": 34030026752,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A10-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T151810Z/factor-bank",
+      "start": "2026-11-01T15:18:11.880192Z",
+      "end": "2026-11-01T15:46:26.495969Z",
+      "business_wall_seconds": 1693.947309145704,
+      "cpu_seconds": 4818.137691,
+      "peak_bytes": 44538511360,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A08-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T142647Z/factor-bank",
+      "start": "2026-11-01T14:26:49.265361Z",
+      "end": "2026-11-01T14:32:08.857892Z",
+      "business_wall_seconds": 319.059286814183,
+      "cpu_seconds": 3449.146848,
+      "peak_bytes": 25276436480,
+      "guard_exit": 0
+    },
+    {
+      "stage": "A07-bulk-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T140649Z/factor-bank",
+      "start": "2026-11-01T14:06:50.555262Z",
+      "end": "2026-11-01T14:26:14.577832Z",
+      "business_wall_seconds": 1163.6695265825838,
+      "cpu_seconds": 13637.653317,
+      "peak_bytes": 31740968960,
+      "guard_exit": 0
+    },
+    {
+      "stage": "B03-qualification-r01",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T192752Z/factor-bank",
+      "start": "2026-11-01T19:27:54.081632Z",
+      "end": "2026-11-01T19:34:10.887296Z",
+      "business_wall_seconds": 376.5678318440914,
+      "cpu_seconds": 4126.579044,
+      "peak_bytes": 35905314816,
+      "guard_exit": 0
+    }
+  ],
+  "fresh_business_wall_seconds": 31364.955687697977,
+  "fresh_cpu_seconds": 302866.405537,
+  "weighted_effective_cores": 9.656203839490544,
+  "maximum_scope_peak_bytes": 50282225664,
+  "first_start_utc": "2026-11-01T10:06:37.273470Z",
+  "last_compute_exit_utc": "2026-11-01T19:40:49.024431Z",
+  "production_calendar_seconds": 34451.750961,
+  "new_stock_days": 231961,
+  "all_fresh_compute_exit_zero": true
+}

@@ -1,0 +1,205 @@
+{
+  "status": "complete",
+  "utc": "2026-11-01T19:47:43.600914+00:00",
+  "new_dates": 80,
+  "new_stock_days": 231961,
+  "total_dates": 683,
+  "total_stock_days": 1957362,
+  "columns": 344,
+  "missing_dates": [],
+  "execution_revision": "08e9d370bcebf7db8e9e7faa1eac774b1402dab3",
+  "server_main_clean": true,
+  "own_scope_and_freeze_units_absent": true,
+  "account_summary_bytes": 289282285063,
+  "quota_bytes": 500000000000,
+  "fixed_capacity_peak_bytes": 498773425621,
+  "final_collection": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/result-collection-final.json",
+    "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6"
+  },
+  "retained_hot_caches": [
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T080438Z",
+      "files": 38,
+      "bytes": 970687
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T100145Z",
+      "files": 38,
+      "bytes": 968604
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T102009Z",
+      "files": 131,
+      "bytes": 3277323
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T105852Z",
+      "files": 37,
+      "bytes": 966138
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T111352Z",
+      "files": 127,
+      "bytes": 3267339
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T113729Z",
+      "files": 37,
+      "bytes": 966545
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T114353Z",
+      "files": 126,
+      "bytes": 3270418
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T120649Z",
+      "files": 37,
+      "bytes": 967639
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T121309Z",
+      "files": 127,
+      "bytes": 3271572
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T123643Z",
+      "files": 37,
+      "bytes": 967251
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T124307Z",
+      "files": 127,
+      "bytes": 3267958
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T130437Z",
+      "files": 38,
+      "bytes": 968271
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T131131Z",
+      "files": 126,
+      "bytes": 3272756
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T133230Z",
+      "files": 37,
+      "bytes": 967176
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T133855Z",
+      "files": 127,
+      "bytes": 3275450
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T140054Z",
+      "files": 37,
+      "bytes": 968122
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T140649Z",
+      "files": 126,
+      "bytes": 3273861
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T142647Z",
+      "files": 37,
+      "bytes": 969926
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T143241Z",
+      "files": 126,
+      "bytes": 3276993
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T145240Z",
+      "files": 37,
+      "bytes": 965298
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T145839Z",
+      "files": 126,
+      "bytes": 3272736
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T151810Z",
+      "files": 38,
+      "bytes": 966180
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T154704Z",
+      "files": 127,
+      "bytes": 3284814
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T170503Z",
+      "files": 37,
+      "bytes": 964566
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T171057Z",
+      "files": 126,
+      "bytes": 3275413
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T173026Z",
+      "files": 37,
+      "bytes": 968755
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T173649Z",
+      "files": 126,
+      "bytes": 3281934
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T175818Z",
+      "files": 37,
+      "bytes": 968898
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T180512Z",
+      "files": 66,
+      "bytes": 1739125
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T181606Z",
+      "files": 38,
+      "bytes": 968144
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T182400Z",
+      "files": 128,
+      "bytes": 3269362
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T184859Z",
+      "files": 37,
+      "bytes": 970039
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T185523Z",
+      "files": 127,
+      "bytes": 3272316
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T192752Z",
+      "files": 37,
+      "bytes": 967600
+    },
+    {
+      "path": "/tmp/wangly-corrected344-v3-production-20261101T193446Z",
+      "files": 37,
+      "bytes": 965203
+    },
+    {
+      "path": "/tmp/wangly-szse-incremental-completion-20261101",
+      "files": 3544,
+      "bytes": 99232675
+    }
+  ],
+  "cache_consumer": "Retained accepted-bank audit/resume paths and shared compilation caches; review 2026-11-09 before release",
+  "control_consumer": "Native acceptance, future incremental provenance and recovery",
+  "review_date": "2026-11-09"
+}

@@ -1,0 +1,19 @@
+{
+  "status": "accepted",
+  "utc": "2026-11-01T19:49:46.642998+00:00",
+  "deleted_files": 1272,
+  "deleted_logical_bytes": 104003118,
+  "remaining_targets": [],
+  "physical_blocks_measured": false,
+  "unreadable_process_review": [
+    {
+      "pid": 531849,
+      "identity": "sd-pam session management, no research consumer"
+    },
+    {
+      "pid": 2380858,
+      "status": "exited before deletion"
+    }
+  ],
+  "source_controls_and_archive_retained": true
+}

@@ -1,0 +1,76 @@
+{
+  "files": [
+    {
+      "name": "result-collection-final.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/result-collection-final.json",
+      "sha256": "3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6",
+      "bytes": 71416
+    },
+    {
+      "name": "final-native-audit-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/final-native-audit-r01.json",
+      "sha256": "5a25ec62cfc865e8a37775acbec2076ac98b27ea7fc29bdd376713263cc1739f",
+      "bytes": 31814
+    },
+    {
+      "name": "final-performance-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/final-performance-r01.json",
+      "sha256": "ee2a59c0529e1ca5b604b2a86a1cbdbc1e9e108a92337c406f2b4d8c92482f89",
+      "bytes": 14866
+    },
+    {
+      "name": "completion-state-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/completion-state-r01.json",
+      "sha256": "6249d4b995d878b8a6ca5add2fa82b37fcf48b4c24863ac19416c6288cdf4730",
+      "bytes": 5614
+    },
+    {
+      "name": "completion-checkpoint-receipt-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/completion-checkpoint-receipt-r01.json",
+      "sha256": "609dcf4e7dfb5cda2fee3c10675460b53eb97249f2d938f738a83e478f71f450",
+      "bytes": 1132
+    },
+    {
+      "name": "restore-cleanup-result-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/restore-cleanup-result-r01.json",
+      "sha256": "e6bc30f6d843791330d5f9bd75d909ad5131d94af38b04b8fcf17485ce8e3bce",
+      "bytes": 462
+    },
+    {
+      "name": "final-consumer-readback-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/final-consumer-readback-r01.json",
+      "sha256": "7e08c35b2a8b2958f10bdde4b37f8fbda9783e9117a4f479bffac2688423a192",
+      "bytes": 1003
+    },
+    {
+      "name": "runtime-acceptance-r04.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/runtime-acceptance-r04.json",
+      "sha256": "244ded6813facd0471fdf16b90729da7fbf97cb45ba14900c0d8d21611601e69",
+      "bytes": 5128
+    },
+    {
+      "name": "execution-compatibility-r04.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/execution-compatibility-r04.json",
+      "sha256": "231ecea151a7e35449593758712377148c82241016858d3f365853c88cdaae50",
+      "bytes": 342977
+    },
+    {
+      "name": "heavy-equivalence-r02.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/heavy-equivalence-r02.json",
+      "sha256": "280447a9a613ee7cc8736154f25e3de6ee7e7f906e80672895f5fd8c0b8a5835",
+      "bytes": 1564
+    },
+    {
+      "name": "pilot-bulk-resume-proof-r01.json",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/pilot-bulk-resume-proof-r01.json",
+      "sha256": "5579914b831503f6be6ea695ea694d0b6fa2fa050e8f17c384bf16c289fddda3",
+      "bytes": 8870
+    },
+    {
+      "name": "RESTORE.md",
+      "path": "/home/wangly/.local/state/sirui/szse-incremental-completion-20261101-01a195fc/RESTORE.md",
+      "sha256": "2063219c36995dc1c088d5c5cb99a3bf5e1faf35bc9da008904892c924ba776a",
+      "bytes": 1280
+    }
+  ]
+}

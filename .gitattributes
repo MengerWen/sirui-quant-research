@@ -9,6 +9,7 @@
 因子/algobench/configs/*.json text eol=lf
 *.ipynb text eol=lf
 reports/2026-11/2026-11-01-szse-incremental-production-evidence/** -text
+reports/2026-11/2026-11-01-szse-incremental-completion-evidence/** -text whitespace=cr-at-eol
 .env.example text eol=lf
 .gitattributes text eol=lf
 .gitignore text eol=lf
