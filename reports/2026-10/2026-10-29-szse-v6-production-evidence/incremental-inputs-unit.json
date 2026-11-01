@@ -1,0 +1,38 @@
+{
+  "scope": "incremental input contracts and existing formal reference reader",
+  "execution": "local Windows; no company SQL or factor computation",
+  "metadata": {
+    "started_at": "2026-11-01T01:35:02.360487+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "因子/algobench/tests/test_formal_reference.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/increment-inputs-unit-r04-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 8812,
+    "exit_code": 0,
+    "wall_seconds": 5.296999999998661
+  },
+  "pytest_result": "10 passed in 3.51s",
+  "source_files": [
+    {
+      "path": "scripts/prepare_corrected344_incremental_inputs.py",
+      "sha256": "20919844de035104efa26ce0f0e6c16852253d9929b92ab7d9e2aa90e39506e5"
+    },
+    {
+      "path": "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "sha256": "e1a39293daf7129958b06aced424a913477c13f1bd67d3ccc44f50cf41a17a3b"
+    }
+  ],
+  "server_execution_verified": false
+}

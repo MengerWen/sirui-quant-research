@@ -1,0 +1,198 @@
+import copy
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import pandas as pd
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / '因子/algobench/src')]
+import prepare_corrected344_incremental_inputs as m
+
+
+def calendar():
+    return json.loads((ROOT / 'lv2_snapshot_workspace/src/trading_holidays.json').read_text())
+
+
+def test_incremental_calendar_uses_registered_holidays_and_protects_parent():
+    assert len(m.incremental_dates(calendar(), '2026-07-01', '2026-10-30')) == 82
+    for start, end in [('2026-06-30', '2026-07-01'), ('2026-07-02', '2026-07-01'),
+                       ('2026-07-04', '2026-07-06'), ('2026-10-01', '2026-10-07')]:
+        with pytest.raises(ValueError):
+            m.incremental_dates(calendar(), start, end)
+    with pytest.raises(ValueError):
+        m.incremental_dates({'years': {}}, '2026-07-01', '2026-07-02')
+
+
+def test_incremental_input_root_keeps_the_parent_and_its_ancestors_untouched(tmp_path):
+    parent = tmp_path / 'parent' / 'factor-bank'
+    for target in (parent, parent / 'inputs', parent.parent):
+        with pytest.raises(ValueError):
+            m.independent_root(target, parent)
+    assert m.independent_root(tmp_path / 'inputs', parent) == tmp_path / 'inputs'
+
+
+def day_frames():
+    base = pd.DataFrame({'order_book_id': ['000001.XSHE', '300001.XSHE'],
+                         'date': ['2026-07-01'] * 2, 'is_st': ['0', '1']})
+    return {table: base.copy() for table in ('daily_bar', 'instrument_daily', 'st_status')}
+
+
+def test_day_membership_requires_all_three_tables_and_real_statuses():
+    frames = day_frames()
+    before = copy.deepcopy(frames)
+    assert m.validate_l1_day('2026-07-01', frames) == ['000001', '300001']
+    for table in frames:
+        changed = copy.deepcopy(frames)
+        changed[table] = changed[table].iloc[:1]
+        with pytest.raises(ValueError):
+            m.validate_l1_day('2026-07-01', changed)
+    for bad in ('', 'NULL', '2'):
+        changed = copy.deepcopy(frames)
+        changed['st_status'].loc[0, 'is_st'] = bad
+        with pytest.raises(ValueError):
+            m.validate_l1_day('2026-07-01', changed)
+    for name in frames:
+        pd.testing.assert_frame_equal(frames[name], before[name])
+
+
+def test_equity_filter_preserves_raw_fields_and_excludes_other_security_families():
+    frame = pd.DataFrame({'order_book_id': ['000001.XSHE', '300001.XSHE', '600001.XSHG', '159001.XSHE'],
+                          'date': ['2026-07-01'] * 4, 'raw': ['a', 'b', 'c', 'd']})
+    assert m.equity_rows(frame).raw.tolist() == ['a', 'b']
+    assert any(lo <= '009999' <= hi for lo, hi in m.RANGES)
+    assert any(lo <= '303999' <= hi for lo, hi in m.RANGES)
+
+
+def test_instrument_union_preserves_delisted_stock_and_adds_new_listing():
+    def row(code, day, listed, delisted=None):
+        return dict(order_book_id=code + '.XSHE', date=day, exchange='XSHE', board_type='Main',
+                    name=None, status='Active', special_type='', listed_date=listed, de_listed_date=delisted)
+    early = pd.DataFrame([row('000001', '2026-07-01', '1991-04-03', '2026-07-01')])
+    late = pd.DataFrame([row('001999', '2026-07-02', '2026-07-02')])
+    result = m.latest_instruments([early, late], '2026-07-01', '2026-07-02')
+    assert set(result.code) == {'000001', '001999'}
+    assert result.set_index('code').loc['000001', 'de_listed_date'] == '2026-07-01'
+    changed = pd.DataFrame([row('001999', '2026-07-03', '2026-07-02')])
+    changed.loc[0, 'board_type'] = 'ChiNext'
+    with pytest.raises(ValueError, match='dated transition'):
+        m.latest_instruments([late, changed], '2026-07-01', '2026-07-03')
+
+
+def test_retained_input_reference_rejects_foreign_paths_before_reading(tmp_path):
+    files = m.RetainedInputs.__new__(m.RetainedInputs)
+    files.root = tmp_path / 'owned'
+    files.publisher = object()
+    for target in (tmp_path / 'foreign.parquet', files.root / '..' / 'foreign.parquet', Path('relative.parquet')):
+        with pytest.raises(ValueError, match='owned namespace'):
+            files.keep(target)
+
+
+def test_frozen_scale_resolution_covers_each_metadata_transition_without_fitting(monkeypatch):
+    import algobench.formal_structural_binding as binding_module
+    calls = []
+    def resolve(binding, code, date):
+        calls.append((code, date))
+        return {'depth_scale': 1.0}
+    monkeypatch.setattr(binding_module, 'resolve_stock_structural_scales', resolve)
+    binding = dict(bundle=dict(parameter_groups=dict(f85_depth_scale=dict(values=dict(
+        stock_metadata_history={'000001': [{'date': '2026-06-30'}, {'date': '2026-07-04'}]})))))
+    before = copy.deepcopy(binding)
+    result = m.frozen_scales(binding, ['000001', '001999'], ['2026-07-01', '2026-07-06', '2026-07-07'])
+    assert calls == [('000001', '2026-07-01'), ('000001', '2026-07-06'), ('000001', '2026-07-07'),
+                     ('001999', '2026-07-01'), ('001999', '2026-07-07')]
+    assert set(result) == {'000001', '001999'} and binding == before
+
+
+def test_quote_input_reuses_target_bars_and_passes_the_real_hash_bound_reader(tmp_path, monkeypatch):
+    from algobench.formal_model328_manifest import content_hash
+    from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
+    import algobench.formal_quote_tick_collection as collection
+    import algobench.formal_quote_tick_evidence as evidence
+    from build_szse_model328_quote_validation import history_dates
+
+    class Files:
+        root = tmp_path
+        artifacts = {}
+        def keep(self, path, expected=None):
+            raw = Path(path).read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+            if expected is not None and digest != expected:
+                raise ValueError('signed input changed')
+            item = dict(path=str(path), sha256=digest, bytes=len(raw))
+            self.artifacts[str(path)] = item
+            return item
+        def existing(self, relative):
+            path = self.root / relative
+            if not path.exists():
+                return None
+            self.keep(path)
+            return json.loads(path.read_text())
+        def json(self, relative, value):
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value, sort_keys=True) + '\n')
+            return self.keep(path)
+        def parquet(self, relative, frame):
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            frame.to_parquet(path, index=False)
+            return self.keep(path)
+        def frame(self, artifact):
+            self.keep(artifact['path'], artifact['sha256'])
+            return pd.read_parquet(artifact['path'])
+
+    class Publisher:
+        def target(self, path):
+            return str(Path(path).resolve())
+        def readback_sha256(self, path):
+            return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        def read_json(self, path, *, optional=False, with_sha256=False):
+            if optional and not Path(path).exists():
+                return None
+            raw = Path(path).read_bytes()
+            value = json.loads(raw)
+            return (value, hashlib.sha256(raw).hexdigest()) if with_sha256 else value
+
+    files, publisher = Files(), Publisher()
+    files.publisher = publisher
+    dates, codes = ['2026-07-01', '2026-07-02'], ['000001', '300001']
+    universe = pd.DataFrame([dict(date=day, code=code) for day in dates for code in codes])
+    def bars(day):
+        return pd.DataFrame([dict(order_book_id=code + '.XSHE', date=day, close='1.00') for code in codes])
+    target = [bars(day) for day in dates]
+    for day, frame in zip(dates, target):
+        artifact = files.parquet(Path('quotes/l1-bars') / day / 'bars.parquet', frame)
+        files.json(Path('source-days') / day / 'COMPLETE.json',
+                   dict(artifacts=dict(daily_bar=artifact), queries=[dict(table='daily_bar', date=day)]))
+    fetched = []
+    def fetch(day, requested):
+        assert requested == codes
+        fetched.append(day)
+        return bars(day), dict(date=day, policy='single-date-code-range-v1')
+    def validate(universe, requested, *, daily_bar_provider):
+        frame = daily_bar_provider('2026-05-01', dates[-1], codes)
+        assert len(frame) == len(history_dates(dates)) * len(codes)
+        proof = frame.attrs['bounded_query_evidence']
+        result = {}
+        for day in requested:
+            value = dict(status='passed', failures=[], target_date=day, expected_stock_count=len(codes),
+                         source_evidence=dict(bounded_query_evidence=proof))
+            result[day] = {**value, 'validation_hash': content_hash(value)}
+        return result
+    monkeypatch.setattr(collection, 'read_daily_bars', fetch)
+    monkeypatch.setattr(evidence, 'build_formal_quote_tick_daily_validations', validate)
+    result = m.build_quotes(files, universe, dates, target, history_dates, publisher, 'input-identity')
+    assert result['raw_input_file_count'] == 2 * len(history_dates(dates))
+    assert not set(dates) & set(fetched)
+    cached = load_cached_quote_tick_validations(universe, dates, root=tmp_path / 'quotes', window_token='win_0930_0935')
+    assert set(cached) == set(dates)
+    queries = len(fetched)
+    m.build_quotes(files, universe, dates, target, history_dates, publisher, 'input-identity')
+    assert len(fetched) == queries
+    first = tmp_path / 'quotes/l1-bars' / fetched[0] / 'bars.parquet'
+    first.write_bytes(first.read_bytes() + b'changed')
+    with pytest.raises(ValueError, match='signed input changed'):
+        m.build_quotes(files, universe, dates, target, history_dates, publisher, 'input-identity')
