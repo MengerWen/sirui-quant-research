@@ -1,0 +1,1073 @@
+{
+  "schema_version": "corrected344-incremental-input-acceptance-v1",
+  "status": "accepted",
+  "utc": "2026-11-01T02:31:48.728125+00:00",
+  "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+  "controller_revision": "1b51878161aa3acaa7f1aeea0f1c873ba06a25e9",
+  "inputs_complete": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/INPUTS_COMPLETE.json",
+    "sha256": "f153b282e06733b77a0fb3afa2429e62f462df3d7169b4bbc07d22a014d361f9"
+  },
+  "canonical_dates": [
+    "2026-07-01",
+    "2026-07-02",
+    "2026-07-03",
+    "2026-07-06",
+    "2026-07-07",
+    "2026-07-08",
+    "2026-07-09",
+    "2026-07-10",
+    "2026-07-13",
+    "2026-07-14",
+    "2026-07-15",
+    "2026-07-16",
+    "2026-07-17",
+    "2026-07-20",
+    "2026-07-21",
+    "2026-07-22",
+    "2026-07-23",
+    "2026-07-24",
+    "2026-07-27",
+    "2026-07-28",
+    "2026-07-29",
+    "2026-07-30",
+    "2026-07-31",
+    "2026-08-03",
+    "2026-08-04",
+    "2026-08-05",
+    "2026-08-06",
+    "2026-08-07",
+    "2026-08-10",
+    "2026-08-11",
+    "2026-08-12",
+    "2026-08-13",
+    "2026-08-14",
+    "2026-08-17",
+    "2026-08-18",
+    "2026-08-19",
+    "2026-08-20",
+    "2026-08-21",
+    "2026-08-24",
+    "2026-08-25",
+    "2026-08-26",
+    "2026-08-27",
+    "2026-08-28",
+    "2026-08-31",
+    "2026-09-01",
+    "2026-09-02",
+    "2026-09-03",
+    "2026-09-04",
+    "2026-09-07",
+    "2026-09-08",
+    "2026-09-09",
+    "2026-09-10",
+    "2026-09-11",
+    "2026-09-14",
+    "2026-09-15",
+    "2026-09-16",
+    "2026-09-17",
+    "2026-09-18",
+    "2026-09-21",
+    "2026-09-22",
+    "2026-09-23",
+    "2026-09-24",
+    "2026-09-28",
+    "2026-09-29",
+    "2026-09-30",
+    "2026-10-08",
+    "2026-10-09",
+    "2026-10-12",
+    "2026-10-13",
+    "2026-10-14",
+    "2026-10-15",
+    "2026-10-16",
+    "2026-10-19",
+    "2026-10-20",
+    "2026-10-21",
+    "2026-10-22",
+    "2026-10-23",
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30"
+  ],
+  "stock_days": 237750,
+  "coverage": [
+    {
+      "date": "2026-07-01",
+      "stock_days": 2894,
+      "stock_keys_sha256": "cb700a63e711b5d91af0fe879d198fc60641ffaedabf365b00dca975684f5ee0",
+      "quote_validation_hash": "f4d5117ca0e85f73330dfc1a533d9304877af34592e925e5e7c06f2b1cd7ff76",
+      "observed_l1_stock_days": 2894,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-02",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "0e313edc2028624b7b1f71149a0717f0f45376a405409176bc8c3e9896719e28",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-03",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "22fdaaa72768008ed768608c694e3a694b4c8255b0d33ac902f0ea15d89e1ecb",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-06",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "4d5b2111524860261c900eccab834add99eb13121159f6ddcf602ba252a49ad0",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-07",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "216cad5f48de67ed6ada321ebbbc607dfdfd3aea278770989ffdbaea5878917e",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-08",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "c8b809d632fead97a6e706a43c89560227169bb38b990ffb7d86272e8641251c",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-09",
+      "stock_days": 2895,
+      "stock_keys_sha256": "28b19aee9710b0755f66084241406d09fa0a531529228142e1385e5a543c4d25",
+      "quote_validation_hash": "5cc7e952b110acaee68656af699e95abdb8df8e73920e06746df7ff1dee10353",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-10",
+      "stock_days": 2896,
+      "stock_keys_sha256": "dbe379326f233f6d2e9e7bde2fe380bd516bc4703b75599bbfe26c4771280f19",
+      "quote_validation_hash": "9c9d115cc27738ac60fe609d45263ba9700634d772b4153d6c042b4fce7d6223",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [
+        "300029"
+      ],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-13",
+      "stock_days": 2895,
+      "stock_keys_sha256": "cda900124605214181d5c1f753d71fc67bc0fcb7e1e66212be4b589a189b00e4",
+      "quote_validation_hash": "f52d8f964bb37ff64c9ee917ba8167c03735286245b446b5462c417342384e87",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-14",
+      "stock_days": 2895,
+      "stock_keys_sha256": "cda900124605214181d5c1f753d71fc67bc0fcb7e1e66212be4b589a189b00e4",
+      "quote_validation_hash": "fc2a8ec38d2c37b5795c66616669c3f69d27148d9f6496e79f0d93013f902ead",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [
+        "000004",
+        "002808"
+      ],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-15",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "96bd41783c5ce6e61c5cbe506bb3f5192e40fa0199b0043b23256e3f9c1b91d9",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-16",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "81cdd966e200e359f3e58e5043e39cf7b61b2fab167b4a1302769262213c029a",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [],
+      "unresolved_missing": []
+    },
+    {
+      "date": "2026-07-17",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "bec97b1092d3f0376bfa40fa9e56728b852367891d91bfb2d176e7f079fa69c2",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-20",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "4aefe87876b369d2fcf82db57d82eceeae60385b505df4693cf825f60a22bf97",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-21",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "d106b39bbd8380851f5e2fcb97643cd0fbd6c453444067cd6e3fcf42a0576145",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-22",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "056733285c454c0f225e81118071eb4c0bf464e69f3affc363c563bdbeb3b4bd",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-23",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "48707679ef0a323a104aaa6845261eb669fb166275ff8e610868c5c09d9a6d53",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-24",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "24444a5f5b7cdffd347a0738b88155243044e71063514c5618e3e5b5e1708cdd",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-27",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "45fe4f9f52468b379ba0598b6f0b9dead3be4d566858c6dca8335fe8cbd249e7",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-28",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "90bf69205e2914da073cd06cc9f9fbda566f652b53473eea86b702822c34755c",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-29",
+      "stock_days": 2893,
+      "stock_keys_sha256": "d91f3775b1281dcc9376416fdfa2b3b05390fc80042df7355ca0711e1cd7c6a2",
+      "quote_validation_hash": "db58872ef3bee0ca4f070ac6306344d0b75ea53a5c49bc94d6ef80640878d853",
+      "observed_l1_stock_days": 2892,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-30",
+      "stock_days": 2894,
+      "stock_keys_sha256": "95f5cffe157b3cc85b7e6472136d7f0de373be886bfada6f1954b8139f001696",
+      "quote_validation_hash": "bc993f686cc1191115797a8e0f7af0be19cfcfadfef5222ec48fe516db3c4e39",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-07-31",
+      "stock_days": 2894,
+      "stock_keys_sha256": "95f5cffe157b3cc85b7e6472136d7f0de373be886bfada6f1954b8139f001696",
+      "quote_validation_hash": "b6d0c0252115333c3f81d11358b4f2dc2679887945c0a56e8b0a3a9b04ece4d5",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-03",
+      "stock_days": 2894,
+      "stock_keys_sha256": "95f5cffe157b3cc85b7e6472136d7f0de373be886bfada6f1954b8139f001696",
+      "quote_validation_hash": "274037655d643d6d13810ca4414ceee24546066a45063f4f70bab0002644a42e",
+      "observed_l1_stock_days": 2893,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-04",
+      "stock_days": 2895,
+      "stock_keys_sha256": "387132e3699742f22c07f1ceb23eb9789779b3161d083dcfd1e2dd527db3b589",
+      "quote_validation_hash": "7914dfe833c97f792a6c29a0dbfce4fe61a0ca714d83bc3ff58e3c2cac593b4f",
+      "observed_l1_stock_days": 2894,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-05",
+      "stock_days": 2895,
+      "stock_keys_sha256": "387132e3699742f22c07f1ceb23eb9789779b3161d083dcfd1e2dd527db3b589",
+      "quote_validation_hash": "590da9b6180756efc1bda84a1b49f28370db6114ddaf7d10ffcf131cd319749b",
+      "observed_l1_stock_days": 2894,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-06",
+      "stock_days": 2895,
+      "stock_keys_sha256": "387132e3699742f22c07f1ceb23eb9789779b3161d083dcfd1e2dd527db3b589",
+      "quote_validation_hash": "949b9c14ee0c7ae10ce05df0d9c7c699bd2dd42e804d1b48c737b0d121fa5e26",
+      "observed_l1_stock_days": 2894,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-07",
+      "stock_days": 2896,
+      "stock_keys_sha256": "6e18e2c551f2a9510e23ee47630e3b68f4a091ca446d9247f152ff9ce4f99ac2",
+      "quote_validation_hash": "f8419617de6224851d6a2e6a39d1ef1afad36fae53a0f36829b474cf53321877",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-10",
+      "stock_days": 2896,
+      "stock_keys_sha256": "6e18e2c551f2a9510e23ee47630e3b68f4a091ca446d9247f152ff9ce4f99ac2",
+      "quote_validation_hash": "8c246d058da142df16211c0219d74038bb5f3e750d4acc25fa2c58c3feb6027d",
+      "observed_l1_stock_days": 2895,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-11",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "9792221d915dac8ed2aacb3e597d29251e7bb6edfae7c8fdb026d554a796a208",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-12",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "01b79de8fe1554413ca0b2bdae76d1a0285f36f3ce78d53f8aec59b47ef3ccc4",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-13",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "af20bc4544ef0dea318bf70ab5c56da6e040072a8768995781255f673374ecaa",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-14",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "fbd3b7adc7334b8372fe31b56d856b2fa4f1c9683c9a148c55fb9d578e7f38f6",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-17",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "4bb64913eb403f76c0323e2348ee15d3f879b0c872a301a20ac21099e3f29241",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-18",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "dd5b0165a8ba38be917b8d9736e38326b3267679eeff0efde5d9d83cf72c88b1",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-19",
+      "stock_days": 2897,
+      "stock_keys_sha256": "782687b08d276e69b19b85466aaee37406e4e5363259f7b2db1402a1d9e2266e",
+      "quote_validation_hash": "4fc21b8c5bb83eb59f84c58df2bfe2a20dc8b5de6b4a50993c7fd048aa51f653",
+      "observed_l1_stock_days": 2896,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-20",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "fa8f0aa1b8c6f2a9991968153c957938d552ed83c569e445204f8e57fcd215aa",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-21",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "6062a2d1bb7e5a3a6098046cb88ba27783ad5cb9dc35f8ff28ef8339003a638e",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-24",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "a00ee9d40a5be7a3aee5a6ba5546dfcfc4fec66310c178af264885c1589acf21",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-25",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "edf8b0ff4fa45c84e2c2f4b6c224454cefac91c5f856fcecdb20d5bba6869e1a",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-26",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "742694dbab59e83476d6719f186827458082ca0d6a2c583d2e2eb58648499780",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-27",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "dd437964f6cbed83ed0403e5c5af4b751cad07097c5dd3565b67db655f045f5b",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-28",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "29e851fd0cd4cd66a7fbbe53e4ce6a6efe175be8714e1ed5c1d845db85a131e6",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-08-31",
+      "stock_days": 2898,
+      "stock_keys_sha256": "4c571133480654d52237db3a8a78fb81ed71d0666b80487a00e16f27ba475a80",
+      "quote_validation_hash": "5ce5e0eae1220bc8b97124fc5789891d6d8661470f21aaf40ef70ba4aa61031f",
+      "observed_l1_stock_days": 2897,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-01",
+      "stock_days": 2899,
+      "stock_keys_sha256": "0fa36f8f077b5f756bb26f9a82c3c81d80e37aad39915d33f9a3a678278d1ceb",
+      "quote_validation_hash": "85da526baac5f8948d3847394eb8205e5240e6fe8e087db480e8d6cad9733487",
+      "observed_l1_stock_days": 2898,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-02",
+      "stock_days": 2900,
+      "stock_keys_sha256": "a751cfe095646730f8649aea348db23b599e214b791048e59ba78ecee79051f9",
+      "quote_validation_hash": "5d71a90479064b027f2d8645037c19881bd5e78dd3673badb1a1919eff7e7abe",
+      "observed_l1_stock_days": 2899,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-03",
+      "stock_days": 2900,
+      "stock_keys_sha256": "a751cfe095646730f8649aea348db23b599e214b791048e59ba78ecee79051f9",
+      "quote_validation_hash": "fd28e19372203405a57f3a89fbb93a41e1782ec4016122ae4cd9eaeb1e874c7e",
+      "observed_l1_stock_days": 2899,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-04",
+      "stock_days": 2900,
+      "stock_keys_sha256": "a751cfe095646730f8649aea348db23b599e214b791048e59ba78ecee79051f9",
+      "quote_validation_hash": "a845b663809efa93af5ca48da37c00e773db8985d0cb95eb57ade1f1724c858d",
+      "observed_l1_stock_days": 2899,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-07",
+      "stock_days": 2900,
+      "stock_keys_sha256": "a751cfe095646730f8649aea348db23b599e214b791048e59ba78ecee79051f9",
+      "quote_validation_hash": "bad71e6230471a908203e5350789f8f8c343fd606cce4d0263be47ebcc4e5452",
+      "observed_l1_stock_days": 2899,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-08",
+      "stock_days": 2900,
+      "stock_keys_sha256": "a751cfe095646730f8649aea348db23b599e214b791048e59ba78ecee79051f9",
+      "quote_validation_hash": "31d52c785deaa0274a224f824d960f8a3b746b4f80ff01a8e182ae7593618fea",
+      "observed_l1_stock_days": 2899,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-09",
+      "stock_days": 2901,
+      "stock_keys_sha256": "08b647973b82b14ed4f23aefba3e8e67735c88550addeb416f8c7a189fd4b136",
+      "quote_validation_hash": "be916f058a2d560539999c654386dc33a7f6ad48ec0ddd4986ff1b3a53992abd",
+      "observed_l1_stock_days": 2900,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-10",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "c3736066f695f902b36adca0fde9d508c1a325b17e5c74f4d6f89b7c1b250cc7",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-11",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "5bbebeebe210449696482d7ad44128e1c8796390b37f2305beb01fd38aea5928",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-14",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "c119fc4eeb6808e2034d82c58f1de5588671fd740304889001d5a49bbdfacf0b",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-15",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "8c8027c05eb823252bdd04ced14a8f7b2fbaea9bee663446eccf85468fbb8c3e",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-16",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "1f6b1cf9bd7336890be91102ebd531dbd4f0b1c926143d2efe0f55b003924534",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-17",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "7b084670b2575cb7242dd7f35e42863922a7066af56e7782e3875531b5b1c566",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-18",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "1a1c51daece5d806e426484053679e3f138a6cf1b64b750c2836945df742fc17",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-21",
+      "stock_days": 2902,
+      "stock_keys_sha256": "c02db1d52a1e0a6f1f62c7c09611e591e2ba571ef56fa6e18b61996b29b11bd9",
+      "quote_validation_hash": "9592df4b917f015aa9eec53feeac448775af094285ec2bbde03ad7090a38bc65",
+      "observed_l1_stock_days": 2901,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-22",
+      "stock_days": 2903,
+      "stock_keys_sha256": "c2704d36a5442b39d4ea13fd2915d07eebcd7859e36015c99390b5ef2b6231cd",
+      "quote_validation_hash": "7cd4074c70074ebe7fa6545fd8ee340f20eb24fd9b2058ea59b1e89326fcb36c",
+      "observed_l1_stock_days": 2902,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-23",
+      "stock_days": 2903,
+      "stock_keys_sha256": "c2704d36a5442b39d4ea13fd2915d07eebcd7859e36015c99390b5ef2b6231cd",
+      "quote_validation_hash": "852eb297748b1c85de80d298b6a4a5f6dcb3f7957db20b32bff334b0d7b630b9",
+      "observed_l1_stock_days": 2902,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-24",
+      "stock_days": 2903,
+      "stock_keys_sha256": "c2704d36a5442b39d4ea13fd2915d07eebcd7859e36015c99390b5ef2b6231cd",
+      "quote_validation_hash": "87b882643160fb93e5990d01fa2f657ac2095a6e281729529e2daddb43cb1ee3",
+      "observed_l1_stock_days": 2902,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-28",
+      "stock_days": 2903,
+      "stock_keys_sha256": "c2704d36a5442b39d4ea13fd2915d07eebcd7859e36015c99390b5ef2b6231cd",
+      "quote_validation_hash": "81f37bda2f2b05ec4bb4d328c569caf71adddc17c54e82eb061a2decd637274c",
+      "observed_l1_stock_days": 2902,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-29",
+      "stock_days": 2904,
+      "stock_keys_sha256": "cb9cc114bc94d93e3f13145661b4f1ab947d9c670c460c0dbaee370da6db6a93",
+      "quote_validation_hash": "4d8f585242374d1f133be291c7a48db56a1263ffd37289eed6db88443eb9443e",
+      "observed_l1_stock_days": 2903,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-09-30",
+      "stock_days": 2905,
+      "stock_keys_sha256": "44b266d76d87aa14779b1bf7904d30550bb0a29ef1e2e1ec3850ab1f2e3566ec",
+      "quote_validation_hash": "9bbe720e6af39bd825824f5c8b2bba978fd05670e07bc06d8730e7ff1e4d8a49",
+      "observed_l1_stock_days": 2904,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-08",
+      "stock_days": 2905,
+      "stock_keys_sha256": "44b266d76d87aa14779b1bf7904d30550bb0a29ef1e2e1ec3850ab1f2e3566ec",
+      "quote_validation_hash": "2eae9f96941792f583c9994afa1abc87db1b66755dc6a86c82e16025be68d13c",
+      "observed_l1_stock_days": 2904,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-09",
+      "stock_days": 2905,
+      "stock_keys_sha256": "44b266d76d87aa14779b1bf7904d30550bb0a29ef1e2e1ec3850ab1f2e3566ec",
+      "quote_validation_hash": "45c69675fd60082136bbb047df830c8d683e192648c1523d50c3366f4cbc23bb",
+      "observed_l1_stock_days": 2904,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-12",
+      "stock_days": 2905,
+      "stock_keys_sha256": "44b266d76d87aa14779b1bf7904d30550bb0a29ef1e2e1ec3850ab1f2e3566ec",
+      "quote_validation_hash": "2b559684d09bc210dbf6ef4cc100db8717bf13325c7ee2e532907e7fb3cca68c",
+      "observed_l1_stock_days": 2904,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-13",
+      "stock_days": 2906,
+      "stock_keys_sha256": "313b3a06d3433e4c4ccd88c3d11f42da7c39983cd9404e9f0443fc7922ff03c1",
+      "quote_validation_hash": "2f2a3c3cc321539770aac8ebb461e4df290993962c1fb308ef6db0939351847f",
+      "observed_l1_stock_days": 2905,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-14",
+      "stock_days": 2906,
+      "stock_keys_sha256": "313b3a06d3433e4c4ccd88c3d11f42da7c39983cd9404e9f0443fc7922ff03c1",
+      "quote_validation_hash": "87c55c17b5ce3437f9cf8701ce1df831840540ddd8efee5e8a4208752ff7acd8",
+      "observed_l1_stock_days": 2905,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-15",
+      "stock_days": 2907,
+      "stock_keys_sha256": "e8191986a47d5c73510651f76c612b717190b768ae8f8316259e078dea7b1ca8",
+      "quote_validation_hash": "7808d950c5758b4e010799bba02d15c73e287d2b002e57aed1efbba7fc8cfb5e",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-16",
+      "stock_days": 2907,
+      "stock_keys_sha256": "e8191986a47d5c73510651f76c612b717190b768ae8f8316259e078dea7b1ca8",
+      "quote_validation_hash": "f7979244a03b1bfe939f5b2db74d7c0b4a1c5d9b57fe97bd802f51dac4523f2a",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-19",
+      "stock_days": 2907,
+      "stock_keys_sha256": "e8191986a47d5c73510651f76c612b717190b768ae8f8316259e078dea7b1ca8",
+      "quote_validation_hash": "c6cd7fb18904f7d77985b5f867771083e504dea27bb560661d73d30a968f4ea2",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-20",
+      "stock_days": 2907,
+      "stock_keys_sha256": "e8191986a47d5c73510651f76c612b717190b768ae8f8316259e078dea7b1ca8",
+      "quote_validation_hash": "31637db4ada234574a65517bd3bb7bae9c89a010076b63c651cca359da9d0271",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-21",
+      "stock_days": 2907,
+      "stock_keys_sha256": "e8191986a47d5c73510651f76c612b717190b768ae8f8316259e078dea7b1ca8",
+      "quote_validation_hash": "9f27b2ef0a399a68f22ed60ff3f9e65ec0e57f65908a9acdb77acd832297649c",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-22",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "04a75eb09fb4f47117dcdd056a48854022de2cddeb94e962ab403968aa0bbaab",
+      "observed_l1_stock_days": 2907,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-23",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "3740813139f5bc189e702c79edf5708bd9f9b2c2d15753bfd3ff885c0dc0f1ae",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-26",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "affc9fda28bbdb9db792459fb20987ce9c4e6af3d84ca395ffe820aab39b3a6d",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-27",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "e4760040a1396cef2f5e5af6afafa31ff8bc2fd5e44a316ffca7e45f0ca481bc",
+      "observed_l1_stock_days": 2906,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898"
+      ]
+    },
+    {
+      "date": "2026-10-28",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "e8bf3d9e35911d7587acca6042afb3add16765a55aaba4c4b37b4404bb9030c5",
+      "observed_l1_stock_days": 2905,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898",
+        "301139"
+      ]
+    },
+    {
+      "date": "2026-10-29",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "a5bf9264be841ac3d267e6626ae742eaa8ea8e470c6d2a8b26daac7d5d7ea6ab",
+      "observed_l1_stock_days": 2905,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898",
+        "301139"
+      ]
+    },
+    {
+      "date": "2026-10-30",
+      "stock_days": 2908,
+      "stock_keys_sha256": "405bfad50129a64c45bbcc0a9510566966a8ba655937acefca3b80d1cd55511a",
+      "quote_validation_hash": "c26466c279ce7d20b6ff19712da7ea48c89f94ef4a401e0856b3ca4fa3cbc6d1",
+      "observed_l1_stock_days": 2905,
+      "delisted_on_target_date": [],
+      "unresolved_missing": [
+        "000016",
+        "002898",
+        "301139"
+      ]
+    }
+  ],
+  "full_native_artifact_readbacks": 683,
+  "retained_objects": 976,
+  "retained_bytes": 40661468,
+  "retained_data_objects": 684,
+  "zero_byte_directory_markers": 292,
+  "native_inventory_sha256": "d7a1d19a89f12474049d8eb18fd8457ef7b7f6238a148d8bb2d968ed2a1438a4",
+  "no_event_stock_days": 79,
+  "all_no_event_full_day_l2_counts_zero": true,
+  "quote_exemption_catalog": {
+    "frozen": {
+      "file_sha256": "5709c2dfe66882d1ab18f997ff7320ceee3b823b43fe61674b3a4aebb6a7ebb4",
+      "path": "/home/wangly/src/sirui-quant-research/因子/algobench/configs/szse_quote_tick_exemptions_v1.yaml"
+    },
+    "merged": {
+      "bytes": 6876,
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/quotes/rule-3315-exemptions.yaml",
+      "sha256": "26135fd8a3641f55095e46126d362ed2003b9f5b7924b8901d433c10a3fb8f66"
+    },
+    "supplement": {
+      "file_sha256": "5a7c9ef59ea178732c4ba12a389de029166f6d2a857bc3096b44a61ab9dd5210",
+      "path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/szse_incremental_quote_exemptions-r05.yaml"
+    }
+  },
+  "runtime_sha256": "5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb",
+  "parameter_estimation_calls": 0,
+  "parent_601_progress_unchanged": true,
+  "parent_progress_sha256": "3eb6a596d6b0019cc85d0e884f73fe77a592c0ded3f34a973e1bfbb509fed95a",
+  "controller_exit": {
+    "exit_codes": [
+      0
+    ],
+    "utc": "2026-11-01T02:29:57.105882+00:00"
+  },
+  "scope_absent_after_exit": true,
+  "guard": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-v6-incremental-inputs-r05_20261101T022706Z_03a1a3e00e2f4af8951da485e119807c.json",
+    "sha256": "1eb1fa634a5496a825e25f5ee13d1203a135aa40325dbe77d86cdcdd80df362c",
+    "resource_usage": {
+      "average_effective_cores": 0.8453752693248959,
+      "cpu_system_seconds": 1.618942,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 143.512321,
+      "cpu_user_seconds": 141.89338,
+      "io_read_bytes": 0,
+      "io_read_operations": 16597,
+      "io_write_bytes": 8192,
+      "io_write_operations": 2362,
+      "memory_current_end_bytes": 24457216,
+      "memory_peak_bytes": 1532776448,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 169.76167414337397
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  }
+}
