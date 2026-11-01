@@ -159,6 +159,19 @@ def test_capacity_context_restores_the_original_function_after_source_failure():
     assert production.capacity is original
 
 
+def test_execution_resources_bind_an_explicit_profile_and_bounded_pool_lifetime(tmp_path):
+    import json
+    resources = json.loads((ROOT/'因子/algobench/configs/szse_model328_resources_incremental_v1.json').read_text())
+    path = tmp_path/'resources.json';path.write_text(json.dumps(resources))
+    args = SimpleNamespace(resource_config=Path('/original/resources.json'),overlap_days=1)
+    assert m.execution_resources(args,path) == (resources,2,2)
+    assert args.resource_config == path and args.overlap_days == 2
+    for change in ({'bounded_day_overlap':3},{'bounded_pool_days':1},{'bounded_pool_days':9}):
+        path.write_text(json.dumps({**resources,**change}))
+        with pytest.raises(ValueError,match='工作池'):
+            m.execution_resources(args,path)
+
+
 @pytest.mark.parametrize('parent_revision', ['old', 'parent'])
 @pytest.mark.parametrize('parent_control_change', [False, True])
 def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_path,monkeypatch,

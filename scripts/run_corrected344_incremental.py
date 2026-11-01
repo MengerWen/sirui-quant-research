@@ -1,4 +1,4 @@
-"""以独立日期批次复用冻结344列生产、逐日工作池和原生验收。"""
+"""以独立日期批次复用冻结344列生产、有界共享工作池和原生验收。"""
 from __future__ import annotations
 
 import argparse
@@ -126,6 +126,22 @@ def load_helper(path, name):
     return module
 
 
+def execution_resources(args, path=None):
+    """资源配置随完整样本和实际预检绑定，工作池寿命另有硬边界。"""
+    from algobench.formal_model328_sources import resource_settings
+    if path is not None:
+        args.resource_config = path
+    resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    resource_settings(resources)
+    maximum = resources.get('bounded_day_overlap', 1)
+    lifetime = resources.get('bounded_pool_days', 1)
+    if (type(maximum) is not int or maximum not in (1, 2)
+            or type(lifetime) is not int or not maximum <= lifetime <= 8):
+        raise ValueError('有界工作池要求一至两日在途，且批次最多八日')
+    args.overlap_days = maximum
+    return resources, maximum, lifetime
+
+
 @contextmanager
 def capacity_override(production, replacement):
     original = production.capacity
@@ -200,6 +216,7 @@ def run(options):
     args = production_arguments(launch['frozen_production_command'], root, options.task_name,
                                 options.phase, resume=options.resume)
     args.expected_revision=options.expected_revision
+    resources, overlap_days, pool_days = execution_resources(args,getattr(options,'resource_config',None))
     selection=production.current_selection(args,seed)
     publisher, objects = object_publication_settings(args), Objects(timeout=20)
     inputs, digest = publisher.read_json(options.inputs_complete, with_sha256=True)
@@ -317,7 +334,8 @@ def run(options):
         l1_manifest=file_identity(Path(inputs['l1_manifest']['path'])), quote_tick_validation_root=str(input_root / 'quotes'),
         python_runtime=runtime_acceptance,business_runtime_request=runtime_request,
         production_scope=file_identity(scope_path), held_source_gap_dates={}, registered_source_gap_dates={},
-        production_method='v3', overlap_days=1, selected_version=selection,
+        production_method='v3', overlap_days=overlap_days, resource_config=file_identity(args.resource_config),
+        selected_version=selection,
         storage_admission=budget, local_storage_admission=production.local_storage_checkpoint(args),
         incremental_parent_acceptance=file_identity(options.parent_acceptance),
         incremental_inputs_complete=dict(path=str(options.inputs_complete), sha256=digest),
@@ -358,9 +376,10 @@ def run(options):
             parent_acceptance_sha256=options.parent_acceptance_sha256, inputs_complete_sha256=digest,
             external_retained_bytes=external, input_retained_bytes=input_bytes, parameter_estimation_calls=0,
             source_memory_budget_bytes=80*1024**3, additional_admission_bytes=40*1024**3,
-            actual_in_flight_dates=1, storage=budget)
+            actual_in_flight_dates=min(overlap_days,len(dates)), pool_lifetime_dates=pool_days, storage=budget)
         try:
-            with capacity_override(production, capacity), bounded.bounded_day_collection(pipeline, compute.bounded_recovery_compute, observe):
+            with capacity_override(production, capacity), bounded.bounded_day_collection(
+                    pipeline, compute.bounded_recovery_compute, observe, max_days=overlap_days, pool_days=pool_days):
                 result = production.run(args)
             if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != runtime_sha:
                 raise ValueError('frozen parameter bytes changed during incremental execution')
@@ -385,6 +404,7 @@ def main():
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--dates-file',type=Path,help='已验收输入范围内本轮实际请求的ISO日期JSON列表')
     parser.add_argument('--result-collection',type=Path,help='核对既有日期与累计留存量的已验收结果集合')
+    parser.add_argument('--resource-config',type=Path,help='已通过完整样本兼容验收的执行资源配置')
     return run(parser.parse_args())
 
 

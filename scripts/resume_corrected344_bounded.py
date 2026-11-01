@@ -1,4 +1,4 @@
-"""沿用冻结生产入口，以单日工作池和附加字节准入续算缺口。"""
+"""沿用冻结生产入口，以有界工作池和附加字节准入续算缺口。"""
 from __future__ import annotations
 
 import argparse
@@ -14,33 +14,42 @@ import sys
 
 
 @contextmanager
-def bounded_day_collection(module, compute_factory, observe):
-    """保留逐日签收接口；每次交付完成后关闭该日的原工作池。"""
+def bounded_day_collection(module, compute_factory, observe, *, max_days=1, pool_days=1):
+    """保留逐日签收，并在有界日期批次后关闭共享工作池。"""
+    if (type(max_days) is not int or max_days not in (1, 2)
+            or type(pool_days) is not int or not max_days <= pool_days <= 8):
+        raise ValueError('有界工作池要求一至两日在途，且批次最多八日')
     original_collect, original_compute = module.collect_factor_days, module.SharedCompute
 
     def compute(executor, *, workers, memory_bytes, resource_ledger=None):
-        if resource_ledger is not None:
-            raise ValueError('bounded continuation requires the frozen Python compute path')
         return compute_factory(executor, workers=workers, source_bytes=memory_bytes,
-            admission_bytes=40*1024**3)
+            admission_bytes=40*1024**3,
+            **(dict(resource_ledger=resource_ledger) if resource_ledger is not None else {}))
 
     def collect(args, identity, manifest, store, dates, *, overlap_days, **kwargs):
-        for day in dates:
-            observe('before_day', day)
-            iterator = original_collect(args, identity, manifest, store, [day], overlap_days=1, **kwargs)
-            current = None
+        dates = list(dates)
+        for offset in range(0, len(dates), pool_days):
+            batch = dates[offset:offset+pool_days]
+            observe('before_day', batch[0])
+            iterator = original_collect(args, identity, manifest, store, batch,
+                overlap_days=min(max_days,len(batch)), **kwargs)
+            collected = []
             completed = False
             try:
                 for current in iterator:
+                    collected.append(current)
                     yield current
                 completed = True
             finally:
                 iterator.close()
-                day_args = getattr(current, 'args', None)
-                if completed and day_args is not None and hasattr(day_args, '_model_sources'):
-                    del day_args._model_sources
+                if completed:
+                    for current in collected:
+                        day_args = getattr(current, 'args', None)
+                        if day_args is not None and hasattr(day_args, '_model_sources'):
+                            del day_args._model_sources
                     gc.collect()
-                observe('after_worker_shutdown', day)
+                collected.clear()
+                observe('after_worker_shutdown', batch[-1])
 
     module.SharedCompute, module.collect_factor_days = compute, collect
     try:

@@ -152,6 +152,31 @@ def test_additional_admission_releases_failed_stock_reservations():
         assert state['recovery_admission']['active_tasks'] == state['recovery_admission']['reserved_bytes'] == 0
 
 
+def test_recovery_admission_shares_stock_and_child_cpu_and_memory_leases(tmp_path):
+    from snapshot.resource_ledger import ResourceLedger
+    ledger = ResourceLedger(str(tmp_path/'ledger'), 3, 80)
+    release = threading.Event()
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        shared = recovery.bounded_recovery_compute(executor, workers=3, source_bytes=80,
+            admission_bytes=40, resource_ledger=ledger)
+        future = shared.try_submit(30, lambda:release.wait(3))
+        try:
+            assert ledger.snapshot()['active_slots'] == 1
+            with ledger.child_admission() as token:
+                children = ledger.acquire(2, 20, label='children', allow_fewer=True, admission_token=token)
+                assert children is not None and children.slots == 2
+            try:
+                assert ledger.snapshot()['active_slots'] == 3
+                assert shared.try_submit(5, lambda:None) is None
+                assert ledger.snapshot()['reserved_bytes'] == 70
+            finally:
+                children.release()
+        finally:
+            release.set()
+        future.result(timeout=3)
+    assert ledger.snapshot()['active_slots'] == ledger.snapshot()['reserved_bytes'] == 0
+
+
 @pytest.mark.parametrize('admission_bytes',[10,20])
 def test_streaming_backfills_with_the_actual_admission_budget(admission_bytes):
     import pandas as pd

@@ -44,6 +44,39 @@ def test_canonical_finalization_keeps_its_pool_until_the_next_day():
     assert module.collect_factor_days is original and module.SharedCompute is previous_compute
 
 
+def test_bounded_epoch_advances_a_later_day_during_a_tail_and_recycles_its_pool():
+    import threading
+    from algobench.formal_factor_day_overlap import CanonicalFactorPipeline
+    release, later = threading.Event(), threading.Event()
+    batches, pools = [], []
+    module = SimpleNamespace(SharedCompute=object())
+    def original(args, identity, manifest, store, dates, *, overlap_days, **kwargs):
+        assert all(pool._shutdown for pool in pools)
+        batches.append(list(dates))
+        pipeline = CanonicalFactorPipeline(max_days=overlap_days)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pools.append(pool)
+            def work(day, tail):
+                tail()
+                if day == 'a':assert release.wait(3)
+                if day == 'b':later.set()
+                return SimpleNamespace(day=day, args=SimpleNamespace())
+            for result in pipeline.map(dates,work):yield result.value
+    module.collect_factor_days = original
+    with bounded.bounded_day_collection(module,recovery.bounded_recovery_compute,lambda *_:None,
+            max_days=2,pool_days=2):
+        stream = module.collect_factor_days(None,None,None,None,['a','b','c','d'],overlap_days=2)
+        with ThreadPoolExecutor(max_workers=1) as consumer:
+            first = consumer.submit(next,stream)
+            try:
+                assert later.wait(2)
+                assert not first.done()
+            finally:release.set()
+            assert first.result(timeout=3).day == 'a'
+            assert [row.day for row in stream] == ['b','c','d']
+    assert batches == [['a','b'],['c','d']] and all(pool._shutdown for pool in pools)
+
+
 def test_failed_finalization_closes_the_current_pool_and_restores_the_entry():
     closed = []
 
