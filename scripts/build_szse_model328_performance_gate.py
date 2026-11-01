@@ -76,8 +76,9 @@ def finalize(args):
     return 0
 
 
-def scientific_audits(sample, *, audit_frame_identity=None):
+def scientific_audits(sample, *, audit_frame_identity=None, retained_exactness=False):
     from compare_formal_window_outputs import collect_evidence
+    from algobench.formal_accepted_detail_retention import matches_identity
     publisher = ObjectPublication(**sample["object_publication"]) if sample.get("object_publication") else None
     read_json = publisher.read_json if publisher else lambda path: json.loads(Path(path).read_text())
     def read_frame(artifact):
@@ -94,14 +95,14 @@ def scientific_audits(sample, *, audit_frame_identity=None):
     source_manifest = next(row for row in old if row["role"] == "manifest")
     source_path = Path(source_manifest["path"])
     source_digest = publisher.readback_sha256(source_path) if publisher else sha256_file(source_path)
-    if source_digest != source_manifest["sha256"]:
+    if not matches_identity(source_path, source_manifest["sha256"], source_digest):
         raise ValueError("scientific source manifest differs from accepted receipt")
     accepted = read_json(source_path)["acceptance"]
     bound_artifacts = {row["manifest"]["path"]: row["manifest"]["file_sha256"]
         for row in accepted["order_audits"]}
     def read_artifact(path):
         digest = publisher.readback_sha256(path) if publisher else sha256_file(path)
-        if str(path) not in bound_artifacts or digest != bound_artifacts[str(path)]:
+        if str(path) not in bound_artifacts or not matches_identity(path, bound_artifacts[str(path)], digest):
             raise ValueError("scientific artifact manifest differs from accepted order-audit receipt")
         return read_json(path)
     # Source root is explicit in the order-audit pointer, independent of panel layout.
@@ -116,15 +117,10 @@ def scientific_audits(sample, *, audit_frame_identity=None):
     with TemporaryDirectory(prefix="model328-scientific-audit-") as temporary:
         def read_manifest(bound):
             from algobench.formal_panel import resolve_day_manifest
-            if publisher and "manifest_reference" in bound:
-                reference = bound["manifest_reference"]
-                path = Path(temporary) / Path(reference["path"]).name
-                publisher.stage_verified(reference["path"], path,
-                    expected_sha256=reference["sha256"], maximum_bytes=512 * 1024 * 1024)
-                bound = {**bound, "manifest_reference": {**reference, "path": str(path)}}
-            return resolve_day_manifest(bound)
+            return resolve_day_manifest(bound,object_publication=publisher,staging_root=temporary)
         evidence = collect_evidence(old_root, date=sample["date"], window_token="win_0930_0935",
             telemetry_record=record, manifest_reader=read_manifest, artifact_manifest_reader=read_artifact,
+            retained_exactness=retained_exactness,
             panel_reader=(lambda path: read_frame(next(item for item in old_result["output_files"]
                 if Path(item["path"]) == path))) if publisher else None)
     result = {key:evidence[key] for key in ("exactness", "candidate_hash", "replacement_ids", "calibration", "label_boundary_counts")}

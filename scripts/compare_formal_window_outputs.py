@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 from typing import Mapping, Sequence
@@ -31,6 +32,27 @@ from algobench.formal_preregister_loader import (  # noqa: E402
     select_study_registry,
 )
 from algobench.formal_engine import render_formal_column_for_window  # noqa: E402
+
+
+def scientific_exactness_evidence(telemetry, *, retained=False):
+    if not retained:
+        return telemetry.get('stock_day_exactness_evidence', [])
+    from algobench.formal_accepted_detail_retention import SCHEMA
+    retention = telemetry.get('detail_retention', {})
+    rows = telemetry.get('stock_day_exactness_identities', [])
+    required = {'input_tables_sha256', 'factor_telemetry_sha256',
+        'response_winners_sha256', 'stock_day_sha256'}
+    codes = [row.get('code') for row in rows]
+    if (retention.get('schema') != SCHEMA or not rows
+            or retention.get('retired_fields', {}).get('stock_day_exactness_evidence') != len(rows)
+            or telemetry.get('available_stock_count') != len(rows)
+            or any(not isinstance(code,str) or not re.fullmatch(r'\d{6}',code) for code in codes)
+            or len(set(codes)) != len(codes) or sorted(codes) != sorted(telemetry.get('available_codes', []))
+            or any(not required <= row.keys()
+                or any(key != 'code' and (not key.endswith('_sha256') or not isinstance(value,str)
+                    or not re.fullmatch(r'[0-9a-f]{64}',value)) for key,value in row.items()) for row in rows)):
+        raise ValueError('已签收科学摘要缺少完整股票覆盖或逐股SHA身份')
+    return rows
 
 
 COMPARISON_SCHEMA_VERSION = "formal-window-output-comparison-v1"
@@ -178,6 +200,7 @@ def collect_evidence(
     manifest_reader=None,
     artifact_manifest_reader=None,
     panel_reader=None,
+    retained_exactness=False,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     panel_path = formal_panel_shard_path(root, date, window_token=window_token)
@@ -252,7 +275,7 @@ def collect_evidence(
             telemetry_path=telemetry_path,
         ),
         "label_boundary_counts": _label_boundary_counts(label_manifests),
-        "exactness": telemetry.get("stock_day_exactness_evidence", []),
+        "exactness": scientific_exactness_evidence(telemetry, retained=retained_exactness),
         "performance_observations": _select(telemetry, PERFORMANCE_KEYS),
     }
 
@@ -402,6 +425,18 @@ def _stable_artifact_payload(value: object) -> object:
     if isinstance(value, Mapping):
         from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, restore_day_bucket_entry
         metadata = value.get("metadata", {})
+        if value.get('artifact_schema_version') == DAY_BUCKET_SCHEMA_VERSION and 'entries_summary' in metadata:
+            entries = metadata['entries_summary']
+            if any(type(row.get('rows')) is not int or row['rows'] < 0
+                    or row.get('stocks') != len(row.get('codes', []))
+                    or len(set(row['codes'])) != len(row['codes']) for row in entries.values()):
+                raise ValueError('科学清单摘要的股票覆盖或行数不符')
+            rows = sum(row['rows'] for row in entries.values())
+            if rows != sum(component['row_count'] for component in value['components']):
+                raise ValueError('科学清单摘要与组件总行数不符')
+            return dict(artifact_schema_version=DAY_BUCKET_SCHEMA_VERSION,row_count=rows,
+                metadata=_stable_artifact_payload({key:item for key,item in metadata.items()
+                    if key != 'entries_summary'}),entries_summary=entries)
         if value.get("artifact_schema_version") == DAY_BUCKET_SCHEMA_VERSION and "entries" in metadata:
             entries = {kind: {code: _stable_artifact_payload(restore_day_bucket_entry(metadata, entry))
                 for code, entry in sorted(stocks.items())} for kind, stocks in sorted(metadata["entries"].items())}

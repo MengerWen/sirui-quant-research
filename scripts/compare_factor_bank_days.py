@@ -40,7 +40,8 @@ def main(argv=None):
     if samples[0]['identity']['scientific_identity']!=samples[1]['identity']['scientific_identity']:
         raise ValueError('完整日对照的冻结科学身份不同')
     comparison=compare_complete_days(*samples,
-        old_evidence=partial(scientific_audits,audit_frame_identity=frame_exactness_identity))
+        old_evidence=partial(scientific_audits,audit_frame_identity=frame_exactness_identity,
+            retained_exactness=True))
     atomic_write_json(args.output,dict(schema_version='accepted-factor-day-comparison-v1',
         status='accepted',date=request['date'],banks=request['banks'],comparison=comparison,
         factor_computation_calls=0))
