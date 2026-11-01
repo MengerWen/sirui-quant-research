@@ -48,3 +48,13 @@
 | 工期 | 常规 42.72 小时；B 点估计 9.68 小时、上界情景 22.48 小时 | 给出测量、A/B、恢复和交易冻结的独立边界 |
 
 复查日期为 2026-11-04；未结束的恢复义务继续保留，日期只触发复查。
+
+## Worker 异常定位与恢复
+
+A-r01 在 220 日签收后于 2024-12-13 出现 `BrokenProcessPool`。原始 worker 退出信号和具体股票未捕获；scope 与账户层 OOM/max 增量为零，内核日志权限不足。保留首轮 guard、首因、流水线及签收进度，定位时不重算已签收日。
+
+复用 `quantify_szse_replay_factors` 对 `ProcessPoolExecutor._processes` 的退出码读取；复用 `score_stock(on_phase=...)` 与 `durable_json` 的原有边界，不修改评分源码。现有 `MemoryStages` 只打印隔离单股阶段，不能在 worker 被信号终止后定位股票；生产入口增加每个 worker 一份当前股票状态和标准 `faulthandler`，有界定位才逐阶段记录。普通运行每股仅写开始、结束，文件数按 worker 数有界。源码与运行包、完整侧断点身份保持不变。
+
+故障检查按用户最新要求缩短到一分钟内；完整容量盘点与常规进度汇报保持原有里程碑。先复现失败日，取得实际信号与股票定位，再处理首因并恢复正式 A 批；不循环盲重跑。
+
+隔离检出位于 `D:/MG/_TaskRuntime/sirui/sse-factor-production-01a192e5/frozen-runtime/`，从 `293be7f8` 建立 detached HEAD，采用稀疏检出保留同版本 scripts、algobench、lowlat、snapshot、配置和任务说明；纳入原 256 MiB 本地产物预算。用途是保留本轮已验收的公共依赖，避免同期其他任务的公共模块变动改变断点身份。独立修复提交通过保留父链的合并进入 main 并推送，wenjie 仅快进到其中已发布的冻结运行提交；本任务验收后移除该临时检出。

@@ -9,6 +9,51 @@ entry = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(entry)
 
 
+def test_worker_observation_preserves_result_and_failure_context(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    path=tmp_path/'worker.json'
+    monkeypatch.setattr(entry,'_WORKER_TRACE',path)
+    monkeypatch.setattr(entry,'_WORKER_PHASE_TRACE',True)
+    expected=object()
+    def score(item,phase,*,on_phase):
+        on_phase('main_engine_begin')
+        assert json.loads(path.read_text())['stage']=='main_engine_begin'
+        return expected
+    monkeypatch.setattr(entry,'score_stock',score)
+    item=SimpleNamespace(date='2024-12-13',code='600000',input_rows=3)
+    assert entry.observed_score_stock(item,None) is expected
+    assert json.loads(path.read_text())['stage']=='completed'
+    def fail(*args,**kwargs):raise ValueError('input failure')
+    monkeypatch.setattr(entry,'score_stock',fail)
+    with pytest.raises(ValueError,match='input failure'):entry.observed_score_stock(item,None)
+    value=entry.worker_failure_context(SimpleNamespace(_processes={41:SimpleNamespace(exitcode=-11)}),tmp_path)
+    assert value['worker_exitcodes']=={'41':-11}
+    assert value['worker_contexts'][0]['details']['error_type']=='ValueError'
+
+
+def test_abrupt_worker_exit_keeps_the_actual_stock_context(tmp_path):
+    import json
+    import subprocess
+    import sys
+    target=tmp_path/'abrupt.json'
+    source='''
+import importlib.util,os,sys
+from pathlib import Path
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(sys.argv[1]).parent))
+spec=importlib.util.spec_from_file_location('observed_entry',sys.argv[1])
+module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+module._WORKER_TRACE=Path(sys.argv[2])
+module.score_stock=lambda *a,**k:os._exit(17)
+module.observed_score_stock(SimpleNamespace(date='2024-12-13',code='600000',input_rows=3),None)
+'''
+    result=subprocess.run([sys.executable,'-c',source,str(PATH),str(target)],capture_output=True,text=True,encoding='utf-8')
+    assert result.returncode==17,result.stderr
+    value=json.loads(target.read_text())
+    assert (value['date'],value['code'],value['stage'])==('2024-12-13','600000','running')
+
+
 def test_bounded_entry_rejects_full_period_and_duplicate_or_unordered_days():
     for selected in ([f'2024-01-{n:02}' for n in range(2,6)], ['2024-01-02']*2,
                      ['2024-01-03','2024-01-02']):
