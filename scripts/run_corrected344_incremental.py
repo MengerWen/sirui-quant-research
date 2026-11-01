@@ -13,17 +13,21 @@ import subprocess
 import sys
 
 ENTRY = 'scripts/run_corrected344_incremental.py'
-RUNTIME_SHA = '5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb'
 
 
-def phase_dates(inputs, phase, qualification=None, *, parent_sha, inputs_sha):
+def phase_dates(inputs, phase, qualification=None, *, parent_sha, inputs_sha,
+                runtime_sha256=None, parent_last=None):
+    from algobench.formal_factor_production_scope import checked_dates
+    runtime_sha256=runtime_sha256 or inputs['identity']['runtime_sha256']
+    parent_last=parent_last or inputs['identity'].get('parent_last_date')
+    if parent_last is None:
+        raise ValueError('增量分区必须指定已验收父范围的最后日期')
     dates = inputs['dates']
-    if (not dates or dates != sorted(set(dates)) or dates[0] != '2026-07-01'
+    if (not dates or dates != sorted(set(dates)) or dates[0] <= parent_last
             or inputs['status'] != 'accepted' or inputs['parameter_estimation_calls'] != 0
-            or inputs['identity']['runtime_sha256'] != RUNTIME_SHA):
+            or inputs['identity']['runtime_sha256'] != runtime_sha256):
         raise ValueError('incremental dates require accepted frozen reference inputs')
-    for day in dates:
-        datetime.date.fromisoformat(day)
+    checked_dates(dates)
     if phase == 'qualification':
         if qualification is not None:
             raise ValueError('qualification requires its independent first date')
@@ -34,7 +38,7 @@ def phase_dates(inputs, phase, qualification=None, *, parent_sha, inputs_sha):
             or qualification.get('canonical_dates') != dates[:1]
             or qualification.get('parent_acceptance_sha256') != parent_sha
             or qualification.get('inputs_complete_sha256') != inputs_sha
-            or qualification.get('runtime_sha256') != RUNTIME_SHA
+            or qualification.get('runtime_sha256') != runtime_sha256
             or qualification.get('columns') != 344
             or qualification.get('all_sources_and_merged_native_verified') is not True
             or qualification.get('monthly_scientific_audits_passed') is not True
@@ -147,6 +151,8 @@ def run(options):
     from algobench.formal_quote_tick_cache import validate_szse_quote_reference_inputs
     from cleanup_wangly_s3 import Objects
     from benchmark_corrected344_factors import verify_preflight_files
+    from algobench.formal_factor_production_scope import production_scope, checked_dates
+    from algobench.formal_factor_runtime import validate_runtime_acceptance
 
     def checked_json(path, expected):
         raw = path.read_bytes()
@@ -154,30 +160,46 @@ def run(options):
             raise ValueError('incremental acceptance bytes differ: ' + str(path))
         return json.loads(raw)
     parent = checked_json(options.parent_acceptance, options.parent_acceptance_sha256)
-    if (parent['mathematical_revision'] != options.expected_revision
-            or parent['runtime_sha256'] != RUNTIME_SHA or len(parent['canonical_dates']) != 601
+    parent_dates=checked_dates(parent['canonical_dates'])
+    runtime_sha=parent['runtime_sha256']
+    if (not re.fullmatch(r'[0-9a-f]{64}',runtime_sha)
             or parent['progress']['status'] != 'complete' or parent['controller_exit']['exit_codes'] != [0]
             or parent['scope_absent_after_normal_exit'] is not True):
-        raise ValueError('incremental production requires the fully accepted 601-date parent')
+        raise ValueError('incremental production requires a fully accepted frozen parent')
     seed = json.loads(options.parent_preflight.read_text())
-    if (seed['revision'] != options.expected_revision
+    if (seed['revision'] != parent['mathematical_revision']
             or seed['content_sha256'] != content_hash({k:v for k,v in seed.items() if k != 'content_sha256'})):
         raise ValueError('incremental parent preflight differs')
     verify_preflight_files(seed)
     production.current_inputs(seed)
+    if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest()!=runtime_sha:
+        raise ValueError('增量父批次冻结参数身份不一致')
+    runtime_request=json.loads(options.runtime_request.read_text(encoding='utf-8'))
+    runtime_acceptance=json.loads(options.runtime_acceptance.read_text(encoding='utf-8'))
+    validate_runtime_acceptance(runtime_acceptance,runtime_request,
+        required_modules=('numpy','pandas','pyarrow','numba','llvmlite','scipy','psutil','yaml','rqdatac.services.basic'))
+    seed={**seed,'incremental_parent_revision':parent['mathematical_revision'],
+        'incremental_execution_compatibility':file_identity(options.execution_compatibility)}
     launch = json.loads(options.parent_launch.read_text())
     args = production_arguments(launch['frozen_production_command'], root, options.task_name,
                                 options.phase, resume=options.resume)
-    if args.expected_revision != options.expected_revision:
-        raise ValueError('incremental mathematical execution revision differs')
+    args.expected_revision=options.expected_revision
+    selection=production.current_selection(args,seed)
     publisher, objects = object_publication_settings(args), Objects(timeout=20)
     inputs, digest = publisher.read_json(options.inputs_complete, with_sha256=True)
     if (digest != options.inputs_complete_sha256
             or inputs['identity']['parent_acceptance']['file_sha256'] != options.parent_acceptance_sha256
-            or inputs['identity']['mathematical_revision'] != options.expected_revision
+            or inputs['identity']['mathematical_revision'] != parent['mathematical_revision']
+            or inputs['identity']['runtime_sha256'] != runtime_sha
             or inputs['identity']['dates'] != inputs['dates']):
         raise ValueError('incremental inputs belong to a different accepted parent')
     input_root = options.inputs_complete.parent
+    reference_probes={row['file']['path']:row['file']['file_sha256'] for row in runtime_acceptance['parquet_probes']}
+    if not any(str(Path(item['path'])) in reference_probes
+            and reference_probes[str(Path(item['path']))]==item['sha256']
+            and input_root/'reference-output' in Path(item['path']).parents
+            for item in inputs['artifacts']):
+        raise ValueError('业务环境必须实际读取本轮已签收L1参考Parquet')
     if input_root == args.output_root or parent['progress']['output_root'] == str(args.output_root):
         raise ValueError('incremental factor banks require independent result namespaces')
     paths, input_bytes = set(), 0
@@ -196,7 +218,8 @@ def run(options):
     if options.qualification_acceptance is not None:
         qualification = checked_json(options.qualification_acceptance, options.qualification_acceptance_sha256)
     dates = phase_dates(inputs, options.phase, qualification,
-        parent_sha=options.parent_acceptance_sha256, inputs_sha=digest)
+        parent_sha=options.parent_acceptance_sha256, inputs_sha=digest,
+        runtime_sha256=runtime_sha,parent_last=parent_dates[-1])
     external = parent['progress']['retained_bytes'] + input_bytes
     if qualification is not None:
         progress, progress_sha = publisher.read_json(Path(qualification['output_root']) / 'production_progress.json', with_sha256=True)
@@ -222,6 +245,17 @@ def run(options):
     quote = validate_szse_quote_reference_inputs(input_root / 'quotes', canonical_dates=inputs['dates'], object_publication=publisher)
     if quote != inputs['quote_input_identity']:
         raise ValueError('incremental quote proof changed')
+    frozen=json.loads(Path(seed['fixed_inputs']['runtime']['path']).read_text())
+    scope=production_scope(dates,[coverage[day] for day in dates],exchange='XSHE',runtime_sha256=runtime_sha,
+        calibration_dates=frozen['kernel_calibration']['dates'],inputs_sha256=digest)
+    scope_path=args.state_root/'production-scope.json'
+    if scope_path.exists():
+        if not options.resume or json.loads(scope_path.read_text())!=scope:
+            raise ValueError('增量生产范围已存在或改变')
+    else:
+        if options.resume:
+            raise ValueError('增量恢复缺少原生产范围')
+        durable_json(scope_path,scope)
     floor = dict(retained_floor=0, daily_floor=0, completed_floor=0)
     if options.resume:
         previous = publisher.read_json(args.output_root / 'production_progress.json')
@@ -243,8 +277,9 @@ def run(options):
     preflight.update(schema_version='corrected-344-production-preflight-v1', revision=options.expected_revision,
         dates=dates, canonical_dates=dates, stock_keys_sha256=keys, config=file_identity(Path(inputs['config']['path'])),
         l1_manifest=file_identity(Path(inputs['l1_manifest']['path'])), quote_tick_validation_root=str(input_root / 'quotes'),
-        python_runtime=python_runtime_identity(), held_source_gap_dates={}, registered_source_gap_dates={},
-        production_method='v3', overlap_days=1, selected_version=production.current_selection(args, seed),
+        python_runtime=runtime_acceptance,business_runtime_request=runtime_request,
+        production_scope=file_identity(scope_path), held_source_gap_dates={}, registered_source_gap_dates={},
+        production_method='v3', overlap_days=1, selected_version=selection,
         storage_admission=budget, local_storage_admission=production.local_storage_checkpoint(args),
         incremental_parent_acceptance=file_identity(options.parent_acceptance),
         incremental_inputs_complete=dict(path=str(options.inputs_complete), sha256=digest),
@@ -255,7 +290,8 @@ def run(options):
     if args.input_preflight.exists():
         saved = json.loads(args.input_preflight.read_text())
         if not options.resume or any(saved[k] != preflight[k] for k in ('dates','config','l1_manifest',
-                'incremental_inputs_complete','incremental_phase','incremental_parent_acceptance','incremental_control_sources')):
+                'incremental_inputs_complete','incremental_phase','incremental_parent_acceptance','incremental_control_sources',
+                'production_scope','python_runtime','business_runtime_request','incremental_execution_compatibility')):
             raise ValueError('incremental production preflight already exists or differs')
     else:
         if options.resume:
@@ -284,7 +320,7 @@ def run(options):
         try:
             with capacity_override(production, capacity), bounded.bounded_day_collection(pipeline, compute.bounded_recovery_compute, observe):
                 result = production.run(args)
-            if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != RUNTIME_SHA:
+            if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != runtime_sha:
                 raise ValueError('frozen parameter bytes changed during incremental execution')
             record(event='exit', exit_code=result)
             return result
@@ -296,7 +332,7 @@ def run(options):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('source-root','bounded-helper','compute-helper','parent-acceptance','parent-preflight',
-                 'parent-launch','inputs-complete'):
+                  'parent-launch','inputs-complete','runtime-request','runtime-acceptance','execution-compatibility'):
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('controller-revision','bounded-helper-revision','compute-helper-revision','expected-revision',
                  'parent-acceptance-sha256','inputs-complete-sha256','task-name'):

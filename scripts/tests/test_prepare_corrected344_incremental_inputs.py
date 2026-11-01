@@ -58,13 +58,13 @@ def calendar():
 
 
 def test_incremental_calendar_uses_registered_holidays_and_protects_parent():
-    assert len(m.incremental_dates(calendar(), '2026-07-01', '2026-10-30')) == 82
+    assert len(m.incremental_dates(calendar(), '2026-07-01', '2026-10-30',parent_last='2026-06-30')) == 82
     for start, end in [('2026-06-30', '2026-07-01'), ('2026-07-02', '2026-07-01'),
                        ('2026-07-04', '2026-07-06'), ('2026-10-01', '2026-10-07')]:
         with pytest.raises(ValueError):
-            m.incremental_dates(calendar(), start, end)
+            m.incremental_dates(calendar(), start, end,parent_last='2026-06-30')
     with pytest.raises(ValueError):
-        m.incremental_dates({'years': {}}, '2026-07-01', '2026-07-02')
+        m.incremental_dates({'years': {}}, '2026-07-01', '2026-07-02',parent_last='2026-06-30')
 
 
 def test_incremental_input_root_keeps_the_parent_and_its_ancestors_untouched(tmp_path):

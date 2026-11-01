@@ -13,13 +13,13 @@ from run_corrected344_factor_production import capacity as original_capacity
 
 def inputs():
     return dict(dates=['2026-07-01','2026-07-02','2026-07-03'], status='accepted',
-                parameter_estimation_calls=0, identity=dict(runtime_sha256=m.RUNTIME_SHA))
+                parameter_estimation_calls=0, identity=dict(runtime_sha256='a'*64,parent_last_date='2026-06-30'))
 
 
 def qualification():
     return dict(schema_version='corrected344-incremental-bank-acceptance-v1', status='accepted',
         phase='qualification', canonical_dates=['2026-07-01'], parent_acceptance_sha256='parent',
-        inputs_complete_sha256='inputs', runtime_sha256=m.RUNTIME_SHA, columns=344,
+        inputs_complete_sha256='inputs', runtime_sha256='a'*64, columns=344,
         all_sources_and_merged_native_verified=True, monthly_scientific_audits_passed=True,
         guard_accepted=True, controller_exit=dict(exit_codes=[0]))
 
@@ -29,6 +29,15 @@ def test_qualification_and_bulk_partition_the_complete_increment_without_recompu
     b = m.phase_dates(inputs(), 'bulk', qualification(), parent_sha='parent', inputs_sha='inputs')
     assert a == ['2026-07-01'] and b == ['2026-07-02','2026-07-03']
     assert a + b == inputs()['dates'] and not set(a) & set(b)
+
+
+def test_next_increment_uses_its_actual_parent_and_parameter_identity():
+    value=inputs();value['dates']=['2026-11-02','2026-11-03']
+    value['identity']['runtime_sha256']='new-frozen-runtime'
+    receipt=qualification();receipt.update(canonical_dates=['2026-11-02'],runtime_sha256='new-frozen-runtime')
+    options=dict(parent_sha='parent',inputs_sha='inputs',runtime_sha256='new-frozen-runtime',parent_last='2026-10-30')
+    assert m.phase_dates(value,'qualification',**options)==['2026-11-02']
+    assert m.phase_dates(value,'bulk',receipt,**options)==['2026-11-03']
 
 
 @pytest.mark.parametrize('change', [
@@ -132,3 +141,30 @@ def test_capacity_context_restores_the_original_function_after_source_failure():
             assert production.capacity is replacement
             raise RuntimeError('source failure')
     assert production.capacity is original
+
+
+def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_path,monkeypatch):
+    import json
+    import run_corrected344_factor_production as production
+    from algobench.formal_factor_execution_compatibility import certify_comparison
+    from algobench.formal_raw_bank_startup import file_identity
+    columns=[row['model_column'] for row in production.load_corrected344_manifest(production.CURRENT_METHOD_SCOPE)['features']]
+    science=dict(runtime_content_sha256='runtime',feature_manifest_sha256='scope',replay_parameter_binding={'fixed':True})
+    source=dict(date='2026-03-19',columns=columns,business_correctness_passed=True,resource_passed=True,
+        fresh_process=True,complete_business_timing=True,profile_instrumented=False,business_wall_seconds=200.,
+        identity=dict(revision='old',scientific_identity=science,resource_configs={'cores':16},business_code={'sha256':'old'}))
+    target=copy.deepcopy(source);target['identity'].update(revision='new',business_code={'sha256':'new'})
+    left,right=dict(path='source',sha256='a'*64),dict(path='target',sha256='b'*64)
+    comparison=dict(status='accepted',date=source['date'],compared_columns=344,values_exact=True,
+        nan_positions_exact=True,old_scientific_evidence_sha256='audit')
+    certificate=certify_comparison(source,target,comparison,source_reference=left,target_reference=right)
+    path=tmp_path/'compatibility.json';path.write_text(json.dumps(certificate))
+    resources=tmp_path/'resources.json';resources.write_text(json.dumps({'cores':16}))
+    seed={**science,'incremental_parent_revision':'old','incremental_execution_compatibility':file_identity(path)}
+    args=SimpleNamespace(complete_process_sample=Path('source'),expected_sample_sha256='a'*64,
+        resource_config=resources,expected_revision='new')
+    monkeypatch.setattr(production,'read_reference',lambda ref:source if ref==left else target)
+    selected=production.current_selection(args,seed,expected_business_code=target['identity']['business_code'])
+    assert selected['complete_process_sample']==right
+    with pytest.raises(ValueError):
+        production.current_selection(args,seed,expected_business_code={'sha256':'unverified'})

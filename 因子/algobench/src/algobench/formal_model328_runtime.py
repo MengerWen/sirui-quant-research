@@ -10,7 +10,8 @@ from pathlib import Path, PurePosixPath
 from .formal_raw_bank_startup import file_identity, python_runtime_identity
 
 
-def model_runtime_identity(cache_manifest, lock, *, verify_files=True):
+def model_runtime_identity(cache_manifest, lock, *, verify_files=True,
+                           modules=("numpy", "pandas", "pyarrow", "numba", "llvmlite", "scipy", "psutil", "yaml")):
     result = python_runtime_identity()
     path, lock = Path(cache_manifest), Path(lock)
     document = json.loads(path.read_text(encoding="utf-8"))
@@ -43,7 +44,7 @@ def model_runtime_identity(cache_manifest, lock, *, verify_files=True):
                 observed = base64.urlsafe_b64encode(hashlib.sha256(content).digest()).decode().rstrip("=")
                 if digest != "sha256=" + observed or len(content) != int(size):
                     raise ValueError("model328 cached dependency file changed")
-    for module in ("numpy", "pandas", "pyarrow", "numba", "llvmlite", "scipy", "psutil", "yaml"):
+    for module in modules:
         imported = importlib.import_module(module)
         if destination not in Path(imported.__file__).resolve().parents:
             raise ValueError("model328 imported dependency lies outside the verified cache")

@@ -14,11 +14,10 @@ import sys
 ENTRY = 'scripts/prepare_corrected344_incremental_inputs.py'
 EXEMPTION_SUPPLEMENT = 'configs/szse_incremental_quote_exemptions_20261101.yaml'
 INPUT_BUDGET = 256 * 1024**2
-FROZEN_RUNTIME_SHA = '5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb'
 RANGES = (('000000', '099999'), ('300000', '399999'))
 
 
-def incremental_dates(calendar, start, end, *, parent_last='2026-06-30'):
+def incremental_dates(calendar, start, end, *, parent_last):
     first, last = date.fromisoformat(start), date.fromisoformat(end)
     if first <= date.fromisoformat(parent_last) or first > last:
         raise ValueError('incremental dates must follow the complete parent calendar')
@@ -299,16 +298,17 @@ def prepare(args):
     if hashlib.sha256(parent_raw).hexdigest() != args.expected_parent_acceptance_sha256:
         raise ValueError('incremental parent acceptance bytes differ')
     parent = json.loads(parent_raw)
-    if (parent['mathematical_revision'] != args.expected_revision
-            or parent['progress']['status'] != 'complete' or len(parent['canonical_dates']) != 601
-            or parent['controller_exit']['exit_codes'] != [0] or parent['runtime_sha256'] != FROZEN_RUNTIME_SHA):
-        raise ValueError('incremental inputs require the accepted frozen 601-day parent')
+    from algobench.formal_factor_production_scope import checked_dates, checked_sha
+    checked_dates(parent['canonical_dates'])
+    frozen_runtime_sha=checked_sha(parent['runtime_sha256'])
+    if (parent['progress']['status'] != 'complete' or parent['controller_exit']['exit_codes'] != [0]):
+        raise ValueError('incremental inputs require an accepted frozen parent')
     seed = json.loads(args.parent_preflight.read_text())
-    if (seed['revision'] != args.expected_revision
+    if (seed['revision'] != parent['mathematical_revision']
             or seed['content_sha256'] != content_hash({k: v for k, v in seed.items() if k != 'content_sha256'})):
         raise ValueError('incremental parent preflight content differs')
     runtime_raw = Path(seed['fixed_inputs']['runtime']['path']).read_bytes()
-    if hashlib.sha256(runtime_raw).hexdigest() != FROZEN_RUNTIME_SHA:
+    if hashlib.sha256(runtime_raw).hexdigest() != frozen_runtime_sha:
         raise ValueError('frozen numerical parameter bytes changed')
     runtime = json.loads(runtime_raw)
     calendar_path = root / 'lv2_snapshot_workspace/src/trading_holidays.json'
@@ -319,9 +319,9 @@ def prepare(args):
         raise ValueError('incremental reference inputs require an independent object namespace')
     args.output_root = independent_root(args.output_root, parent['progress']['output_root'])
     identity = dict(schema_version='corrected344-incremental-inputs-v1', dates=dates,
-        mathematical_revision=args.expected_revision, controller_revision=args.controller_revision,
+        mathematical_revision=parent['mathematical_revision'], controller_revision=args.controller_revision,
         parent_acceptance=file_identity(args.parent_acceptance), parent_preflight=file_identity(args.parent_preflight),
-        parent_run_identity_sha256=parent['run_identity_sha256'], runtime_sha256=FROZEN_RUNTIME_SHA,
+        parent_run_identity_sha256=parent['run_identity_sha256'], runtime_sha256=frozen_runtime_sha,
         calendar=file_identity(calendar_path), input_policy='single-date-code-range-v1')
     args.hot_root.mkdir(parents=True, exist_ok=True)
     files = RetainedInputs(args.output_root, args.hot_root, publisher)
@@ -423,7 +423,7 @@ def prepare(args):
             supplement=file_identity(args.quote_exemption_supplement), merged=artifact)
     quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity),
                          exemption_catalog_path=catalog)
-    if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != FROZEN_RUNTIME_SHA:
+    if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != frozen_runtime_sha:
         raise ValueError('frozen parameters changed during incremental input preparation')
     result = dict(schema_version='corrected344-incremental-input-completion-v1', status='accepted', identity=identity,
         execution_controller_revision=args.controller_revision,
@@ -508,7 +508,7 @@ def main():
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('controller-revision', 'expected-revision', 'expected-parent-acceptance-sha256', 'end-date', 'object-publication-prefix'):
         parser.add_argument('--' + name, required=True)
-    parser.add_argument('--start-date', default='2026-07-01')
+    parser.add_argument('--start-date', required=True)
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--origin-controller-revision')
     parser.add_argument('--quote-exemption-supplement', type=Path)

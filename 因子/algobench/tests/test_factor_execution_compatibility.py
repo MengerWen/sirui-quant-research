@@ -1,0 +1,53 @@
+import copy
+
+import pytest
+
+from algobench.formal_factor_execution_compatibility import certify_comparison, validate_compatibility
+from algobench.formal_model328_manifest import content_hash
+
+
+def samples():
+    source=dict(date='2026-03-19',columns=['f1','f2'],business_correctness_passed=True,resource_passed=True,
+        fresh_process=True,complete_business_timing=True,profile_instrumented=False,
+        identity=dict(revision='old',scientific_identity={'runtime':'fixed'},resource_configs={'cores':16},
+            business_code={'sha256':'old-code'}))
+    target=copy.deepcopy(source)
+    target['identity'].update(revision='new',business_code={'sha256':'new-code'})
+    comparison=dict(status='accepted',date=source['date'],compared_columns=2,values_exact=True,
+        nan_positions_exact=True,old_scientific_evidence_sha256='audit')
+    return source,target,comparison
+
+
+def certificate():
+    source,target,comparison=samples()
+    return certify_comparison(source,target,comparison,source_reference={'sha256':'source'},target_reference={'sha256':'target'})
+
+
+def validate(document, **changes):
+    source,target,_=samples()
+    args=dict(source_revision='old',target_revision='new',target_business_code=target['identity']['business_code'],
+        scientific_identity={'runtime':'fixed'},resources={'cores':16},source_sample_sha256='source',
+        read_reference=lambda ref:source if ref['sha256']=='source' else target)
+    args.update(changes)
+    return validate_compatibility(document,**args)
+
+
+def test_execution_revision_changes_require_bound_full_comparison():
+    assert validate(certificate())['identity']['revision']=='new'
+    for changes in (dict(target_revision='unverified'),dict(source_revision='other'),
+        dict(target_business_code={'sha256':'changed'}),dict(scientific_identity={'runtime':'changed'}),
+        dict(resources={'cores':8}),dict(source_sample_sha256='other')):
+        with pytest.raises(ValueError):validate(certificate(),**changes)
+
+
+@pytest.mark.parametrize('field', ['values_exact','nan_positions_exact'])
+def test_rehashing_a_failed_comparison_does_not_make_it_accepted(field):
+    document=certificate();document['comparison'][field]=False
+    document['content_sha256']=content_hash({k:v for k,v in document.items() if k!='content_sha256'})
+    with pytest.raises(ValueError):validate(document)
+
+
+def test_changed_sample_cannot_reuse_accepted_comparison():
+    source,target,_=samples();target['identity']['business_code']['sha256']='replaced'
+    with pytest.raises(ValueError):
+        validate(certificate(),read_reference=lambda ref:source if ref['sha256']=='source' else target)

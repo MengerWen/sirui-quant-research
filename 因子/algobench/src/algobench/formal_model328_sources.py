@@ -234,6 +234,9 @@ class ModelSources:
         if self.preflight["revision"] != identity["revision"]:
             raise SourceFailure("model328 source preflight belongs to a different revision")
         runtime = self.preflight["python_runtime"]
+        if runtime.get('schema_version') == 'factor-production-runtime-v1':
+            from .formal_factor_runtime import validate_runtime_acceptance
+            validate_runtime_acceptance(runtime, self.preflight['business_runtime_request'])
         if runtime.get("runtime_cache"):
             from .formal_model328_runtime import model_runtime_identity
             if model_runtime_identity(runtime["runtime_cache"]["path"], runtime["lock"]["path"]) != runtime:

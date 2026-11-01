@@ -225,6 +225,23 @@ def current_selection(args,seed,*,expected_business_code=None):
     expected=getattr(args,'expected_sample_sha256',None)
     if sample_path is None or not isinstance(expected,str) or not re.fullmatch(r'[0-9a-f]{64}',expected):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
+    if seed.get('incremental_execution_compatibility'):
+        from algobench.formal_factor_execution_compatibility import validate_compatibility
+        reference=seed['incremental_execution_compatibility']
+        raw=Path(reference['path']).read_bytes()
+        if sha256_file(Path(reference['path']))!=reference['file_sha256']:
+            raise ValueError('增量执行兼容凭证在预检后改变')
+        code=business_code_identity(ROOT,json.loads(args.resource_config.read_text())) if expected_business_code is None else expected_business_code
+        science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
+            feature_manifest_sha256=seed['feature_manifest_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
+        certificate=json.loads(raw)
+        target=validate_compatibility(certificate,source_revision=seed['incremental_parent_revision'],
+            target_revision=args.expected_revision,target_business_code=code,scientific_identity=science,
+            resources=json.loads(args.resource_config.read_text()),source_sample_sha256=expected,read_reference=read_reference,
+            columns=[row['model_column'] for row in load_corrected344_manifest(CURRENT_METHOD_SCOPE)['features']])
+        return dict(schema_version='corrected344-target-production-selection-v1',business_code=code,
+            complete_process_sample=certificate['target_sample'],business_seconds=target['business_wall_seconds'],
+            execution_compatibility=reference)
     sample,digest=object_publication_settings(args).read_json(sample_path,with_sha256=True)
     code=business_code_identity(ROOT,json.loads(args.resource_config.read_text())) if expected_business_code is None else expected_business_code
     compatibility = selected_code_compatibility(args, sample.get('identity', {}).get('business_code'), code, digest)
