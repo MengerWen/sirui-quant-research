@@ -260,6 +260,11 @@ class ModelSources:
         self.source_gap_registry = production_source_registry(json.loads(self.runtime.read_text(encoding="utf-8")))
         if sha256_file(Path(self.preflight["config"]["path"])) != self.preflight["config"]["file_sha256"]:
             raise SourceFailure("model328 source config changed after preflight")
+        scope = self.preflight.get('production_scope')
+        if scope:
+            from .formal_raw_bank_startup import file_identity
+            if file_identity(Path(scope['path'])) != scope:
+                raise SourceFailure('独立生产范围在预检后发生变化', 'global_contract')
 
     def codes(self, day):
         cache = getattr(self, '_codes_by_day', None)
@@ -301,6 +306,9 @@ class ModelSources:
                 "--compute-memory-budget-gib", str(scheduler["streaming_memory_budget_bytes"] // 1024**3),
                 "--compute-memory-bytes-per-input-row", str(scheduler["streaming_memory_bytes_per_input_row"]),
                 "--derived-bucket-count", str(self.resources.get("derived_bucket_count", 64))]
+        if self.preflight.get('production_scope'):
+            scope = self.preflight['production_scope']
+            argv.extend(['--production-scope', scope['path'], '--production-scope-sha256', scope['file_sha256']])
         if self.resources.get("share_depth_replay", False):
             argv.append("--share-depth-replay")
         argv.extend(["--order-audit-storage", self.resources.get("order_audit_storage", "full")])

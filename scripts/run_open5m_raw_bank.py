@@ -242,6 +242,12 @@ def run(args):
     if include_sse:
         args.exchange='XSHG'
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    if getattr(args, 'production_scope', None) is not None:
+        from algobench.formal_factor_production_scope import load_scope
+        scope = load_scope(args.production_scope, expected_sha256=args.production_scope_sha256,
+            runtime_path=args.runtime_parameters, runtime=runtime,
+            exchange=getattr(args, 'exchange', 'XSHE'), selected_date=args.date)
+        dates = [args.date] if args.date else scope['dates']
     from algobench.formal_scope_runtime import validate_contrast_dates
     validate_contrast_dates(getattr(args, "scope_runtime_contrast", None), dates)
     if getattr(args, "range_priority_code", ()) and not args.date:
@@ -249,7 +255,8 @@ def run(args):
     if getattr(args, "priority_dates_file", None):
         from algobench.formal_factor_run_schedule import load_priority_dates, ordered_dates
         args.priority_dates = load_priority_dates(args.priority_dates_file)
-        ordered_dates(runtime["kernel_calibration"]["dates"], args.priority_dates)
+        ordered_dates(scope['dates'] if getattr(args, 'production_scope', None) is not None
+                      else runtime["kernel_calibration"]["dates"], args.priority_dates)
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
@@ -427,6 +434,8 @@ def main(argv=None, *, scheduler_factory=None, day_finalizer=None, day_manifest_
     parser.add_argument("--scope-runtime-contrast", choices=("z3_c_old_runtime",))
     parser.add_argument("--priority-dates-file", type=Path, help="Execution priority; canonical coverage remains sorted")
     parser.add_argument("--runtime-parameters", type=Path, required=True)
+    parser.add_argument('--production-scope', type=Path, help='独立且已验收的生产日期和股票覆盖')
+    parser.add_argument('--production-scope-sha256', help='独立生产范围文件的完整SHA-256')
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)

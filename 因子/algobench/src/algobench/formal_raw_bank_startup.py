@@ -212,11 +212,29 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
     if args.date is None and getattr(args, "exchange", "XSHE") == "XSHE":
         from .formal_runtime_v2 import current_replay_parameter_binding
         current_replay_parameter_binding(runtime)
-    dates = frozen_formal_calendar(runtime, args.date)
+    scope_path = getattr(args, 'production_scope', None)
+    scope_sha = getattr(args, 'production_scope_sha256', None)
+    if bool(scope_path) != bool(scope_sha):
+        raise ValueError('独立生产范围必须同时提供文件和SHA-256')
+    production = None
+    if scope_path is not None:
+        from .formal_factor_production_scope import load_scope, validate_scope_universe
+        frozen_formal_calendar(runtime, None)
+        production = load_scope(scope_path, expected_sha256=scope_sha,
+            runtime_path=args.runtime_parameters, runtime=runtime,
+            exchange=getattr(args, 'exchange', 'XSHE'), selected_date=args.date)
+        dates = production['dates']
+    else:
+        dates = frozen_formal_calendar(runtime, args.date)
     accepted = load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1])
     if accepted != dates:
         raise ValueError("runtime dates differ from accepted L1 calendar: "
             f"missing={sorted(set(dates)-set(accepted))}; extra={sorted(set(accepted)-set(dates))}")
+    if production is not None:
+        selected_dates = [args.date] if args.date else dates
+        from .formal_reference import load_formal_universe
+        validate_scope_universe(production, load_formal_universe(cfg, selected_dates,
+            exchanges=(production['exchange'],)), selected_dates)
     if cfg.output_root.resolve() == args.output_root.resolve():
         raise ValueError("accepted L1 cache root must differ from factor run output")
     price_scale = float(cfg.raw["runtime"]["price_scale"])
@@ -238,6 +256,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "dependencies": dependency_inventory(load_count_proxy_registry(registry_path,
                 historical_registration=True), manifest)}
     return {
+        **({'production_scope': file_identity(scope_path),
+            'calibration_dates_sha256': production['calibration_dates_sha256']} if production is not None else {}),
         "feature_manifest": feature_identity,
         **({"scope_runtime_contrast": args.scope_runtime_contrast}
            if getattr(args, "scope_runtime_contrast", None) else {}),
