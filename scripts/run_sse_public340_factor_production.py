@@ -134,11 +134,12 @@ def capacity_page(args,objects,prefix,token=None):
     """同一只读容量页最多请求三次；权限和内容错误直接保留。"""
     started=time.monotonic();request_id=str(time.time_ns());events=[]
     page_size=100 if getattr(args,'formal_production',False) else 1000
+    request_timeout=120 if getattr(args,'formal_production',False) else getattr(objects,'timeout',30)
     control=getattr(args,'control',None)
     local=Path(control)/'storage_reads'/(request_id+'.json') if control is not None else None
     def record(outcome):
         value=dict(request_id=request_id,attempt=getattr(args,'attempt',None),
-            operation='ListObjectsV2',prefix=prefix,page_size=page_size,
+            operation='ListObjectsV2',prefix=prefix,page_size=page_size,request_timeout_seconds=request_timeout,
             token_sha256=hashlib.sha256((token or '').encode()).hexdigest(),
             outcome=outcome,events=events,raw_elapsed_seconds=time.monotonic()-started)
         if local is not None:
@@ -147,7 +148,13 @@ def capacity_page(args,objects,prefix,token=None):
         return value
     for number in range(1,4):
         try:
-            value=objects.page(prefix,token=token,limit=page_size)
+            prior_timeout=getattr(objects,'timeout',None)
+            try:
+                objects.timeout=request_timeout
+                value=objects.page(prefix,token=token,limit=page_size)
+            finally:
+                if prior_timeout is None:del objects.timeout
+                else:objects.timeout=prior_timeout
         except StorageError as error:
             transient=(error.status in (408,429,500,502,503,504) or
                 error.status==0 and error.code in ('TimeoutError','URLError','ConnectionError',

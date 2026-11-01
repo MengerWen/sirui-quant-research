@@ -210,6 +210,24 @@ def test_formal_capacity_uses_small_pages_and_preserves_continuation(tmp_path,mo
     assert calls==[('outputs/sirui/test/',None,100),('outputs/sirui/test/','second',100)]
 
 
+@pytest.mark.parametrize('fails',[False,True])
+def test_formal_capacity_page_has_a_bounded_read_timeout_without_changing_client_default(tmp_path,fails):
+    from types import SimpleNamespace
+    from cleanup_wangly_s3 import StorageError
+    objects=SimpleNamespace(timeout=30)
+    def page(prefix,*,token=None,limit=1000):
+        assert objects.timeout==120 and limit==100
+        if fails:raise StorageError(403,'AccessDenied')
+        return dict(rows=[],complete=True,next_token=None)
+    objects.page=page
+    args=SimpleNamespace(formal_production=True,control=tmp_path,attempt='capacity')
+    if fails:
+        with pytest.raises(StorageError):entry.capacity_page(args,objects,'outputs/sirui/test/')
+    else:
+        assert entry.capacity_page(args,objects,'outputs/sirui/test/')['complete']
+    assert objects.timeout==30
+
+
 def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkeypatch):
     from algobench import formal_bbo_checkpoint
     original=lambda *a:None
