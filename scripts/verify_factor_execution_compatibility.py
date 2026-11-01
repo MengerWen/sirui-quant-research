@@ -1,12 +1,14 @@
 """复用完整样本及科学审计生成跨版本执行兼容凭证；不计算因子。"""
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 import _bootstrap
 from algobench.formal_factor_execution_compatibility import certify_comparison
 from algobench.formal_factor_performance_contract import compare_complete_days
 from algobench.ml.artifacts import atomic_write_json
+from algobench.formal_exactness import frame_exactness_identity
 from build_szse_model328_performance_gate import read_reference, scientific_audits
 
 
@@ -18,7 +20,8 @@ def main(argv=None):
     args=parser.parse_args(argv)
     references=[json.loads(path.read_text(encoding='utf-8')) for path in (args.source_reference,args.target_reference)]
     source,target=map(read_reference,references)
-    comparison=compare_complete_days(source,target,old_evidence=scientific_audits)
+    comparison=compare_complete_days(source,target,
+        old_evidence=partial(scientific_audits,audit_frame_identity=frame_exactness_identity))
     result=certify_comparison(source,target,comparison,source_reference=references[0],target_reference=references[1])
     if args.output.exists():
         raise ValueError('执行兼容凭证必须使用新路径')
