@@ -12,25 +12,31 @@ sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / '因子/algobench/src')]
 import prepare_corrected344_incremental_inputs as m
 
 
-def test_incremental_quote_catalog_corroborates_the_delisting_first_day_and_preserves_frozen_entries(tmp_path):
+@pytest.mark.parametrize('day,code,listed,prices,activity,notice', [
+    ('2026-09-30','301139','2022-07-08',('3.31','0.8','0.91','1.27','0.75'),
+     ('28660561.4','32900761','7288'),'2026-09-21'),
+    ('2026-10-23','002731','2014-11-04',('0.77','0.34','0.31','0.38','0.3'),
+     ('15987041.39','49274841','8669'),'2026-10-16'),
+])
+def test_incremental_quote_catalog_corroborates_the_delisting_first_day_and_preserves_frozen_entries(
+        tmp_path, day, code, listed, prices, activity, notice):
     import yaml
     from algobench.formal_price_units import QuoteTickContractError
     from algobench.formal_quote_tick_evidence import (
         DEFAULT_EXEMPTION_CATALOG, RQDataTickSizeEvidence,
         build_formal_quote_tick_daily_validations, load_rule_3315_exemption_catalog,
     )
-    day, code = '2026-09-30', '301139'
     universe = pd.DataFrame([dict(date=day, code=code, exchange='XSHE', security_type='CS',
-                                  listed_date='2022-07-08', de_listed_date='')])
-    bars = pd.DataFrame([dict(order_book_id=code+'.XSHE', date=day, prev_close='3.31', open='0.8',
-        close='0.91', high='1.27', low='0.75', limit_up='0', limit_down='0',
-        total_turnover='28660561.4', volume='32900761', num_trades='7288')])
+                                  listed_date=listed, de_listed_date='')])
+    bars = pd.DataFrame([dict(order_book_id=code+'.XSHE', date=day,
+        **dict(zip(('prev_close','open','close','high','low'),prices)), limit_up='0', limit_down='0',
+        **dict(zip(('total_turnover','volume','num_trades'),activity)))])
     bars.attrs['bounded_query_evidence'] = dict(policy='single-date-code-range-v1')
     rq = lambda codes: RQDataTickSizeEvidence(tick_sizes={code:0.01}, version='3.5.3.1',
         basic_path='/runtime/basic.py', basic_sha256='e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372',
         license_source='server_secure_runtime', credential_present=False)
     options = dict(daily_bar_provider=lambda *args: bars, rqdata_loader=rq)
-    with pytest.raises(QuoteTickContractError, match='2026-09-30.*exemption_unresolved'):
+    with pytest.raises(QuoteTickContractError, match=day+'.*exemption_unresolved'):
         build_formal_quote_tick_daily_validations(universe, [day], **options)
     frozen = DEFAULT_EXEMPTION_CATALOG.read_bytes()
     result = m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, ROOT / m.EXEMPTION_SUPPLEMENT)
@@ -42,7 +48,7 @@ def test_incremental_quote_catalog_corroborates_the_delisting_first_day_and_pres
     payload = build_formal_quote_tick_daily_validations(universe, [day], exemption_catalog_path=merged, **options)[day]
     assert payload['status'] == 'passed'
     assert payload['exemption_counts']['delisting_consolidation_first_day'] == 1
-    assert payload['source_evidence']['rule_3315_explicit_exemptions'][0]['source_notice_date'] == '2026-09-21'
+    assert payload['source_evidence']['rule_3315_explicit_exemptions'][0]['source_notice_date'] == notice
     with pytest.raises(ValueError, match='unique post-parent'):
         m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, DEFAULT_EXEMPTION_CATALOG)
 

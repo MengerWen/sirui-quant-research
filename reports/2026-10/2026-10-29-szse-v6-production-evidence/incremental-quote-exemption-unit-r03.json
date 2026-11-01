@@ -1,0 +1,39 @@
+{
+  "status": "local_checks_passed",
+  "tests": "41 passed",
+  "execution": {
+    "started_at": "2026-11-01T02:24:02.176400+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "因子/algobench/tests/test_formal_quote_tick_daily_validation.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/increment-exemption-unit-r03-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 63856,
+    "exit_code": 0,
+    "wall_seconds": 7.061999999998079
+  },
+  "controller_sha256": "bd320a212d645b3d83cdbf244ac3db908d2923a644f14208516601b7c21d8b4f",
+  "supplement_sha256": "5a7c9ef59ea178732c4ba12a389de029166f6d2a857bc3096b44a61ab9dd5210",
+  "new_exemptions": [
+    {
+      "date": "2026-09-30",
+      "code": "301139"
+    },
+    {
+      "date": "2026-10-23",
+      "code": "002731"
+    }
+  ],
+  "server_full_input_acceptance_verified": false
+}
