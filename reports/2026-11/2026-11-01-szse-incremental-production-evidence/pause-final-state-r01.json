@@ -1,0 +1,39 @@
+{
+  "utc": "2026-11-01T07:18:42.086919+00:00",
+  "status": "paused",
+  "head": "0000bdcf16d6620c6611e2bc455bcecbab7abd2a",
+  "clean": true,
+  "active_task_scopes": [],
+  "task_timers": [],
+  "accepted_progress_unchanged": [
+    {
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/factor-bank",
+      "native_progress_sha256": "a08921737106ee8bb2a7123b97c49aaa8a9649fc522a9259011eed0fe77be296",
+      "dates": [
+        "2026-07-01"
+      ]
+    },
+    {
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T053448Z/factor-bank",
+      "native_progress_sha256": "d79c9995a5b6a4a2730b1df716f84b6777901c52da04d0bcd1a69c234965fe7d",
+      "dates": [
+        "2026-07-02"
+      ]
+    }
+  ],
+  "remaining_dates": 80,
+  "checkpoint": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-production-20261101/pause-checkpoint-r01/receipt.json",
+    "sha256": "2fbb52d3234a8c8b25e931d6e483d7c39a72d7ad074cfdb2b8c679d21a9834d1",
+    "bytes": 4417
+  },
+  "release": {
+    "utc": "2026-11-01T07:18:42.086688+00:00",
+    "target": "/tmp/wangly-szse-incremental-production-20261101/pause-checkpoint-r01",
+    "absent": true,
+    "released_files": 154,
+    "released_logical_bytes": 8165004,
+    "physical_release_measured": false,
+    "s3_and_original_sources_preserved": true
+  }
+}

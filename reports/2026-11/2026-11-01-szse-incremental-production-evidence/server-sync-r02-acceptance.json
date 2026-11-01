@@ -1,0 +1,15 @@
+{
+  "utc": "2026-11-01T07:01:58.295325+00:00",
+  "head": "0000bdcf16d6620c6611e2bc455bcecbab7abd2a",
+  "branch": "main",
+  "origin": "git@github.com:MengerWen/sirui-quant-research.git",
+  "github_main": "0000bdcf16d6620c6611e2bc455bcecbab7abd2a\trefs/heads/main",
+  "clean": true,
+  "instructions": {
+    "AGENT.md": "d8240a5ea78ae4dbfba0669325b0150e4faf7cc4f16e3b625a2702ef68a28c3f",
+    "AGENTS.md": "47bf015c5b9f0cdf3972c7c5e1685e564c05459ad2f5ac41885fa09ce7fae8a6",
+    "CLAUDE.md": "51428f40a1a16c7eeed65ac5592e7a1f171e0fc57457007b0cc0e9a684e0fdac"
+  },
+  "business_started": false,
+  "wenjie_updated": false
+}

@@ -1,46 +1,70 @@
 # 深市82日冻结因子正式补算
 
-本次正式补算范围以已验收输入凭证为准：2026-07-01至2026-10-30，共82个交易日、237750股票日。原601日结果、冻结参数和82日输入继续保留。截至2026-11-01 14:19（上海时间），7月1日已正式验收，7月2日资格运行中；尚未完成82日批次。原601日与7月1日已进入602日结果集合，最终683日索引待完整验收。
+本任务已按用户要求暂停。暂停前，当前2026-03-19完整对照样本正常结束并通过逐位及科学审计验收。新增正式结果已完成2026-07-01、2026-07-02，共2日、5789股票日；其余80日、231961股票日尚未计算。原601日与新增2日已进入603日集合。82日完整批次和683日最终集合尚未验收。
 
-## 已通过的准入
+2026-11-01 15:18（上海时间）现场核对：本任务无活动scope、无遗留交易冻结定时器；wangly检出为干净main `0000bdcf16d6620c6611e2bc455bcecbab7abd2a`。用户要求更改和优化后再续算，本次没有启动7月3日或其他后续日期。
 
-| 项目 | 实际证据 |
-| --- | --- |
-| 执行版本 | wangly干净main，d11aa614c11ba1b53078e8ba18d88f7b14cdd140；GitHub已包含目标版本 |
-| 真实环境 | 锁定业务和报价依赖、实际导入、签收L1 Parquet及同环境子进程通过；不安装依赖，不发SQL |
-| 完整同日样本 | 2026-03-19，2884股票日、344列；全部值、浮点位、NaN位置和原科学审计一致 |
-| 完整命令资源 | 墙钟365.908510秒，CPU4073.269927秒，峰值43121143808字节，swap 0；计算区间观测15.78、15.31有效核 |
-| 容量 | 沿用固定基数与原成果包络，保守峰值498773425621字节，硬配额500000000000字节 |
+## 已签收的正式结果
 
-样本300秒参考线未达到；当前正式生产合同采用record_only。全82日工期尚待新日期分层连续实测，未把单样本外推当作已验证工期。
+| 日期 | 股票日 | 单日活动墙钟（秒） | CPU秒 | scope峰值字节 |
+| --- | ---: | ---: | ---: | ---: |
+| 2026-07-01 | 2894 | 454.351917 | 4874.017526 | 42319339520 |
+| 2026-07-02 | 2895 | 5046.478034 | 10529.387390 | 64824287232 |
 
-原完整样本实际执行版85548244，父批次版afb6f96d。入口绑定父预检中的原样本路径、SHA和既有控制衔接，再验证新完整对照，不改写历史身份。相关代码修正已独立提交88a8fb2f、d11aa614，定向检查30项通过。
+两日均为344列，四来源及合并面板、完整股票覆盖、日月科学审计、对象库存、正常退出和资源门通过。运行采用100G、swap 0、1600% CPU guard，保留交易日冻结机制；memory.max、OOM和swap事件均为0。表中为单日活动边界，不包含此前环境、对照及后续验收开销，不能作为全任务自然历时。
 
-环境凭证见[runtime-acceptance-r01.json](2026-11-01-szse-incremental-production-evidence/runtime-acceptance-r01.json)，兼容凭证见[execution-compatibility-r02.json](2026-11-01-szse-incremental-production-evidence/execution-compatibility-r02.json)。实际审计通过公共API执行：scientific_audits使用已存在的frame_exactness_identity处理嵌套字段，完整比较和certify_comparison均在100G/16核guard内完成，实际调用见[compare-launch-r02.json](2026-11-01-szse-incremental-production-evidence/compare-launch-r02.json)。计算源码和样本没有为这次审计改变。
+两日实际执行检出均为d11aa614；7月2日另绑定已发布890409d1恢复helper及其文件SHA。正式凭证分别为[pilot-qualification-final-acceptance.json](2026-11-01-szse-incremental-production-evidence/pilot-qualification-final-acceptance.json)和[continuous-qualification-final-acceptance.json](2026-11-01-szse-incremental-production-evidence/continuous-qualification-final-acceptance.json)。暂停收尾再次核对两批原生进度SHA，与正式凭证一致。
 
-## 已签收结果与当前运行
+7月2日股票001248构成长尾：输入907521行，候选关系119422544对、146批，单股4966.339秒，其中日志shared阶段4817.343秒、scorer阶段133.810秒。shared包含候选及响应等共同路径，不能全部归于单个BBO函数。长尾区间约1.01有效核；此前有待派发股票时另观测到准入预算不一致造成的低利用率，两者应分别评估。后续优化需保留完整数值、浮点位和审计合同。
 
-签收L1的全日num_trades只作为工作量代理，不是开盘窗口或图复杂度上界。7月1日覆盖市场总量最大日，7月2日覆盖单股最大日。后续新执行版先以最早未签收的7月3日取得资格，再连续运行9月21日至24日，覆盖中位及较低工作量，并复用签收做恢复验收。各实际生产阶段使用连续交易日段，所有新请求排除已签收日期；样本结果均进入多批次集合。
+## 当前执行版的验收范围
 
-7月1日完成2894股票日、344列，四来源及合并面板、日月科学审计、对象库存、正常退出与资源门均通过。有效墙钟454.351917秒，CPU4874.017526秒，峰值42319339520字节，swap和OOM为0。[正式凭证](2026-11-01-szse-incremental-production-evidence/pilot-qualification-final-acceptance.json)和[602日索引](2026-11-01-szse-incremental-production-evidence/result-collection-r01.json)均保存在主控制目录，仓库保留逐字节一致的副本；索引不复制面板。
+锁定业务及报价依赖、实际导入、签收L1 Parquet及同环境子进程验收已通过，凭证为[runtime-acceptance-r01.json](2026-11-01-szse-incremental-production-evidence/runtime-acceptance-r01.json)。未重新估参或重新准备82日输入。
 
-7月2日正在计算2895股票日。14:19时，股票001248的907521行输入已产生约6728万对候选关系，响应遍历仍持续推进，尚无可靠完成时间。scope内存峰值57507987456字节，swap与memory.max/OOM事件均为0。该长尾成本计入全期工期；不能用普通日耗时替代。
+原同日样本实际执行版85548244，父批次版afb6f96d；入口绑定父预检中的真实样本路径、SHA和已有控制衔接，保留各自身份。完整业务源码改变后分别取得兼容凭证：
 
-- 账户：wangly。
-- 控制目录：/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T050855Z。
-- 7月1日结果：/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/factor-bank。
-- 7月2日控制目录：/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T053448Z。
-- 主控制及准入：/home/wangly/.local/state/sirui/szse-incremental-production-20261101。
-- 状态：7月1日已正式签收，7月2日运行中；连续运行、恢复、其余日期和最终索引未验收。
+| 目标执行版 | 整日样本 | 完整命令秒 | CPU秒 | 峰值字节 | 数值及科学审计 |
+| --- | --- | ---: | ---: | ---: | --- |
+| d11aa614 | 2026-03-19，2884股票日 | 365.908510 | 4073.269927 | 43121143808 | 344列全部一致 |
+| 0000bdcf | 同日、同股票、同冻结参数及资源 | 313.563213 | 3679.066530 | 45217304576 | 344列全部一致 |
 
-恢复入口已补齐独立生产范围参数；派发队列已按附加准入上限回填小任务。修正分别发布为890409d1、8dc463f4，相关检查33项及24项通过。7月2日继续保留原执行检出d11aa614；其结束并验收后才同步调度修正。新执行版须重新完成整日逐位与科学审计对照，并以最早未签收日期取得资格、连续运行和恢复证据。当前没有把单元检查记作真实工程验收。
+当前[兼容凭证](2026-11-01-szse-incremental-production-evidence/execution-compatibility-r03.json)核对全部值、浮点位、NaN位置及原科学审计。验收复用benchmark.accept、compare_complete_days和certify_comparison；嵌套审计字段采用scientific_audits已提供的frame_exactness_identity回调，未删字段。实际调用见[验收记录](2026-11-01-szse-incremental-production-evidence/compat-accept-compare-launch-r03.json)。
 
-运行使用100G、swap 0、1600% CPU guard，保留交易日冻结机制。当前只读核对wenjie仍为293be7f8，沪市原生产scope活动；本次未更新、重启或控制其任务。
+两轮均未达到300秒参考线，正式合同采用record_only。缓存状态不同，不能据这两轮耗时归因调度提速幅度。新版本40GiB附加准入下的新增首日、连续驻留、吞吐和实际恢复仍未验收；完整对照通过不替代这些工程关口。
 
-原601日验收SHA为9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3，82日输入SHA为f153b282e06733b77a0fb3afa2429e62f462df3d7169b4bbc07d22a014d361f9。新计算均使用独立目录，未估参或重新准备输入。
+已发布的入口行为包括：current_selection绑定真实原样本及父版衔接；raw_resume_arguments传递签收生产范围；SharedCompute和DailyScheduler按实际附加准入上限回填任务。相关30项版本衔接、33项恢复参数及24项调度检查已通过，测试范围有重叠，不合计为独立总数。
 
-## 材料保留
+## 结果位置与暂停断点
 
-正式凭证与guard原件保存在服务器所属任务目录，报告引用的小型副本已逐文件核对服务器和本地SHA。对照样本及其小型失败元数据共216084384字节、113对象，仍承担兼容验收读取义务，纳入临时峰值预算。
+账户为wangly。主控制目录：
 
-本地任务目录D:/MG/_TaskRuntime/sirui/szse-incremental-production-20261101。两轮普通清理累计删除46个无引用合成测试文件，逻辑字节478986；未测物理回收量。测试日志、运行收据和本轮凭证工作副本保留供交付核对，复查日期2026-11-09。没有本轮临时worktree。
+`/home/wangly/.local/state/sirui/szse-incremental-production-20261101`
+
+- 7月1日结果：`/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/factor-bank`。
+- 7月2日结果：`/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T053448Z/factor-bank`。
+- 603日集合：主控制目录`result-collection-r02.json`，SHA `e1e9919948c988ab88148fcd4c22bb7b4fa891d0b2978cc0c9dc77f2aa651ff0`；[仓库副本](2026-11-01-szse-incremental-production-evidence/result-collection-r02.json)。集合引用原面板，不复制数据。
+- 暂停状态：主控制目录`pause-state-r01.json`，含完整80日缺口及所有验收引用；[仓库副本](2026-11-01-szse-incremental-production-evidence/pause-state-r01.json)。
+
+持久恢复包目录：
+
+`/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-production-20261101/pause-checkpoint-r01`
+
+该目录保留control.zip、runtime.zip及各自manifest、独立result-collection.json和receipt.json。控制包包含146个文件、5909372源字节，ZIP为1094333字节；依赖清单包包含2个文件、4442源字节。两包均已从S3完整回读、核对全部成员，并实际恢复验证内容、相对路径及修改时间。[恢复凭证](2026-11-01-szse-incremental-production-evidence/pause-checkpoint-receipt-r01.json)及[控制清单](2026-11-01-szse-incremental-production-evidence/pause-checkpoint-control-manifest-r01.json)保留逐字节一致的仓库副本。
+
+恢复复用已发布scripts/local_artifact_archive.py。取回ZIP及manifest后，在本地清单副本中将archive定位到取回的ZIP，再用restore恢复至新目录；payload保留原控制根及相对路径，不直接覆盖现场。runtime.zip仅保存依赖层身份清单，不包含安装包；临时依赖缓存若丢失，须按锁文件重建并重新验收，不能只恢复清单就认定环境有效。当前原控制目录和依赖缓存均保留。
+
+## 续算关口与保留范围
+
+续算前先核对用户优化后的实际执行身份。科学依赖或执行源码改变时，按适用合同补齐完整对照；不能把0000bdcf凭证用于其他源码。新执行版最早未签收日为7月3日。已有分层计划使用7月3日资格及9月21日至24日连续样本，各实际生产阶段连续；日期已绑定输入凭证，但尚未启动。
+
+新增首日、连续运行、真实恢复、容量及全期工期关口通过后，才进入其余日期。全日num_trades只是分层代理，不能约束开盘图复杂度；全期工期须计入7月2日长尾、发布回读、恢复及交易窗口，当前未验收。没有把单日成功或短测试当作全期稳定。
+
+容量沿用原固定基数410773425621字节、60GB成果包络、8GB临时及20GB故障余量，启动时保守峰值498773425621字节低于500GB硬配额。原601日结果39493160895字节，82日输入40661468字节继续保留。暂停包为元数据，纳入原临时预算；新增运行前须重新核对账户状态。
+
+原601日验收SHA `9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3`，82日输入SHA `f153b282e06733b77a0fb3afa2429e62f462df3d7169b4bbc07d22a014d361f9`。本次未覆盖这些内容。wenjie只读核对仍为293be7f8，沪市原scope活动；本次未更新、重启或控制其任务。
+
+## 临时材料收尾
+
+本地任务目录为D:/MG/_TaskRuntime/sirui/szse-incremental-production-20261101。两轮普通清理累计删除46个无引用合成测试文件、478986逻辑字节。服务器暂停包恢复验证后，另普通删除154个暂存及恢复副本、8165004逻辑字节，S3包和原控制目录均保留；未测物理块回收量。实际状态见[最终核对](2026-11-01-szse-incremental-production-evidence/pause-final-state-r01.json)。
+
+本地小型日志、SHA转移收据和证据工作副本用于交付核对；服务器环境缓存、编译缓存、对照样本及控制记录用于后续优化、兼容核对与恢复，暂停期间保留，复查日期2026-11-09，不因到期自动删除。没有本轮临时worktree。早前未完成fetch的两个临时pack仍待独立核对归属和引用，未按文件名删除。其他任务修改及产物未处理。

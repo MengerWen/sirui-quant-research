@@ -1,0 +1,9 @@
+{
+  "utc": "2026-11-01T07:18:42.086688+00:00",
+  "target": "/tmp/wangly-szse-incremental-production-20261101/pause-checkpoint-r01",
+  "absent": true,
+  "released_files": 154,
+  "released_logical_bytes": 8165004,
+  "physical_release_measured": false,
+  "s3_and_original_sources_preserved": true
+}
