@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from datetime import date, timedelta
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -68,6 +69,90 @@ def latest_instruments(frames, start, end):
         if raw.groupby('order_book_id')[column].nunique(dropna=False).gt(1).any():
             raise ValueError('incremental instrument metadata requires a dated transition: ' + column)
     return build_instruments(raw.drop_duplicates('order_book_id', keep='first'), start=start, end=end)
+
+
+def reconcile_membership(universe, source_codes):
+    from algobench.formal_model328_manifest import content_hash
+    if set(universe.date.astype(str)) != set(source_codes):
+        raise ValueError('incremental reference and source date coverage differ')
+    result = []
+    for day, frame in universe.groupby('date', sort=True):
+        codes, observed = sorted(frame.code.astype(str)), source_codes[day]
+        if codes != sorted(set(codes)) or observed != sorted(set(observed)) or set(observed) - set(codes):
+            raise ValueError('incremental source stocks escape the formal lifecycle universe')
+        missing = sorted(set(codes) - set(observed))
+        delisted = sorted(str(row.code) for row in frame.itertuples(index=False)
+                          if str(row.code) in missing and str(row.de_listed_date) == day)
+        result.append(dict(date=day, stock_days=len(codes), stock_keys_sha256=content_hash(codes),
+            observed_l1_stock_days=len(observed), observed_l1_stock_keys_sha256=content_hash(observed),
+            missing_l1_codes=missing, delisted_on_target_date=delisted,
+            unresolved_missing=sorted(set(missing) - set(delisted))))
+    return result
+
+
+def bind_source_identity(expected, existing, *, resume, origin_revision, execution_revision):
+    if existing is None:
+        if origin_revision != execution_revision:
+            raise ValueError('a source origin is required to resume existing incremental inputs')
+    elif not resume or existing != expected:
+        raise ValueError('incremental input resume identity differs')
+    return expected
+
+
+def count_raw_rows(day, code, table):
+    from snapshot.io import build_select_sql
+    from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
+    plan = QueryPlan.for_research(day, [code], tables=[table],
+        columns_by_table={table: ('code', 'channel_no', 'seq')})
+    telemetry = []
+    count = sum(len(getattr(raw, table)) for raw in iter_raw_day_by_code(plan, arrow_threads=4,
+        telemetry_sink=lambda row: telemetry.append(asdict(row))))
+    return dict(row_count=count, query_sha256=hashlib.sha256(
+        build_select_sql(plan.code_range_spec(table, [code])).encode()).hexdigest(), queries=telemetry)
+
+
+def annotate_absences(files, universe, coverage, dates, identity_sha256, execution_revision, business_revision):
+    from audit_intraday_stock_day_absences import audit, _identity_sha256
+    from run_formal_panel import _build_interval_universe_loader
+    failures = [dict(date=row['date'], reason='formal_panel_target_daily_bar_universe_mismatch',
+        missing=row['unresolved_missing'], unresolved_missing=row['unresolved_missing'], resolved_missing=[], extra=[])
+        for row in coverage if row['unresolved_missing']]
+    candidates = dict(schema_version='intraday-interval-quote-tick-audit-v1',
+        status='diagnostic_failures_observed' if failures else 'passed',
+        start=dates[0], end=dates[-1], identity_sha256=identity_sha256,
+        audit_scope='unresolved daily-bar membership after declared delisting boundaries; quote-grid validation pending',
+        skipped_data_failure_dates=failures)
+    relative = Path('coverage/unresolved-l1-stock-days.json')
+    existing = files.existing(relative)
+    if existing is not None and existing != candidates:
+        raise ValueError('incremental absence candidate identities changed')
+    reference = files.keep(files.root / relative) if existing is not None else files.json(relative, candidates)
+    proof_relative = Path('coverage/no-event-evidence.json')
+    proof = files.existing(proof_relative)
+    if proof is None:
+        queries = []
+        def counter(day, code, table):
+            result = count_raw_rows(day, code, table)
+            queries.extend(result['queries'])
+            return result
+        proof = audit(quote_audit=reference['path'], requested_start=dates[0], requested_end=dates[-1],
+            business_revision=business_revision, execution_revision=execution_revision, raw_row_counter=counter)
+        proof['bounded_query_telemetry'] = queries
+        files.json(proof_relative, proof)
+    expected = {(row['date'], code) for row in coverage for code in row['unresolved_missing']}
+    actual = {(row['date'], row['code']) for row in proof['identities']}
+    if (proof['status'] != 'complete' or expected != actual or proof['identity_count'] != len(expected)
+            or proof['identities_sha256'] != _identity_sha256(proof['identities'])
+            or proof['quote_audit']['sha256'] != reference['sha256']
+            or any(row['reason'] != 'suspended_no_l1_events' or set(row['raw_l2']) != {'order', 'trade', 'cancel'}
+                   or any(type(item['row_count']) is not int or item['row_count'] != 0
+                          or not re.fullmatch(r'[0-9a-f]{64}', item['query_sha256']) for item in row['raw_l2'].values())
+                   for row in proof['identities'])):
+        raise ValueError('incremental no-event evidence does not cover the exact unresolved identities')
+    base = universe
+    loader = _build_interval_universe_loader({'stock_day_absence_evidence': {'payload': proof}},
+        base_loader=lambda _cfg, requested: base.loc[base.date.isin(requested)].copy())
+    return loader(None, dates), files.keep(files.root / proof_relative)
 
 
 def frozen_scales(binding, codes, dates):
@@ -228,8 +313,12 @@ def prepare(args):
     args.hot_root.mkdir(parents=True, exist_ok=True)
     files = RetainedInputs(args.output_root, args.hot_root, publisher)
     previous = files.existing(Path('run_identity.json'))
-    if previous is not None and (not args.resume or previous != identity):
-        raise ValueError('incremental input resume identity differs')
+    origin = args.origin_controller_revision or args.controller_revision
+    identity['controller_revision'] = origin
+    if origin != args.controller_revision:
+        git('merge-base', '--is-ancestor', origin, args.controller_revision)
+    bind_source_identity(identity, previous, resume=args.resume,
+                         origin_revision=origin, execution_revision=args.controller_revision)
     if previous is None:
         require_empty_bank(Objects(timeout=20), args.output_root)
         files.json(Path('run_identity.json'), identity)
@@ -300,16 +389,21 @@ def prepare(args):
     manifest_ref = files.publish(manifest_relative, lambda path: path.write_text(
         ''.join(json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in records), encoding='utf-8'))
     universe = load_formal_universe(cfg, dates)
-    for day, frame in universe.groupby('date', sort=True):
-        if content_hash(sorted(frame.code.astype(str))) != next(row['stock_keys_sha256'] for row in coverage if row['date'] == day):
-            raise ValueError('incremental reference lifetime metadata differs from daily instrument membership')
+    reconciled = reconcile_membership(universe, {day: sorted(frame.order_book_id.astype(str).str.split('.').str[0])
+                                               for day, frame in zip(dates, instruments, strict=True)})
+    readiness = {row['date']: row['l2_readiness'] for row in coverage}
+    coverage = [{**row, 'l2_readiness': readiness[row['date']]} for row in reconciled]
+    universe, absence = annotate_absences(files, universe, coverage, dates, content_hash(identity),
+                                          args.controller_revision, args.expected_revision)
     binding = corrected344_structural_binding(runtime['structural_calibration'])
     scales = frozen_scales(binding, sorted(universe.code.unique()), dates)
     quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity))
     if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != FROZEN_RUNTIME_SHA:
         raise ValueError('frozen parameters changed during incremental input preparation')
     result = dict(schema_version='corrected344-incremental-input-completion-v1', status='accepted', identity=identity,
+        execution_controller_revision=args.controller_revision,
         dates=dates, stock_days=len(universe), config=config_ref, l1_manifest=manifest_ref, coverage=coverage,
+        stock_day_absence_evidence=absence,
         frozen_scale_stock_count=len(scales), frozen_scale_resolution_sha256=content_hash(scales),
         quote_tick_validation_root=str(args.output_root / 'quotes'), quote_input_identity=quote,
         parameter_estimation_calls=0, scope_resource_observation=observe_scope_resources(),
@@ -388,6 +482,7 @@ def main():
         parser.add_argument('--' + name, required=True)
     parser.add_argument('--start-date', default='2026-07-01')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--origin-controller-revision')
     result = prepare(parser.parse_args())
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return 0

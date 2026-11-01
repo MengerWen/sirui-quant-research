@@ -89,3 +89,7 @@ guard 沿用 16 核、100 GiB、swap 0、heavy_task 和交易日 08:50 冻结/09
 5. 定向回归使用 `scripts/run_windows_pytest.py`，日志和 `--basetemp` 均放在已登记的 `D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/` 下唯一新路径。输入构建通过后提交推送、原生回读并验收；单日通过后才启动剩余固定日期，记录实际16核吞吐、工作池关闭后驻留、scope峰值、恢复成本及端到端耗时。本会话继续按半小时间隔直接检查。
 
 独立输入构建已实现：`incremental_dates` 使用官方候选日历；`validate_l1_day` 核对三表完整日股票集合；`latest_instruments` 保留退市及新上市身份，并拒绝未提供时点处理的板块变化；`frozen_scales` 仅调用原尺度解析，在新日期及冻结元数据的生效边界检查全部股票，不拟合参数。`RetainedInputs` 复用 `publish_file` 的原生完整 SHA 回读、公共 `_conform_frame` / `_batch_record` 和正式参考清单，逐日持久签收支持恢复；报价原料与既有源日共享同一份日线文件。L2 日期水位仍明确标为两股开收盘抽样，逐股完整性由正式回放的日科学签收核对。10项本地定向与正式参考读取检查通过，覆盖真实报价凭证读取、签收后篡改拒绝及恢复复用；服务器实际输入构建尚待执行。证据为 `reports/2026-10/2026-10-29-szse-v6-production-evidence/incremental-inputs-unit.json`。
+
+正式股票池继续由 `load_formal_universe` 的上市/退市时点定义，逐日日表返回集合单独作为来源可用性，不用于缩减股票池。`reconcile_membership` 保留退市当日及仍上市的无事件股票；退市当日缺价沿用既有报价合同。其余缺价仅在 `audit_intraday_stock_day_absences.audit` 通过全日 order/trade/cancel 零行证明后，复用 `run_formal_panel._build_interval_universe_loader` 添加既有 `suspended_no_l1_events` 原因；原始表只要有事件就拒绝。计数回调使用 `QueryPlan.for_research` 的单日范围页，不使用审计脚本的旧取数默认值。源日检查点保留首个已发布控制版本身份，后续派生输入执行单独记录当前控制版本；恢复要求来源版本是当前已发布版本的祖先，日期、父批次及参数等其余身份逐字相同。
+
+2026-11-01 09:46 的输入执行在汇总股票池核对处退出，82份源日检查点、511个对象及30,528,549字节均保留为待完成输入，不抵扣已签收成果预算；原冻结参数SHA不变。现场差异包含3只股票的退市当日，以及002898从7月17日起的日表缺席；其7月17日及10月30日的全日三类L2事件均为0，剩余缺席日期的全日证明将在恢复中逐项执行。此阶段未进入报价完整验收或因子计算。相关生命周期回归已复现原门槛错误，并通过13项定向及正式参考读取检查；原guard、失败成本和在途库存见同名报告的 `incremental-inputs-stage-r01.json`，检查见 `incremental-inputs-lifecycle-unit.json`。

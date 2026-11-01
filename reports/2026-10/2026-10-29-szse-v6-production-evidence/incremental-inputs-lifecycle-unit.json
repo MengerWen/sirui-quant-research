@@ -1,0 +1,64 @@
+{
+  "scope": "canonical lifecycle membership, explicit no-event evidence and immutable source-origin resume",
+  "red": {
+    "metadata": {
+      "started_at": "2026-11-01T01:52:23.966194+00:00",
+      "command": [
+        "D:\\MG\\anaconda3\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_prepare_corrected344_incremental_inputs.py::test_reference_membership_keeps_delisting_day_and_classifies_unresolved_absence",
+        "-q",
+        "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/increment-inputs-lifecycle-red-tmp"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 22464,
+      "exit_code": 1,
+      "wall_seconds": 2.936999999998079
+    },
+    "result": "1 failed in 1.40s",
+    "signal": "ValueError: incremental reference lifetime metadata differs from daily instrument membership"
+  },
+  "green": {
+    "metadata": {
+      "started_at": "2026-11-01T02:00:40.357702+00:00",
+      "command": [
+        "D:\\MG\\anaconda3\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+        "因子/algobench/tests/test_formal_reference.py",
+        "-q",
+        "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/increment-inputs-lifecycle-green-r02-tmp"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 64900,
+      "exit_code": 0,
+      "wall_seconds": 6.796999999998661
+    },
+    "result": "13 passed in 4.77s"
+  },
+  "source_files": [
+    {
+      "path": "scripts/prepare_corrected344_incremental_inputs.py",
+      "sha256": "4b7cc07f5397f604c47d4ce7882f10f2d99ba8b48dd89bc4c33553a5543ce390"
+    },
+    {
+      "path": "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "sha256": "074b6e49984fb19f62aee1a85c711caeea8c8163768082c79c74f9351ff28a00"
+    }
+  ],
+  "company_execution_verified": false
+}

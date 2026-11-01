@@ -106,6 +106,69 @@ def test_frozen_scale_resolution_covers_each_metadata_transition_without_fitting
     assert set(result) == {'000001', '001999'} and binding == before
 
 
+def test_reference_membership_keeps_delisting_day_and_classifies_unresolved_absence():
+    universe = pd.DataFrame([
+        dict(date='2026-07-10', code='000001', de_listed_date=''),
+        dict(date='2026-07-10', code='300029', de_listed_date='2026-07-10'),
+        dict(date='2026-07-17', code='000001', de_listed_date=''),
+        dict(date='2026-07-17', code='002898', de_listed_date=''),
+    ])
+    before = universe.copy(deep=True)
+    rows = m.reconcile_membership(universe, {'2026-07-10': ['000001'], '2026-07-17': ['000001']})
+    assert rows[0]['stock_days'] == 2 and rows[0]['delisted_on_target_date'] == ['300029']
+    assert rows[0]['unresolved_missing'] == []
+    assert rows[1]['stock_days'] == 2 and rows[1]['unresolved_missing'] == ['002898']
+    pd.testing.assert_frame_equal(universe, before)
+    with pytest.raises(ValueError, match='formal lifecycle universe'):
+        m.reconcile_membership(universe, {'2026-07-10': ['000001', '001999'], '2026-07-17': ['000001']})
+
+
+def test_source_identity_keeps_existing_origin_and_rejects_parameter_or_calendar_drift():
+    origin, execution = 'a' * 40, 'b' * 40
+    identity = dict(controller_revision=origin, dates=['2026-07-01'], runtime_sha256='frozen')
+    assert m.bind_source_identity(identity, identity.copy(), resume=True,
+        origin_revision=origin, execution_revision=execution) == identity
+    for changed in ({**identity, 'runtime_sha256': 'changed'}, {**identity, 'dates': ['2026-07-02']}):
+        with pytest.raises(ValueError):
+            m.bind_source_identity(identity, changed, resume=True, origin_revision=origin, execution_revision=execution)
+    with pytest.raises(ValueError):
+        m.bind_source_identity(identity, None, resume=True, origin_revision=origin, execution_revision=execution)
+
+
+def test_no_event_annotation_uses_the_existing_absence_gate_and_retains_listed_stock(tmp_path, monkeypatch):
+    class Files:
+        def __init__(self, root): self.root = root
+        def keep(self, path):
+            raw = Path(path).read_bytes()
+            return dict(path=str(path), sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw))
+        def existing(self, relative):
+            path = self.root / relative
+            return json.loads(path.read_text()) if path.exists() else None
+        def json(self, relative, value):
+            path = self.root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value) + '\n')
+            return self.keep(path)
+    universe = pd.DataFrame([dict(date='2026-07-17', code='002898', de_listed_date='')])
+    coverage = m.reconcile_membership(universe, {'2026-07-17': []})
+    calls = []
+    def zero(day, code, table):
+        calls.append((day, code, table))
+        return dict(row_count=0, query_sha256='f' * 64, queries=[])
+    monkeypatch.setattr(m, 'count_raw_rows', zero)
+    files = Files(tmp_path / 'zero')
+    result, reference = m.annotate_absences(files, universe, coverage, ['2026-07-17'], 'identity', 'a' * 40, 'b' * 40)
+    assert result.code.tolist() == ['002898']
+    assert result.daily_bar_absence_reason.tolist() == ['suspended_no_l1_events']
+    assert 'daily_bar_absence_reason' not in universe
+    assert len(calls) == 3
+    m.annotate_absences(files, universe, coverage, ['2026-07-17'], 'identity', 'a' * 40, 'b' * 40)
+    assert len(calls) == 3
+    monkeypatch.setattr(m, 'count_raw_rows', lambda *_: dict(row_count=1, query_sha256='f' * 64, queries=[]))
+    with pytest.raises(ValueError, match='raw L2 rows are present'):
+        m.annotate_absences(Files(tmp_path / 'present'), universe, coverage, ['2026-07-17'], 'identity', 'a' * 40, 'b' * 40)
+
+
 def test_quote_input_reuses_target_bars_and_passes_the_real_hash_bound_reader(tmp_path, monkeypatch):
     from algobench.formal_model328_manifest import content_hash
     from algobench.formal_quote_tick_cache import load_cached_quote_tick_validations
