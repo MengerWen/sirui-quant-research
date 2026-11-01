@@ -208,6 +208,11 @@ def test_formal_capacity_uses_small_pages_and_preserves_continuation(tmp_path,mo
     result=entry.check_storage(args)
     assert result['persistent_bytes']==7 and result['persistent_objects']==2
     assert calls==[('outputs/sirui/test/',None,100),('outputs/sirui/test/','second',100)]
+    import json
+    snapshot=json.loads((args.control/'storage-capacity.json').read_text())
+    assert snapshot['complete'] and snapshot['prefix']=='outputs/sirui/test/'
+    assert snapshot['persistent_bytes']==7 and snapshot['persistent_objects']==2
+    assert snapshot['pages']==2 and snapshot['scan_wall_seconds']>=0
 
 
 @pytest.mark.parametrize('fails',[False,True])
