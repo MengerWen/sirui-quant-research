@@ -1,4 +1,6 @@
 import copy
+import json
+from pathlib import Path
 
 import pytest
 
@@ -38,6 +40,29 @@ def test_execution_revision_changes_require_bound_full_comparison():
         dict(target_business_code={'sha256':'changed'}),dict(scientific_identity={'runtime':'changed'}),
         dict(resources={'cores':8}),dict(source_sample_sha256='other')):
         with pytest.raises(ValueError):validate(certificate(),**changes)
+
+
+def test_exact_comparison_binds_both_execution_resource_profiles_and_rejects_other_changes():
+    root=Path(__file__).resolve().parents[3]
+    source,target,comparison=samples()
+    before=json.loads((root/'因子/algobench/configs/szse_model328_resources_speed_v6.json').read_text())
+    after=json.loads((root/'因子/algobench/configs/szse_model328_resources_incremental_v1.json').read_text())
+    source['identity']['resource_configs']=before
+    target['identity']['resource_configs']=after
+    refs={'source':source,'target':target}
+    document=certify_comparison(source,target,comparison,
+        source_reference={'sha256':'source'},target_reference={'sha256':'target'})
+    assert document['resource_configs']==after and document['source_resource_configs']==before
+    assert document['execution_resource_change']['changed_paths']
+    assert validate_compatibility(document,source_revision='old',target_revision='new',
+        target_business_code=target['identity']['business_code'],scientific_identity={'runtime':'fixed'},
+        resources=after,source_sample_sha256='source',read_reference=lambda ref:refs[ref['sha256']]) is target
+    for changes in ({'cpu_cores':32},{'memory_gib':128},{'stock_scoring_mode':'reference'},
+            {'bounded_day_overlap':3},{'unregistered_science_option':True}):
+        changed=copy.deepcopy(target);changed['identity']['resource_configs'].update(changes)
+        with pytest.raises(ValueError):
+            certify_comparison(source,changed,comparison,
+                source_reference={'sha256':'source'},target_reference={'sha256':'target'})
 
 
 @pytest.mark.parametrize('field', ['values_exact','nan_positions_exact'])
