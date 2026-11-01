@@ -47,3 +47,11 @@ wangly已同步至已发布main的d11aa614c11ba1b53078e8ba18d88f7b14cdd140，后
 现场容量采用原固定基数410773425621字节，父结果与输入共39533822363字节，原60GB成果包络、8GB临时和20GB故障余量不变，保守峰值498773425621字节低于500GB硬配额。真实对照样本及首轮小型失败元数据合计216084384字节、113对象，包含在8GB临时峰值预算内，验收期间继续作为兼容凭证读取源保留。全期工期先前单样本外推尚未验收，须用本轮分层连续实测修订后才能进入剩余日期。
 
 首日控制目录为/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T050855Z，结果目录为同名正式published批次下factor-bank。当前首日资格运行中，尚未签收。wenjie只读确认仍为293be7f8，guard-sse601-a-production-r01-9147da83.scope活动；未对其更新或控制进程。
+
+## 部分原料恢复的范围传递
+
+raw_resume_arguments复用原raw-bank CLI和冻结调度设置，额外传递effective_config中已经绑定的production_scope路径与file_sha256，与ModelSources.old的正常启动方式一致。范围的内容、日期、股票集合、冻结参数与输入身份仍由原startup_record/load_scope检查，不增加例外或改日历。
+
+函数级决定：只扩展恢复命令的两个参数，不修改bounded_recovery_compute、科学计算或已签收结果。原恢复资源、优先股与范围启动测试共33项通过；测试通过真实raw CLI解析器证明新增日期的恢复仍携带范围，兼容没有独立范围的历史日历。
+
+服务器计算仍冻结d11aa614。后续恢复工具按已发布Git blob单独登记控制版本及文件SHA，不更新活动检出；正式入口已有compute-helper/compute-helper-revision核验。实际部分状态的恢复能力与已签收复用仍须分别留证，不把参数解析测试称为真实恢复。

@@ -52,6 +52,9 @@ def raw_resume_arguments(args, saved, resources, raw, hot, day):
     if resources.get('streaming_day_bucket_bytes',0):
         argv.extend(['--streaming-day-bucket-bytes',str(resources['streaming_day_bucket_bytes'])])
     for code in saved.get('range_priority_codes',()):argv.extend(['--range-priority-code',code])
+    if saved.get('production_scope'):
+        scope=saved['production_scope']
+        argv.extend(['--production-scope',scope['path'],'--production-scope-sha256',scope['file_sha256']])
     argv.extend(['--object-publication-prefix',args.object_publication_prefix,
         '--object-publication-mount',str(args.object_publication_mount)])
     return argv

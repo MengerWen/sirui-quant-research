@@ -12,18 +12,24 @@ import recover_corrected344_source_day as recovery
 import run_open5m_raw_bank as raw_runner
 
 
-def test_resume_arguments_preserve_frozen_scheduler_and_stock_priority(monkeypatch, tmp_path):
+@pytest.mark.parametrize('independent_scope', [False, True])
+def test_resume_arguments_preserve_frozen_scheduler_and_stock_priority(monkeypatch, tmp_path,independent_scope):
     root = Path(__file__).resolve().parents[2]
     resources = json.loads((root / '因子/algobench/configs/szse_model328_resources_speed_v6.json').read_text())
     saved = dict(base_config=dict(path='base.yaml'), feature_manifest=dict(path='scope.json'),
         runtime=dict(path='runtime.json'), quote_tick_validation_root='quotes',
         scratch_root='scratch', range_priority_codes=['300059', '000001'])
+    if independent_scope:
+        saved['production_scope']=dict(path=str(tmp_path/'production-scope.json'),file_sha256='a'*64)
+    day='2026-07-02' if independent_scope else '2024-07-31'
     args = SimpleNamespace(expected_revision='frozen', object_publication_prefix='alias/bucket',
         object_publication_mount=tmp_path / 'mount')
     monkeypatch.setattr(raw_runner, 'run', lambda parsed: parsed)
     parsed = raw_runner.main(recovery.raw_resume_arguments(args, saved, resources,
-        tmp_path / 'raw', tmp_path / 'hot', '2024-07-31'))
-    assert parsed.resume and parsed.date == '2024-07-31'
+        tmp_path / 'raw', tmp_path / 'hot', day))
+    assert parsed.resume and parsed.date == day
+    assert parsed.production_scope==(tmp_path/'production-scope.json' if independent_scope else None)
+    assert parsed.production_scope_sha256==('a'*64 if independent_scope else None)
     assert parsed.expected_revision == 'frozen'
     assert parsed.range_priority_code == saved['range_priority_codes']
     assert parsed.compute_workers == parsed.compute_workers_after_extraction == 16
