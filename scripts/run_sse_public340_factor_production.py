@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import faulthandler
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -55,6 +56,38 @@ DEFAULT_HOT = Path('/tmp/wenjie-sse-factor-production-20261031-01a18fa1')
 DEFAULT_OUTPUT = MOUNT/'outputs/sirui/sse-factor-production-20261031-01a18fa1'
 HOT_LIMIT = 8*1024**3
 OUTPUT_LIMIT = 2*1024**3
+_WORKER_TRACE = None
+_WORKER_PHASE_TRACE = False
+
+
+def initialize_observed_worker(trace_root, phase_trace, *arguments):
+    global _WORKER_TRACE, _WORKER_PHASE_TRACE
+    faulthandler.enable(all_threads=True)
+    _WORKER_TRACE = Path(trace_root)/f'{os.getpid()}.json'
+    _WORKER_PHASE_TRACE = phase_trace
+    durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='initialize',epoch=time.time()))
+    initialize_worker(*arguments)
+    durable_json(_WORKER_TRACE,dict(pid=os.getpid(),stage='idle',epoch=time.time()))
+
+
+def observed_score_stock(item, phase):
+    context=dict(pid=os.getpid(),date=item.date,code=item.code,input_rows=item.input_rows)
+    def record(stage, **details):
+        durable_json(_WORKER_TRACE,dict(context,stage=stage,epoch=time.time(),details=details))
+    record('running')
+    try:
+        value=score_stock(item,phase,**({'on_phase':record} if _WORKER_PHASE_TRACE else {}))
+    except BaseException as error:
+        record('failed',error_type=type(error).__name__,message=str(error))
+        raise
+    record('completed')
+    return value
+
+
+def worker_failure_context(executor, trace_root):
+    exits={str(pid):process.exitcode for pid,process in tuple((executor._processes or {}).items())}
+    traces=[json.loads(path.read_text(encoding='utf-8')) for path in sorted(trace_root.glob('*.json'))]
+    return dict(worker_exitcodes=exits,worker_contexts=traces)
 
 
 def sha(path):
@@ -594,7 +627,7 @@ def collect_day(args, preflight, store, shared, day, tail):
                 size=max(size,known.get('reserved_peak_bytes',0),
                     item.input_rows*20000+40*known.get('f40_maximum_side_edges',0)+4*1024**3)
             while True:
-                future = shared.try_submit(size,score_stock,item,phases[item.code])
+                future = shared.try_submit(size,observed_score_stock,item,phases[item.code])
                 if future is not None:
                     tasks.append((item.code,future))
                     break
@@ -684,8 +717,11 @@ def run(args,preflight):
         journal=ProductionAuditJournal(audit_view)
         if journal.market!='XSHG':raise ValueError('沪市科学范围未登记在公共方法审计')
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
-    with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_worker,
-            initargs=(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
+    trace_root=args.control/'worker_context'/args.attempt
+    trace_root.mkdir(parents=True,exist_ok=True)
+    with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
+            initargs=(trace_root,getattr(args,'worker_phase_trace',False),
+                preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
                 resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                 resources.get('f40_cache_roots',()))) as executor:
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
@@ -697,7 +733,9 @@ def run(args,preflight):
                     if not failures:
                         first_cause=dict(attempt=args.attempt,date=day,error_type=type(error).__name__,
                             message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
-                            revision=args.expected_revision,scope=observe_scope_resources())
+                            revision=args.expected_revision,scope=observe_scope_resources(),
+                            preflight_sha256=preflight['content_sha256'],
+                            **worker_failure_context(executor,trace_root))
                         failures.append(first_cause)
                         local=args.control/'failures'/(args.attempt+'.json')
                         durable_json(local,first_cause)
@@ -768,6 +806,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--stock-result-root',type=Path,action='append')
     result.add_argument('--tail-inventory',type=Path,help='已签收全期尾部名单，供实际图规模内存准入')
     result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
+    result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 
