@@ -227,6 +227,21 @@ def current_selection(args,seed,*,expected_business_code=None):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
     if seed.get('incremental_execution_compatibility'):
         from algobench.formal_factor_execution_compatibility import validate_compatibility
+        parent_selection=seed.get('selected_version',{})
+        source_reference=parent_selection.get('complete_process_sample',{})
+        if (source_reference.get('sha256')!=expected
+                or source_reference.get('path')!=str(sample_path)):
+            raise ValueError('父批次选版样本与实际请求不一致')
+        source=read_reference(source_reference)
+        parent_compatibility=parent_selection.get('execution_compatibility')
+        if parent_compatibility is not None:
+            declaration=parent_compatibility.get('declaration',{})
+            parent_path=getattr(args,'selected_execution_compatibility',None)
+            if parent_path is None or file_identity(parent_path)!=declaration:
+                raise ValueError('父批次选版衔接凭证改变')
+        if selected_code_compatibility(args,source['identity']['business_code'],
+                parent_selection.get('business_code'),expected)!=parent_compatibility:
+            raise ValueError('父批次选版衔接与完整样本不一致')
         reference=seed['incremental_execution_compatibility']
         raw=Path(reference['path']).read_bytes()
         if sha256_file(Path(reference['path']))!=reference['file_sha256']:
@@ -235,7 +250,7 @@ def current_selection(args,seed,*,expected_business_code=None):
         science=dict(runtime_content_sha256=seed['runtime_content_sha256'],
             feature_manifest_sha256=seed['feature_manifest_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
         certificate=json.loads(raw)
-        target=validate_compatibility(certificate,source_revision=seed['incremental_parent_revision'],
+        target=validate_compatibility(certificate,source_revision=source['identity']['revision'],
             target_revision=args.expected_revision,target_business_code=code,scientific_identity=science,
             resources=json.loads(args.resource_config.read_text()),source_sample_sha256=expected,read_reference=read_reference,
             columns=[row['model_column'] for row in load_corrected344_manifest(CURRENT_METHOD_SCOPE)['features']])

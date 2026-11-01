@@ -159,7 +159,10 @@ def test_capacity_context_restores_the_original_function_after_source_failure():
     assert production.capacity is original
 
 
-def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_path,monkeypatch):
+@pytest.mark.parametrize('parent_revision', ['old', 'parent'])
+@pytest.mark.parametrize('parent_control_change', [False, True])
+def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_path,monkeypatch,
+        parent_revision,parent_control_change):
     import json
     import run_corrected344_factor_production as production
     from algobench.formal_factor_execution_compatibility import certify_comparison
@@ -168,7 +171,8 @@ def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_p
     science=dict(runtime_content_sha256='runtime',feature_manifest_sha256='scope',replay_parameter_binding={'fixed':True})
     source=dict(date='2026-03-19',columns=columns,business_correctness_passed=True,resource_passed=True,
         fresh_process=True,complete_business_timing=True,profile_instrumented=False,business_wall_seconds=200.,
-        identity=dict(revision='old',scientific_identity=science,resource_configs={'cores':16},business_code={'sha256':'old'}))
+        identity=dict(revision='old',scientific_identity=science,resource_configs={'cores':16},
+            business_code={'sha256':'old','files':[{'path':'scripts/run_corrected344_factor_production.py','sha256':'1'}]}))
     target=copy.deepcopy(source);target['identity'].update(revision='new',business_code={'sha256':'new'})
     left,right=dict(path='source',sha256='a'*64),dict(path='target',sha256='b'*64)
     comparison=dict(status='accepted',date=source['date'],compared_columns=344,values_exact=True,
@@ -176,11 +180,35 @@ def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_p
     certificate=certify_comparison(source,target,comparison,source_reference=left,target_reference=right)
     path=tmp_path/'compatibility.json';path.write_text(json.dumps(certificate))
     resources=tmp_path/'resources.json';resources.write_text(json.dumps({'cores':16}))
-    seed={**science,'incremental_parent_revision':'old','incremental_execution_compatibility':file_identity(path)}
+    parent_code=copy.deepcopy(source['identity']['business_code'])
+    parent_compatibility=None
+    control_path=tmp_path/'parent-control.json'
+    if parent_control_change:
+        from algobench.formal_model328_manifest import content_hash
+        parent_code['sha256']='parent-code';parent_code['files'][0]['sha256']='2'
+        body=dict(schema_version='corrected344-control-entry-compatibility-v1',
+            source_sample_sha256=left['sha256'],source_business_code_sha256='old',
+            target_business_code_sha256='parent-code',
+            allowed_control_files=['scripts/run_corrected344_factor_production.py'])
+        control_path.write_text(json.dumps({**body,'content_sha256':content_hash(body)}))
+        parent_compatibility=dict(declaration=file_identity(control_path),
+            source_business_code_sha256='old',target_business_code_sha256='parent-code',
+            source_sample_sha256=left['sha256'],compatible_control_files=body['allowed_control_files'])
+    seed={**science,'incremental_parent_revision':parent_revision,
+        'incremental_execution_compatibility':file_identity(path),
+        'selected_version':dict(complete_process_sample=left,business_code=parent_code,
+            execution_compatibility=parent_compatibility)}
     args=SimpleNamespace(complete_process_sample=Path('source'),expected_sample_sha256='a'*64,
-        resource_config=resources,expected_revision='new')
+        resource_config=resources,expected_revision='new',selected_execution_compatibility=control_path)
     monkeypatch.setattr(production,'read_reference',lambda ref:source if ref==left else target)
     selected=production.current_selection(args,seed,expected_business_code=target['identity']['business_code'])
     assert selected['complete_process_sample']==right
     with pytest.raises(ValueError):
         production.current_selection(args,seed,expected_business_code={'sha256':'unverified'})
+    changed=copy.deepcopy(seed);changed['selected_version']['complete_process_sample']['sha256']='c'*64
+    with pytest.raises(ValueError,match='父批次选版样本'):
+        production.current_selection(args,changed,expected_business_code=target['identity']['business_code'])
+    if parent_control_change:
+        control_path.write_text('{}')
+        with pytest.raises(ValueError,match='父批次选版衔接'):
+            production.current_selection(args,seed,expected_business_code=target['identity']['business_code'])
