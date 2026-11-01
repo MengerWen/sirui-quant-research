@@ -152,6 +152,42 @@ def test_additional_admission_releases_failed_stock_reservations():
         assert state['recovery_admission']['active_tasks'] == state['recovery_admission']['reserved_bytes'] == 0
 
 
+@pytest.mark.parametrize('admission_bytes',[10,20])
+def test_streaming_backfills_with_the_actual_admission_budget(admission_bytes):
+    import pandas as pd
+    from snapshot.query_plan import QueryPlan,RawCodeFrames
+    from snapshot.scheduler import ConsumerOutput,DailyScheduler,ResourceQuota,SchedulerSettings
+    small_started=threading.Event();observed=[];mutex=threading.Lock()
+    active=peak=0
+    def loader(plan,**kwargs):
+        for code,rows in [('000001',7),('000002',6),('000003',3)]:
+            yield RawCodeFrames(date=plan.date,code=code,order=pd.DataFrame({'seq':range(rows)}),
+                trade=pd.DataFrame(),cancel=pd.DataFrame())
+    def consume(item):
+        nonlocal active,peak
+        with mutex:
+            active+=item.input_rows;peak=max(peak,active)
+        try:
+            if item.code=='000001':observed.append(small_started.wait(2))
+            if item.code=='000003':small_started.set()
+            return ConsumerOutput()
+        finally:
+            with mutex:active-=item.input_rows
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        shared=recovery.bounded_recovery_compute(pool,workers=3,source_bytes=20,
+            admission_bytes=admission_bytes)
+        settings=SchedulerSettings(ResourceQuota(4,64),compute_workers=3,compute_queue_depth=4,
+            parser_threads_per_stream=1,streaming_priority_lookahead=3,
+            streaming_memory_budget_bytes=20,streaming_memory_bytes_per_input_row=1)
+        scheduler=DailyScheduler(settings,streaming_loader=loader,shared_compute=shared)
+        scheduler.register('stock',consume)
+        result=scheduler._consume_code_stream(QueryPlan.create('2024-01-02',['000001','000002','000003'],
+            table_parallelism=3),compute_executor=shared,admission=shared,failure_path=None,progress_path=None)
+    assert observed==[True], 'fitting small stock must run before the large reservation is released'
+    assert peak<=admission_bytes and active==0
+    assert len(result.consume.records)==3 and all(row.status=='done' for row in result.consume.records)
+
+
 def test_raw_guard_interruption_requires_a_verified_frozen_guard():
     saved = {'business_revision': 'frozen'}
     assert recovery.raw_recovery_mode(saved, None, 'frozen', '2026-01-08',

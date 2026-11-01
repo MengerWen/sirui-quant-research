@@ -26,6 +26,11 @@ class SharedCompute(Executor):
         self.stopped = threading.Event()
         self.failure = None
 
+    @property
+    def dispatch_memory_bytes(self):
+        """股票派发的固定字节上限；0表示没有额外上限。"""
+        return self.memory_bytes
+
     def stop_dates(self, error):
         with self.condition:
             if self.failure is None:
@@ -145,6 +150,7 @@ class SharedCompute(Executor):
     def snapshot(self):
         with self.condition:
             return dict(workers=self.workers, memory_budget_bytes=self.memory_bytes,
+                dispatch_memory_budget_bytes=self.dispatch_memory_bytes,
                 active_tasks=self.active, reserved_bytes=self.reserved_bytes,
                 peak_tasks=self.peak_tasks, peak_reserved_bytes=self.peak_reserved_bytes,
                 stopped=self.stopped.is_set(), failure=self.failure,

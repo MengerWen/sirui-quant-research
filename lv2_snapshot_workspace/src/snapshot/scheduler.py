@@ -1671,6 +1671,9 @@ class DailyScheduler:
                 held = []
                 selected = None
                 budget = self.settings.streaming_memory_budget_bytes
+                admission_budget = getattr(admission, 'dispatch_memory_bytes', 0)
+                if admission_budget:
+                    budget = min(budget, admission_budget) if budget else admission_budget
                 row_bytes = self.settings.streaming_memory_bytes_per_input_row
                 reserved = sum(item.input_rows for item in pending.values()) * row_bytes
                 largest_pending = max((item.input_rows for item in pending.values()), default=0) * row_bytes

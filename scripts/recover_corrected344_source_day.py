@@ -114,6 +114,10 @@ def bounded_recovery_compute(executor, *, workers, source_bytes, admission_bytes
             super().__init__(executor, workers=workers, memory_bytes=source_bytes)
             self.recovery_admission = SharedCompute(executor, workers=workers, memory_bytes=admission_bytes)
 
+        @property
+        def dispatch_memory_bytes(self):
+            return self.recovery_admission.memory_bytes
+
         def _submit(self, fn, args, kwargs, size, wait):
             if not self.recovery_admission._reserve(size, wait=wait):
                 return None
