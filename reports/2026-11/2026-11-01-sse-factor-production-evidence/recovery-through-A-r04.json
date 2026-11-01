@@ -1,0 +1,302 @@
+{
+  "A-r02": {
+    "schema_version": "sse-production-storage-incident-v1",
+    "attempt": "A-r02",
+    "phase": "capacity_inventory",
+    "error_type": "StorageError",
+    "status": 0,
+    "code": "TimeoutError",
+    "native_request_timeout_seconds": 30,
+    "original_client_retried": false,
+    "source_ready_unsigned_dates": [
+      "2025-05-06"
+    ],
+    "raw_progress_count": 309,
+    "verified_model_count": 310,
+    "first_scene_epoch": 1793541226.4453568,
+    "last_pre_error_health_epoch": 1793541135.189092,
+    "live_watch_captured_error": true,
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r02_20261101T074506Z_d97d5ef193ea40af937c95867d768e22.json",
+    "transport_health": [
+      {
+        "limit": 1,
+        "seconds": 0.1859846115,
+        "passed": true
+      },
+      {
+        "limit": 1000,
+        "seconds": 3.56580472,
+        "passed": true
+      }
+    ],
+    "restore_verification": [
+      {
+        "round": "A-r01",
+        "files": 444,
+        "bytes": 54962804,
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r01",
+        "all_bytes_and_relative_paths_restored": true
+      },
+      {
+        "round": "A-r02",
+        "files": 638,
+        "bytes": 54399664,
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r02",
+        "all_bytes_and_relative_paths_restored": true
+      }
+    ],
+    "archive": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r02-control.tar.gz",
+      "sha256": "88ea90ddfa28883d082bfe9ef6b2961c1fad7aa79400f03851b2f59ebdfa3b67",
+      "bytes": 8496058,
+      "members": 638
+    },
+    "guard": {
+      "start_ts": "2026-11-01T07:45:06.972155Z",
+      "end_ts": "2026-11-01T13:52:46.418302Z",
+      "exit_code": 1,
+      "git_revision": "a0e9676fcbf4b717d5f43924a0e09f542d9bcdf7",
+      "resource_usage": {
+        "average_effective_cores": 10.720055707985274,
+        "cpu_system_seconds": 7084.257806,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 236464.235115,
+        "cpu_user_seconds": 229379.977309,
+        "io_read_bytes": 150761472,
+        "io_read_operations": 71832684,
+        "io_write_bytes": 3404276612,
+        "io_write_operations": 76713384,
+        "memory_current_end_bytes": 129318912,
+        "memory_peak_bytes": 36670369792,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 22058.116259494796
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 38721003520
+      },
+      "termination_reason": "command_nonzero_exit",
+      "trading_window": {
+        "active_wall_seconds": 22058.116259494796,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-01T08:57:00+08:00",
+            "missing_started": "2026-11-01T08:52:00+08:00",
+            "thaw": "2026-11-01T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1005/sirui-trading-events/guard-sse601-a-production-r02-8a669e86.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000048,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      }
+    }
+  },
+  "A-r03": {
+    "reason": "operator_stop_redundant_signed_receipt_revalidation",
+    "actual_stop_epoch": 1793544662.8167744,
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r03_20261101T143039Z_093515c3ac9545f0ab0a7915a2e9eb7c.json",
+    "revalidated_dates": [
+      "2024-01-02",
+      "2024-01-03",
+      "2024-01-04",
+      "2024-01-05",
+      "2024-01-08",
+      "2024-01-09",
+      "2024-01-10"
+    ],
+    "new_scoring_workers": 0,
+    "accepted_total_before_and_after": 310,
+    "subset_resume": "incidents/A-r04-resume-scope.json",
+    "guard": {
+      "start_ts": "2026-11-01T14:30:39.143834Z",
+      "end_ts": "2026-11-01T14:51:03.603193Z",
+      "exit_code": 4,
+      "guard_error": "missing cgroup events file: /sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse601-a-production-r03-5735017f.scope/memory.events",
+      "resource_usage": {
+        "average_effective_cores": null,
+        "cpu_system_seconds": null,
+        "cpu_throttled_seconds": null,
+        "cpu_usage_seconds": null,
+        "cpu_user_seconds": null,
+        "io_read_bytes": null,
+        "io_read_operations": null,
+        "io_write_bytes": null,
+        "io_write_operations": null,
+        "memory_current_end_bytes": null,
+        "memory_peak_bytes": null,
+        "swap_peak_bytes": null,
+        "wall_seconds": null
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0
+        }
+      },
+      "termination_reason": "guard_infrastructure_error"
+    }
+  },
+  "resume": {
+    "passed": true,
+    "prior_count": 310,
+    "remaining_count": 254,
+    "first_remaining_date": "2025-05-06",
+    "canonical_dates": 564,
+    "remaining_date_file": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r04.json",
+    "remaining_sha256": "1830ec1442d00315f5c2e11a6eba3ea913700ab7eaf0ccfe28c7b2b596d05444",
+    "restored_month": "2024-01",
+    "restored_month_dates": 22,
+    "restored_through": "2024-01-31",
+    "restored_month_passed": true,
+    "execution_revision": "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+    "observed_epoch": 1793544381.4298105,
+    "restored_after_scope_stopped_epoch": 1793544720.5116088
+  },
+  "incidents/A-r01-fresh-formal-comparison.json": {
+    "passed": true,
+    "date": "2024-12-13",
+    "stock_days": 2272,
+    "columns": 340,
+    "nan_values": 62840,
+    "factor_matrix_sha256": "4671141db4c275794d66adc27fb422dcd0ac67e9d61cd29b52fd2a8f8124d850",
+    "all_factor_float_bits_equal": true,
+    "all_scientific_stock_fields_equal": true,
+    "sources": [
+      {
+        "root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/diagnose-20241213/factor-bank",
+        "receipt_sha256": "792d8b86016fcab1ba9843bbfb24bcabfc32595de47437d67137615a0235b0d6",
+        "panel_sha256": "e91251539964eb224e4c65e3e5b2d647f1428a0e4b4e0bad4b72d98e3915b295"
+      },
+      {
+        "root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank",
+        "receipt_sha256": "da0decd012379f32bbb9cff6bd7c6ed0292339364ec39c6aa887960adf9ffac7",
+        "panel_sha256": "e91251539964eb224e4c65e3e5b2d647f1428a0e4b4e0bad4b72d98e3915b295"
+      }
+    ],
+    "observed_epoch": 1793527301.579915
+  },
+  "lifecycle/archive-restore-release.json": {
+    "passed": true,
+    "targets": [
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r01",
+        "files": 444,
+        "bytes": 54962804,
+        "retained_archive": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r01-control.tar.gz",
+        "retained_sha256": "c5bca7c30de668adb1e67615b2f8e5322c47e20b6307c0b3eaaf1704fe751dc9"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r02",
+        "files": 638,
+        "bytes": 54399664,
+        "retained_archive": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r02-control.tar.gz",
+        "retained_sha256": "88ea90ddfa28883d082bfe9ef6b2961c1fad7aa79400f03851b2f59ebdfa3b67"
+      }
+    ],
+    "released_files": 1082,
+    "released_logical_bytes": 109362468,
+    "filesystem_available_bytes_before": 400782454784,
+    "filesystem_available_bytes_after": 400894676992,
+    "observed_available_delta_bytes": 112222208,
+    "observed_epoch": 1793543305.7265353
+  },
+  "session-origin.json": {
+    "thread_id": "01a192e5-d71c-7d80-bd81-7c7c99c5c1fb",
+    "turn_id": "01a192e5-e43b-7283-9e6d-0f872f5278f1",
+    "thread_created_epoch": 1793465898,
+    "task_started_epoch": 1793465902,
+    "task_started_shanghai": "2026-11-01T00:58:22+08:00",
+    "source": "Codex read_thread primary metadata inspected 2026-11-01",
+    "observed_epoch": 1793522389.2666895
+  }
+}
