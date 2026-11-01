@@ -43,6 +43,7 @@ from snapshot.day_pipeline import SharedCompute
 from snapshot.resource_ledger import ResourceLedger
 from factor_computation_sse_phases import OUTPUT as PHASE_ROOT, read_day
 from cleanup_s3_retired_trials import client
+from cleanup_wangly_s3 import StorageError
 from release_factor_computation_h0 import quota
 from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
 
@@ -129,6 +130,41 @@ def capacity_projection(account,baseline,retained,signed,envelope):
         baseline[name] for name in ('additional_account_reserve_bytes','migration_peak_bytes','fault_reserve_bytes'))
 
 
+def capacity_page(args,objects,prefix,token=None):
+    """同一只读容量页最多请求三次；权限和内容错误直接保留。"""
+    started=time.monotonic();request_id=str(time.time_ns());events=[]
+    control=getattr(args,'control',None)
+    local=Path(control)/'storage_reads'/(request_id+'.json') if control is not None else None
+    def record(outcome):
+        value=dict(request_id=request_id,attempt=getattr(args,'attempt',None),
+            operation='ListObjectsV2',prefix=prefix,
+            token_sha256=hashlib.sha256((token or '').encode()).hexdigest(),
+            outcome=outcome,events=events,raw_elapsed_seconds=time.monotonic()-started)
+        if local is not None:
+            try:durable_json(local,value)
+            except OSError as error:value['local_evidence_error']=str(error)
+        return value
+    for number in range(1,4):
+        try:
+            value=objects.page(prefix,token=token)
+        except StorageError as error:
+            transient=(error.status in (408,429,500,502,503,504) or
+                error.status==0 and error.code in ('TimeoutError','URLError','ConnectionError',
+                    'ConnectionResetError','ConnectionAbortedError','RemoteDisconnected','IncompleteRead'))
+            retry=transient and number<3
+            delay=(1 if number==1 else 4) if retry else 0
+            events.append(dict(number=number,epoch=time.time(),status=error.status,code=error.code,
+                retry=retry,delay_seconds=delay))
+            event=record('retrying' if retry else 'failed')
+            print(json.dumps(dict(event='sse_storage_read_retry' if retry else 'sse_storage_read_failed',
+                **event)),flush=True)
+            if not retry:raise
+            time.sleep(delay)
+        else:
+            if events:record('recovered')
+            return value
+
+
 def formal_capacity(args,account):
     root=campaign_root(args)
     pub=publication()
@@ -141,7 +177,7 @@ def formal_capacity(args,account):
     objects=client('wenjie');prefix=root.relative_to(MOUNT).as_posix()+'/'
     token=None;inventory={}
     for _ in range(1000):
-        page=objects.page(prefix,token=token)
+        page=capacity_page(args,objects,prefix,token)
         inventory.update({row['key']:row for row in page['rows']})
         if page['complete']:break
         token=page['next_token']
@@ -240,7 +276,7 @@ def check_storage(args):
     prefix = campaign_root(args).relative_to(MOUNT).as_posix()+'/'
     token,total,count = None,0,0
     for _ in range(1000 if getattr(args,'formal_production',False) else 20):
-        page = objects.page(prefix,token=token)
+        page = capacity_page(args,objects,prefix,token)
         total += sum(row['bytes'] for row in page['rows'])
         count += len(page['rows'])
         if total>output_limit(args) or staging_bytes(args.hot)>HOT_LIMIT:
@@ -726,28 +762,32 @@ def run(args,preflight):
                 resources.get('f40_cache_roots',()))) as executor:
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         pipeline.admission = shared
+        def capture_failure(day,error,stage):
+            with failure_lock:
+                if not failures:
+                    first_cause=dict(attempt=args.attempt,date=day,stage=stage,error_type=type(error).__name__,
+                        message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
+                        revision=args.expected_revision,scope=observe_scope_resources(),
+                        preflight_sha256=preflight['content_sha256'],
+                        **worker_failure_context(executor,trace_root))
+                    failures.append(first_cause)
+                    local=args.control/'failures'/(args.attempt+'.json')
+                    durable_json(local,first_cause)
+                    try:save(args,Path('failures')/(args.attempt+'.json'),first_cause)
+                    except Exception:pass
         def collect(day,tail):
             try:return collect_day(args,preflight,store,shared,day,tail)
             except BaseException as error:
-                with failure_lock:
-                    if not failures:
-                        first_cause=dict(attempt=args.attempt,date=day,error_type=type(error).__name__,
-                            message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
-                            revision=args.expected_revision,scope=observe_scope_resources(),
-                            preflight_sha256=preflight['content_sha256'],
-                            **worker_failure_context(executor,trace_root))
-                        failures.append(first_cause)
-                        local=args.control/'failures'/(args.attempt+'.json')
-                        durable_json(local,first_cause)
-                        try:save(args,Path('failures')/(args.attempt+'.json'),first_cause)
-                        except Exception:pass
+                capture_failure(day,error,'stock_collection')
                 raise
+        current_day=None;stage='pipeline_wait'
         try:
             for result in pipeline.map(selected,collect):
                 if result.error is not None:
                     raise result.error
                 value = result.value
                 day = value['day']
+                current_day=day;stage='day_finalization'
                 if value['existing'] is None:
                     with shared.publication(1):
                         receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
@@ -764,15 +804,25 @@ def run(args,preflight):
                 save(args,Path('days')/(day+'.json'),record)
                 if getattr(args,'formal_production',False):
                     release_day_hot(args,day,store)
-                if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
-                    check_storage(args)
                 save(args,Path('progress.json'),dict(batch=getattr(args,'batch','assessment'),
                     accepted_dates=[row['date'] for row in accepted],gaps=skip,attempt=args.attempt,
                     scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
                 print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
+                if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
+                    stage='capacity_inventory'
+                    check_storage(args)
+                current_day=None;stage='pipeline_wait'
+        except BaseException as error:
+            capture_failure(current_day,error,stage)
+            raise
         finally:
-            save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
-                unsigned=pipeline.unaccepted,compute=shared.snapshot()))
+            try:
+                save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
+                    unsigned=pipeline.unaccepted,compute=shared.snapshot()))
+            except Exception as error:
+                if not failures:raise
+                print(json.dumps(dict(event='sse_secondary_evidence_error',error_type=type(error).__name__,
+                    message=str(error))),flush=True)
     return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
         gaps=skip,expected_dates=canonical,measurement=delta(first),revision=args.expected_revision,
         formal_601_started=getattr(args,'formal_production',False)))

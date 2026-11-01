@@ -161,6 +161,39 @@ def test_capacity_counts_signed_bytes_once_and_keeps_unaccepted_growth():
     with pytest.raises(ValueError):entry.capacity_projection(100,baseline,10,11,60)
 
 
+def test_capacity_inventory_retries_the_same_page_after_a_transport_timeout(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    from cleanup_wangly_s3 import StorageError
+    calls=[];delays=[]
+    def page(prefix,*,token=None):
+        calls.append((prefix,token))
+        if len(calls)==1:raise StorageError(0,'TimeoutError')
+        return dict(rows=[dict(bytes=7)],complete=True,next_token=None)
+    monkeypatch.setattr(entry,'client',lambda account:SimpleNamespace(page=page))
+    monkeypatch.setattr(entry.time,'sleep',delays.append)
+    args=SimpleNamespace(output=entry.MOUNT/'outputs/sirui/test',hot=tmp_path,
+        control=tmp_path/'control',attempt='test',formal_production=False)
+    assert entry.check_storage(args)['persistent_bytes']==7
+    assert len(calls)==2 and calls[0]==calls[1] and delays==[1]
+    assert list((args.control/'storage_reads').glob('*.json'))
+
+
+@pytest.mark.parametrize('status,code,attempts,delays',[
+    (0,'TimeoutError',3,[1,4]),(403,'AccessDenied',1,[])])
+def test_capacity_read_retry_is_bounded_and_permissions_fail_immediately(tmp_path,monkeypatch,status,code,attempts,delays):
+    from types import SimpleNamespace
+    from cleanup_wangly_s3 import StorageError
+    calls=[];observed=[]
+    def page(*args,**kwargs):
+        calls.append(kwargs.get('token'));raise StorageError(status,code)
+    monkeypatch.setattr(entry,'client',lambda account:SimpleNamespace(page=page))
+    monkeypatch.setattr(entry.time,'sleep',observed.append)
+    args=SimpleNamespace(output=entry.MOUNT/'outputs/sirui/test',hot=tmp_path,
+        control=tmp_path/'control',attempt='test',formal_production=False)
+    with pytest.raises(StorageError):entry.check_storage(args)
+    assert len(calls)==attempts and observed==delays
+
+
 def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkeypatch):
     from algobench import formal_bbo_checkpoint
     original=lambda *a:None
