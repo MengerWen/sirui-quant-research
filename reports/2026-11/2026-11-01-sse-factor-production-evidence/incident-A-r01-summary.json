@@ -1,0 +1,108 @@
+{
+  "schema_version": "sse-worker-incident-summary-v1",
+  "failure_date": "2024-12-13",
+  "accepted_before": 220,
+  "failure_epoch": 1793516801.428898,
+  "detected_epoch": 1793517586.7829087,
+  "discovery_delay_seconds": 785.3540105819702,
+  "first_exit_signal": "not_captured",
+  "scope_and_parent_oom_max_zero": true,
+  "first_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r01_20261031T184314Z_32a18849d6be493694ae3206c552cf36.json",
+    "resource_usage": {
+      "average_effective_cores": 11.132496514148592,
+      "cpu_system_seconds": 13017.484887,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 496598.714841,
+      "cpu_user_seconds": 483581.229953,
+      "io_read_bytes": 131776512,
+      "io_read_operations": 121781402,
+      "io_write_bytes": 9249666,
+      "io_write_operations": 138217383,
+      "memory_current_end_bytes": 213037056,
+      "memory_peak_bytes": 48968388608,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 44608.02787675336
+    }
+  },
+  "original_evidence": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/incidents/A-r01.json",
+    "sha256": "3f52355535d854b1667f7f7f72fcfc9ddc4cfbb49394502079d9ab6ecef35d62"
+  },
+  "round_archive": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r01-control.tar.gz",
+    "sha256": "c5bca7c30de668adb1e67615b2f8e5322c47e20b6307c0b3eaaf1704fe751dc9",
+    "bytes": 8611428
+  },
+  "round_archive_members": 444,
+  "fresh_pool_acceptance": {
+    "passed": true,
+    "stock_days": 2272,
+    "computed": 2266,
+    "columns": 340,
+    "censoring": {
+      "nodes": 2181746,
+      "censored_nodes": 14291,
+      "positive_count_numerator": 85740.27767579758,
+      "censored_positive_count_numerator": 599.6758548190772,
+      "censored_node_fraction": 0.006550258371047776,
+      "censored_positive_numerator_fraction": 0.006994097419261698,
+      "passed": true
+    },
+    "positive_gap": 0,
+    "resource_usage": {
+      "average_effective_cores": 11.455103468683829,
+      "cpu_system_seconds": 90.52261,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 2644.971578,
+      "cpu_user_seconds": 2554.448968,
+      "io_read_bytes": 17301504,
+      "io_read_operations": 678049,
+      "io_write_bytes": 260232067,
+      "io_write_operations": 536083,
+      "memory_current_end_bytes": 45219840,
+      "memory_peak_bytes": 21279424512,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 230.89896876364946
+    },
+    "source": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/incidents/A-r01-fresh-pool-acceptance.json",
+      "sha256": "972ee24ce90895a293cb3c7e810187b4911d0f17e26833a1a518d2096378bf3f"
+    },
+    "cause": "not_reproduced_in_fresh_pool"
+  },
+  "formal_recovered_date": {
+    "date": "2024-12-13",
+    "receipt_sha256": "da0decd012379f32bbb9cff6bd7c6ed0292339364ec39c6aa887960adf9ffac7",
+    "reused": false,
+    "measurement": {
+      "wall_seconds": 268.5503852814436,
+      "cpu_seconds": 3087.221611,
+      "effective_cores": 11.495874816059413,
+      "memory_peak_bytes": 21785292800
+    },
+    "completion_timing": {
+      "attempt": "A-r02",
+      "boundary": "first source work through verified durable day COMMIT; repair stages are identified separately",
+      "business_wall_seconds": 265.01620666123927,
+      "complete_business_timing": true,
+      "date": "2024-12-13",
+      "finalization_pending": false,
+      "finish_active_seconds": 9328394.740160633,
+      "receipt_sha256": "da0decd012379f32bbb9cff6bd7c6ed0292339364ec39c6aa887960adf9ffac7",
+      "run_identity_sha256": "1b26e7e5e440e97173148ef51b2a150a817163704483168a00eb705eb1de16a1",
+      "start_active_seconds": 9328129.723953972
+    },
+    "source": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/incidents/A-r01-formal-recovered-20241213.json",
+      "sha256": "4c44105d01e425196e0687d68ddf2e6394d7068bbbc6dbe12567e5371248682d"
+    }
+  },
+  "recovery_execution_revision": "a0e9676fcbf4b717d5f43924a0e09f542d9bcdf7",
+  "recovery_release_merge": "65a440274f35507d14247378b89c45c31445b419",
+  "monitoring": {
+    "process_wait": true,
+    "health_probe_interval_seconds": 30,
+    "scheduled_task_created": false
+  }
+}
