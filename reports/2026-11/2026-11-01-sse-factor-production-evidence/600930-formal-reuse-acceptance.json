@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "date": "2025-07-16",
+  "code": "600930",
+  "execution_revision": "29f2edf9df501e431a01c1ec3874d72458730143",
+  "cached_computation_revision": "293be7f8d177ab164fcff306a15c3ab111b41e81",
+  "declared_stock_result": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930/stock_results/2025-07-16-600930.json",
+    "sha256": "133521f752b4a042f84cc88ab616aeee7ff94210bed93e6e42496e218848d08f",
+    "bytes": 28110
+  },
+  "day_receipt_sha256": "d6228f2a6ab81e5f56b867d18409016641fc647957adb375f708bb98800c350b",
+  "panel_sha256": "365ea1798e2c1dfa1ae25d8d69527f635123a46efa4789d93fa6fdaa601aa45a",
+  "factor_values_sha256": "365f374ba3bb2b8a63c74fe56199b6d00d9cbec1c541212102c9f1844ca19a27",
+  "nan_count": 20,
+  "columns": 340,
+  "all_stock_scientific_fields_equal": true,
+  "scoring_source_identity_equal": true,
+  "source_input_identity_checked_by_producer": true,
+  "producer_path": "declared accepted_stock_result validates input and source identity before returning the preserved result; a mismatch raises instead of recomputing",
+  "candidate_edges": 246161884,
+  "original_four_side_F40_reuse_proof": "reuse-600930-acceptance.json",
+  "timing_accounting": "row timings belong to the preserved computation; this round uses guard counters",
+  "observed_epoch": 1793559370.9985516
+}
