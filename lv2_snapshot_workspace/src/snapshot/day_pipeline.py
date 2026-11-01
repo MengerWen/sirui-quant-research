@@ -11,10 +11,16 @@ import time
 
 class SharedCompute(Executor):
     """Borrow an executor without multiplying its CPU or input-memory budget."""
-    def __init__(self, executor, *, workers, memory_bytes, resource_ledger=None):
+    def __init__(self, executor, *, workers, memory_bytes, resource_ledger=None,
+                 large_task_bytes=0, large_task_limit=1):
         if type(workers) is not int or workers < 1 or type(memory_bytes) is not int or memory_bytes < 0:
             raise ValueError('shared compute requires positive workers and nonnegative memory')
+        if (type(large_task_bytes) is not int or large_task_bytes < 0
+                or type(large_task_limit) is not int or not 1 <= large_task_limit <= workers):
+            raise ValueError('large task admission requires a nonnegative threshold and a valid slot limit')
         self.executor, self.workers, self.memory_bytes = executor, workers, memory_bytes
+        self.large_task_bytes, self.large_task_limit = large_task_bytes, large_task_limit
+        self.active_large_tasks = self.peak_large_tasks = 0
         self.resource_ledger = resource_ledger
         if resource_ledger is not None and (resource_ledger.workers, resource_ledger.memory_bytes) != (workers, memory_bytes):
             raise ValueError('shared compute and child ledger budgets differ')
@@ -31,6 +37,12 @@ class SharedCompute(Executor):
         """股票派发的固定字节上限；0表示没有额外上限。"""
         return self.memory_bytes
 
+    def dispatch_class_available(self, size):
+        """只查询任务分组许可；等待中的任务不预约worker或字节。"""
+        with self.condition:
+            return (not self.large_task_bytes or size < self.large_task_bytes
+                or self.active_large_tasks < self.large_task_limit)
+
     def stop_dates(self, error):
         with self.condition:
             if self.failure is None:
@@ -45,7 +57,8 @@ class SharedCompute(Executor):
             lease = None
             while True:
                 available = (self.active + self.external_slots + self.waiting_slots < self.workers
-                    and (not self.memory_bytes or self.reserved_bytes + size <= self.memory_bytes))
+                    and (not self.memory_bytes or self.reserved_bytes + size <= self.memory_bytes)
+                    and self.dispatch_class_available(size))
                 if available and self.resource_ledger is not None:
                     lease = self.resource_ledger.acquire(1, size, label='stock')
                     available = lease is not None
@@ -56,6 +69,9 @@ class SharedCompute(Executor):
                 self.condition.wait(.05)
             self.active += 1
             self.reserved_bytes += size
+            if self.large_task_bytes and size >= self.large_task_bytes:
+                self.active_large_tasks += 1
+                self.peak_large_tasks = max(self.peak_large_tasks, self.active_large_tasks)
             self.peak_tasks = max(self.peak_tasks, self.active)
             self.peak_reserved_bytes = max(self.peak_reserved_bytes, self.reserved_bytes)
             return lease or True
@@ -66,6 +82,8 @@ class SharedCompute(Executor):
                 lease.release()
             self.active -= 1
             self.reserved_bytes -= size
+            if self.large_task_bytes and size >= self.large_task_bytes:
+                self.active_large_tasks -= 1
             if future is not None and not future.cancelled():
                 error = future.exception()
                 if error is not None:
@@ -154,6 +172,9 @@ class SharedCompute(Executor):
                 active_tasks=self.active, reserved_bytes=self.reserved_bytes,
                 peak_tasks=self.peak_tasks, peak_reserved_bytes=self.peak_reserved_bytes,
                 stopped=self.stopped.is_set(), failure=self.failure,
+                **(dict(large_task_threshold_bytes=self.large_task_bytes,
+                    large_task_limit=self.large_task_limit,active_large_tasks=self.active_large_tasks,
+                    peak_large_tasks=self.peak_large_tasks) if self.large_task_bytes else {}),
                 **({'child_ledger':self.resource_ledger.snapshot()} if self.resource_ledger is not None else {}))
 
     def shutdown(self, wait=True, *, cancel_futures=False):

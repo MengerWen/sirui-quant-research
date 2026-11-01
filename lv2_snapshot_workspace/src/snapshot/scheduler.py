@@ -1690,8 +1690,9 @@ class DailyScheduler:
                             f"stock {entry[-1].code} estimated compute bytes {estimate} "
                             f"exceed streaming memory budget {budget}"
                         )
-                    if not budget or estimate == 0 or (reserved + estimate <= budget
-                        and (not held or reserved + estimate <= backfill_ceiling)):
+                    class_available = getattr(admission, 'dispatch_class_available', lambda _:True)(estimate)
+                    if class_available and (not budget or estimate == 0 or (reserved + estimate <= budget
+                        and (not held or reserved + estimate <= backfill_ceiling))):
                         selected = entry
                         break
                     held.append(entry)

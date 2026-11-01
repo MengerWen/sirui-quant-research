@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
 import sys
+import threading
 import weakref
 from types import SimpleNamespace
 
@@ -11,6 +12,60 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import recover_corrected344_source_day as recovery
 import resume_corrected344_bounded as bounded
 import run_corrected344_factor_production as production
+
+
+def test_large_stock_waits_before_dispatch_while_small_stock_finishes(tmp_path):
+    import json
+    import pandas as pd
+    from snapshot.query_plan import QueryPlan, RawCodeFrames
+    from snapshot.scheduler import ConsumerOutput, DailyScheduler, ResourceQuota, SchedulerSettings
+
+    small_started = threading.Event()
+    heavy_lock = threading.Lock()
+    observed = []
+    config = tmp_path/'resources.json'
+    config.write_text(json.dumps(dict(production_pair_sharding=dict(enabled=True,
+        serialize_heavy_stocks=True, minimum_input_rows=6),
+        scheduler=dict(streaming_memory_bytes_per_input_row=1024**3))))
+    module = SimpleNamespace(SharedCompute=object())
+
+    def loader(plan, **kwargs):
+        for code, rows in [('000001', 7), ('000002', 6), ('000003', 3)]:
+            yield RawCodeFrames(date=plan.date, code=code,
+                order=pd.DataFrame({'seq':range(rows)}), trade=pd.DataFrame(), cancel=pd.DataFrame())
+
+    def consume(item):
+        if item.input_rows >= 6:
+            with heavy_lock:
+                if item.code == '000001':
+                    observed.append(small_started.wait(2))
+        else:
+            small_started.set()
+        return ConsumerOutput()
+
+    def original(args, identity, manifest, store, dates, **kwargs):
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            shared = module.SharedCompute(pool, workers=2, memory_bytes=80*1024**3)
+            scheduler = DailyScheduler(SchedulerSettings(ResourceQuota(4, 100),
+                compute_workers=2, compute_queue_depth=4, parser_threads_per_stream=1,
+                streaming_priority_lookahead=3, streaming_memory_budget_bytes=80*1024**3,
+                streaming_memory_bytes_per_input_row=1024**3), streaming_loader=loader,
+                shared_compute=shared)
+            scheduler.register('stock', consume)
+            result = scheduler._consume_code_stream(QueryPlan.create(dates[0],
+                ['000001','000002','000003'], table_parallelism=3), compute_executor=shared,
+                admission=shared, failure_path=None, progress_path=None)
+            yield SimpleNamespace(result=result, shared=shared)
+
+    module.collect_factor_days = original
+    with bounded.bounded_day_collection(module, recovery.bounded_recovery_compute, lambda *_:None):
+        works = list(module.collect_factor_days(SimpleNamespace(resource_config=config), None,
+            None, None, ['2026-07-03'], overlap_days=1))
+    assert observed == [True], '普通股票应越过等待中的重股，在首只重股结束前完成'
+    records = works[0].result.consume.records
+    assert len(records) == 3 and all(row.status == 'done' for row in records)
+    state = works[0].shared.snapshot()
+    assert state['peak_large_tasks'] == 1 and state['active_large_tasks'] == 0
 
 
 def test_canonical_finalization_keeps_its_pool_until_the_next_day():

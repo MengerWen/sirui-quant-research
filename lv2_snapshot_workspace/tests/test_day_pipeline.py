@@ -77,6 +77,61 @@ def test_shared_compute_enforces_one_cpu_and_memory_budget_for_all_borrowers():
         assert shared.snapshot()['active_tasks']==0
 
 
+def test_large_task_limit_is_shared_and_keeps_a_slot_for_small_tasks():
+    release = threading.Event()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        shared = SharedCompute(pool, workers=3, memory_bytes=20, large_task_bytes=5)
+        with shared.borrow(max_workers=3) as first, shared.borrow(max_workers=3) as second:
+            heavy = first.try_submit(7, release.wait)
+            try:
+                assert second.try_submit(6, lambda:None) is None
+                assert not second.dispatch_class_available(6)
+                assert second.try_submit(3, lambda:17).result(2) == 17
+                assert shared.snapshot()['reserved_bytes'] <= 10
+            finally:
+                release.set()
+            heavy.result(2)
+        with shared.condition:
+            assert shared.condition.wait_for(lambda:shared.active == 0, timeout=2)
+        assert shared.dispatch_class_available(6)
+        shared.try_submit(6, lambda:23).result(2)
+    state = shared.snapshot()
+    assert state['peak_large_tasks'] == 1 and state['active_large_tasks'] == 0
+    assert state['reserved_bytes'] == 0
+
+
+@pytest.mark.parametrize('outcome', ['submission_error', 'worker_error', 'cancelled'])
+def test_large_task_permit_is_released_on_unsuccessful_execution(outcome):
+    class RejectingExecutor:
+        def submit(self, *args, **kwargs):
+            raise RuntimeError('submission failed')
+
+    if outcome == 'submission_error':
+        shared = SharedCompute(RejectingExecutor(), workers=2, memory_bytes=20, large_task_bytes=5)
+        with pytest.raises(RuntimeError, match='submission failed'):
+            shared.try_submit(7, lambda:None)
+    else:
+        release = threading.Event()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            shared = SharedCompute(pool, workers=2, memory_bytes=20, large_task_bytes=5)
+            if outcome == 'cancelled':
+                small = shared.try_submit(1, release.wait)
+                try:
+                    queued = shared.try_submit(7, lambda:None)
+                    assert queued.cancel()
+                finally:
+                    release.set()
+                small.result(2)
+            else:
+                def fail():
+                    raise RuntimeError('stock failed')
+                with pytest.raises(RuntimeError, match='stock failed'):
+                    shared.try_submit(7, fail).result(2)
+    state = shared.snapshot()
+    assert state['active_tasks'] == state['reserved_bytes'] == state['active_large_tasks'] == 0
+    assert shared.dispatch_class_available(7)
+
+
 def test_external_parser_or_audit_phase_reserves_global_cpu_slots():
     with ThreadPoolExecutor(max_workers=4) as pool:
         shared=SharedCompute(pool,workers=4,memory_bytes=10)

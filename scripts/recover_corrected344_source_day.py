@@ -102,16 +102,19 @@ def recovery_memory_budget(resources, requested_gib):
     return requested_gib*1024**3
 
 
-def bounded_recovery_compute(executor, *, workers, source_bytes, admission_bytes, resource_ledger=None):
+def bounded_recovery_compute(executor, *, workers, source_bytes, admission_bytes, resource_ledger=None,
+                             large_task_bytes=0):
     """保留源配置账本，并复用其租约实现收紧股票派发。"""
     from snapshot.day_pipeline import SharedCompute
     if not 0 < admission_bytes <= source_bytes:
         raise ValueError('recovery admission must fit the matching source ledger')
     if admission_bytes == source_bytes:
-        return SharedCompute(executor, workers=workers, memory_bytes=source_bytes, resource_ledger=resource_ledger)
+        return SharedCompute(executor, workers=workers, memory_bytes=source_bytes,
+            resource_ledger=resource_ledger,large_task_bytes=large_task_bytes)
     class RecoveryCompute(SharedCompute):
         def __init__(self):
-            super().__init__(executor, workers=workers, memory_bytes=source_bytes, resource_ledger=resource_ledger)
+            super().__init__(executor, workers=workers, memory_bytes=source_bytes,
+                resource_ledger=resource_ledger,large_task_bytes=large_task_bytes)
             self.recovery_admission = SharedCompute(executor, workers=workers, memory_bytes=admission_bytes)
 
         @property

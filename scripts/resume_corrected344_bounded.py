@@ -20,13 +20,26 @@ def bounded_day_collection(module, compute_factory, observe, *, max_days=1, pool
             or type(pool_days) is not int or not max_days <= pool_days <= 8):
         raise ValueError('有界工作池要求一至两日在途，且批次最多八日')
     original_collect, original_compute = module.collect_factor_days, module.SharedCompute
+    dispatch_limits = {}
 
     def compute(executor, *, workers, memory_bytes, resource_ledger=None):
         return compute_factory(executor, workers=workers, source_bytes=memory_bytes,
             admission_bytes=40*1024**3,
+            **dispatch_limits,
             **(dict(resource_ledger=resource_ledger) if resource_ledger is not None else {}))
 
     def collect(args, identity, manifest, store, dates, *, overlap_days, **kwargs):
+        resource_path = getattr(args, 'resource_config', None)
+        resources = json.loads(Path(resource_path).read_text()) if resource_path is not None else {}
+        shards = resources.get('production_pair_sharding', {})
+        if shards.get('enabled') and shards.get('serialize_heavy_stocks'):
+            rows = shards['minimum_input_rows']
+            row_bytes = resources['scheduler']['streaming_memory_bytes_per_input_row']
+            if type(rows) is not int or rows <= 0 or type(row_bytes) is not int or row_bytes <= 0:
+                raise ValueError('重股派发需要正整数输入行门槛和每行字节预算')
+            dispatch_limits['large_task_bytes'] = rows*row_bytes
+        else:
+            dispatch_limits.clear()
         dates = list(dates)
         for offset in range(0, len(dates), pool_days):
             batch = dates[offset:offset+pool_days]
