@@ -1,4 +1,4 @@
-"""把两个生产签收批次与离线分钟/参考分片绑定成独立模型输入。"""
+"""把生产签收结果集合与离线分钟、参考分片绑定成模型输入。"""
 from __future__ import annotations
 
 from datetime import date
@@ -10,7 +10,7 @@ import pandas as pd
 
 from .contracts import ContractError, logical_hash
 from .szse344_contract import HORIZONS, immutable_json
-from .szse344_data import production_days, build_labels, preprocess_features, day_block, index_members, common_test_end
+from .szse344_data import production_days, production_collection, build_labels, preprocess_features, day_block, index_members, common_test_end
 from .szse344_runtime import sha256
 
 
@@ -61,7 +61,8 @@ def prepare_inputs(contract, history_store, incremental_store, minute_shards, re
     calendar = read_bound_json(calendar_record)
     if not dates or calendar != sorted(set(calendar)) or dates != [d for d in calendar if dates[0] <= d <= dates[-1]]:
         raise ContractError('准备输入日期未完整覆盖独立交易日历')
-    factor_dates = sorted(set(history_store.identity['canonical_dates']) | set(incremental_store.identity['canonical_dates']))
+    collection=production_collection(history_store,incremental_store,columns)
+    factor_dates=collection.dates
     test_end = common_test_end(factor_dates, sorted(minute_shards), calendar, completed_through=completed_through)
     if dates[0] != '2024-01-02' or dates[-1] != test_end:
         raise ContractError('输入须完整覆盖Development及最近共同test截止日')
@@ -81,7 +82,7 @@ def prepare_inputs(contract, history_store, incremental_store, minute_shards, re
             path = output / f'{day}-{horizon}.parquet'
             frame.to_parquet(path, index=False)
             artifacts[horizon] = dict(path=str(path.resolve()), sha256=sha256(path))
-        store = history_store if day in history_store.identity['canonical_dates'] else incremental_store
+        store = collection.store_for(day)
         rows.append(dict(date=day, artifacts=artifacts, production_identity=store.identity_hash,
             receipt_sha256=store.receipt_hash(day, 'model328'), minute=minute_shards[day], reference=reference_shards[day]))
     document = dict(schema='szse344-input-v1', contract_hash=contract.contract_hash(),

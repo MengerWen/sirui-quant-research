@@ -51,3 +51,19 @@ def test_changed_sample_cannot_reuse_accepted_comparison():
     source,target,_=samples();target['identity']['business_code']['sha256']='replaced'
     with pytest.raises(ValueError):
         validate(certificate(),read_reference=lambda ref:source if ref['sha256']=='source' else target)
+
+
+def test_complete_comparison_rejects_signed_zero_and_preserves_nan_positions(tmp_path):
+    import pandas as pd
+    import numpy as np
+    from algobench.formal_factor_performance_contract import compare_complete_days
+    samples=[]
+    for name,value in [('left',0.),('right',-0.)]:
+        path=tmp_path/(name+'.parquet')
+        pd.DataFrame({'date':['2026-07-01']*2,'code':['000001','000002'],'factor':[value,np.nan]}).to_parquet(path,index=False)
+        samples.append(dict(date='2026-07-01',columns=['factor'],artifacts=[dict(role='panel',path=str(path))]))
+    with pytest.raises(ValueError,match='floating bits'):
+        compare_complete_days(*samples,old_evidence=lambda _:dict(exactness=True))
+    frame=pd.read_parquet(samples[1]['artifacts'][0]['path']);frame.loc[0,'factor']=0.
+    frame.to_parquet(samples[1]['artifacts'][0]['path'],index=False)
+    assert compare_complete_days(*samples,old_evidence=lambda _:dict(exactness=True))['values_exact']

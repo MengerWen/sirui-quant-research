@@ -101,10 +101,17 @@ def main(argv=None):
         scope = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
         columns = [r['model_column'] for r in scope['features']]
         stores = []
-        for key in ('history', 'incremental'):
-            root = Path(request[key]['root'])
-            identity = read(root / 'run_identity.json')
-            stores.append(ReceiptStore(root, request[key]['hot_root'], identity, scope))
+        if request.get('collection'):
+            from algobench.ml.artifacts import sha256_file
+            from build_factor_result_collection import load_collection
+            if sha256_file(Path(request['collection']))!=request['collection_sha256']:
+                raise ValueError('模型输入结果集合文件SHA-256不一致')
+            stores=[load_collection(request['collection'],hot_root=request['collection_hot_root']),None]
+        else:
+            for key in ('history', 'incremental'):
+                root = Path(request[key]['root'])
+                identity = read(root / 'run_identity.json')
+                stores.append(ReceiptStore(root, request[key]['hot_root'], identity, scope))
         result = prepare_inputs(contract, *stores, request['minutes'], request['references'], request['dates'], columns, args.output,
             calendar_record=request['calendar'], minute_root=request['minute_root'],
             completed_through=request['completed_through'], constituents=request['constituents'])

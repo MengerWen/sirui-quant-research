@@ -42,24 +42,28 @@ def combine_batches(history, incremental, columns):
     return validate_panel(pd.concat([left, right], ignore_index=True), columns)
 
 
+def production_collection(history_store, incremental_store=None, columns=None):
+    from ..formal_factor_collection import FactorCollection
+    if isinstance(history_store,FactorCollection):
+        if incremental_store is not None or history_store.exchange!='XSHE' or history_store.columns!=list(columns):
+            raise ContractError('模型输入与深市结果集合的列或交易所不一致')
+        return history_store
+    stores=list(history_store) if isinstance(history_store,(list,tuple)) else [history_store]
+    if incremental_store is not None:stores.append(incremental_store)
+    try:
+        return FactorCollection(stores,exchange='XSHE',columns=columns)
+    except ValueError as error:
+        raise ContractError(str(error)) from error
+
+
 def production_days(history_store, incremental_store, dates, columns):
-    """只消费生产签收；不重新计算、不改生产目录。"""
-    from ..formal_model328_sources import source_panel_frame
-    if list(dates) != sorted(set(dates)):
-        raise ContractError('读取日期必须唯一递增')
-    for store in (history_store, incremental_store):
-        if [r['model_column'] for r in store.manifest['features']] != list(columns):
-            raise ContractError('两批次的344列定义或列序不同')
-    for day in dates:
-        sources = [s for s in (history_store, incremental_store) if day in s.identity['canonical_dates']]
-        if len(sources) != 1:
-            raise ContractError(f'{day}: 需要唯一正式批次')
-        store = sources[0]
-        receipt = store.load(day, 'model328')
-        if receipt is None:
-            raise ContractError(f'{day}: 因子尚未签收')
-        artifact = next(a for a in receipt['artifacts'] if a['role'] == 'panel')
-        yield day, validate_panel(source_panel_frame(store, artifact), columns, day=day)
+    """消费任意数量批次的原生签收，保留双批次调用方式。"""
+    collection=production_collection(history_store,incremental_store,columns)
+    try:
+        for day,panel in collection.iter_days(dates):
+            yield day,validate_panel(panel,columns,day=day)
+    except ValueError as error:
+        raise ContractError(str(error)) from error
 
 
 def build_labels(bars, reference, codes, *, day, enforce_floor=True):

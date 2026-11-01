@@ -7,6 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 import pandas as pd
+import numpy as np
 
 from .formal_model328_manifest import content_hash
 from .formal_factor_run_schedule import SOURCES
@@ -101,6 +102,11 @@ def compare_complete_days(left, right, *, old_evidence):
         else:
             panels.append(pd.read_parquet(artifact["path"]))
     pd.testing.assert_frame_equal(*panels, check_exact=True)
+    values=[frame[left['columns']].to_numpy(dtype=np.float64,na_value=np.nan) for frame in panels]
+    if (not np.array_equal(np.isnan(values[0]),np.isnan(values[1]))
+            or not np.array_equal(values[0][np.isfinite(values[0])].view(np.uint64),
+                values[1][np.isfinite(values[1])].view(np.uint64))):
+        raise ValueError('complete factor comparison floating bits or NaN positions differ')
     evidence = [old_evidence(sample) for sample in (left, right)]
     if not evidence[0].get("exactness") or evidence[0] != evidence[1]:
         raise ValueError("old256 candidate/order/shared scientific identities differ")

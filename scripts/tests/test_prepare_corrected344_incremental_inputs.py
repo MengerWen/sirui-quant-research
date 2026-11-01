@@ -39,7 +39,7 @@ def test_incremental_quote_catalog_corroborates_the_delisting_first_day_and_pres
     with pytest.raises(QuoteTickContractError, match=day+'.*exemption_unresolved'):
         build_formal_quote_tick_daily_validations(universe, [day], **options)
     frozen = DEFAULT_EXEMPTION_CATALOG.read_bytes()
-    result = m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, ROOT / m.EXEMPTION_SUPPLEMENT)
+    result = m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, ROOT / m.EXEMPTION_SUPPLEMENT,parent_last='2026-06-30')
     merged = tmp_path / 'merged.yaml'; merged.write_text(yaml.safe_dump(result, allow_unicode=True), encoding='utf-8')
     original = load_rule_3315_exemption_catalog()
     extended = load_rule_3315_exemption_catalog(merged)
@@ -50,7 +50,9 @@ def test_incremental_quote_catalog_corroborates_the_delisting_first_day_and_pres
     assert payload['exemption_counts']['delisting_consolidation_first_day'] == 1
     assert payload['source_evidence']['rule_3315_explicit_exemptions'][0]['source_notice_date'] == notice
     with pytest.raises(ValueError, match='unique post-parent'):
-        m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, DEFAULT_EXEMPTION_CATALOG)
+        m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, DEFAULT_EXEMPTION_CATALOG,parent_last='2026-06-30')
+    with pytest.raises(ValueError, match='unique post-parent'):
+        m.extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, ROOT / m.EXEMPTION_SUPPLEMENT,parent_last='2026-10-30')
 
 
 def calendar():

@@ -31,6 +31,20 @@ def test_qualification_and_bulk_partition_the_complete_increment_without_recompu
     assert a + b == inputs()['dates'] and not set(a) & set(b)
 
 
+def test_request_can_select_new_dates_without_mutating_the_signed_input_snapshot():
+    from algobench.formal_model328_manifest import content_hash
+    snapshot=inputs();before=copy.deepcopy(snapshot)
+    selected=['2026-07-02','2026-07-03']
+    proof=dict(requested_dates_sha256=content_hash(selected))
+    assert m.requested_dates(snapshot,selected,proof)==selected
+    assert snapshot==before
+    assert m.phase_dates(dict(snapshot,dates=selected),'qualification',parent_sha='parent',inputs_sha='inputs')==selected[:1]
+    for dates in ([],['2026-07-04'],['2026-07-03','2026-07-02']):
+        with pytest.raises(ValueError):m.requested_dates(snapshot,dates)
+    with pytest.raises(ValueError,match='请求范围与首日资格'):
+        m.requested_dates(snapshot,None,proof)
+
+
 def test_next_increment_uses_its_actual_parent_and_parameter_identity():
     value=inputs();value['dates']=['2026-11-02','2026-11-03']
     value['identity']['runtime_sha256']='new-frozen-runtime'
@@ -38,6 +52,8 @@ def test_next_increment_uses_its_actual_parent_and_parameter_identity():
     options=dict(parent_sha='parent',inputs_sha='inputs',runtime_sha256='new-frozen-runtime',parent_last='2026-10-30')
     assert m.phase_dates(value,'qualification',**options)==['2026-11-02']
     assert m.phase_dates(value,'bulk',receipt,**options)==['2026-11-03']
+    with pytest.raises(ValueError,match='实际执行版本'):
+        m.phase_dates(value,'bulk',receipt,execution_revision='unqualified',**options)
 
 
 @pytest.mark.parametrize('change', [

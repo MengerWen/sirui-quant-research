@@ -99,12 +99,14 @@ def bind_source_identity(expected, existing, *, resume, origin_revision, executi
     return expected
 
 
-def extend_exemption_catalog(frozen, supplement):
+def extend_exemption_catalog(frozen, supplement, *, parent_last):
     """保留完整冻结目录，仅加入日期在父批次之后的公告证据。"""
     import yaml
     from algobench.formal_quote_tick_evidence import load_rule_3315_exemption_catalog
     original, extra = (load_rule_3315_exemption_catalog(path) for path in (frozen, supplement))
-    if set(original.reasons) & set(extra.reasons) or any(day <= '2026-06-30' for day, _ in extra.reasons):
+    from algobench.formal_factor_production_scope import checked_dates
+    checked_dates([parent_last])
+    if set(original.reasons) & set(extra.reasons) or any(day <= parent_last for day, _ in extra.reasons):
         raise ValueError('incremental quote exemptions must add unique post-parent identities')
     result = yaml.safe_load(Path(frozen).read_text(encoding='utf-8'))
     result['entries'] += yaml.safe_load(Path(supplement).read_text(encoding='utf-8'))['entries']
@@ -415,7 +417,8 @@ def prepare(args):
         from algobench.formal_quote_tick_evidence import DEFAULT_EXEMPTION_CATALOG
         if git('show', args.controller_revision + ':' + EXEMPTION_SUPPLEMENT) != args.quote_exemption_supplement.read_bytes():
             raise ValueError('incremental quote exemption supplement differs from its published Git blob')
-        merged = extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, args.quote_exemption_supplement)
+        merged = extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, args.quote_exemption_supplement,
+            parent_last=parent['canonical_dates'][-1])
         artifact = files.publish(Path('quotes/rule-3315-exemptions.yaml'), lambda path: path.write_text(
             yaml.safe_dump(merged, allow_unicode=True), encoding='utf-8'))
         catalog = Path(artifact['path'])

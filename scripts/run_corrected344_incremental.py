@@ -15,8 +15,19 @@ import sys
 ENTRY = 'scripts/run_corrected344_incremental.py'
 
 
+def requested_dates(inputs, selected=None, qualification=None):
+    from algobench.formal_factor_production_scope import checked_dates
+    from algobench.formal_model328_manifest import content_hash
+    dates=checked_dates(inputs['dates'] if selected is None else selected)
+    if not set(dates)<=set(inputs['dates']):
+        raise ValueError('请求日期超出已验收输入范围')
+    if qualification is not None and qualification.get('requested_dates_sha256')!=content_hash(dates):
+        raise ValueError('增量批量的请求范围与首日资格不一致')
+    return dates
+
+
 def phase_dates(inputs, phase, qualification=None, *, parent_sha, inputs_sha,
-                runtime_sha256=None, parent_last=None):
+                runtime_sha256=None, parent_last=None, execution_revision=None, execution_compatibility_sha256=None):
     from algobench.formal_factor_production_scope import checked_dates
     runtime_sha256=runtime_sha256 or inputs['identity']['runtime_sha256']
     parent_last=parent_last or inputs['identity'].get('parent_last_date')
@@ -45,6 +56,10 @@ def phase_dates(inputs, phase, qualification=None, *, parent_sha, inputs_sha,
             or qualification.get('guard_accepted') is not True
             or qualification.get('controller_exit', {}).get('exit_codes') != [0]):
         raise ValueError('bulk requires the fully accepted first incremental date')
+    if ((execution_revision is not None and qualification.get('execution_revision')!=execution_revision)
+            or (execution_compatibility_sha256 is not None
+                and qualification.get('execution_compatibility_sha256')!=execution_compatibility_sha256)):
+        raise ValueError('增量批量必须沿用首日已验收的实际执行版本与兼容凭证')
     return dates[1:]
 
 
@@ -217,17 +232,39 @@ def run(options):
     qualification = None
     if options.qualification_acceptance is not None:
         qualification = checked_json(options.qualification_acceptance, options.qualification_acceptance_sha256)
-    dates = phase_dates(inputs, options.phase, qualification,
+    requested=requested_dates(inputs,json.loads(options.dates_file.read_text()) if options.dates_file else None,qualification)
+    dates = phase_dates(dict(inputs,dates=requested), options.phase, qualification,
         parent_sha=options.parent_acceptance_sha256, inputs_sha=digest,
-        runtime_sha256=runtime_sha,parent_last=parent_dates[-1])
-    external = parent['progress']['retained_bytes'] + input_bytes
+        runtime_sha256=runtime_sha,parent_last=parent_dates[-1],execution_revision=options.expected_revision,
+        execution_compatibility_sha256=seed['incremental_execution_compatibility']['file_sha256'])
+    retained_results={parent['progress']['output_root']:parent['progress']['retained_bytes']}
+    retained_inputs={(str(options.inputs_complete),digest):input_bytes}
+    collection_ref=None
+    if options.result_collection:
+        from build_factor_result_collection import load_collection
+        collection=load_collection(options.result_collection,hot_root=args.hot_root/'collection-readback')
+        expected_science=dict(exchange='XSHE',runtime_content_sha256=seed['runtime_content_sha256'],
+            feature_manifest_sha256=seed['feature_manifest_sha256'],replay_parameter_binding=seed['replay_parameter_binding'])
+        if collection.science!=expected_science:
+            raise ValueError('已验收结果集合与本轮冻结科学身份不一致')
+        if set(dates)&set(collection.dates) and not options.resume:
+            raise ValueError('请求包含已签收日期；请指定缺口日期或续跑原批次')
+        known_results,known_inputs=collection.retained_components()
+        for key,size in known_results.items():retained_results[key]=max(retained_results.get(key,0),size)
+        for key,size in known_inputs.items():
+            if key in retained_inputs and retained_inputs[key]!=size:raise ValueError('本轮输入留存量与原集合不一致')
+            retained_inputs[key]=size
+        collection_ref=file_identity(options.result_collection)
     if qualification is not None:
         progress, progress_sha = publisher.read_json(Path(qualification['output_root']) / 'production_progress.json', with_sha256=True)
         if (progress_sha != qualification['native_progress_sha256'] or progress['status'] != 'complete'
-                or progress['accepted_dates'] != inputs['dates'][:1]
+                or progress['accepted_dates'] != requested[:1]
                 or progress['retained_bytes'] != qualification['retained_bytes']):
             raise ValueError('accepted incremental first-day bank changed')
-        external += progress['retained_bytes']
+        root=qualification['output_root']
+        retained_results[root]=max(retained_results.get(root,0),progress['retained_bytes'])
+    retained_results.pop(str(args.output_root),None)
+    external=sum(retained_results.values())+sum(retained_inputs.values())
     cfg = load_config(inputs['config']['path'])
     reference_config_only(load_config(seed['config']['path']).raw, cfg.raw, input_root / 'reference-output')
     if load_formal_dates(cfg, start_date=inputs['dates'][0], end_date=inputs['dates'][-1]) != inputs['dates']:
@@ -283,6 +320,8 @@ def run(options):
         storage_admission=budget, local_storage_admission=production.local_storage_checkpoint(args),
         incremental_parent_acceptance=file_identity(options.parent_acceptance),
         incremental_inputs_complete=dict(path=str(options.inputs_complete), sha256=digest),
+        incremental_requested_dates=requested,incremental_input_retained_bytes=input_bytes,
+        incremental_result_collection=collection_ref,
         incremental_phase=options.phase, incremental_control_sources=published,
         incremental_qualification=file_identity(options.qualification_acceptance) if qualification is not None else None)
     preflight['content_sha256'] = content_hash(preflight)
@@ -291,6 +330,8 @@ def run(options):
         saved = json.loads(args.input_preflight.read_text())
         if not options.resume or any(saved[k] != preflight[k] for k in ('dates','config','l1_manifest',
                 'incremental_inputs_complete','incremental_phase','incremental_parent_acceptance','incremental_control_sources',
+                'incremental_requested_dates','incremental_input_retained_bytes','incremental_result_collection',
+                'incremental_qualification',
                 'production_scope','python_runtime','business_runtime_request','incremental_execution_compatibility')):
             raise ValueError('incremental production preflight already exists or differs')
     else:
@@ -341,6 +382,8 @@ def main():
     parser.add_argument('--qualification-acceptance', type=Path)
     parser.add_argument('--qualification-acceptance-sha256')
     parser.add_argument('--resume', action='store_true')
+    parser.add_argument('--dates-file',type=Path,help='已验收输入范围内本轮实际请求的ISO日期JSON列表')
+    parser.add_argument('--result-collection',type=Path,help='核对既有日期与累计留存量的已验收结果集合')
     return run(parser.parse_args())
 
 
