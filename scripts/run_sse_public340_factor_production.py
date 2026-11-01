@@ -280,17 +280,23 @@ def save(args, name, value):
 
 
 def check_storage(args):
+    started=time.monotonic()
     objects = client('wenjie')
     prefix = campaign_root(args).relative_to(MOUNT).as_posix()+'/'
     token,total,count = None,0,0
-    for _ in range(10000 if getattr(args,'formal_production',False) else 20):
+    for page_number in range(1,(10000 if getattr(args,'formal_production',False) else 20)+1):
         page = capacity_page(args,objects,prefix,token)
         total += sum(row['bytes'] for row in page['rows'])
         count += len(page['rows'])
         if total>output_limit(args) or staging_bytes(args.hot)>HOT_LIMIT:
             raise ValueError('沪市有界验收产物超过预算')
         if page['complete']:
-            return dict(persistent_bytes=total,persistent_objects=count,hot_bytes=staging_bytes(args.hot))
+            value=dict(persistent_bytes=total,persistent_objects=count,hot_bytes=staging_bytes(args.hot))
+            if getattr(args,'formal_production',False) and getattr(args,'control',None) is not None:
+                durable_json(args.control/'storage-capacity.json',dict(**value,complete=True,prefix=prefix,
+                    attempt=getattr(args,'attempt',None),pages=page_number,observed_epoch=time.time(),
+                    scan_wall_seconds=time.monotonic()-started))
+            return value
         token = page['next_token']
     raise ValueError('沪市有界验收对象数超过预期')
 
