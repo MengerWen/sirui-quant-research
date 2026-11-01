@@ -227,7 +227,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
     else:
         dates = frozen_formal_calendar(runtime, args.date)
     accepted = load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1])
-    if accepted != dates:
+    accepted_scope = [day for day in accepted if day in set(dates)] if production is not None else accepted
+    if accepted_scope != dates:
         raise ValueError("runtime dates differ from accepted L1 calendar: "
             f"missing={sorted(set(dates)-set(accepted))}; extra={sorted(set(accepted)-set(dates))}")
     if production is not None:
