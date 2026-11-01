@@ -165,7 +165,7 @@ def test_capacity_inventory_retries_the_same_page_after_a_transport_timeout(tmp_
     from types import SimpleNamespace
     from cleanup_wangly_s3 import StorageError
     calls=[];delays=[]
-    def page(prefix,*,token=None):
+    def page(prefix,*,token=None,limit=1000):
         calls.append((prefix,token))
         if len(calls)==1:raise StorageError(0,'TimeoutError')
         return dict(rows=[dict(bytes=7)],complete=True,next_token=None)
@@ -192,6 +192,22 @@ def test_capacity_read_retry_is_bounded_and_permissions_fail_immediately(tmp_pat
         control=tmp_path/'control',attempt='test',formal_production=False)
     with pytest.raises(StorageError):entry.check_storage(args)
     assert len(calls)==attempts and observed==delays
+
+
+def test_formal_capacity_uses_small_pages_and_preserves_continuation(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    calls=[]
+    def page(prefix,*,token=None,limit=1000):
+        calls.append((prefix,token,limit))
+        assert limit==100
+        return dict(rows=[dict(bytes=3 if token is None else 4)],
+            complete=token is not None,next_token='second' if token is None else None)
+    monkeypatch.setattr(entry,'client',lambda account:SimpleNamespace(page=page))
+    args=SimpleNamespace(output=entry.MOUNT/'outputs/sirui/test/A',hot=tmp_path,
+        control=tmp_path/'control',attempt='test',formal_production=True)
+    result=entry.check_storage(args)
+    assert result['persistent_bytes']==7 and result['persistent_objects']==2
+    assert calls==[('outputs/sirui/test/',None,100),('outputs/sirui/test/','second',100)]
 
 
 def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkeypatch):
