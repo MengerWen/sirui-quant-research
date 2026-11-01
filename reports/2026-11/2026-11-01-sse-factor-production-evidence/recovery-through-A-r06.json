@@ -1,0 +1,522 @@
+{
+  "accepted_count": 320,
+  "last_accepted_date": "2025-05-19",
+  "first_failure": {
+    "attempt": "A-r06",
+    "date": "2025-05-19",
+    "stage": "capacity_inventory",
+    "error_type": "StorageError",
+    "message": "对象请求失败：HTTP 0，TimeoutError",
+    "traceback": "Traceback (most recent call last):\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 814, in run\n    check_storage(args)\n    ~~~~~~~~~~~~~^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 280, in check_storage\n    page = capacity_page(args,objects,prefix,token)\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 150, in capacity_page\n    value=objects.page(prefix,token=token,limit=page_size)\n  File \"/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py\", line 147, in page\n    with self.request(\"GET\", \"/\" + BUCKET, params=params) as response:\n         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py\", line 121, in request\n    raise StorageError(0, type(error).__name__) from None\ncleanup_wangly_s3.StorageError: 对象请求失败：HTTP 0，TimeoutError\n",
+    "epoch": 1793548556.0298367,
+    "revision": "e1331c63584792af238ac15c2eb1a6bfdd239bcd",
+    "scope": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse601-a-production-r06-c45692cf.scope",
+      "memory_max_bytes": 107374182400,
+      "memory_peak_bytes": 24508047360,
+      "swap_current_bytes": 0,
+      "cpu_cores": 16,
+      "events": {
+        "low": 0,
+        "high": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0,
+        "oom_group_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "preflight_sha256": "f1e5290a0769cda8a91f163c8298b5859f42e4dc114faf265e30813194a9b128"
+  },
+  "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r06_20261101T152250Z_f9cc055171d945debf3dac9833776a22.json",
+  "guard": {
+    "start_ts": "2026-11-01T15:22:50.099442Z",
+    "end_ts": "2026-11-01T15:55:59.173562Z",
+    "exit_code": 1,
+    "git_revision": "e1331c63584792af238ac15c2eb1a6bfdd239bcd",
+    "resource_usage": {
+      "average_effective_cores": 10.834317509920929,
+      "cpu_system_seconds": 715.203676,
+      "cpu_throttled_seconds": 0,
+      "cpu_usage_seconds": 21536.824035,
+      "cpu_user_seconds": 20821.62036,
+      "io_read_bytes": 36958208,
+      "io_read_operations": 6173788,
+      "io_write_bytes": 337044369,
+      "io_write_operations": 7022499,
+      "memory_current_end_bytes": 64708608,
+      "memory_peak_bytes": 24508047360,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1987.8339374195784
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": "command_nonzero_exit"
+  },
+  "transport": [
+    {
+      "request_id": "1793546655795429661",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "8b51522281a40ccd462dae9ebd825d2889fb666c3822885156b483340a1873b5",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546685.8260424,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 56.81844795309007
+    },
+    {
+      "request_id": "1793547461826393943",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "98b04539b6b619ad43cce10385386891df95652c5db9045a3fdc8d70c82b6a48",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547491.8303962,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 43.536517295986414
+    },
+    {
+      "request_id": "1793547100892268782",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "2bd8dedc506c25615bedd925f77be3e8fc7b919491b59c237557223e68494cb3",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547130.9220405,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 36.79925765283406
+    },
+    {
+      "request_id": "1793546601911537066",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "1dc3048e24e3270d20791265fc3118bfd7fde33c59a647ae9b09bed4774e4003",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546631.9423835,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 52.076507575809956
+    },
+    {
+      "request_id": "1793547276298253576",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "9129135bbb646d74b7e4e71c167e4c270dcde18f3122cd0a35a98c4fc71fd328",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547306.3017843,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 32.76604567468166
+    },
+    {
+      "request_id": "1793547311020571742",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "582c74a71b113503d431524259e7d725583e58b29e72aaa250dec2d80e777b1d",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547341.0510116,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 48.81882086209953
+    },
+    {
+      "request_id": "1793547361461007382",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "4614fdd032202c998801b97038b8005a0534ca6f9eb1c1c79ee1599f4b1a216a",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547391.4914331,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 43.063161578029394
+    },
+    {
+      "request_id": "1793546960541896225",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "d94e6240575b00f6c2a330a0a63572029df8f72d6ab8940c3edd1a25fd3b9e1c",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546990.5464978,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        },
+        {
+          "number": 2,
+          "epoch": 1793547021.5513794,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 4
+        }
+      ],
+      "raw_elapsed_seconds": 66.76848932169378
+    },
+    {
+      "request_id": "1793547507156261022",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "feb7e6eaccaf73bc521cf0e4bad347b342a1c00b9043438ce751c8fd9235ce22",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547537.18603,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 44.804721981287
+    },
+    {
+      "request_id": "1793546714257947491",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "4803954cc889b4f52909fa7754240fa4880ad9bf18ec0935ccc2d01c287bffdf",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546744.2614799,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 54.0433639511466
+    },
+    {
+      "request_id": "1793547553533072893",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "5cb876a56f1d3a5ed4a4920e816130e0cd5e2570d92d7b9e9bd61068350eefa3",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547583.56305,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 31.036803951486945
+    },
+    {
+      "request_id": "1793546851370088184",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "43449b5b5f1949ad81c139eda00b37899e6a7f227fa2ebd4a901b519381f429d",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546881.4000318,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 52.066500486806035
+    },
+    {
+      "request_id": "1793546905181116175",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "1cd92a4dcd24893865bcfb6c63709946b3935898cbad1b5a0c21df8ca220c2e6",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546935.199916,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 53.80544477701187
+    },
+    {
+      "request_id": "1793548388772099190",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "690252cb2dd5039bc3a7dc38bb654c75c90b2616ffc740f71351ed652c9215ae",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793548418.8028364,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 49.5736767090857
+    },
+    {
+      "request_id": "1793547139544816388",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "fd939115113aacc3c53337847cd2a10af64326f72d3654537daeff7a5aef9706",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793547169.5477161,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 41.781760258600116
+    },
+    {
+      "request_id": "1793548440227987692",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "79f4243cfb431b91bba8aef22f9973a0bb70debe30863ae3069ace496301afb7",
+      "outcome": "failed",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793548470.2305415,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        },
+        {
+          "number": 2,
+          "epoch": 1793548501.2327921,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 4
+        },
+        {
+          "number": 3,
+          "epoch": 1793548535.2394009,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": false,
+          "delay_seconds": 0
+        }
+      ],
+      "raw_elapsed_seconds": 95.01144715212286
+    },
+    {
+      "request_id": "1793546818155746891",
+      "attempt": "A-r06",
+      "operation": "ListObjectsV2",
+      "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+      "page_size": 100,
+      "token_sha256": "9b34e37f34339bf6ff26b5c82607f4c9ea2f72a6e69f67f23b3891958647a240",
+      "outcome": "recovered",
+      "events": [
+        {
+          "number": 1,
+          "epoch": 1793546848.1860702,
+          "status": 0,
+          "code": "TimeoutError",
+          "retry": true,
+          "delay_seconds": 1
+        }
+      ],
+      "raw_elapsed_seconds": 31.035218788310885
+    }
+  ],
+  "science_gaps": [],
+  "read_only_half_hour_inventory_failed": true,
+  "archive": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r06-control.tar.gz",
+    "sha256": "13138860dd02a5130fd4a9c5ee8e371decc4db9446bc0f14b0ffa1027d0d2210",
+    "bytes": 9135826,
+    "restore": {
+      "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r06",
+      "files": 743,
+      "bytes": 56944829,
+      "passed": true
+    },
+    "observed_epoch": 1793549384.0952427,
+    "members": 743
+  },
+  "native-list-r01": {
+    "passed": false,
+    "error": "TimeoutExpired",
+    "objects_emitted": 4999,
+    "output_bytes": 1671465,
+    "seconds": 90.00555598549545,
+    "observed_epoch": 1793548750.8975139,
+    "target_prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/"
+  },
+  "list-page-latency-r03": {
+    "observed_epoch": 1793548870.3443274,
+    "probes": [
+      {
+        "probe": "continuation-1000",
+        "passed": true,
+        "objects": 1000,
+        "complete": false,
+        "first": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/attempts/A-r01/source_states/2024-06-06/cancel_buy.json",
+        "last": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/attempts/A-r02/source_states/2025-04-17/old.json",
+        "seconds": 28.284539679065347,
+        "timeout_seconds": 120
+      },
+      {
+        "probe": "root-100",
+        "passed": true,
+        "objects": 100,
+        "complete": false,
+        "first": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2024-01-02/clock.json",
+        "last": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2024-01-11/equity-2024-01-11-channel-4.npz.json",
+        "seconds": 4.373214824125171,
+        "timeout_seconds": 120
+      }
+    ]
+  },
+  "release": {
+    "passed": true,
+    "targets": [
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r06",
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/rounds/A-r06-control.tar.gz",
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/rounds/A-r06-control-readback.tar.gz"
+    ],
+    "released_files": 745,
+    "released_logical_bytes": 75216481,
+    "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r06-control.tar.gz",
+    "retained_sha256": "13138860dd02a5130fd4a9c5ee8e371decc4db9446bc0f14b0ffa1027d0d2210",
+    "actual_restore_verified": true,
+    "filesystem_available_before": 400812961792,
+    "filesystem_available_after": 400890548224,
+    "observed_available_delta_bytes": 77586432,
+    "observed_epoch": 1793549722.2911143
+  },
+  "new_revision": "29f2edf9df501e431a01c1ec3874d72458730143",
+  "linux_tests": {
+    "passed": 28,
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-tests-recovery-r03_20261101T161129Z_990ee7da25634330985b5e12345f6f03.json"
+  },
+  "observed_epoch": 1793549804.677058
+}
