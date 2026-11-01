@@ -15,6 +15,32 @@ from snapshot.day_pipeline import SharedCompute
 from snapshot.resource_ledger import ResourceLedger
 
 
+def test_heavy_stock_slot_serializes_shared_children_and_releases_on_failure(tmp_path):
+    from algobench.formal_parallel_production_pairs import heavy_production_slot
+    ledger=ResourceLedger(str(tmp_path/'ledger'),16,80*1024**3)
+    ledger.snapshot()
+    settings=PairShardExecution(enabled=True,serialize_heavy_stocks=True,ledger=ledger)
+    started,entered,release=threading.Event(),threading.Event(),threading.Event()
+    def first():
+        with pytest.raises(RuntimeError):
+            with heavy_production_slot(settings):
+                started.set();assert release.wait(3)
+                raise RuntimeError('stock failed')
+    def second():
+        assert started.wait(2)
+        with heavy_production_slot(settings):entered.set()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        left,right=pool.submit(first),pool.submit(second)
+        try:
+            assert started.wait(2)
+            assert not entered.wait(.1)
+            with heavy_production_slot(replace(settings,serialize_heavy_stocks=False)):
+                assert not entered.is_set()
+        finally:release.set()
+        left.result(timeout=3);right.result(timeout=3)
+    assert entered.is_set()
+
+
 def test_contiguous_cuts_balance_estimated_work_without_reordering_anchors():
     from algobench.formal_parallel_production_pairs import contiguous_workload_cuts
     work = np.array([1]*90+[50]*10, dtype=np.int64)

@@ -25,6 +25,7 @@
     "memory_bytes_per_input_row": 15000,
     "memory_reserve_mib": 10240,
     "admission_wait_seconds": 60,
+    "serialize_heavy_stocks": true,
     "bbo_side_partition_minimum_pairs": 100000000
   },
   "scheduler": {

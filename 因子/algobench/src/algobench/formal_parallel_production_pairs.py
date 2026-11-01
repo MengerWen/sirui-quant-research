@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import fields, replace
+from contextlib import contextmanager, ExitStack
 import multiprocessing as mp
 import os
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -15,6 +17,17 @@ from .formal_parallel_structural_pairs import _freeze_input, _initialize_structu
 
 _FORK_INPUT = None
 _FORK_OWNER = threading.Lock()
+
+
+@contextmanager
+def heavy_production_slot(settings):
+    """候选达到分片门槛后，仅一只重股占用完整侧匹配的子进程预算。"""
+    if not settings.serialize_heavy_stocks:
+        yield
+        return
+    from .formal_f40_execution import exclusive_file_lock
+    with exclusive_file_lock(Path(settings.ledger.path)/'heavy-production.lock'):
+        yield
 
 
 class _GraphShardSink(PairReducerSink):
@@ -136,13 +149,14 @@ def produce_parallel_production_pairs(*, lifecycle, prestate, context, sink, set
             status='serial', reason='process_fork_input_in_use')
         return None
     try:
-        return _produce_owned_shards(lifecycle=lifecycle, prestate=prestate, context=context,
-            sink=sink, settings=settings, **kwargs)
+        with ExitStack() as ownership:
+            return _produce_owned_shards(lifecycle=lifecycle, prestate=prestate, context=context,
+                sink=sink, settings=settings, ownership=ownership, **kwargs)
     finally:
         _FORK_OWNER.release()
 
 
-def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwargs):
+def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, ownership, **kwargs):
     """Return None before mutation when the bounded fork path cannot be admitted."""
     from concurrent.futures import ProcessPoolExecutor
     from .formal_engine import _produce_pair_candidate_source
@@ -177,6 +191,9 @@ def _produce_owned_shards(*, lifecycle, prestate, context, sink, settings, **kwa
         if settings.bbo_first_batch_diagnostic:
             raise ValueError('BBO 首批对照要求达到候选分片门槛')
         return None
+    queued = time.perf_counter()
+    ownership.enter_context(heavy_production_slot(settings))
+    sink._production_shard_admission['heavy_queue_wait_seconds'] = time.perf_counter()-queued
     admission_started = time.perf_counter()
     shard_memory_bytes = settings.shard_memory_bytes()
     lease = None
