@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "revision": "e1331c63584792af238ac15c2eb1a6bfdd239bcd",
+  "preflight_sha256": "f1e5290a0769cda8a91f163c8298b5859f42e4dc114faf265e30813194a9b128",
+  "preflight_guard": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-preflight-r04_20261101T151115Z_13889183af83423fbeb70020e46aa1cf.json",
+  "guard_resources": {
+    "average_effective_cores": 0.462841021595707,
+    "cpu_system_seconds": 132.331347,
+    "cpu_throttled_seconds": 0,
+    "cpu_usage_seconds": 305.034057,
+    "cpu_user_seconds": 172.70271,
+    "io_read_bytes": 25591808,
+    "io_read_operations": 6591184,
+    "io_write_bytes": 104474316,
+    "io_write_operations": 850409,
+    "memory_current_end_bytes": 82755584,
+    "memory_peak_bytes": 568860672,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 659.0471517592669
+  },
+  "storage": {
+    "account_bytes": 211003507675,
+    "conservative_peak_bytes": 599181433537,
+    "quota": 644245094400,
+    "campaign_capacity": {
+      "baseline": {
+        "schema_version": "sse-factor-capacity-baseline-v1",
+        "account": "wenjie",
+        "root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5",
+        "quota_bytes": 644245094400,
+        "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+        "baseline_account_bytes": 350198229072,
+        "baseline_observed_epoch": 1793466072.696265,
+        "baseline_source": "initial native accountinfo response in this chat before the first campaign object publication",
+        "other_active_tasks_observed": 0,
+        "additional_account_reserve_bytes": 110000000000,
+        "migration_peak_bytes": 8589934592,
+        "fault_reserve_bytes": 64000000000,
+        "units": "bytes",
+        "content_sha256": "48509a9751ff5287615a8440398e4b781e7939b2645bb9db13cd8562381f1877"
+      },
+      "retained_bytes": 11197937060,
+      "reusable_signed_artifact_bytes": 4804667187,
+      "remaining_envelope_bytes": 55195332813,
+      "conservative_peak_bytes": 599181433537,
+      "objects": 17387,
+      "admitted": true
+    },
+    "system": {
+      "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6635880  10000000 10000000          130545       0       0        \n",
+      "available_bytes": 3444858880
+    },
+    "retained_limit": 60000000000,
+    "hot_limit": 8589934592
+  },
+  "canonical_dates": 564,
+  "source_identity_equal": true,
+  "pending_dates": 253,
+  "reused_monthly_audit_prefix": [
+    "2025-05-06"
+  ],
+  "selected_date_file": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r04.json",
+  "selected_count": 254,
+  "linux_tests_passed": 25,
+  "windows_tests_passed": 25,
+  "observed_epoch": 1793546558.8511436
+}
