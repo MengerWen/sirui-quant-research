@@ -1,0 +1,10 @@
+{
+  "path": "D:\\MG\\_TaskRuntime\\sirui\\szse-v6-memory-recovery-20261031",
+  "files": 1334,
+  "bytes": 1718881,
+  "file_budget": 2000,
+  "byte_budget": 268435456,
+  "review_date": "2026-11-09",
+  "released_bytes": 0,
+  "reason": "暂停期间保留测试日志、验收脚本和恢复入口"
+}

@@ -1,0 +1,525 @@
+{
+  "utc": "2026-11-01T02:43:16.870272+00:00",
+  "status": "paused_by_user",
+  "request": "先不要继续进行了，保存当前的进度",
+  "stopped_scopes": [],
+  "remaining_scopes": [],
+  "matching_processes": [],
+  "monitoring_active": false,
+  "monitor_automation_created": false,
+  "launches": {
+    "input-launch-r05.json": {
+      "launch": {
+        "utc": "2026-11-01T02:27:06.939883+00:00",
+        "phase": "incremental_input_preparation",
+        "source_root": "/home/wangly/src/sirui-quant-research",
+        "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "controller_revision": "1b51878161aa3acaa7f1aeea0f1c873ba06a25e9",
+        "controller_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r05.py",
+        "controller_sha256": "bd320a212d645b3d83cdbf244ac3db908d2923a644f14208516601b7c21d8b4f",
+        "supervisor_pid": 2627077,
+        "command": [
+          "/usr/bin/python3.14",
+          "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+          "--memory-max",
+          "100G",
+          "--memory-swap-max",
+          "0",
+          "--cpu-quota",
+          "1600%",
+          "--lock-name",
+          "heavy_task",
+          "--trading-window",
+          "freeze",
+          "--watchdog-cpu-progress",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-check-interval",
+          "30",
+          "--watchdog-path",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+          "--name",
+          "szse-v6-incremental-inputs-r05",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r05-guard.path",
+          "--log",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r05-guard.log",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r05.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "1b51878161aa3acaa7f1aeea0f1c873ba06a25e9",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--expected-parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+          "--hot-root",
+          "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+          "--start-date",
+          "2026-07-01",
+          "--end-date",
+          "2026-10-30",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store",
+          "--resume",
+          "--origin-controller-revision",
+          "3be26af05b312c2229487e553260c6de118cdee6",
+          "--quote-exemption-supplement",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/szse_incremental_quote_exemptions-r05.yaml"
+        ],
+        "control": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+        "hot": "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+        "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+        "log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r05.log",
+        "exit_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r05-exit.json",
+        "receipt": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/INPUTS_COMPLETE.json",
+        "guard_scope_prefix": "guard-szse-v6-incremental-inputs-r05-",
+        "admission": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/input-admission-r05.json",
+        "source_origin_revision": "3be26af05b312c2229487e553260c6de118cdee6",
+        "pythonpath": "/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01/site-packages"
+      },
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "utc": "2026-11-01T02:29:57.105882+00:00"
+      }
+    },
+    "qualification-launch-r01.json": {
+      "launch": {
+        "utc": "2026-11-01T02:32:32.864476+00:00",
+        "phase": "incremental_qualification",
+        "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "controller_revision": "531960c71fc0a6ac1c46395ba89a65ff1575c61a",
+        "controller_sha256": "f987e442b4ee5aa378fd2ba2c07cb82132fc7dac05620d2ddc94d6ec6bdee7ac",
+        "controller_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/run_corrected344_incremental-r01.py",
+        "command": [
+          "/usr/bin/python3.14",
+          "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+          "--memory-max",
+          "100G",
+          "--memory-swap-max",
+          "0",
+          "--cpu-quota",
+          "1600%",
+          "--lock-name",
+          "heavy_task",
+          "--trading-window",
+          "freeze",
+          "--watchdog-cpu-progress",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-check-interval",
+          "30",
+          "--watchdog-path",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z",
+          "--name",
+          "szse-v6-incremental-qualification-r01",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z/qualification-r01-guard.path",
+          "--log",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z/qualification-r01-guard.log",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/run_corrected344_incremental-r01.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "531960c71fc0a6ac1c46395ba89a65ff1575c61a",
+          "--bounded-helper",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/resume_corrected344_bounded-source-release.py",
+          "--bounded-helper-revision",
+          "abcc9f054dfbcc462e007fcef544aa1b404a4376",
+          "--compute-helper",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/recover_corrected344_source_day-memory-r03.py",
+          "--compute-helper-revision",
+          "c03c6842c84700fb7be5d8cd47ea2588a7077473",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--parent-launch",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/production-current-launch.json",
+          "--inputs-complete",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/INPUTS_COMPLETE.json",
+          "--inputs-complete-sha256",
+          "f153b282e06733b77a0fb3afa2429e62f462df3d7169b4bbc07d22a014d361f9",
+          "--task-name",
+          "corrected344-v3-production-20261101T023232Z",
+          "--phase",
+          "qualification"
+        ],
+        "supervisor_pid": 2633924,
+        "control": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z",
+        "hot": "/tmp/wangly-corrected344-v3-production-20261101T023232Z",
+        "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T023232Z/factor-bank",
+        "log": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z/qualification-r01.log",
+        "exit_path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T023232Z/qualification-r01-exit.json",
+        "guard_scope_prefix": "guard-szse-v6-incremental-qualification-r01-",
+        "task_name": "corrected344-v3-production-20261101T023232Z",
+        "receipt": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/incremental-qualification-final-acceptance.json",
+        "inputs_complete_sha256": "f153b282e06733b77a0fb3afa2429e62f462df3d7169b4bbc07d22a014d361f9",
+        "system_available_bytes": 3850862592,
+        "tmp_free_bytes": 358379311104,
+        "monitor_automation_created": false
+      },
+      "exit": {
+        "exit_codes": [
+          1
+        ],
+        "utc": "2026-11-01T02:33:16.497538+00:00"
+      }
+    },
+    "business-runtime-launch-r01.json": {
+      "launch": {
+        "utc": "2026-11-01T02:37:47.036299+00:00",
+        "phase": "frozen_business_runtime_restoration",
+        "supervisor_pid": 2639846,
+        "command": [
+          "/usr/bin/python3.14",
+          "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+          "--memory-max",
+          "32G",
+          "--memory-swap-max",
+          "0",
+          "--cpu-quota",
+          "1600%",
+          "--lock-name",
+          "heavy_task",
+          "--trading-window",
+          "freeze",
+          "--watchdog-cpu-progress",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-check-interval",
+          "30",
+          "--watchdog-path",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+          "--name",
+          "szse-v6-frozen-business-runtime-r01",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-r01-guard.path",
+          "--log",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-r01-guard.log",
+          "--",
+          "/usr/bin/python3.14",
+          "-c",
+          "import sys,json,hashlib,datetime\nfrom pathlib import Path\nroot=Path('/home/wangly/src/sirui-quant-research');sys.path.insert(0,str(root/'scripts'))\nfrom cache_structural_calibration_runtime import cache_runtime,PACKAGES\nfrom cleanup_wangly_s3 import Objects\nbase=Path('/tmp/wangly-sirui-server-environment/ca84a8498b019bf0');site=base/'venv/lib/python3.14/site-packages'\nidentity=json.loads((base/'runtime_cache.json').read_text());o=Objects(timeout=20);records={}\ndef read(name):\n if name in records:return records[name]\n local=site/name\n if local.is_file() and not local.is_symlink():return local.read_bytes()\n with o.request('GET','/wangly/.venvs/sirui/lib/python3.14/site-packages/'+name) as stream:raw=stream.read(2*1024**3+1)\n if len(raw)>2*1024**3:raise ValueError('frozen package file exceeds budget')\n return raw\nfor package in PACKAGES:\n item=identity['packages'][package];name=package.lower().replace('-','_')+'-'+item['version']+'.dist-info/RECORD';raw=read(name)\n if hashlib.sha256(raw).hexdigest()!=item['record_sha256']:raise ValueError('original frozen package record changed')\n records[name]=raw\nstage=Path('/tmp/wangly-szse-v6-incremental-inputs-20261101/business-runtime-r01')\nr=cache_runtime(Path(identity['source']),stage/'site-packages',root/'requirements/server-py314.lock',read_bytes=read,workers=16,failure_receipt=stage/'source-failures.json')\nr.update(utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),source_records_match_original_environment=True,existing_environment_modified=False)\nPath('/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-restoration-r01.json').write_text(json.dumps(r,indent=2)+'\\n')\nprint(json.dumps(r),flush=True)\n"
+        ],
+        "log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-r01.log",
+        "exit_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-r01-exit.json",
+        "control": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+        "hot": "/tmp/wangly-szse-v6-incremental-inputs-20261101/business-runtime-r01",
+        "guard_scope_prefix": "guard-szse-v6-frozen-business-runtime-r01-",
+        "receipt": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/business-runtime-restoration-r01.json"
+      },
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "utc": "2026-11-01T02:38:40.897317+00:00"
+      }
+    }
+  },
+  "accepted_parent": "base601-final-acceptance.json",
+  "accepted_inputs": "incremental-inputs-final-acceptance.json",
+  "business_runtime_restoration": {
+    "source": "/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+    "destination": "/tmp/wangly-szse-v6-incremental-inputs-20261101/business-runtime-r01/site-packages",
+    "packages": {
+      "numpy": {
+        "version": "2.4.6",
+        "record_sha256": "d004a8403d1f8e38efe0df13f0b54be3ed4e21290955a622de3cd99f65246755"
+      },
+      "pandas": {
+        "version": "2.3.3",
+        "record_sha256": "3427faecce5c8d76a9559ab6148264c825cb975ba411c553722b4ce6d583b34b"
+      },
+      "pyarrow": {
+        "version": "25.0.0",
+        "record_sha256": "15f1d451c390a07fd986ab759dd4017842619ca7a604853dac3deaecccf461c7"
+      },
+      "numba": {
+        "version": "0.66.0",
+        "record_sha256": "c4a99eb54ef4ce58df94c03b4df0af26307b7a9f987d61b4916590259d35c3b1"
+      },
+      "llvmlite": {
+        "version": "0.48.0",
+        "record_sha256": "ee7f536f872f6bded911aaba8766db979a3a4715ae9c3eb3e9bfa0d6c4a460ce"
+      },
+      "scipy": {
+        "version": "1.18.0",
+        "record_sha256": "3c317b93cc1706a2827d89cc134d39fbe57a35e8d637ca4666a85f14aa7f83b2"
+      },
+      "psutil": {
+        "version": "7.2.2",
+        "record_sha256": "2af7e87b12ad6542c1eaaf20a299c109fa09b9dc5d69faf745219bd61e8cfca6"
+      },
+      "PyYAML": {
+        "version": "6.0.3",
+        "record_sha256": "ff79cfea878c121f7303fa909541ab46881da0393d65c8f41c62f7af822d5693"
+      },
+      "python-dateutil": {
+        "version": "2.9.0.post0",
+        "record_sha256": "e15e868a50b9c4e71df17b31369843617780146ac5adb1bbfdcced0ebe501824"
+      },
+      "pytz": {
+        "version": "2026.3.post1",
+        "record_sha256": "1a35d5890fd5dcfc29e5d4c0f22132f98cd32e51e58d95e7908ebbfae0029667"
+      },
+      "tzdata": {
+        "version": "2026.3",
+        "record_sha256": "031878bab19ea0c4ce5d227eaa31da6573fb1b3764b1b906c4a7f7e5aae085e0"
+      },
+      "six": {
+        "version": "1.17.0",
+        "record_sha256": "d16e50f347969b1e1919fb0c88bac4b9c644f5305bcfcfb00f72b646dbd4065d"
+      },
+      "packaging": {
+        "version": "26.3",
+        "record_sha256": "1b8655965b0d83e9a067fd7f84b977bd1e117e0fb9f2874b2572781bdc9e2147"
+      },
+      "pytest": {
+        "version": "9.1.1",
+        "record_sha256": "c47f6f21c982e8b2ad2caed21756aaa1f4e7e4b5623372f3971d7ded0872a4a3"
+      },
+      "iniconfig": {
+        "version": "2.3.0",
+        "record_sha256": "4b560f65489a4dc0f32d8403da676d2e6338c371fe844160934b3fe469785185"
+      },
+      "pluggy": {
+        "version": "1.6.0",
+        "record_sha256": "a42a63bcba12ddb7e7db19158c8d05d8fc41d51f48686b411ad3a0213fbd7721"
+      },
+      "Pygments": {
+        "version": "2.20.0",
+        "record_sha256": "12b57fa15fb2ef325b6c3f924c14892815ef6912a672dd358356dac1cd0480b2"
+      },
+      "threadpoolctl": {
+        "version": "3.6.0",
+        "record_sha256": "21fd60a7b59ad0785db0d87b7f45a58b9c6961097749168c577efa5b1619e95e"
+      },
+      "joblib": {
+        "version": "1.5.3",
+        "record_sha256": "de09a1190b65801ed7ada8395671b94da2278e33d15356223b2b2d3201180e76"
+      },
+      "setuptools": {
+        "version": "83.0.0",
+        "record_sha256": "2fe8f339e0ea1a1762bd8b21edcc2609e36aebaf13d993f6ce9e236a0fd2ebd1"
+      }
+    },
+    "files": 7904,
+    "bytes": 580046356,
+    "budget_bytes": 2147483648,
+    "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+    "content_verified": true,
+    "utc": "2026-11-01T02:38:40.717373+00:00",
+    "source_records_match_original_environment": true,
+    "existing_environment_modified": false
+  },
+  "business_runtime_smoke": {
+    "utc": "2026-11-01T02:42:15.826607+00:00",
+    "red": {
+      "exit_code": 1,
+      "error": "ModuleNotFoundError: No module named 'pandas.core.arrays.arrow._arrow_utils'"
+    },
+    "green": {
+      "status": "passed",
+      "priority": {
+        "date": "2026-07-01",
+        "schema_version": "automatic-heavy-stock-priority-v1",
+        "estimator": "accepted_same_day_num_trades_descending",
+        "refinement": "scheduler_buffered_input_rows_descending",
+        "input_sha256": "6a0ab9c1c2b6e61884e0bea5325b3ffd789f6cadc6af61db0623731ab3d1cc81",
+        "observed_codes": 2887,
+        "missing_codes": [
+          "000524",
+          "000595",
+          "000656",
+          "002729",
+          "002731",
+          "300214",
+          "300332"
+        ],
+        "priority_codes": [
+          "000725",
+          "000100",
+          "002185",
+          "000021",
+          "300059",
+          "002475",
+          "000938",
+          "001399",
+          "002600",
+          "300274",
+          "002156",
+          "002129",
+          "002354",
+          "002436",
+          "002491",
+          "002202"
+        ],
+        "selected": [
+          {
+            "code": "000725",
+            "num_trades": 1970764.0
+          },
+          {
+            "code": "000100",
+            "num_trades": 1113056.0
+          },
+          {
+            "code": "002185",
+            "num_trades": 917753.0
+          },
+          {
+            "code": "000021",
+            "num_trades": 809282.0
+          },
+          {
+            "code": "300059",
+            "num_trades": 790795.0
+          },
+          {
+            "code": "002475",
+            "num_trades": 568050.0
+          },
+          {
+            "code": "000938",
+            "num_trades": 498028.0
+          },
+          {
+            "code": "001399",
+            "num_trades": 487963.0
+          },
+          {
+            "code": "002600",
+            "num_trades": 481010.0
+          },
+          {
+            "code": "300274",
+            "num_trades": 467923.0
+          },
+          {
+            "code": "002156",
+            "num_trades": 451967.0
+          },
+          {
+            "code": "002129",
+            "num_trades": 416118.0
+          },
+          {
+            "code": "002354",
+            "num_trades": 402442.0
+          },
+          {
+            "code": "002436",
+            "num_trades": 399708.0
+          },
+          {
+            "code": "002491",
+            "num_trades": 394589.0
+          },
+          {
+            "code": "002202",
+            "num_trades": 388494.0
+          }
+        ]
+      },
+      "reference_datasets": {
+        "trading_calendar": {
+          "rows": 82,
+          "dtypes": {
+            "date": "object",
+            "source": "object",
+            "provider": "object",
+            "schema_version": "object",
+            "fetched_at": "object"
+          }
+        },
+        "instruments": {
+          "rows": 2911,
+          "dtypes": {
+            "code": "object",
+            "rq_code": "object",
+            "symbol": "object",
+            "exchange": "object",
+            "security_type": "object",
+            "board_type": "object",
+            "special_type": "object",
+            "status": "object",
+            "listed_date": "object",
+            "de_listed_date": "object",
+            "source": "object",
+            "provider": "object",
+            "schema_version": "object",
+            "fetched_at": "object"
+          }
+        },
+        "daily_price": {
+          "rows": 237303,
+          "dtypes": {
+            "code": "object",
+            "date": "object",
+            "close": "Float64",
+            "high": "Float64",
+            "low": "Float64",
+            "total_turnover": "Float64",
+            "volume": "Int64",
+            "num_trades": "Int64",
+            "is_suspended": "bool",
+            "source": "object",
+            "provider": "object",
+            "schema_version": "object",
+            "fetched_at": "object"
+          }
+        },
+        "st_status": {
+          "rows": 237668,
+          "dtypes": {
+            "code": "object",
+            "date": "object",
+            "is_st": "bool",
+            "source": "object",
+            "provider": "object",
+            "schema_version": "object",
+            "fetched_at": "object"
+          }
+        }
+      },
+      "versions": {
+        "numpy": "2.4.6",
+        "pandas": "2.3.3",
+        "pyarrow": "25.0.0",
+        "numba": "0.66.0",
+        "llvmlite": "0.48.0",
+        "scipy": "1.18.0"
+      }
+    },
+    "overlay": "/tmp/wangly-szse-v6-incremental-inputs-20261101/business-runtime-r01/site-packages:/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01/site-packages",
+    "status": "passed",
+    "l2_sql_calls": 0,
+    "parameter_estimation_calls": 0
+  },
+  "next_step": "使用已逐文件核验的业务依赖层启动2026-07-01完整单日验收；通过后才计算其余81日",
+  "incremental_accepted_dates": [],
+  "parent_601_preserved": true,
+  "parameter_estimation_calls": 0,
+  "final_checked_utc": "2026-11-01T02:45:59.052159+00:00",
+  "matching_environment_processes": [],
+  "matching_trading_timers": []
+}
