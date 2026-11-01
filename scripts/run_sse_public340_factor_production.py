@@ -722,6 +722,20 @@ def collect_day(args, preflight, store, shared, day, tail):
     return dict(day=day,started=started,first=first,existing=None,measured=measured)
 
 
+def resumed_production_journal(store,preflight,selected):
+    from types import SimpleNamespace
+    from algobench.formal_production_audit import ProductionAuditJournal
+    prefix=[day for day in preflight['dates'] if selected and day<selected[0]
+        and day[:7]==selected[0][:7] and store.load(day,'model328') is not None]
+    view=SimpleNamespace(manifest={'content_sha256':preflight['manifest']['scope_sha256']},
+        root=store.root,publisher=store.publisher,identity={**store.identity,'canonical_dates':prefix+selected},
+        identity_hash=store.identity_hash,load=store.load,write_json=store.write_json)
+    journal=ProductionAuditJournal(view)
+    if journal.market!='XSHG':raise ValueError('沪市科学范围未登记在公共方法审计')
+    for day in prefix:journal.record(day)
+    return journal
+
+
 def run(args,preflight):
     if args.workers != 16:
         raise ValueError('三日正式配置验收固定总 16 核')
@@ -753,13 +767,7 @@ def run(args,preflight):
     failure_lock=threading.Lock()
     journal=None
     if getattr(args,'formal_production',False):
-        from types import SimpleNamespace
-        from algobench.formal_production_audit import ProductionAuditJournal
-        audit_view=SimpleNamespace(manifest={'content_sha256':preflight['manifest']['scope_sha256']},
-            root=store.root,publisher=store.publisher,identity={**store.identity,'canonical_dates':selected},
-            identity_hash=store.identity_hash,load=store.load,write_json=store.write_json)
-        journal=ProductionAuditJournal(audit_view)
-        if journal.market!='XSHG':raise ValueError('沪市科学范围未登记在公共方法审计')
+        journal=resumed_production_journal(store,preflight,selected)
     pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
     trace_root=args.control/'worker_context'/args.attempt
     trace_root.mkdir(parents=True,exist_ok=True)
