@@ -1,6 +1,6 @@
 # 深市82日冻结因子正式补算
 
-本次正式补算范围以已验收输入凭证为准：2026-07-01至2026-10-30，共82个交易日、237750股票日。原601日结果、冻结参数和82日输入继续保留。当前已通过环境及跨版本完整样本验收，正在运行新增首日资格；尚未完成82日批次或更新最终结果索引。
+本次正式补算范围以已验收输入凭证为准：2026-07-01至2026-10-30，共82个交易日、237750股票日。原601日结果、冻结参数和82日输入继续保留。截至2026-11-01 14:19（上海时间），7月1日已正式验收，7月2日资格运行中；尚未完成82日批次。原601日与7月1日已进入602日结果集合，最终683日索引待完整验收。
 
 ## 已通过的准入
 
@@ -18,15 +18,22 @@
 
 环境凭证见[runtime-acceptance-r01.json](2026-11-01-szse-incremental-production-evidence/runtime-acceptance-r01.json)，兼容凭证见[execution-compatibility-r02.json](2026-11-01-szse-incremental-production-evidence/execution-compatibility-r02.json)。实际审计通过公共API执行：scientific_audits使用已存在的frame_exactness_identity处理嵌套字段，完整比较和certify_comparison均在100G/16核guard内完成，实际调用见[compare-launch-r02.json](2026-11-01-szse-incremental-production-evidence/compare-launch-r02.json)。计算源码和样本没有为这次审计改变。
 
-## 正在运行的首日资格
+## 已签收结果与当前运行
 
-选样采用签收L1的全日num_trades作为代理：7月1日为首日兼市场最大日，7月2日为单股最大日，7月29日覆盖高分层，9月22日为中位日。该代理不是开盘窗口或图复杂度上界。先签收7月1日资格，再以后三日完成连续运行与恢复验收；其结果纳入正式多批次集合。其余日期在这些关口通过后推进。
+签收L1的全日num_trades只作为工作量代理，不是开盘窗口或图复杂度上界。7月1日覆盖市场总量最大日，7月2日覆盖单股最大日。正式请求使用连续交易日段，所有新请求排除已签收日期；首日资格、连续运行和恢复验收的结果均进入多批次集合。
+
+7月1日完成2894股票日、344列，四来源及合并面板、日月科学审计、对象库存、正常退出与资源门均通过。有效墙钟454.351917秒，CPU4874.017526秒，峰值42319339520字节，swap和OOM为0。正式凭证为主控制目录pilot-qualification-final-acceptance.json，602日索引为result-collection-r01.json；索引不复制面板。
+
+7月2日正在计算2895股票日。14:19时，股票001248的907521行输入已产生约6728万对候选关系，响应遍历仍持续推进，尚无可靠完成时间。scope内存峰值57507987456字节，swap与memory.max/OOM事件均为0。该长尾成本计入全期工期；不能用普通日耗时替代。
 
 - 账户：wangly。
 - 控制目录：/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T050855Z。
-- 首日结果：/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/factor-bank。
+- 7月1日结果：/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/factor-bank。
+- 7月2日控制目录：/home/wangly/.local/state/sirui/corrected344-v3-production-20261101T053448Z。
 - 主控制及准入：/home/wangly/.local/state/sirui/szse-incremental-production-20261101。
-- 状态：首日资格活动，尚未正式签收；连续运行、恢复、其余日期和最终索引未验收。
+- 状态：7月1日已正式签收，7月2日运行中；连续运行、恢复、其余日期和最终索引未验收。
+
+恢复入口已补齐独立生产范围参数；派发队列已按附加准入上限回填小任务。修正分别发布为890409d1、8dc463f4，相关检查33项及24项通过。7月2日继续保留原执行检出d11aa614；其结束并验收后才同步调度修正。新执行版须重新完成整日逐位与科学审计对照，并以最早未签收日期取得资格、连续运行和恢复证据。当前没有把单元检查记作真实工程验收。
 
 运行使用100G、swap 0、1600% CPU guard，保留交易日冻结机制。当前只读核对wenjie仍为293be7f8，沪市原生产scope活动；本次未更新、重启或控制其任务。
 
@@ -36,4 +43,4 @@
 
 正式凭证与guard原件保存在服务器所属任务目录，报告引用的小型副本已逐文件核对服务器和本地SHA。对照样本及其小型失败元数据共216084384字节、113对象，仍承担兼容验收读取义务，纳入临时峰值预算。
 
-本地任务目录D:/MG/_TaskRuntime/sirui/szse-incremental-production-20261101。已普通删除44个无引用合成测试文件，逻辑字节470500；未测物理回收量。测试日志、运行收据和本轮凭证工作副本保留供交付核对，复查日期2026-11-09。没有本轮临时worktree。
+本地任务目录D:/MG/_TaskRuntime/sirui/szse-incremental-production-20261101。两轮普通清理累计删除46个无引用合成测试文件，逻辑字节478986；未测物理回收量。测试日志、运行收据和本轮凭证工作副本保留供交付核对，复查日期2026-11-09。没有本轮临时worktree。
