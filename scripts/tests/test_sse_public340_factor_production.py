@@ -228,6 +228,31 @@ def test_formal_capacity_page_has_a_bounded_read_timeout_without_changing_client
     assert objects.timeout==30
 
 
+def test_resumed_monthly_audit_includes_accepted_prefix_without_loading_earlier_months(monkeypatch,tmp_path):
+    from types import SimpleNamespace
+    from algobench import formal_production_audit as audit
+    canonical=['2025-04-30','2025-05-06','2025-05-07','2025-05-08']
+    loaded=[];written=[]
+    def load(day,source):
+        loaded.append((day,source));return {'status':'accepted'}
+    def accepted_day(store,day):
+        return dict(content_sha256=day,censoring=dict(nodes=100,censored_nodes=1,
+            positive_count_numerator=10.,censored_positive_count_numerator=.5),
+            observed_stock_days=1,unavailable_stock_days={},special_positive_gap_edges=0,
+            message_axis='Q_equity'),dict(path=day,sha256=day)
+    monkeypatch.setattr(audit,'read_accepted_day_audit',accepted_day)
+    store=SimpleNamespace(root=tmp_path,publisher=None,identity=dict(canonical_dates=canonical),
+        identity_hash='identity',load=load,write_json=lambda path,value:written.append(value))
+    scope=next(key for key,market in audit.CURRENT_SCOPES.items() if market=='XSHG')
+    preflight=dict(dates=canonical,manifest=dict(scope_sha256=scope))
+    journal=entry.resumed_production_journal(store,preflight,['2025-05-08'])
+    result=journal.record('2025-05-08')
+    assert [row['date'] for row in result['days']]==canonical[1:]
+    assert result['censoring']['nodes']==300 and result['passed']
+    assert loaded==[(day,'model328') for day in canonical[1:3]]
+    assert store.identity['canonical_dates']==canonical
+
+
 def test_required_bbo_reuse_stops_before_a_missing_side_can_be_recomputed(monkeypatch):
     from algobench import formal_bbo_checkpoint
     original=lambda *a:None
