@@ -1,0 +1,10 @@
+schema_version: formal_quote_tick_exemption_catalog_v1
+catalog_id: szse_incremental_quote_exemptions_20261101
+rule_clause: "3.3.15"
+entries:
+  - date: "2026-09-30"
+    code: "301139"
+    reason: delisting_consolidation_first_day
+    source_title: 元道通信股份有限公司关于公司股票进入退市整理期交易的公告（2026-097）
+    source_notice_date: "2026-09-21"
+    source_url: https://disc.static.szse.cn/download/disc/disk03/finalpage/2026-09-21/d60f2508-dee7-4b50-9f42-57500e4d24b0.PDF

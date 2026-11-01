@@ -97,3 +97,7 @@ guard 沿用 16 核、100 GiB、swap 0、heavy_task 和交易日 08:50 冻结/09
 增量生产入口 `run_corrected344_incremental.py` 复用冻结 `production.run`、`current_inputs`、`current_selection`、`verify_preflight_files`、原始四来源及月审计；完整601日和参数来源不改。`production.prepare` 的日期与股票日门槛固定为601日，故仅扩展其输入预检组织：核对独立L1参考、全82日报价证据、逐日股票哈希及原Z3-D资格，首日和余下日期分别形成完整的独立生产银行。使用已发布 `bounded_day_collection` 与 `bounded_recovery_compute`，沿用16工作进程、80GiB来源账本和40GiB附加派发准入，成功完成日后释放该日源对象。
 
 容量包装复用原 `production.capacity` 的60GB成果、8GB临时和20GB余量：完整601日、实际输入及已验收首日只计入一次；剩余增长按当前银行实测逐日字节预测。续跑保留原生签收前缀的日期与字节下限，核验计数归零不释放容量。日期分区、完整首日先决条件、唯一配置变动、实际容量与恢复下限以及原工作池检查共52项通过；此时增量服务器因子运行尚未验收。
+
+增量报价输入沿用原 `build_formal_quote_tick_daily_validations` 与 `load_rule_3315_exemption_catalog`。新增公告目录仅作为独立输入补充：301139于2026-09-30进入退市整理期，首个交易日无涨跌幅限制，依据元道通信2026-097号公告（2026-09-21，深交所公告PDF，见 `configs/szse_incremental_quote_exemptions_20261101.yaml`）。合并目录保留冻结目录全部条目，仅允许唯一、晚于2026-06-30的新身份，发布到本轮独立输入命名空间；原源码目录和数值参数不变。真实零限价行在原目录下失败、加入公告证据后通过，连同原报价与输入检查共40项通过。服务器全82日报价验收仍待续跑。
+
+输入阶段r02正常停止于依赖导入失败，wall110.176秒、CPU62.683秒、峰值1.137GiB；r03正常停止于2026-09-30的免限价证据缺口，wall133.215秒、CPU126.244秒、峰值1.421GiB。两轮均未进行增量因子计算，swap、memory.max、OOM为0。热环境的rqdatac文件缺失，已复用锁定持久来源和公共RECORD核验恢复独立报价依赖层：6包、112文件、37,817,647字节，不修改既有环境；原报价函数已核对rqdatac3.5.3.1与basic.py实际SHA e4d7ecc7。失败与修复原始证据保存于 `incremental-inputs-stage-r02-r03.json`。

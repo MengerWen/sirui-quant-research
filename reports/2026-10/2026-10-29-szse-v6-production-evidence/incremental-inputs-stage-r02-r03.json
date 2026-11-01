@@ -1,0 +1,791 @@
+{
+  "utc": "2026-11-01T02:19:46.901301+00:00",
+  "attempts": {
+    "r02": {
+      "launch": {
+        "utc": "2026-11-01T02:03:47.973447+00:00",
+        "phase": "incremental_input_preparation",
+        "source_root": "/home/wangly/src/sirui-quant-research",
+        "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "controller_revision": "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+        "controller_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+        "controller_sha256": "4b7cc07f5397f604c47d4ce7882f10f2d99ba8b48dd89bc4c33553a5543ce390",
+        "supervisor_pid": 2597125,
+        "command": [
+          "/usr/bin/python3.14",
+          "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+          "--memory-max",
+          "100G",
+          "--memory-swap-max",
+          "0",
+          "--cpu-quota",
+          "1600%",
+          "--lock-name",
+          "heavy_task",
+          "--trading-window",
+          "freeze",
+          "--watchdog-cpu-progress",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-check-interval",
+          "30",
+          "--watchdog-path",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+          "--name",
+          "szse-v6-incremental-inputs-r02",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r02-guard.path",
+          "--log",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r02-guard.log",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--expected-parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+          "--hot-root",
+          "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+          "--start-date",
+          "2026-07-01",
+          "--end-date",
+          "2026-10-30",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store",
+          "--resume",
+          "--origin-controller-revision",
+          "3be26af05b312c2229487e553260c6de118cdee6"
+        ],
+        "control": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+        "hot": "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+        "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+        "log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r02.log",
+        "exit_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r02-exit.json",
+        "receipt": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/INPUTS_COMPLETE.json",
+        "guard_scope_prefix": "guard-szse-v6-incremental-inputs-r02-",
+        "admission": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/input-admission-r02.json",
+        "source_origin_revision": "3be26af05b312c2229487e553260c6de118cdee6"
+      },
+      "exit": {
+        "exit_codes": [
+          1
+        ],
+        "utc": "2026-11-01T02:05:38.673961+00:00"
+      },
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-v6-incremental-inputs-r02_20261101T020348Z_65a5055e99ad4c70a8a7e6e3b1c9f750.json",
+      "guard_sha256": "9f571ccf171d2db447e3936d1e17d5a357cd8c90be62e25162de24165a2ba7c1",
+      "guard": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--expected-parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+          "--hot-root",
+          "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+          "--start-date",
+          "2026-07-01",
+          "--end-date",
+          "2026-10-30",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store",
+          "--resume",
+          "--origin-controller-revision",
+          "3be26af05b312c2229487e553260c6de118cdee6"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 110.04279765672982,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+            "--source-root",
+            "/home/wangly/src/sirui-quant-research",
+            "--controller-revision",
+            "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+            "--expected-revision",
+            "afb6f96dd0d422c5104b38d131f4e38143d90050",
+            "--parent-acceptance",
+            "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+            "--expected-parent-acceptance-sha256",
+            "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+            "--parent-preflight",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+            "--output-root",
+            "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+            "--hot-root",
+            "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+            "--start-date",
+            "2026-07-01",
+            "--end-date",
+            "2026-10-30",
+            "--object-publication-prefix",
+            "sirui-wangly/wangly",
+            "--object-publication-mount",
+            "/home/wangly/hdd-store",
+            "--resume",
+            "--origin-controller-revision",
+            "3be26af05b312c2229487e553260c6de118cdee6"
+          ],
+          "end_epoch": 1793498738.1590257,
+          "exit_code": 1,
+          "raw_wall_seconds": 110.04276919364929,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793498628.1162546
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-01T02:05:38.401677Z",
+        "exit_code": 1,
+        "git_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "szse-v6-incremental-inputs-r02",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 3357802496
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56049089186\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55703615187",
+          "start": "some avg10=0.00 avg60=0.03 avg300=0.02 total=56049088358\nfull avg10=0.00 avg60=0.03 avg300=0.02 total=55703614431"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.5689385197387506,
+          "cpu_system_seconds": 3.413659,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 62.683366,
+          "cpu_user_seconds": 59.269707,
+          "io_read_bytes": 6057984,
+          "io_read_operations": 95567,
+          "io_write_bytes": 8192,
+          "io_write_operations": 19649,
+          "memory_current_end_bytes": 69898240,
+          "memory_peak_bytes": 1220423680,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 110.17599235288799
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 1220423680,
+        "scope_unit": "guard-szse-v6-incremental-inputs-r02-62c8ebc9.scope",
+        "sentinel_exit_code": 1,
+        "start_ts": "2026-11-01T02:03:48.030704Z",
+        "termination_reason": "command_nonzero_exit",
+        "trading_window": {
+          "active_wall_seconds": 110.17599235288799,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-01T08:57:00+08:00",
+              "missing_started": "2026-11-01T08:52:00+08:00",
+              "thaw": "2026-11-01T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/guard-runtime/trading-events/guard-szse-v6-incremental-inputs-r02-62c8ebc9.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 1.9999999999999998e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 6922461,
+            "marks": 3,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 59473735
+          },
+          "enabled": true,
+          "idle_seconds": 0.7725530751049519,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-11-01T02:05:37.615999Z",
+          "paths": [
+            "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "error_trace": " (most recent call last):\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 492, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 486, in main\n    result = prepare(parser.parse_args())\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 400, in prepare\n    quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity))\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 463, in build_quotes\n    payloads = build_formal_quote_tick_daily_validations(universe, dates, daily_bar_provider=provider)\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_quote_tick_evidence.py\", line 512, in build_formal_quote_tick_daily_validations\n    rqdata = (rqdata_loader or load_rqdata_tick_size_evidence)(\n        sorted(requested_codes)\n    )\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_quote_tick_evidence.py\", line 319, in load_rqdata_tick_size_evidence\n    raise QuoteTickContractError(\n        \"rqdata_unavailable\", \"rqdatac or rqdatac.services.basic is unavailable\"\n    ) from exc\nalgobench.formal_price_units.QuoteTickContractError: rqdata_unavailable: rqdatac or rqdatac.services.basic is unavailable\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-v6-incremental-inputs-r02_20261101T020348Z_65a5055e99ad4c70a8a7e6e3b1c9f750.json\n"
+    },
+    "r03": {
+      "launch": {
+        "utc": "2026-11-01T02:11:48.667767+00:00",
+        "phase": "incremental_input_preparation",
+        "source_root": "/home/wangly/src/sirui-quant-research",
+        "mathematical_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "controller_revision": "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+        "controller_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+        "controller_sha256": "4b7cc07f5397f604c47d4ce7882f10f2d99ba8b48dd89bc4c33553a5543ce390",
+        "supervisor_pid": 2609428,
+        "command": [
+          "/usr/bin/python3.14",
+          "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+          "--memory-max",
+          "100G",
+          "--memory-swap-max",
+          "0",
+          "--cpu-quota",
+          "1600%",
+          "--lock-name",
+          "heavy_task",
+          "--trading-window",
+          "freeze",
+          "--watchdog-cpu-progress",
+          "--watchdog-timeout",
+          "600",
+          "--watchdog-check-interval",
+          "30",
+          "--watchdog-path",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+          "--name",
+          "szse-v6-incremental-inputs-r03",
+          "--manifest-out",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r03-guard.path",
+          "--log",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r03-guard.log",
+          "--",
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--expected-parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+          "--hot-root",
+          "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+          "--start-date",
+          "2026-07-01",
+          "--end-date",
+          "2026-10-30",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store",
+          "--resume",
+          "--origin-controller-revision",
+          "3be26af05b312c2229487e553260c6de118cdee6"
+        ],
+        "control": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101",
+        "hot": "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+        "output": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+        "log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r03.log",
+        "exit_path": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/inputs-r03-exit.json",
+        "receipt": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/INPUTS_COMPLETE.json",
+        "guard_scope_prefix": "guard-szse-v6-incremental-inputs-r03-",
+        "admission": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/input-admission-r03.json",
+        "source_origin_revision": "3be26af05b312c2229487e553260c6de118cdee6",
+        "pythonpath": "/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01/site-packages"
+      },
+      "exit": {
+        "exit_codes": [
+          1
+        ],
+        "utc": "2026-11-01T02:14:02.510689+00:00"
+      },
+      "guard_path": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-v6-incremental-inputs-r03_20261101T021148Z_b316be364eb04d259d798c10ba8f261b.json",
+      "guard_sha256": "192dbfffa32894e8701f218e41f0824d692662c050a3cd204160415477342b7c",
+      "guard": {
+        "argv": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+          "--source-root",
+          "/home/wangly/src/sirui-quant-research",
+          "--controller-revision",
+          "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+          "--expected-revision",
+          "afb6f96dd0d422c5104b38d131f4e38143d90050",
+          "--parent-acceptance",
+          "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+          "--expected-parent-acceptance-sha256",
+          "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+          "--parent-preflight",
+          "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "--output-root",
+          "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+          "--hot-root",
+          "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+          "--start-date",
+          "2026-07-01",
+          "--end-date",
+          "2026-10-30",
+          "--object-publication-prefix",
+          "sirui-wangly/wangly",
+          "--object-publication-mount",
+          "/home/wangly/hdd-store",
+          "--resume",
+          "--origin-controller-revision",
+          "3be26af05b312c2229487e553260c6de118cdee6"
+        ],
+        "business_command_timing": {
+          "active_wall_seconds": 133.09543664753437,
+          "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+          "command": [
+            "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+            "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py",
+            "--source-root",
+            "/home/wangly/src/sirui-quant-research",
+            "--controller-revision",
+            "5d4de4422f173b473c7c54da22e0e3afe762dd0d",
+            "--expected-revision",
+            "afb6f96dd0d422c5104b38d131f4e38143d90050",
+            "--parent-acceptance",
+            "/home/wangly/.local/state/sirui/szse-v6-production-20261029/base601-final-acceptance.json",
+            "--expected-parent-acceptance-sha256",
+            "9ecf68a2210de4625ed1776dd4c17e10fc76d0c18c49bbdcbb4e6485ee7070e3",
+            "--parent-preflight",
+            "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+            "--output-root",
+            "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101",
+            "--hot-root",
+            "/tmp/wangly-szse-v6-incremental-inputs-20261101",
+            "--start-date",
+            "2026-07-01",
+            "--end-date",
+            "2026-10-30",
+            "--object-publication-prefix",
+            "sirui-wangly/wangly",
+            "--object-publication-mount",
+            "/home/wangly/hdd-store",
+            "--resume",
+            "--origin-controller-revision",
+            "3be26af05b312c2229487e553260c6de118cdee6"
+          ],
+          "end_epoch": 1793499241.9276454,
+          "exit_code": 1,
+          "raw_wall_seconds": 133.09537769667804,
+          "schema_version": "guard-business-command-timing-v1",
+          "start_epoch": 1793499108.8322656
+        },
+        "cleanup_elapsed_seconds": 0.0,
+        "cpu_quota": "1600%",
+        "end_ts": "2026-11-01T02:14:02.160930Z",
+        "exit_code": 1,
+        "git_revision": "afb6f96dd0d422c5104b38d131f4e38143d90050",
+        "guard_error": null,
+        "hostname": "dataserver-2",
+        "killed_by_guard": false,
+        "lock_name": "heavy_task",
+        "memory_high": null,
+        "memory_max": "100G",
+        "memory_swap_max": "0",
+        "mode": "systemd",
+        "name": "szse-v6-incremental-inputs-r03",
+        "parent_slice": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events.local",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "high": 128849018880,
+          "max": 137438953472,
+          "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+          "peak_bytes": 3773689856
+        },
+        "peak_source": "memory.peak",
+        "psi_memory": {
+          "end": "some avg10=0.00 avg60=0.06 avg300=0.02 total=56049376073\nfull avg10=0.00 avg60=0.06 avg300=0.02 total=55703901823",
+          "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=56049196173\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=55703722068"
+        },
+        "resource_evidence": {
+          "average_effective_cores": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_system_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_throttled_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_usage_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "cpu_user_seconds": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "io_read_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_read_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_bytes": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "io_write_operations": {
+            "source": "procfs_cgroup_processes",
+            "status": "observed"
+          },
+          "memory_current_end_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "memory_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "swap_peak_bytes": {
+            "source": "cgroup_v2",
+            "status": "observed"
+          },
+          "wall_seconds": {
+            "source": "guard_monotonic_clock",
+            "status": "observed"
+          }
+        },
+        "resource_usage": {
+          "average_effective_cores": 0.9476741925413692,
+          "cpu_system_seconds": 1.856759,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 126.24444,
+          "cpu_user_seconds": 124.387681,
+          "io_read_bytes": 1810432,
+          "io_read_operations": 15689,
+          "io_write_bytes": 8192,
+          "io_write_operations": 2457,
+          "memory_current_end_bytes": 39772160,
+          "memory_peak_bytes": 1525452800,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 133.21502367965877
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_group_kill": 0,
+            "oom_kill": 0,
+            "sock_throttled": 0
+          }
+        },
+        "scope_cleanup_by_guard": false,
+        "scope_empty_after_cleanup": null,
+        "scope_kill_escalated": false,
+        "scope_memory_peak_bytes": 1525452800,
+        "scope_unit": "guard-szse-v6-incremental-inputs-r03-64c73497.scope",
+        "sentinel_exit_code": 1,
+        "start_ts": "2026-11-01T02:11:48.726060Z",
+        "termination_reason": "command_nonzero_exit",
+        "trading_window": {
+          "active_wall_seconds": 133.21502367965877,
+          "backup": {
+            "attempts": [],
+            "check_failures": 0,
+            "checkpoints": {
+              "missing_requested": "2026-11-01T08:57:00+08:00",
+              "missing_started": "2026-11-01T08:52:00+08:00",
+              "thaw": "2026-11-01T09:36:00+08:00"
+            },
+            "errors": [],
+            "last_check_error": null,
+            "retry_seconds": 30
+          },
+          "freeze_intervals": [],
+          "frozen_seconds": 0,
+          "helper_event_log": "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/guard-runtime/trading-events/guard-szse-v6-incremental-inputs-r03-64c73497.scope.jsonl",
+          "helper_events": [],
+          "helper_python": "/usr/bin/python3.14",
+          "policy": "freeze",
+          "start_wait_seconds": 2.9999999999999997e-05,
+          "test_override": null,
+          "test_pause_grace_seconds": null,
+          "test_skipped_timers": []
+        },
+        "watchdog": {
+          "check_interval_seconds": 30.0,
+          "cpu_progress": {
+            "enabled": true,
+            "last_observed_delta_usec": 30040337,
+            "marks": 4,
+            "min_delta_usec": 1000000,
+            "usage_baseline_usec": 113357599
+          },
+          "enabled": true,
+          "idle_seconds": 1.1047885548323393,
+          "last_progress_source": "guard_log",
+          "last_progress_ts": "2026-11-01T02:14:01.044209Z",
+          "paths": [
+            "/home/wangly/.local/state/sirui/szse-v6-incremental-20261101"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 600.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      },
+      "error_trace": " (most recent call last):\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 492, in <module>\n    raise SystemExit(main())\n                     ~~~~^^\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 486, in main\n    result = prepare(parser.parse_args())\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 400, in prepare\n    quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity))\n  File \"/home/wangly/.local/state/sirui/szse-v6-incremental-20261101/prepare_corrected344_incremental_inputs-r02.py\", line 463, in build_quotes\n    payloads = build_formal_quote_tick_daily_validations(universe, dates, daily_bar_provider=provider)\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_quote_tick_evidence.py\", line 770, in build_formal_quote_tick_daily_validations\n    result.require_passed()\n    ~~~~~~~~~~~~~~~~~~~~~^^\n  File \"/home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/formal_quote_tick_daily_validation.py\", line 154, in require_passed\n    raise QuoteTickContractError(\n    ...<2 lines>...\n    )\nalgobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: date=2026-09-30: exemption_unresolved\nGUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/szse-v6-incremental-inputs-r03_20261101T021148Z_b316be364eb04d259d798c10ba8f261b.json\n"
+    }
+  },
+  "runtime_restoration": {
+    "source": "/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+    "destination": "/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01/site-packages",
+    "packages": {
+      "rqdatac": {
+        "version": "3.5.3.1",
+        "record_sha256": "e220917937117a32e5db5a7b118e34fd1a90bebea7cd5d294330439b0eb8d160"
+      },
+      "brotli": {
+        "version": "1.2.0",
+        "record_sha256": "c6c66c577a751bca6c5ea42a6657c835f0727583d9bb5752472b1f0ac74fc954"
+      },
+      "zstandard": {
+        "version": "0.25.0",
+        "record_sha256": "cc8c6bd48e352a9f4a09c07af1b115d0a0fe0a4c61abdfae0f00b5b6883e47f3"
+      },
+      "msgpack": {
+        "version": "1.2.1",
+        "record_sha256": "b0fb0a45ef766c02680321f376b034f7f58c0d98ebf63e60e698b73ee1d4fd21"
+      },
+      "orjson": {
+        "version": "3.11.9",
+        "record_sha256": "329591142999cc3b995ad5b83359d1bf832bab6723bed9a82f530579384e512f"
+      },
+      "python-rapidjson": {
+        "version": "1.23",
+        "record_sha256": "60a315aa17c1014286fce937b3dccea087c1547d4421b53ac126f0b4c9e813fb"
+      }
+    },
+    "files": 112,
+    "bytes": 37817647,
+    "budget_bytes": 67108864,
+    "lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+    "content_verified": true,
+    "utc": "2026-11-01T02:11:08.793451+00:00",
+    "source_records_match_original_environment": true,
+    "existing_environment_modified": false
+  },
+  "runtime_smoke": {
+    "tick_sizes": {
+      "000001": 0.01,
+      "300750": 0.01
+    },
+    "version": "3.5.3.1",
+    "basic_path": "/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01/site-packages/rqdatac/services/basic.py",
+    "basic_sha256": "e4d7ecc7186fc7d16ce86e4365d1a9cb5fad854426bc893ba566f4e2a7cc3372",
+    "license_source": "server_secure_runtime",
+    "credential_present": false,
+    "utc": "2026-11-01T02:11:16.476544+00:00",
+    "status": "passed",
+    "remote_rqdata_calls": 0
+  },
+  "incremental_factors_started": false
+}

@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 ENTRY = 'scripts/prepare_corrected344_incremental_inputs.py'
+EXEMPTION_SUPPLEMENT = 'configs/szse_incremental_quote_exemptions_20261101.yaml'
 INPUT_BUDGET = 256 * 1024**2
 FROZEN_RUNTIME_SHA = '5b608dd623287cce07666741b6d158230c8aa43b7323e48d77181dd6bc0c6aeb'
 RANGES = (('000000', '099999'), ('300000', '399999'))
@@ -97,6 +98,18 @@ def bind_source_identity(expected, existing, *, resume, origin_revision, executi
     elif not resume or existing != expected:
         raise ValueError('incremental input resume identity differs')
     return expected
+
+
+def extend_exemption_catalog(frozen, supplement):
+    """保留完整冻结目录，仅加入日期在父批次之后的公告证据。"""
+    import yaml
+    from algobench.formal_quote_tick_evidence import load_rule_3315_exemption_catalog
+    original, extra = (load_rule_3315_exemption_catalog(path) for path in (frozen, supplement))
+    if set(original.reasons) & set(extra.reasons) or any(day <= '2026-06-30' for day, _ in extra.reasons):
+        raise ValueError('incremental quote exemptions must add unique post-parent identities')
+    result = yaml.safe_load(Path(frozen).read_text(encoding='utf-8'))
+    result['entries'] += yaml.safe_load(Path(supplement).read_text(encoding='utf-8'))['entries']
+    return result
 
 
 def count_raw_rows(day, code, table):
@@ -397,13 +410,26 @@ def prepare(args):
                                           args.controller_revision, args.expected_revision)
     binding = corrected344_structural_binding(runtime['structural_calibration'])
     scales = frozen_scales(binding, sorted(universe.code.unique()), dates)
-    quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity))
+    catalog, catalog_binding = None, None
+    if args.quote_exemption_supplement is not None:
+        from algobench.formal_quote_tick_evidence import DEFAULT_EXEMPTION_CATALOG
+        if git('show', args.controller_revision + ':' + EXEMPTION_SUPPLEMENT) != args.quote_exemption_supplement.read_bytes():
+            raise ValueError('incremental quote exemption supplement differs from its published Git blob')
+        merged = extend_exemption_catalog(DEFAULT_EXEMPTION_CATALOG, args.quote_exemption_supplement)
+        artifact = files.publish(Path('quotes/rule-3315-exemptions.yaml'), lambda path: path.write_text(
+            yaml.safe_dump(merged, allow_unicode=True), encoding='utf-8'))
+        catalog = Path(artifact['path'])
+        catalog_binding = dict(frozen=file_identity(DEFAULT_EXEMPTION_CATALOG),
+            supplement=file_identity(args.quote_exemption_supplement), merged=artifact)
+    quote = build_quotes(files, universe, dates, bars, history_dates, publisher, content_hash(identity),
+                         exemption_catalog_path=catalog)
     if hashlib.sha256(Path(seed['fixed_inputs']['runtime']['path']).read_bytes()).hexdigest() != FROZEN_RUNTIME_SHA:
         raise ValueError('frozen parameters changed during incremental input preparation')
     result = dict(schema_version='corrected344-incremental-input-completion-v1', status='accepted', identity=identity,
         execution_controller_revision=args.controller_revision,
         dates=dates, stock_days=len(universe), config=config_ref, l1_manifest=manifest_ref, coverage=coverage,
         stock_day_absence_evidence=absence,
+        quote_exemption_catalog=catalog_binding,
         frozen_scale_stock_count=len(scales), frozen_scale_resolution_sha256=content_hash(scales),
         quote_tick_validation_root=str(args.output_root / 'quotes'), quote_input_identity=quote,
         parameter_estimation_calls=0, scope_resource_observation=observe_scope_resources(),
@@ -413,7 +439,8 @@ def prepare(args):
                 retained_bytes=sum(row['bytes'] for row in files.artifacts.values()))
 
 
-def build_quotes(files, universe, dates, target_bars, history_dates, publisher, identity_sha256):
+def build_quotes(files, universe, dates, target_bars, history_dates, publisher, identity_sha256,
+                 *, exemption_catalog_path=None):
     import pandas as pd
     from algobench.formal_model328_manifest import content_hash
     from algobench.formal_quote_tick_cache import validate_szse_quote_reference_inputs
@@ -460,7 +487,8 @@ def build_quotes(files, universe, dates, target_bars, history_dates, publisher, 
         if list(requested) != codes or end != dates[-1]:
             raise ValueError('incremental quote provider scope differs')
         return combined
-    payloads = build_formal_quote_tick_daily_validations(universe, dates, daily_bar_provider=provider)
+    options = dict(exemption_catalog_path=exemption_catalog_path) if exemption_catalog_path is not None else {}
+    payloads = build_formal_quote_tick_daily_validations(universe, dates, daily_bar_provider=provider, **options)
     references = []
     for day in dates:
         selected = sorted(universe.loc[universe.date.eq(day), 'code'].astype(str))
@@ -483,6 +511,7 @@ def main():
     parser.add_argument('--start-date', default='2026-07-01')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--origin-controller-revision')
+    parser.add_argument('--quote-exemption-supplement', type=Path)
     result = prepare(parser.parse_args())
     print(json.dumps(result, ensure_ascii=False), flush=True)
     return 0
