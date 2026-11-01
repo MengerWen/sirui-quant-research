@@ -1,0 +1,360 @@
+{
+  "A-r04": {
+    "schema_version": "sse-production-launch-incident-v1",
+    "attempt": "A-r04\r",
+    "cause": "Windows CRLF pipeline appended carriage return to final shell argument",
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r04_20261101T145217Z_096d18b19bb143309a93f91df535dcad.json",
+    "guard_summary": {
+      "argv": [
+        "python",
+        "scripts/run_sse_public340_factor_production.py",
+        "run",
+        "--formal-production",
+        "--batch",
+        "A",
+        "--date-file",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r04.json",
+        "--expected-revision",
+        "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--hot",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--attempt",
+        "A-r04\r"
+      ],
+      "start_ts": "2026-11-01T14:52:17.717916Z",
+      "end_ts": "2026-11-01T14:57:00.050144Z",
+      "exit_code": 1,
+      "git_revision": "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+      "resource_usage": {
+        "average_effective_cores": 10.324334160117257,
+        "cpu_system_seconds": 98.332435,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 2906.25306,
+        "cpu_user_seconds": 2807.920625,
+        "io_read_bytes": 145711104,
+        "io_read_operations": 919540,
+        "io_write_bytes": 37577619,
+        "io_write_operations": 1122713,
+        "memory_current_end_bytes": 68321280,
+        "memory_peak_bytes": 22454321152,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 281.4954470600933
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "termination_reason": "command_nonzero_exit"
+    },
+    "correction": "Python stdin normalizes line endings then execv bash with an explicit command string; reject CR/LF and validate final attempt before exec",
+    "resumed_attempt": "A-r05",
+    "source_recovery_date": "2025-05-06",
+    "observed_epoch": 1793545152.8444574,
+    "failure": {
+      "attempt": "A-r04\r",
+      "date": "2025-05-07",
+      "stage": "stock_collection",
+      "error_type": "ValueError",
+      "message": "accepted receipt attempt must be a safe task-local identifier",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 779, in collect\n    try:return collect_day(args,preflight,store,shared,day,tail)\n               ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 704, in collect_day\n    store.accept(receipt)\n    ~~~~~~~~~~~~^^^^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_factor_run_schedule.py\", line 155, in accept\n    receipt = self.validate_receipt(receipt)\n  File \"/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_factor_run_schedule.py\", line 116, in validate_receipt\n    raise ValueError(\"accepted receipt attempt must be a safe task-local identifier\")\nValueError: accepted receipt attempt must be a safe task-local identifier\n",
+      "epoch": 1793545018.6768765,
+      "revision": "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+      "scope": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse601-a-production-r04-b8adbbfb.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 22454321152,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "preflight_sha256": "6d213ee71e78fcd446cc399dbe3742b96ac966fdb0269f989577d24a82b00d6a"
+    }
+  },
+  "A-r05": {
+    "transport_failures": [
+      {
+        "request_id": "1793545187238171726",
+        "attempt": "A-r05",
+        "operation": "ListObjectsV2",
+        "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+        "token_sha256": "c841cb82b047c75332533a4e92a6109222bc822fda445a962af50d03212ef3b1",
+        "outcome": "failed",
+        "events": [
+          {
+            "number": 1,
+            "epoch": 1793545217.268849,
+            "status": 0,
+            "code": "TimeoutError",
+            "retry": true,
+            "delay_seconds": 1
+          },
+          {
+            "number": 2,
+            "epoch": 1793545248.300032,
+            "status": 0,
+            "code": "TimeoutError",
+            "retry": true,
+            "delay_seconds": 4
+          },
+          {
+            "number": 3,
+            "epoch": 1793545282.3059845,
+            "status": 0,
+            "code": "TimeoutError",
+            "retry": false,
+            "delay_seconds": 0
+          }
+        ],
+        "raw_elapsed_seconds": 95.06784870289266
+      },
+      {
+        "request_id": "1793545126223736920",
+        "attempt": "A-r05",
+        "operation": "ListObjectsV2",
+        "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+        "token_sha256": "450b952312df8a61daaa289166eaf937482fa06df4b548744f9d8651caeb4ce8",
+        "outcome": "recovered",
+        "events": [
+          {
+            "number": 1,
+            "epoch": 1793545156.2452283,
+            "status": 0,
+            "code": "TimeoutError",
+            "retry": true,
+            "delay_seconds": 1
+          }
+        ],
+        "raw_elapsed_seconds": 60.776771672070026
+      }
+    ],
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-a-production-r05_20261101T145809Z_df3850b565584bd6b1bf234d7d3008bc.json",
+    "archive": {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r05-control.tar.gz",
+      "sha256": "25ab67754fe5c67cac4870cf71bd9571a9e5f75814fcbedf28ec4de6748cdf1f",
+      "bytes": 9117827,
+      "restore": {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r05",
+        "files": 695,
+        "bytes": 56799108,
+        "passed": true
+      },
+      "observed_epoch": 1793545761.649381
+    },
+    "gap_dates": [],
+    "probes": [
+      {
+        "observed_epoch": 1793545258.118148,
+        "timeout_seconds": 10,
+        "probes": [
+          {
+            "probe": "root-small",
+            "passed": true,
+            "rows": 1,
+            "complete": false,
+            "first": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2024-01-02/clock.json",
+            "last": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2024-01-02/clock.json",
+            "seconds": 1.1998201590031385
+          },
+          {
+            "probe": "root-1000",
+            "passed": false,
+            "status": 0,
+            "code": "TimeoutError",
+            "seconds": 10.009623868390918
+          },
+          {
+            "probe": "late-1000",
+            "passed": false,
+            "status": 0,
+            "code": "TimeoutError",
+            "seconds": 10.00966316089034
+          },
+          {
+            "probe": "late-100",
+            "passed": true,
+            "rows": 100,
+            "complete": false,
+            "first": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/old256/days/2025-05-06/A-r02/acceptance.json",
+            "last": "outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/stock_diagnostics/2024-04-22.json.gz",
+            "seconds": 4.8060681112110615
+          }
+        ]
+      },
+      {
+        "observed_epoch": 1793545387.8696387,
+        "timeout_seconds": 15,
+        "probes": [
+          {
+            "probe": "root-250",
+            "passed": false,
+            "status": 0,
+            "code": "TimeoutError",
+            "seconds": 15.020185070112348
+          },
+          {
+            "probe": "late-250",
+            "passed": true,
+            "rows": 250,
+            "complete": false,
+            "seconds": 8.612071761861444
+          },
+          {
+            "probe": "root-100",
+            "passed": true,
+            "rows": 100,
+            "complete": false,
+            "seconds": 6.248828519135714
+          },
+          {
+            "probe": "late-100",
+            "passed": true,
+            "rows": 100,
+            "complete": false,
+            "seconds": 3.5124870650470257
+          }
+        ]
+      }
+    ],
+    "accepted_count": 311,
+    "first_failure": {
+      "attempt": "A-r05",
+      "date": "2025-05-06",
+      "stage": "capacity_inventory",
+      "error_type": "StorageError",
+      "message": "对象请求失败：HTTP 0，TimeoutError",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 813, in run\n    check_storage(args)\n    ~~~~~~~~~~~~~^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 279, in check_storage\n    page = capacity_page(args,objects,prefix,token)\n  File \"/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py\", line 149, in capacity_page\n    value=objects.page(prefix,token=token)\n  File \"/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py\", line 147, in page\n    with self.request(\"GET\", \"/\" + BUCKET, params=params) as response:\n         ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/wenjie/src/sirui-quant-research/scripts/cleanup_wangly_s3.py\", line 121, in request\n    raise StorageError(0, type(error).__name__) from None\ncleanup_wangly_s3.StorageError: 对象请求失败：HTTP 0，TimeoutError\n",
+      "epoch": 1793545337.6850202,
+      "revision": "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+      "scope": {
+        "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse601-a-production-r05-ba63ef40.scope",
+        "memory_max_bytes": 107374182400,
+        "memory_peak_bytes": 21767581696,
+        "swap_current_bytes": 0,
+        "cpu_cores": 16,
+        "events": {
+          "low": 0,
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "preflight_sha256": "6d213ee71e78fcd446cc399dbe3742b96ac966fdb0269f989577d24a82b00d6a"
+    },
+    "guard": {
+      "start_ts": "2026-11-01T14:58:09.012316Z",
+      "end_ts": "2026-11-01T15:02:20.555494Z",
+      "exit_code": 1,
+      "git_revision": "1dce8908e7fa100fba171cdf2572ea886a6860fc",
+      "resource_usage": {
+        "average_effective_cores": 11.23455481241627,
+        "cpu_system_seconds": 96.65964,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 2813.2662,
+        "cpu_user_seconds": 2716.606559,
+        "io_read_bytes": 145301504,
+        "io_read_operations": 569701,
+        "io_write_bytes": 37643154,
+        "io_write_operations": 502802,
+        "memory_current_end_bytes": 32088064,
+        "memory_peak_bytes": 21767581696,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 250.41189855523407
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "termination_reason": "command_nonzero_exit"
+    }
+  },
+  "release": {
+    "passed": true,
+    "targets": [
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/archive-restore-check/A-r05",
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/rounds/A-r05-control.tar.gz",
+      "/tmp/wenjie-sse-factor-production-20261101-01a192e5/rounds/A-r05-control-readback.tar.gz"
+    ],
+    "released_files": 697,
+    "released_logical_bytes": 75034762,
+    "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/rounds/A-r05-control.tar.gz",
+    "retained_sha256": "25ab67754fe5c67cac4870cf71bd9571a9e5f75814fcbedf28ec4de6748cdf1f",
+    "actual_restore_verified": true,
+    "filesystem_available_before": 400811798528,
+    "filesystem_available_after": 400889036800,
+    "observed_available_delta_bytes": 77238272,
+    "observed_epoch": 1793545974.3839467
+  },
+  "target_revision": "e1331c63584792af238ac15c2eb1a6bfdd239bcd",
+  "linux_tests": {
+    "passed": 25,
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-tests-small-r02_20261101T151020Z_cb9f13d07d794b3bb123762749f5446a.json"
+  },
+  "observed_epoch": 1793546022.3825598
+}
