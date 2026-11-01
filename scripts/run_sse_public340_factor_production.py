@@ -133,11 +133,12 @@ def capacity_projection(account,baseline,retained,signed,envelope):
 def capacity_page(args,objects,prefix,token=None):
     """同一只读容量页最多请求三次；权限和内容错误直接保留。"""
     started=time.monotonic();request_id=str(time.time_ns());events=[]
+    page_size=100 if getattr(args,'formal_production',False) else 1000
     control=getattr(args,'control',None)
     local=Path(control)/'storage_reads'/(request_id+'.json') if control is not None else None
     def record(outcome):
         value=dict(request_id=request_id,attempt=getattr(args,'attempt',None),
-            operation='ListObjectsV2',prefix=prefix,
+            operation='ListObjectsV2',prefix=prefix,page_size=page_size,
             token_sha256=hashlib.sha256((token or '').encode()).hexdigest(),
             outcome=outcome,events=events,raw_elapsed_seconds=time.monotonic()-started)
         if local is not None:
@@ -146,7 +147,7 @@ def capacity_page(args,objects,prefix,token=None):
         return value
     for number in range(1,4):
         try:
-            value=objects.page(prefix,token=token)
+            value=objects.page(prefix,token=token,limit=page_size)
         except StorageError as error:
             transient=(error.status in (408,429,500,502,503,504) or
                 error.status==0 and error.code in ('TimeoutError','URLError','ConnectionError',
@@ -176,7 +177,7 @@ def formal_capacity(args,account):
         raise ValueError('正式生产容量基数与账户、根目录或冻结身份不一致')
     objects=client('wenjie');prefix=root.relative_to(MOUNT).as_posix()+'/'
     token=None;inventory={}
-    for _ in range(1000):
+    for _ in range(10000):
         page=capacity_page(args,objects,prefix,token)
         inventory.update({row['key']:row for row in page['rows']})
         if page['complete']:break
@@ -275,7 +276,7 @@ def check_storage(args):
     objects = client('wenjie')
     prefix = campaign_root(args).relative_to(MOUNT).as_posix()+'/'
     token,total,count = None,0,0
-    for _ in range(1000 if getattr(args,'formal_production',False) else 20):
+    for _ in range(10000 if getattr(args,'formal_production',False) else 20):
         page = capacity_page(args,objects,prefix,token)
         total += sum(row['bytes'] for row in page['rows'])
         count += len(page['rows'])
