@@ -1,0 +1,31 @@
+{
+  "status": "local_checks_passed",
+  "tests": "52 passed",
+  "execution": {
+    "started_at": "2026-11-01T02:16:35.904114+00:00",
+    "command": [
+      "D:\\MG\\anaconda3\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_run_corrected344_incremental.py",
+      "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "scripts/tests/test_resume_corrected344_bounded.py",
+      "-q",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/szse-v6-memory-recovery-20261031/increment-production-unit-r03-tmp"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 180.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 28056,
+    "exit_code": 0,
+    "wall_seconds": 6.89100000000326
+  },
+  "source_sha256": "f987e442b4ee5aa378fd2ba2c07cb82132fc7dac05620d2ddc94d6ec6bdee7ac",
+  "test_sha256": "2d3a8f781e8ed8092f81ddba1349c2f4b73846e1c8b9a153d214284098c25ea8",
+  "log_sha256": "9c6835ee2e1e8b85d735fff1eca23b00c78a9efb9a23d7110b65e20049f8f9cf",
+  "server_incremental_execution_verified": false
+}

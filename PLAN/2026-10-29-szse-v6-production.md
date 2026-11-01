@@ -93,3 +93,7 @@ guard 沿用 16 核、100 GiB、swap 0、heavy_task 和交易日 08:50 冻结/09
 正式股票池继续由 `load_formal_universe` 的上市/退市时点定义，逐日日表返回集合单独作为来源可用性，不用于缩减股票池。`reconcile_membership` 保留退市当日及仍上市的无事件股票；退市当日缺价沿用既有报价合同。其余缺价仅在 `audit_intraday_stock_day_absences.audit` 通过全日 order/trade/cancel 零行证明后，复用 `run_formal_panel._build_interval_universe_loader` 添加既有 `suspended_no_l1_events` 原因；原始表只要有事件就拒绝。计数回调使用 `QueryPlan.for_research` 的单日范围页，不使用审计脚本的旧取数默认值。源日检查点保留首个已发布控制版本身份，后续派生输入执行单独记录当前控制版本；恢复要求来源版本是当前已发布版本的祖先，日期、父批次及参数等其余身份逐字相同。
 
 2026-11-01 09:46 的输入执行在汇总股票池核对处退出，82份源日检查点、511个对象及30,528,549字节均保留为待完成输入，不抵扣已签收成果预算；原冻结参数SHA不变。现场差异包含3只股票的退市当日，以及002898从7月17日起的日表缺席；其7月17日及10月30日的全日三类L2事件均为0，剩余缺席日期的全日证明将在恢复中逐项执行。此阶段未进入报价完整验收或因子计算。相关生命周期回归已复现原门槛错误，并通过13项定向及正式参考读取检查；原guard、失败成本和在途库存见同名报告的 `incremental-inputs-stage-r01.json`，检查见 `incremental-inputs-lifecycle-unit.json`。
+
+增量生产入口 `run_corrected344_incremental.py` 复用冻结 `production.run`、`current_inputs`、`current_selection`、`verify_preflight_files`、原始四来源及月审计；完整601日和参数来源不改。`production.prepare` 的日期与股票日门槛固定为601日，故仅扩展其输入预检组织：核对独立L1参考、全82日报价证据、逐日股票哈希及原Z3-D资格，首日和余下日期分别形成完整的独立生产银行。使用已发布 `bounded_day_collection` 与 `bounded_recovery_compute`，沿用16工作进程、80GiB来源账本和40GiB附加派发准入，成功完成日后释放该日源对象。
+
+容量包装复用原 `production.capacity` 的60GB成果、8GB临时和20GB余量：完整601日、实际输入及已验收首日只计入一次；剩余增长按当前银行实测逐日字节预测。续跑保留原生签收前缀的日期与字节下限，核验计数归零不释放容量。日期分区、完整首日先决条件、唯一配置变动、实际容量与恢复下限以及原工作池检查共52项通过；此时增量服务器因子运行尚未验收。
