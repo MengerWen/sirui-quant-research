@@ -194,6 +194,7 @@ def run(options):
     validate_runtime_acceptance(runtime_acceptance,runtime_request,
         required_modules=('numpy','pandas','pyarrow','numba','llvmlite','scipy','psutil','yaml','rqdatac.services.basic'))
     seed={**seed,'incremental_parent_revision':parent['mathematical_revision'],
+        'incremental_parent_selection':seed['selected_version'],
         'incremental_execution_compatibility':file_identity(options.execution_compatibility)}
     launch = json.loads(options.parent_launch.read_text())
     args = production_arguments(launch['frozen_production_command'], root, options.task_name,

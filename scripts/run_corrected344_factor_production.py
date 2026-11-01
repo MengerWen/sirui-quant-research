@@ -227,7 +227,7 @@ def current_selection(args,seed,*,expected_business_code=None):
         raise ValueError('v3 production requires the exact Z3-D sample and SHA')
     if seed.get('incremental_execution_compatibility'):
         from algobench.formal_factor_execution_compatibility import validate_compatibility
-        parent_selection=seed.get('selected_version',{})
+        parent_selection=seed.get('incremental_parent_selection',seed.get('selected_version',{}))
         source_reference=parent_selection.get('complete_process_sample',{})
         if (source_reference.get('sha256')!=expected
                 or source_reference.get('path')!=str(sample_path)):

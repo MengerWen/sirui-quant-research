@@ -203,6 +203,9 @@ def test_selection_binds_current_code_to_the_accepted_cross_version_sample(tmp_p
     monkeypatch.setattr(production,'read_reference',lambda ref:source if ref==left else target)
     selected=production.current_selection(args,seed,expected_business_code=target['identity']['business_code'])
     assert selected['complete_process_sample']==right
+    continued={**seed,'incremental_parent_selection':seed['selected_version'],'selected_version':selected}
+    assert production.current_selection(args,continued,
+        expected_business_code=target['identity']['business_code'])==selected
     with pytest.raises(ValueError):
         production.current_selection(args,seed,expected_business_code={'sha256':'unverified'})
     changed=copy.deepcopy(seed);changed['selected_version']['complete_process_sample']['sha256']='c'*64
