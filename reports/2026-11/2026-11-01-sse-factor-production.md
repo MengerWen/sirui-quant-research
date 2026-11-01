@@ -175,4 +175,6 @@ A-r07 的完整准入实际通过：17,890 个对象、11,539,832,176 B 保留�
 
 正式保留源为 GitHub main、上述任务 S3 根及上一轮受保护恢复源。本地测试根为 `D:/MG/_TaskRuntime/sirui/sse-factor-production-01a192e5/`，预算 256 MiB；服务器控制 600 MiB、热暂存合计 8 GiB、正式持久结果包络 60 GB。四份控制归档均已完整回读、解包并逐文件核对路径与字节，随后释放 2,524 个到期解包及临时回读文件、259,613,711 B；归档原件仍在 S3 保留。三类存储启动准入通过；最终实际保留量、临时材料释放及遗留项待本任务验收登记。
 
+本机另已移除 26 个已完成的 pytest 目录、432 个文件、261,910 B 逻辑载荷，逐项目录复查均已不存在；清单压缩后完整回读一致，见 [本地清理凭证](2026-11-01-sse-factor-production-evidence/local-pytest-release.json)。未单独计量本机物理字节净释放量。当前回归样本、日志和冻结检出仍供本任务后续验收使用。
+
 本次参考：shuorenhua、Code、writing-plans、openai-docs、brainstorming、executing-plans、diagnosing-bugs。

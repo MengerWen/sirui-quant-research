@@ -1,0 +1,26 @@
+{
+  "remaining_targets": 0,
+  "source_commit": "29f2edf9df501e431a01c1ec3874d72458730143",
+  "physical_bytes_released": null,
+  "released_directories": 26,
+  "retained": [
+    {
+      "reason": "latest accepted regression fixture",
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-capacity-snapshot-green-r01"
+    }
+  ],
+  "passed": true,
+  "physical_measurement_limit": "no pre-delete allocation counter; no physical byte delta claimed",
+  "released_files": 432,
+  "observed_utc": "2026-11-01T18:38:48.1567372Z",
+  "released_logical_bytes": 261910,
+  "retained_sources": "completed runner records, logs, published source commit and current accepted fixture",
+  "manifest": {
+    "path": "local-pytest-release-manifest.json.gz",
+    "sha256": "f688d86e7978fb4ebdf7bcb191f8c8d29377ae6b1ff357515a823dd78ce6d949",
+    "raw_sha256": "4598d70fa820d6b32c71c92237e1c886cdfbb9c0c2294a749a23dd2c0a182def",
+    "compressed_bytes": 9882,
+    "raw_bytes": 140384,
+    "unpack_readback_exact": true
+  }
+}
