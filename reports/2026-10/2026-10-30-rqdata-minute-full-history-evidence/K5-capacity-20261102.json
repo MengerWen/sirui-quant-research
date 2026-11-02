@@ -1,0 +1,33 @@
+{
+  "schema": "rq1m-K5-capacity-v2",
+  "observed_at": "2026-11-02T16:47:58.304754+08:00",
+  "account_summary_bytes": 289819207187,
+  "quota_bytes": 500000000000,
+  "production_baseline_bytes": 410773425621,
+  "production_completed_retained_bytes": 44997199835,
+  "production_input_bytes": 40661468,
+  "production_control_archive_bytes": 13252556,
+  "receiving_existing_floor_bytes": 455824539480,
+  "other_pending_upper_bounds": {
+    "1a_full_upper_bound": 3221225472,
+    "model_B_full_envelope": 10737418240,
+    "atlas_uncredited_envelope": 1073741824
+  },
+  "failure_reserve_bytes": 20000000000,
+  "temporary_tar_bytes": 0,
+  "source_copy_bytes": 10411728807,
+  "marker_reserve_bytes": 131072,
+  "projected_peak_bytes": 501268784895,
+  "shortfall_bytes": 1268784895,
+  "main_transfer_passed": false,
+  "components_only_peak_bytes": 490857852821,
+  "components_only_passed": true,
+  "source_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+  "assumptions": [
+    "Original production B excludes its 60GB output envelope; completed production bytes are added once, not silently included in a rebound B.",
+    "Completed production has no future output or 8GB temporary allowance; actual retained bytes replace the 60GB envelope.",
+    "No credit claimed against full model-B, atlas, or 1a allowances.",
+    "Account summary is lower than conservative existing floor and has no content watermark.",
+    "No files are deleted to obtain capacity."
+  ]
+}

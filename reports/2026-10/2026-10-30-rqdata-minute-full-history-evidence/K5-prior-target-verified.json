@@ -1,0 +1,12 @@
+{
+  "directory_count": 7,
+  "file_count": 576,
+  "git_revision": "040725c758e58e3d3b8df5b890bce47527f344ba",
+  "manifest_sha256": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
+  "producer": "wenjie",
+  "producer_host": "dataserver-1",
+  "run_id": "rq1m-szse-signal-20261029-r01",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01",
+  "status": "verified",
+  "total_bytes": 1533513218
+}

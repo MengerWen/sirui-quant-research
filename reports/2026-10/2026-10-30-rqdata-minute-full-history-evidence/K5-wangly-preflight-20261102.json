@@ -1,0 +1,78 @@
+{
+  "at": "2026-11-02T16:47:58.304754+08:00",
+  "account": {
+    "name": "wangly",
+    "size": 289819207187,
+    "objects": 354370,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 146087,
+      "BETWEEN_1024_B_AND_64_KB": 100246,
+      "BETWEEN_10_MB_AND_64_MB": 5269,
+      "BETWEEN_128_MB_AND_512_MB": 106,
+      "BETWEEN_1_MB_AND_10_MB": 35600,
+      "BETWEEN_256_KB_AND_512_KB": 3581,
+      "BETWEEN_512_KB_AND_1_MB": 19759,
+      "BETWEEN_64_KB_AND_256_KB": 22501,
+      "BETWEEN_64_MB_AND_128_MB": 135,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 167169
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 354370
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 284099945429,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "processes": [],
+  "targets": {
+    "rqdata-1m/rq1m-full-20261031-r01": {
+      "exists": false,
+      "verified": false
+    },
+    "rqdata-index-components/rq-components-202312-202610-r01": {
+      "exists": false,
+      "verified": false
+    },
+    "rqdata-1m/rq1m-szse-signal-20261029-r01": {
+      "exists": true,
+      "verified": true
+    }
+  },
+  "contract_sha256": "c3a66649881877e53dcc5a0ad6f822316d2ac493c51e35e8ba5cd76fef01afb6"
+}
