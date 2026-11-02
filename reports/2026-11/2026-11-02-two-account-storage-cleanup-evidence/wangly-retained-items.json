@@ -1,0 +1,35 @@
+{
+  "account": "wangly",
+  "at": "2026-11-02T10:27:11.740968+00:00",
+  "retained": [
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/qualification/factor-bank/old256/runs/2026-04-22/qualification-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+        "bytes": 103886148,
+        "etag": "\"5d54e03573b683e38a123255b8f2d368-1\"",
+        "modified": "Mon, 12 Oct 2026 13:50:28 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank",
+      "reason": "Z5 old/new per-column comparison and full-regression acceptance are missing; new-v3 601 completed days alone does not satisfy retirement",
+      "progress": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+        "sha256": "02dad97c680e0937e40c74e721acde458627daadb0fd21a3cc45477d277815e4",
+        "identity": {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+          "bytes": 5481,
+          "etag": "\"b11bfc02f02e732e31ea33f7d8bf45f2\"",
+          "modified": "Mon, 26 Oct 2026 04:02:58 GMT",
+          "uid": "1007",
+          "mode": "33152"
+        }
+      },
+      "historical_bytes_in_progress": 20122985327,
+      "fresh_whole_root_inventory_complete": false
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "account": "wenjie",
+  "observed_at": "2026-11-02T10:30:48.929110+00:00",
+  "receipt_sha256": "5aeeed1b752f581e64348f48fe064fb9ef5fe263acf660e249519babef788e96",
+  "s3_object_count": 79,
+  "s3_total_bytes": 50526142,
+  "s3_seal_matches": true,
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6724388  10000000 10000000          132150       0       0        \n",
+  "control_logical_bytes": 131263,
+  "control_allocated_bytes": 163840,
+  "hot_staging_absent": true,
+  "control_files": [
+    "final-receipt.json",
+    "business-after-cleanup.json",
+    "retained-items.json",
+    "final-live-state.json",
+    "RESTORE.md",
+    "guard-resources.json",
+    "worktree-complete.json",
+    "control-release-complete.json",
+    "execution-summary.json",
+    "rq-fixtures-complete.json",
+    "initial-state.json",
+    "control-release-prepared.json",
+    "archive-batches-complete.json"
+  ]
+}

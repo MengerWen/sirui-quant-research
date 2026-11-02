@@ -1,0 +1,49 @@
+{
+  "validated": true,
+  "accounts": {
+    "wenjie": {
+      "s3_bytes_added": 50526142,
+      "original_files_deleted": 3331,
+      "ext4": {
+        "files": 0,
+        "logical_bytes": 0,
+        "allocated_bytes": 0
+      },
+      "tmpfs": {
+        "files": 3331,
+        "logical_bytes": 520193691,
+        "allocated_bytes": 527650816
+      },
+      "resources": {
+        "guard_count": 9,
+        "wall_seconds": 11.608015108853579,
+        "cpu_seconds": 8.411298,
+        "max_scope_memory_peak_bytes": 528035840
+      }
+    },
+    "wangly": {
+      "s3_bytes_added": 231618125,
+      "original_files_deleted": 20256,
+      "ext4": {
+        "files": 83,
+        "logical_bytes": 762089236,
+        "allocated_bytes": 762392576
+      },
+      "tmpfs": {
+        "files": 20173,
+        "logical_bytes": 581900925,
+        "allocated_bytes": 643072000
+      },
+      "resources": {
+        "guard_count": 8,
+        "wall_seconds": 28.612005937844515,
+        "cpu_seconds": 25.653251,
+        "max_scope_memory_peak_bytes": 725188608
+      }
+    }
+  },
+  "total_original_target_logical_bytes": 1864183852,
+  "total_original_target_allocated_bytes": 1933115392,
+  "total_s3_bytes_added": 282144267,
+  "control_staging_excluded_from_original_release": true
+}

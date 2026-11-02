@@ -1,0 +1,110 @@
+{
+  "at": "2026-11-02T10:21:11.610225+00:00",
+  "account": "wangly",
+  "batches": [
+    {
+      "name": "duplicates-wangly-szse-z3-speed-20261027",
+      "prepared_sha256": "bc8b71480a484c0214c980c3173728dfdccec3ac52010d8057b29f9ab544409c",
+      "files_deleted": 3,
+      "logical_bytes": 17797615,
+      "allocated_bytes": 17805312,
+      "retained_files_verified": 3,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027.zip",
+        "bytes": 17572838,
+        "sha256": "287f0d3b6cdf54c59ee5ea303ac347c7d05c83d984b326df7d5fbeb0c6095cd6",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-manifest.json",
+          "sha256": "8f1717c38e1be8cceeb987e3e07e1cc72f72a669c1907c87b92e6716e069b0b1",
+          "bytes": 3540
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-selection.json",
+          "sha256": "0d22530d2bd17cd548d2826253bdee3b709899e4982ce5529f9a1a7119e50746",
+          "bytes": 4461
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    },
+    {
+      "name": "production-v3-control-logs",
+      "prepared_sha256": "8c2a7ec2b8c1f1edb97cada58b30604aed1ce4ed90524d960b35f50bb7be7745",
+      "files_deleted": 49,
+      "logical_bytes": 446483153,
+      "allocated_bytes": 446656512,
+      "retained_files_verified": 0,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs.zip",
+        "bytes": 47089707,
+        "sha256": "de663b92e7dce4378c29f7cb66b45640c94feace94ad75af7f052024cb8089eb",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-manifest.json",
+          "sha256": "977d2e8cb6cbc0cd5599e80c0e3de3f9e39ca2dad99a86736798ffb2a8e34140",
+          "bytes": 16788
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-selection.json",
+          "sha256": "cf4eaf3bcc37ec6caa48d2098c56e01bd307b99117bf582c2cd70861a4126b21",
+          "bytes": 24630
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    },
+    {
+      "name": "production-r05-control-logs",
+      "prepared_sha256": "41d7cb86ac9485bbd70f6089d13e343f713b2cca46caf392d321f079421939d0",
+      "files_deleted": 24,
+      "logical_bytes": 237863248,
+      "allocated_bytes": 237977600,
+      "retained_files_verified": 0,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs.zip",
+        "bytes": 24084396,
+        "sha256": "aff555b41516a034e98cc1cfb0c722b4db2465e5ae87d876c8db5aa00638457e",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-manifest.json",
+          "sha256": "641b8d604529b908256e60e5c85ac258a60bebb77c084f0baf7f8db044655803",
+          "bytes": 8545
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-selection.json",
+          "sha256": "ea51df1ae49d7f2c93ac6a3eb5b0c307074a61ffa33601624ee8a6b7c5a2aad2",
+          "bytes": 11936
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    },
+    {
+      "name": "production-v3-hot",
+      "prepared_sha256": "5315818ecf4119d0750ab9c8c5cca29a4a57d25726532221de7be2b2676db73f",
+      "files_deleted": 20170,
+      "logical_bytes": 564103310,
+      "allocated_bytes": 625266688,
+      "retained_files_verified": 0,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot.zip",
+        "bytes": 94518042,
+        "sha256": "a1a2af4eaf14169bb795cb93ee0921c7832bf4bb0bea04e1eb0c6cb698eaf9d7",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-manifest.json",
+          "sha256": "16204c452f1f707ec455b624bf3baf58f5ede6066fcfaa5e2729925e10481b6b",
+          "bytes": 7463339
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-selection.json",
+          "sha256": "c45bfdea80a9463fb72a447477151488841826608b5fa20e74e94806c74a4da6",
+          "bytes": 10861259
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    }
+  ],
+  "deleted_files": 20246,
+  "logical_bytes": 1266247326,
+  "allocated_bytes": 1327706112,
+  "archives_reverified": true
+}

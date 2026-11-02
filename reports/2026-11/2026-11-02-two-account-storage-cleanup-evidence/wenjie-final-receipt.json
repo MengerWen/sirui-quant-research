@@ -1,0 +1,1025 @@
+{
+  "schema": "two-account-safe-cleanup-final-v1",
+  "account": "wenjie",
+  "sealed_at": "2026-11-02T10:29:52.862609+00:00",
+  "summary": {
+    "at": "2026-11-02T10:28:21.536813+00:00",
+    "account": "wenjie",
+    "source_head": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+    "archive_files_removed": 74,
+    "archive_logical_bytes": 417773141,
+    "archive_allocated_bytes": 417935360,
+    "temporary_hot_root_removed": true,
+    "guard_count": 9,
+    "original_s3_objects_deleted": 0,
+    "server_repository_updated": false,
+    "business_stopped": false,
+    "guard_manifest_publication_errors_resolved": 1,
+    "policy_blocks": 0,
+    "ext4": {
+      "files": 0,
+      "logical_bytes": 0,
+      "allocated_bytes": 0
+    },
+    "tmpfs": {
+      "files": 3331,
+      "logical_bytes": 520193691,
+      "allocated_bytes": 527650816
+    },
+    "fixture_links_removed": 74,
+    "worktree_removed": "/tmp/wenjie-sse-formal-17e9a303-20261029-01a18845"
+  },
+  "control_copy_cleanup": {
+    "at": "2026-11-02T10:29:51.086225+00:00",
+    "complete": true,
+    "files_deleted": 55,
+    "logical_bytes": 4243181,
+    "allocated_bytes": 4382720,
+    "retained_source_hashes_verified_before_delete": true
+  },
+  "initial_quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6725708  10000000 10000000          132130       0       0        \n",
+  "final_live_state": {
+    "repository_head": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+    "repository_clean": true,
+    "account": {
+      "name": "wenjie",
+      "size": 218848659186,
+      "objects": 294793,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 157102,
+        "BETWEEN_1024_B_AND_64_KB": 107924,
+        "BETWEEN_10_MB_AND_64_MB": 3088,
+        "BETWEEN_128_MB_AND_512_MB": 77,
+        "BETWEEN_1_MB_AND_10_MB": 20527,
+        "BETWEEN_256_KB_AND_512_KB": 5922,
+        "BETWEEN_512_KB_AND_1_MB": 20277,
+        "BETWEEN_64_KB_AND_256_KB": 22979,
+        "BETWEEN_64_MB_AND_128_MB": 370,
+        "GREATER_THAN_512_MB": 8,
+        "LESS_THAN_1024_B": 113621
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 294793
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 644245094400,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".cache": 0,
+        ".cache/": 0,
+        ".venvs": 5702372844,
+        ".venvs/": 0,
+        "bin": 66144008,
+        "bin/": 0,
+        "data/": 0,
+        "outputs": 212585024810,
+        "outputs/": 0,
+        "python-envs": 163568796,
+        "python-envs/": 0,
+        "scratch": 59134966,
+        "scratch/": 0,
+        "sirui-quant-research": 190880428,
+        "sirui-quant-research-a4f9d35": 32379764,
+        "sirui-quant-research-a4f9d35/": 0,
+        "sirui-quant-research-zero-pair": 29054485,
+        "sirui-quant-research-zero-pair/": 0,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+        "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+        "sirui-quant-research/": 0,
+        "tmp/": 0
+      },
+      "created": "2026-07-13T07:29:58.833312257Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6724344  10000000 10000000          132148       0       0        \n",
+    "temporary_hot_root_absent": true,
+    "sse": {
+      "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+      "signed_days": 519,
+      "cpu_usec_before": 33028600247,
+      "cpu_usec_after": 36419289385,
+      "progressed": true,
+      "files": {
+        "cpu.stat": "usage_usec 36419289385\nuser_usec 35244277601\nsystem_usec 1175011784\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 32553\nnr_throttled 2007\nthrottled_usec 16112476\nnr_bursts 0\nburst_usec 0\n",
+        "memory.current": "23871160320\n",
+        "memory.peak": "45431341056\n",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+        "cgroup.events": "populated 1\nfrozen 0\n"
+      }
+    },
+    "business_processes": []
+  },
+  "retained_items": [
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+        "bytes": 14507794,
+        "etag": "\"3d651a42a6237f6575e7b214624a9bf8\"",
+        "modified": "Sat, 24 Oct 2026 19:10:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+        "bytes": 14507134,
+        "etag": "\"9c13bd2c0f0394e7ea16a004d443f142\"",
+        "modified": "Sat, 24 Oct 2026 19:13:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    }
+  ],
+  "new_s3_inventory_excluding_this_receipt": [
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/RESTORE.md",
+        "bytes": 1205,
+        "etag": "\"cd5341e64f1f3a627047cd097d403bdb\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcd79cc0e98dc326bebb139aafed3e8f22de6cf03dea3d78484d7bcd0b614a40"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/WORKTREE_RESTORE.md",
+        "bytes": 821,
+        "etag": "\"b9f97169b47408b0c8a269ed045c9b87\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "92fabc92f124c478d2620e7839a58484b9e951654c366b7c1b8434a096b965fe"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/archive-batches-complete.json",
+        "bytes": 2655,
+        "etag": "\"6c7877e3363d7c7573bd7b5b45ff158c\"",
+        "modified": "Mon, 02 Nov 2026 10:21:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "def7675d9df0a2f88c5e0c12ce03b4765ddf9ac135cd6cbc3c2a735a61c606a0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/archive-batches.json",
+        "bytes": 103,
+        "etag": "\"d4c9eee243eaa21d57648a4fbe95baeb\"",
+        "modified": "Mon, 02 Nov 2026 10:15:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5c034c4912f2f829fa6d11e918e5e975facb2ca0c7e4128d07148ccf64cbaaec"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/archive-staging-release.json",
+        "bytes": 63527,
+        "etag": "\"fa6fa5e7b3264e5a78aaee0a3b4549aa\"",
+        "modified": "Mon, 02 Nov 2026 10:21:12 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "839d10ed2ab6843b4f790593ec04ef5f3a3e8954370cb7e2285b80a45e678150"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/business-after-cleanup.json",
+        "bytes": 691,
+        "etag": "\"cad200e38d536472be18ea89bf75aa14\"",
+        "modified": "Mon, 02 Nov 2026 10:25:08 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2022a8d2b0ce11b4280e951c8ddee073994bfd5c808b89775aada62ac28d1c49"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-archive-guard.json",
+        "bytes": 179,
+        "etag": "\"4831b0b00f51f1bc4ebd13d6a20a7d60\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "45d16487555557e53c481031c5b1f45bca837414d18b8f517a8c7b240c405bf6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-archive-guard.log",
+        "bytes": 366,
+        "etag": "\"aa4d56ea4ed9c8343bbc0c3df63687b7\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f8b4bed52ef35ee3d0af493c4a8290fe16d08d3bd813ef718a374b8cbb9124cf"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-archive_20261102T102410Z_4a8f1e566d4e47cf99d236a61b46e706.json",
+        "bytes": 7010,
+        "etag": "\"bd611e9a9e2bcac2cbeb0e48481efb42\"",
+        "modified": "Mon, 02 Nov 2026 10:24:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "41336e3a612678f52d52e135f8976111ae4f2e6b38c887f0c75033cbe0e0488f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-bundle-verify-guard.json",
+        "bytes": 185,
+        "etag": "\"cb7f4f877e202fd6905860f47a67860c\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "954a40969a3936efd888fadd51d431ce6d88b3ff1006964fdde96ecb4320c0e9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-bundle-verify-guard.log",
+        "bytes": 3323,
+        "etag": "\"2fdd6c4a666b06a05ff561ba4241f8c8\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "dea6ed61db3ff0ac856720fc7f62d2bfa963c812d70207f682d3e14eaa123e10"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-bundle-verify_20261102T102409Z_72438e9df3eb4a1a8bec23221f36df88.json",
+        "bytes": 6386,
+        "etag": "\"27419f5ae300d684f80bf0aa99b0a48e\"",
+        "modified": "Mon, 02 Nov 2026 10:24:10 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b6f7949bf728ba0e4dc09dce824993116e771bf02e7347d1352fec6689218dfa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-checkout-restore-guard.json",
+        "bytes": 188,
+        "etag": "\"9b9c5e8453acb192110a0828bf081e52\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b0b9ffe894f5dfbe09ee8979ec4eba97059efc42bbdb29c5d69569a0d0f044ad"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-checkout-restore-guard.log",
+        "bytes": 273,
+        "etag": "\"588aacc90608ec2f841f789d7dd9dfd0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a988c4ba85a114340c5bc48b7ae2cde3346a7e4fd2f08bfad07e693c255a961"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-checkout-restore_20261102T102417Z_5017170ba9fe46a3a02fe0814d1cbefb.json",
+        "bytes": 6371,
+        "etag": "\"cee5bb452b871dd9ef151e1d817defa0\"",
+        "modified": "Mon, 02 Nov 2026 10:24:17 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "efce6318032a2969c604bcfcda4e4408ea41644b9d74e17326b81b8df61115b9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-history-restore-guard.json",
+        "bytes": 187,
+        "etag": "\"0741d501ac73cd87e07bc3ce3b31a6d3\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bcc1028dd30c5217665871f3b49ad4e1b80d518193a22ab31536033dbf82fd42"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-history-restore-guard.log",
+        "bytes": 202,
+        "etag": "\"8aaaf88eb3b7c7a17f974c984985cb55\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d1d405c2123c4718b400e04dc8a88222a3174b889e477467d5085896e7bd7878"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-history-restore_20261102T102411Z_e9b389c880074f719f2ac5c2841d6dbe.json",
+        "bytes": 6504,
+        "etag": "\"46d3eb8b13d039c3b7a01d087b856a3e\"",
+        "modified": "Mon, 02 Nov 2026 10:24:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a0157bf3df7f900efb303f7d03281b08e559ccf64c2b27f6b856a7fdf2e06479"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-source-restore-guard.json",
+        "bytes": 186,
+        "etag": "\"e73e6046733dc4a32982f1a5879a5c9e\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aded335c30ce25a2f45b52323fefbc146a6f2907dadba47b075bb11a4e9c1589"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-source-restore-guard.log",
+        "bytes": 216,
+        "etag": "\"69098c6137b48a4a0506ed930954275d\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "54d8ff5423bb35390a2d30fdb2bd39076d86d821e0edd45a827258894c652a11"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-code-source-restore_20261102T102418Z_aebdc453da8a419e9b52815c0f1e0484.json",
+        "bytes": 6828,
+        "etag": "\"b57707de61578098653b81dd9468e717\"",
+        "modified": "Mon, 02 Nov 2026 10:24:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "274072861d10490fc8fb6b2b8750d6810aa6480b5a805a36554cf6eb27601481"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-wenjie-0-checked_20261102T101638Z_4737b3e4bea24e8fa2e551111713d761.json",
+        "bytes": 6660,
+        "etag": "\"79f8c335b0686c34f7e50a1d035910e9\"",
+        "modified": "Mon, 02 Nov 2026 10:16:48 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1f75e322d00214651a14755182c4edbc8334a98955a75c9917c9dd236a63a5ba"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/cleanup-wenjie-1-checked_20261102T101648Z_573df925b4184d5b80d2c592f7361667.json",
+        "bytes": 7214,
+        "etag": "\"5cf76cae71b5f3a29ba9049c8630d917\"",
+        "modified": "Mon, 02 Nov 2026 10:16:49 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1637c5f6cbadce43310786623bce9808d58068da0abd6823df42a37822f0205b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/control-release-complete.json",
+        "bytes": 205,
+        "etag": "\"6996bcc51af35446fa76fa559bb81f42\"",
+        "modified": "Mon, 02 Nov 2026 10:29:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "3c10781804da294f0b2348514d90639b7116b8e13cf0165781aa9dabe4241b49"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/control-release-prepared.json",
+        "bytes": 47761,
+        "etag": "\"a388c90aba730d1de8f69d48265a5dc2\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ec9a47d9dde03194c056ab77738ad1325bdf357aea0fbdbbc18422e81bcd618e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"a3633c7adc92e87dbc22a3732a337cb7\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "ca4f094e542e665ecc28c8a35678ab6741c2ca90399ae54c3542aa022263494d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-guard-checked.log",
+        "bytes": 396,
+        "etag": "\"1fb2d2149e11fde9af0f3b616c87c015\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a6c7fe2366b56b05d53cf906cd9aec802076efeb94fcb0753df742b8f4f46366"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-manifest.json",
+        "bytes": 10696,
+        "etag": "\"445851b664ee42f5529dfac849eea5c0\"",
+        "modified": "Mon, 02 Nov 2026 10:17:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4bec92bfa4114ea7ab346ff2edaeef440fe207b5bc3240f2bad2b1b209a81bcf"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-prepared.json",
+        "bytes": 11951,
+        "etag": "\"1304e5da12a10e18bd4fa6f711ade345\"",
+        "modified": "Mon, 02 Nov 2026 10:17:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "50ddae938ed43c220dd8efcf0b124d4abf9beb92930ff2d9be8b17a5277280b8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-readback-manifest.json",
+        "bytes": 10705,
+        "etag": "\"9ae67bd108554ffa476362ee4b1c90f0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9fdb5ca331c61b7b68a07e17a2a5dea6a8cdde997dc3ffb4016bba407268c8da"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"001a794d97f5c754fc13708528420dda\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "802f4a04b338e4f1208096d788b0a111d9247a1c91fbe6d50aad13f4a51f952e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-restore-guard.log",
+        "bytes": 238,
+        "etag": "\"8ccbe7a8fc720199b80f14cf61408f6e\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "97d9439453471788ae8fc25a6ae58daeb8901891cfe73210168289b7fcae493e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-selection.json",
+        "bytes": 13351,
+        "etag": "\"047f3b6b4614eeb2fd20846d8bb6903a\"",
+        "modified": "Mon, 02 Nov 2026 10:17:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2ee3ddb6b79982ff9164f9728187e7d8bd8518228b4f02531381a184b3d924fe"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-spec.json",
+        "bytes": 1839,
+        "etag": "\"94ab321a4cebec56d91b8e63353a792a\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "5b98014069349064d438315224f04a302469c54a0e3c1060c0f60d4085416649"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025.zip",
+        "bytes": 7761966,
+        "etag": "\"b3bb029ccd22ee55c5fce39207d21292\"",
+        "modified": "Mon, 02 Nov 2026 10:17:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "9565a63e9750e8229e13a239ea151c49ede03393206e4605651de4833408acd2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"ac778f33c7587a7278be5752e40f9fd0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "223155252630b73fc304c2a4435ae405158b66ca49cff6ddef83f87a84239c44"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-guard-checked.log",
+        "bytes": 170,
+        "etag": "\"23f565fd23d385575cc0da62fdde379a\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b941b38d3f259204de2be4f944ed56e03a1365ead9080edcfe98b0331b128ce5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-guard.log",
+        "bytes": 387,
+        "etag": "\"490f2606c2a25486b0c8c00e669797c7\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b932a85143e365e735a5c615cbc8a73da9e1cbf496b50f4c34d184f7e4978ce9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-manifest.json",
+        "bytes": 22892,
+        "etag": "\"bf9764f11a3f5bb442eb51d7a1b271c8\"",
+        "modified": "Mon, 02 Nov 2026 10:17:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2177c4b76d5cf269490b48b916028a91772372430033cfc12c80c4e76336725d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-prepared.json",
+        "bytes": 24311,
+        "etag": "\"183f3e81492521675f8498fbb5de1919\"",
+        "modified": "Mon, 02 Nov 2026 10:17:27 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e5fb5130a7c454440f30b53e39a466013551ec7b07810a44b4c73cd7444a61c1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-readback-manifest.json",
+        "bytes": 22901,
+        "etag": "\"0635bbff358c00bd70c635b69436a4df\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "88d50b5ed48a24afa66bd34ab3873523fc1a63b0e0c49b0533b05ecb2279093f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"b8292287d99689e4a5d433d54ea9a32f\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bbd76b7bca89180f997ed9013678bf4e316985026170c1d56b27b4516d4ca1bb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-restore-guard.log",
+        "bytes": 234,
+        "etag": "\"45dc70fe922ecca80cc4a95671491f34\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "d22e89a49d8e0ed815e4bd985d6ad2265850068923cf160c14120709d942a4ac"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-selection.json",
+        "bytes": 28787,
+        "etag": "\"2e31bcc2ae4b6103bb8165835d86a454\"",
+        "modified": "Mon, 02 Nov 2026 10:17:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cfdda3f93f426e19962e39dc95d6d384c2a3713fed55a6c6917645cebd1a55be"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-spec.json",
+        "bytes": 3752,
+        "etag": "\"706e608eead9ad6959a56d521accdb17\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "075894870ae690ccde16d6adc5724a3be30a52c841e92e56a8d63bc3746e31d1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027.zip",
+        "bytes": 32141828,
+        "etag": "\"e5be2fb2dcbddf16e4dec66dc7c64c13\"",
+        "modified": "Mon, 02 Nov 2026 10:17:23 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "023adbe9a9f8045451b488a03e63b802f44b2f4194510b1d5e68a6071471ec58"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/execution-summary.json",
+        "bytes": 764,
+        "etag": "\"af4405e92b035b6cf48d98d36ab76923\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "18d3441601142c316b965ba7e9111f3af73bbcb7afe7ab431502d4e9e02e870e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/final-live-state.json",
+        "bytes": 3081,
+        "etag": "\"f52da6b80febf0220ad877e085e5e431\"",
+        "modified": "Mon, 02 Nov 2026 10:29:51 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f10fdbd04736d09d13b67125dfbc6162bed66d1ae49b0d8a6bf98f0fa3a4b70f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/guard-resources.json",
+        "bytes": 22502,
+        "etag": "\"10f89f1196061c449bf0b663fd96e65a\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f2b126cc7fc120dd24a55dea475374aad44b2a340bec48d55d2543bb892d2a8a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/initial-state.json",
+        "bytes": 2315,
+        "etag": "\"4c402253b47a54399ff10dc40d677e47\"",
+        "modified": "Mon, 02 Nov 2026 10:15:05 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "bb3b284b3f091c487eee7879d8baa0799bbfe7e911063a15d74b8812621a41be"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r02.log",
+        "bytes": 213,
+        "etag": "\"a337cd9c285e9edb5a8f56a7894642a9\"",
+        "modified": "Mon, 02 Nov 2026 10:20:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "7106f5f2b1e684ebd6e325ecba2795a84db5763b6ab44708a7a5c94b69181bfb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r03.log",
+        "bytes": 214,
+        "etag": "\"3348586d38729a1f5dfcbc6471120cd4\"",
+        "modified": "Mon, 02 Nov 2026 10:20:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "70bc2db96f666ffc9e62544d072a3bbb2e17e0aa5f091b948b4895046fb7474b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r04.log",
+        "bytes": 214,
+        "etag": "\"a55a375de68728dd1817ad6790d6bb04\"",
+        "modified": "Mon, 02 Nov 2026 10:20:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1a0ccf5540e78c0659f0d8e27b3ccc1665b0b3996ff369ea6b7353400e4b808c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r07.log",
+        "bytes": 214,
+        "etag": "\"f878e125bac990d7129d1d4663310451\"",
+        "modified": "Mon, 02 Nov 2026 10:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "cfda5dd9a4c66e3777dc71684765b6c3e002b8e7b19ac19e3579980559106c9b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r08.log",
+        "bytes": 214,
+        "etag": "\"644d84c43dcd5d452d76324969dbff74\"",
+        "modified": "Mon, 02 Nov 2026 10:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e3da5e1aef38fbe13c06ef8777a6e9e0ec0b0a2dbe0d017955f4cf05a240f1fa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r09.log",
+        "bytes": 214,
+        "etag": "\"8c948bd46933f9189bb1ec86513583fa\"",
+        "modified": "Mon, 02 Nov 2026 10:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2d0bb6e57fedda49af92ed5c0eee6a34d3284996fe17f3c3df8b994c04d0219c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/restore-wenjie-0_20261102T101724Z_6adc322f9f934177832ea84b394a0a20.json",
+        "bytes": 6913,
+        "etag": "\"f0f76c21906db38684accd9579773db4\"",
+        "modified": "Mon, 02 Nov 2026 10:17:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "414abffcabdce750bc164cb0112b42841ea406b3bc70b5a53bebb728432a176e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/restore-wenjie-1_20261102T101728Z_5f0f64bdbf34497bb265242dbb7a4445.json",
+        "bytes": 6928,
+        "etag": "\"4537e2f3daa6cfe440efcb4d15137b4d\"",
+        "modified": "Mon, 02 Nov 2026 10:17:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "90df95952dc612d638ad5a8a06cdfb78246989d88235b139e0034bc138b541a5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/retained-items.json",
+        "bytes": 990,
+        "etag": "\"32a882ff54483b436c32b06d40114e8f\"",
+        "modified": "Mon, 02 Nov 2026 10:27:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b142c3c437d9e7edd0e0c9ac4a5c334201b83d02c0f473fa2ffedd049f2eca72"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-fixtures-complete.json",
+        "bytes": 7812,
+        "etag": "\"6b403cd2ac3863def5013643a2dae4df\"",
+        "modified": "Mon, 02 Nov 2026 10:21:11 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4b0825ab0112ee8a27f376c4e4dcba494ee416be2823f7bcff20399f9dd842bc"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-fixtures-prepared.json",
+        "bytes": 1211010,
+        "etag": "\"4e4364816166d0ed8391d197cad61be2\"",
+        "modified": "Mon, 02 Nov 2026 10:20:03 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "dcc7c064ebc5d5eaa77ad94d4d050b2b2d7e21f2e7774e8fb69b63b37f536b90"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r02-guard-proof.json",
+        "bytes": 6422,
+        "etag": "\"50745575f16d5d765e3e92210a650e46\"",
+        "modified": "Mon, 02 Nov 2026 10:20:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "807f91ce4b089f862adc7fa0d2f5a7e7e2db71d860a30bce7587d69daee7b213"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r03-guard-proof.json",
+        "bytes": 6422,
+        "etag": "\"6d4a1b5ae0e10be578fbca0efcf1fc48\"",
+        "modified": "Mon, 02 Nov 2026 10:20:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "c517dc61b3b0d372c7aca1ab466bca4c3c03b2366967e48a7225ed2b157fa084"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r04-guard-proof.json",
+        "bytes": 6420,
+        "etag": "\"88a445753532b3baa0fc4808c62209e2\"",
+        "modified": "Mon, 02 Nov 2026 10:20:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "4ff698513e735c2a8dfc1d2fc2dafaf46f03cb3618c074883771847f879074f6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r07-guard-proof.json",
+        "bytes": 6623,
+        "etag": "\"4af9affac6362030466d3f9bed6e3931\"",
+        "modified": "Mon, 02 Nov 2026 10:20:01 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "89383361d2d96cb18cb169c04f04097f6d0a36892e1695e59a385d6ded73f720"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r08-guard-proof.json",
+        "bytes": 6624,
+        "etag": "\"2d5e678eb9eb924cdc2432340c17932d\"",
+        "modified": "Mon, 02 Nov 2026 10:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "938d51b31ed88977cf6b243bf69924525aabc5ec0ec44b0dc4e691b0b0738461"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r09-guard-proof.json",
+        "bytes": 6628,
+        "etag": "\"4ca4b680c6a03ceab70e9ed0c90ceed8\"",
+        "modified": "Mon, 02 Nov 2026 10:20:02 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f33c0fd99e60b374b4b65419060c1d0e855644b5182668447e32d5e1cf68a4a9"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-complete.json",
+        "bytes": 1231,
+        "etag": "\"70184989cd47d8dd9db7bece2c3dbafa\"",
+        "modified": "Mon, 02 Nov 2026 10:26:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "2d36f1d5a222153b3501b2412f10c2694f584e27b1836c776244d43305215e33"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-prepared.json",
+        "bytes": 477922,
+        "etag": "\"16f17086286374a6f234a677d4de4678\"",
+        "modified": "Mon, 02 Nov 2026 10:24:19 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "e4bf02fc2ae540bc098828249e466579229bd530a33ea0c0cce6be3b5984d5ea"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-retained-bundle.json",
+        "bytes": 403,
+        "etag": "\"e1eb0632cdd0d247f8331f385b278e30\"",
+        "modified": "Mon, 02 Nov 2026 10:23:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "aed87b190da73390a00b537d61b7850d2139815ba81f4e4dc85fa0966c53fc2e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-source-manifest.json",
+        "bytes": 503863,
+        "etag": "\"6ddd147dbb6209603f1b99dc24fd1822\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "18b0e90c4ebe6d3cf0bbf333022e8eb576fe7c37f623bb41ae62c016188ebf87"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-source-metadata.json",
+        "bytes": 2391,
+        "etag": "\"692688efd4e944bf9b408a847fdf2431\"",
+        "modified": "Mon, 02 Nov 2026 10:23:26 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f1b0c02dda7ac38e3b19f27c2826e46d1bb5a457bdce68d002226062f36b2009"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-source-readback-manifest.json",
+        "bytes": 503872,
+        "etag": "\"a6f4c19400ebe56043cffbfa704979c0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "950614021cfa87bce7b019790048ec2cdbe5d0b44b2ca533a1fd4bba345c091b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-source-spec.json",
+        "bytes": 78735,
+        "etag": "\"38040d8a6ca0b28a95813ccf1cd4779c\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "21e2a1058b3cdbdd23ea6baef4ff22327ec2be78660328da6de5dfd70b9c640a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/worktree-staging-release.json",
+        "bytes": 1141950,
+        "etag": "\"da7b9a5f1484785cf1ad2c50a373cc4e\"",
+        "modified": "Mon, 02 Nov 2026 10:26:29 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "b689081fc97c3d357070d89774e5f7a3bdbecb1ff8bf1e4344f91970d1e0b995"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/code-archives/2026-11-02/storage-cleanup-01a19b08/RESTORE.md",
+        "bytes": 821,
+        "etag": "\"b9f97169b47408b0c8a269ed045c9b87\"",
+        "modified": "Mon, 02 Nov 2026 10:26:28 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "92fabc92f124c478d2620e7839a58484b9e951654c366b7c1b8434a096b965fe"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/code-archives/2026-11-02/storage-cleanup-01a19b08/worktree-source-manifest.json",
+        "bytes": 503863,
+        "etag": "\"6ddd147dbb6209603f1b99dc24fd1822\"",
+        "modified": "Mon, 02 Nov 2026 10:24:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "18b0e90c4ebe6d3cf0bbf333022e8eb576fe7c37f623bb41ae62c016188ebf87"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/code-archives/2026-11-02/storage-cleanup-01a19b08/worktree-source.zip",
+        "bytes": 5741937,
+        "etag": "\"6e035c3b933004379fbf06a473dc9a4a\"",
+        "modified": "Mon, 02 Nov 2026 10:24:18 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "a12bcfa7393ec6e239870c59a5749df699188f23143303ea0de609fb0945d1a7"
+    }
+  ],
+  "new_s3_other_bytes": 50486091,
+  "final_receipt_key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/final-receipt.json",
+  "final_receipt_bytes": 40051,
+  "new_s3_total_bytes": 50526142,
+  "removed_s3_bytes": 0,
+  "net_s3_bytes_added": 50526142,
+  "control_files_retained_bytes_before_this_receipt": 91212,
+  "review_date": "2026-11-09",
+  "scope": "exact original target files only; all task-local staging released; original scientific sources retained where gates are missing"
+}

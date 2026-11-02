@@ -1,0 +1,60 @@
+{
+  "at": "2026-11-02T10:21:11.195647+00:00",
+  "account": "wenjie",
+  "batches": [
+    {
+      "name": "duplicates-wenjie-sse-h2-h3-speed-20261027",
+      "prepared_sha256": "e5fb5130a7c454440f30b53e39a466013551ec7b07810a44b4c73cd7444a61c1",
+      "files_deleted": 50,
+      "logical_bytes": 365140698,
+      "allocated_bytes": 365264896,
+      "retained_files_verified": 12,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027.zip",
+        "bytes": 32141828,
+        "sha256": "023adbe9a9f8045451b488a03e63b802f44b2f4194510b1d5e68a6071471ec58",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-manifest.json",
+          "sha256": "2177c4b76d5cf269490b48b916028a91772372430033cfc12c80c4e76336725d",
+          "bytes": 22892
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-h2-h3-speed-20261027-selection.json",
+          "sha256": "cfdda3f93f426e19962e39dc95d6d384c2a3713fed55a6c6917645cebd1a55be",
+          "bytes": 28787
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    },
+    {
+      "name": "duplicates-wenjie-sse-calibration-60s-20261025",
+      "prepared_sha256": "50ddae938ed43c220dd8efcf0b124d4abf9beb92930ff2d9be8b17a5277280b8",
+      "files_deleted": 24,
+      "logical_bytes": 52632443,
+      "allocated_bytes": 52670464,
+      "retained_files_verified": 4,
+      "archive": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025.zip",
+        "bytes": 7761966,
+        "sha256": "9565a63e9750e8229e13a239ea151c49ede03393206e4605651de4833408acd2",
+        "manifest": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-manifest.json",
+          "sha256": "4bec92bfa4114ea7ab346ff2edaeef440fe207b5bc3240f2bad2b1b209a81bcf",
+          "bytes": 10696
+        },
+        "selection": {
+          "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/duplicates-wenjie-sse-calibration-60s-20261025-selection.json",
+          "sha256": "2ee3ddb6b79982ff9164f9728187e7d8bd8518228b4f02531381a184b3d924fe",
+          "bytes": 13351
+        }
+      },
+      "restoration_verified": true,
+      "complete": true
+    }
+  ],
+  "deleted_files": 74,
+  "logical_bytes": 417773141,
+  "allocated_bytes": 417935360,
+  "archives_reverified": true
+}

@@ -1,0 +1,9 @@
+{
+  "complete": true,
+  "at": "2026-11-02T10:15:05.275932+00:00",
+  "files": 10,
+  "logical_bytes": 77742835,
+  "allocated_bytes": 77758464,
+  "retained_sources_reverified": 8,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6458940  10000000 10000000           68711       0       0        \n"
+}

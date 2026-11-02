@@ -1,0 +1,25 @@
+{
+  "at": "2026-11-02T10:28:21.624051+00:00",
+  "account": "wangly",
+  "source_head": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+  "archive_files_removed": 20246,
+  "archive_logical_bytes": 1266247326,
+  "archive_allocated_bytes": 1327706112,
+  "temporary_hot_root_removed": true,
+  "guard_count": 8,
+  "original_s3_objects_deleted": 0,
+  "server_repository_updated": false,
+  "business_stopped": false,
+  "guard_manifest_publication_errors_resolved": 1,
+  "policy_blocks": 0,
+  "ext4": {
+    "files": 83,
+    "logical_bytes": 762089236,
+    "allocated_bytes": 762392576
+  },
+  "tmpfs": {
+    "files": 20173,
+    "logical_bytes": 581900925,
+    "allocated_bytes": 643072000
+  }
+}

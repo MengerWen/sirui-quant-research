@@ -1,0 +1,127 @@
+{
+  "schema": "storage-cleanup-metadata-index-v1",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "accounting-validation.json",
+      "bytes": 1268,
+      "sha256": "14972caec8f2b80ec04982310ff2f1baf3f5b56c42a91a8796b435de9622eb6f"
+    },
+    {
+      "path": "wangly-archive-batches-complete.json",
+      "bytes": 4852,
+      "sha256": "435adfd908e7c6c3192020e1b1237452ceb5289c12e45fcfc76d880d5d288534"
+    },
+    {
+      "path": "wangly-control-release-complete.json",
+      "bytes": 207,
+      "sha256": "997e897b567714bf26d501186e5c80f0b1445de975f77c6b83719e8c3f5df046"
+    },
+    {
+      "path": "wangly-execution-summary.json",
+      "bytes": 681,
+      "sha256": "4c017ae39c2cbe5f13fc0d5ff1711eca4abf84fa5ceac172af83f09e718aa2c5"
+    },
+    {
+      "path": "wangly-ext4-complete.json",
+      "bytes": 400,
+      "sha256": "a295dcaed3d641c59792437dc866a5e0ebb435a850f8d65175a20adb5aaa45d7"
+    },
+    {
+      "path": "wangly-final-receipt.json",
+      "bytes": 33053,
+      "sha256": "f54f932beb3ff710590eb41e6d0fb7847e580f1199d4c2d10158ef880a6a1cee"
+    },
+    {
+      "path": "wangly-guard-resources.json",
+      "bytes": 19858,
+      "sha256": "668e902976fd170557710a5d5044a0606be8d940aa075b39f369a54f9bd17884"
+    },
+    {
+      "path": "wangly-initial-state.json",
+      "bytes": 1882,
+      "sha256": "5ae3f23e55648bd2adc91476797b7df646e4f00519da9019830c4dfeedd9101a"
+    },
+    {
+      "path": "wangly-post-seal-snapshot.json",
+      "bytes": 920,
+      "sha256": "651964ab98ff50f82650c7369b5ea9cd138b07a8c4bd18885eeda15902761e06"
+    },
+    {
+      "path": "wangly-RESTORE.md",
+      "bytes": 1205,
+      "sha256": "bcd79cc0e98dc326bebb139aafed3e8f22de6cf03dea3d78484d7bcd0b614a40"
+    },
+    {
+      "path": "wangly-retained-items.json",
+      "bytes": 1751,
+      "sha256": "64eab88cf06e9280a4b43d9994a6e82f8b873fe268d8ad549c40b71d3de48789"
+    },
+    {
+      "path": "wenjie-archive-batches-complete.json",
+      "bytes": 2655,
+      "sha256": "def7675d9df0a2f88c5e0c12ce03b4765ddf9ac135cd6cbc3c2a735a61c606a0"
+    },
+    {
+      "path": "wenjie-business-after-cleanup.json",
+      "bytes": 691,
+      "sha256": "2022a8d2b0ce11b4280e951c8ddee073994bfd5c808b89775aada62ac28d1c49"
+    },
+    {
+      "path": "wenjie-control-release-complete.json",
+      "bytes": 205,
+      "sha256": "3c10781804da294f0b2348514d90639b7116b8e13cf0165781aa9dabe4241b49"
+    },
+    {
+      "path": "wenjie-execution-summary.json",
+      "bytes": 764,
+      "sha256": "18d3441601142c316b965ba7e9111f3af73bbcb7afe7ab431502d4e9e02e870e"
+    },
+    {
+      "path": "wenjie-final-receipt.json",
+      "bytes": 40051,
+      "sha256": "5aeeed1b752f581e64348f48fe064fb9ef5fe263acf660e249519babef788e96"
+    },
+    {
+      "path": "wenjie-guard-resources.json",
+      "bytes": 22502,
+      "sha256": "f2b126cc7fc120dd24a55dea475374aad44b2a340bec48d55d2543bb892d2a8a"
+    },
+    {
+      "path": "wenjie-initial-state.json",
+      "bytes": 2315,
+      "sha256": "bb3b284b3f091c487eee7879d8baa0799bbfe7e911063a15d74b8812621a41be"
+    },
+    {
+      "path": "wenjie-post-seal-snapshot.json",
+      "bytes": 991,
+      "sha256": "af2d08713340c30af8424b810190a31a535324664547a1715f212d6a779b447c"
+    },
+    {
+      "path": "wenjie-RESTORE.md",
+      "bytes": 1205,
+      "sha256": "bcd79cc0e98dc326bebb139aafed3e8f22de6cf03dea3d78484d7bcd0b614a40"
+    },
+    {
+      "path": "wenjie-retained-items.json",
+      "bytes": 990,
+      "sha256": "b142c3c437d9e7edd0e0c9ac4a5c334201b83d02c0f473fa2ffedd049f2eca72"
+    },
+    {
+      "path": "wenjie-rq-fixtures-complete.json",
+      "bytes": 7812,
+      "sha256": "4b0825ab0112ee8a27f376c4e4dcba494ee416be2823f7bcff20399f9dd842bc"
+    },
+    {
+      "path": "wenjie-worktree-complete.json",
+      "bytes": 1231,
+      "sha256": "2d36f1d5a222153b3501b2412f10c2694f584e27b1836c776244d43305215e33"
+    }
+  ],
+  "data_body_downloaded": false,
+  "local_transport_copies_removed": true
+}

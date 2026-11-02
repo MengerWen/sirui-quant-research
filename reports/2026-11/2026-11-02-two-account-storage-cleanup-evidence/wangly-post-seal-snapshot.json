@@ -1,0 +1,25 @@
+{
+  "account": "wangly",
+  "observed_at": "2026-11-02T10:30:48.813752+00:00",
+  "receipt_sha256": "f54f932beb3ff710590eb41e6d0fb7847e580f1199d4c2d10158ef880a6a1cee",
+  "s3_object_count": 64,
+  "s3_total_bytes": 231618125,
+  "s3_seal_matches": true,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5790484  10000000 10000000           68651       0       0        \n",
+  "control_logical_bytes": 107467,
+  "control_allocated_bytes": 143360,
+  "hot_staging_absent": true,
+  "control_files": [
+    "execution-summary.json",
+    "guard-resources.json",
+    "retained-items.json",
+    "final-receipt.json",
+    "ext4-complete.json",
+    "RESTORE.md",
+    "control-release-complete.json",
+    "initial-state.json",
+    "control-release-prepared.json",
+    "archive-batches-complete.json",
+    "final-live-state.json"
+  ]
+}

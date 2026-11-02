@@ -1,0 +1,28 @@
+{
+  "account": "wenjie",
+  "at": "2026-11-02T10:27:11.759157+00:00",
+  "retained": [
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+        "bytes": 14507794,
+        "etag": "\"3d651a42a6237f6575e7b214624a9bf8\"",
+        "modified": "Sat, 24 Oct 2026 19:10:16 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    },
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+        "bytes": 14507134,
+        "etag": "\"9c13bd2c0f0394e7ea16a004d443f142\"",
+        "modified": "Sat, 24 Oct 2026 19:13:36 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      }
+    }
+  ]
+}

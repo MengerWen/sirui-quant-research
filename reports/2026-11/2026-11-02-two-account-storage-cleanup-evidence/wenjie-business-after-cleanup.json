@@ -1,0 +1,13 @@
+{
+  "at": "2026-11-02T10:25:08.404587+00:00",
+  "signed_since509": 10,
+  "original_total_signed": 519,
+  "scope": "/sys/fs/cgroup/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+  "files": {
+    "cpu.stat": "usage_usec 33028600247\nuser_usec 31963289871\nsystem_usec 1065310375\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 29723\nnr_throttled 1906\nthrottled_usec 14354461\nnr_bursts 0\nburst_usec 0\n",
+    "memory.current": "18960121856\n",
+    "memory.peak": "41632288768\n",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0\n",
+    "cgroup.events": "populated 1\nfrozen 0\n"
+  }
+}

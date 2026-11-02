@@ -1,0 +1,139 @@
+{
+  "complete": true,
+  "at": "2026-11-02T10:21:11.368893+00:00",
+  "roots": [
+    "/tmp/wenjie-rq1m-memory-regression-r02",
+    "/tmp/wenjie-rq1m-memory-regression-r03",
+    "/tmp/wenjie-rq1m-memory-regression-r04",
+    "/tmp/wenjie-rq1m-memory-regression-r07",
+    "/tmp/wenjie-rq1m-memory-regression-r08",
+    "/tmp/wenjie-rq1m-memory-regression-r09"
+  ],
+  "files_deleted": 1837,
+  "links_deleted": 74,
+  "directories_deleted": 1049,
+  "logical_bytes": 78445069,
+  "allocated_bytes": 82771968,
+  "proof": [
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r02",
+      "guard_source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/rq1m-memory-regression-r02_20261102T021227Z_686e703993c24c7790f227785dfe452a.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r02-guard-proof.json",
+        "sha256": "807f91ce4b089f862adc7fa0d2f5a7e7e2db71d860a30bce7587d69daee7b213",
+        "bytes": 6422
+      },
+      "original_guard_sha256": "807f91ce4b089f862adc7fa0d2f5a7e7e2db71d860a30bce7587d69daee7b213",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T02:12:50.090391Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r02.log",
+        "sha256": "7106f5f2b1e684ebd6e325ecba2795a84db5763b6ab44708a7a5c94b69181bfb",
+        "bytes": 213
+      },
+      "synthetic_test_source_revision": "3d456456ca0646009551bfcfb201c47b27811772",
+      "test_source_sha256": "c4e8e510a4b18a14bbb581f238dd1a1799084ecf4b0c0ed42fd2e39589074838",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    },
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r03",
+      "guard_source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/rq1m-memory-regression-r03_20261102T023259Z_05456cb0f83f4d208f3c0716dc8874aa.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r03-guard-proof.json",
+        "sha256": "c517dc61b3b0d372c7aca1ab466bca4c3c03b2366967e48a7225ed2b157fa084",
+        "bytes": 6422
+      },
+      "original_guard_sha256": "c517dc61b3b0d372c7aca1ab466bca4c3c03b2366967e48a7225ed2b157fa084",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T02:33:22.094587Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r03.log",
+        "sha256": "70bc2db96f666ffc9e62544d072a3bbb2e17e0aa5f091b948b4895046fb7474b",
+        "bytes": 214
+      },
+      "synthetic_test_source_revision": "29f8c07087e543070e41d8a52155bf72341e1572",
+      "test_source_sha256": "66565139585ee164019adcb4803a67159aa73549257fc6178d7d8ba72f071be0",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    },
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r04",
+      "guard_source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/rq1m-memory-regression-r04_20261102T025913Z_043267ddeb1b4e55a4464a53c42290f9.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r04-guard-proof.json",
+        "sha256": "4ff698513e735c2a8dfc1d2fc2dafaf46f03cb3618c074883771847f879074f6",
+        "bytes": 6420
+      },
+      "original_guard_sha256": "4ff698513e735c2a8dfc1d2fc2dafaf46f03cb3618c074883771847f879074f6",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T02:59:34.423931Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r04.log",
+        "sha256": "1a0ccf5540e78c0659f0d8e27b3ccc1665b0b3996ff369ea6b7353400e4b808c",
+        "bytes": 214
+      },
+      "synthetic_test_source_revision": "b27a10b9291244a6ea2f9afe765a6b693872a15e",
+      "test_source_sha256": "ee37431f1177e5be621b3239e7f4fbf1a3df146ae41d357157a5916356f2f5af",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    },
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r07",
+      "guard_source": "/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r07_20261102T045001Z_82621d3ae44d4a98b3b26901f2a0d1ed.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r07-guard-proof.json",
+        "sha256": "89383361d2d96cb18cb169c04f04097f6d0a36892e1695e59a385d6ded73f720",
+        "bytes": 6623
+      },
+      "original_guard_sha256": "89383361d2d96cb18cb169c04f04097f6d0a36892e1695e59a385d6ded73f720",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T04:50:28.070263Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r07.log",
+        "sha256": "cfda5dd9a4c66e3777dc71684765b6c3e002b8e7b19ac19e3579980559106c9b",
+        "bytes": 214
+      },
+      "synthetic_test_source_revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+      "test_source_sha256": "d9d69ebc42d555b6474a71f054cbda57af88e4e64a1764a780e65e66f7381f33",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    },
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r08",
+      "guard_source": "/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r08_20261102T052626Z_681526bccada456284eab1982d5452ad.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r08-guard-proof.json",
+        "sha256": "938d51b31ed88977cf6b243bf69924525aabc5ec0ec44b0dc4e691b0b0738461",
+        "bytes": 6624
+      },
+      "original_guard_sha256": "938d51b31ed88977cf6b243bf69924525aabc5ec0ec44b0dc4e691b0b0738461",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T05:26:55.480612Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r08.log",
+        "sha256": "e3da5e1aef38fbe13c06ef8777a6e9e0ec0b0a2dbe0d017955f4cf05a240f1fa",
+        "bytes": 214
+      },
+      "synthetic_test_source_revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "test_source_sha256": "63a965af79a218c61b10e75788585423c2fe1441c094f53c7697655e76dcaea3",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    },
+    {
+      "root": "/tmp/wenjie-rq1m-memory-regression-r09",
+      "guard_source": "/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r09_20261102T060516Z_be91798b65a34c818f9054e0a08bfc38.json",
+      "guard": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/rq-regression-r09-guard-proof.json",
+        "sha256": "f33c0fd99e60b374b4b65419060c1d0e855644b5182668447e32d5e1cf68a4a9",
+        "bytes": 6628
+      },
+      "original_guard_sha256": "f33c0fd99e60b374b4b65419060c1d0e855644b5182668447e32d5e1cf68a4a9",
+      "exit_code": 0,
+      "end_ts": "2026-11-02T06:05:40.370897Z",
+      "log": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wenjie/memory-regression-r09.log",
+        "sha256": "2d0bb6e57fedda49af92ed5c0eee6a34d3284996fe17f3c3df8b994c04d0219c",
+        "bytes": 214
+      },
+      "synthetic_test_source_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "test_source_sha256": "5e09002e28180b6f87cf91823df89088ebfda10d6d205aea44b0fa36d5138224",
+      "synthetic_contract": "Client.get_price returns fixed open=10 high=11 low=9 close=10 volume=100 total_turnover=1000"
+    }
+  ]
+}

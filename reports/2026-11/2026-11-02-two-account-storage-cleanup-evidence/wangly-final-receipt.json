@@ -1,0 +1,840 @@
+{
+  "schema": "two-account-safe-cleanup-final-v1",
+  "account": "wangly",
+  "sealed_at": "2026-11-02T10:29:53.276769+00:00",
+  "summary": {
+    "at": "2026-11-02T10:28:21.624051+00:00",
+    "account": "wangly",
+    "source_head": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+    "archive_files_removed": 20246,
+    "archive_logical_bytes": 1266247326,
+    "archive_allocated_bytes": 1327706112,
+    "temporary_hot_root_removed": true,
+    "guard_count": 8,
+    "original_s3_objects_deleted": 0,
+    "server_repository_updated": false,
+    "business_stopped": false,
+    "guard_manifest_publication_errors_resolved": 1,
+    "policy_blocks": 0,
+    "ext4": {
+      "files": 83,
+      "logical_bytes": 762089236,
+      "allocated_bytes": 762392576
+    },
+    "tmpfs": {
+      "files": 20173,
+      "logical_bytes": 581900925,
+      "allocated_bytes": 643072000
+    }
+  },
+  "control_copy_cleanup": {
+    "at": "2026-11-02T10:29:51.130897+00:00",
+    "complete": true,
+    "files_deleted": 48,
+    "logical_bytes": 48240341,
+    "allocated_bytes": 48377856,
+    "retained_source_hashes_verified_before_delete": true
+  },
+  "initial_quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6534852  10000000 10000000           68718       0       0        \n",
+  "final_live_state": {
+    "repository_head": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+    "repository_clean": true,
+    "account": {
+      "name": "wangly",
+      "size": 289819207187,
+      "objects": 354370,
+      "objectHistogram": {
+        "BETWEEN_1024B_AND_1_MB": 146087,
+        "BETWEEN_1024_B_AND_64_KB": 100246,
+        "BETWEEN_10_MB_AND_64_MB": 5269,
+        "BETWEEN_128_MB_AND_512_MB": 106,
+        "BETWEEN_1_MB_AND_10_MB": 35600,
+        "BETWEEN_256_KB_AND_512_KB": 3581,
+        "BETWEEN_512_KB_AND_1_MB": 19759,
+        "BETWEEN_64_KB_AND_256_KB": 22501,
+        "BETWEEN_64_MB_AND_128_MB": 135,
+        "GREATER_THAN_512_MB": 4,
+        "LESS_THAN_1024_B": 167169
+      },
+      "objectsVersionsHistogram": {
+        "BETWEEN_1000_AND_10000": 0,
+        "BETWEEN_100_AND_1000": 0,
+        "BETWEEN_10_AND_100": 0,
+        "BETWEEN_2_AND_10": 0,
+        "GREATER_THAN_10000": 0,
+        "SINGLE_VERSION": 0,
+        "UNVERSIONED": 354370
+      },
+      "details": {
+        "versioning": false,
+        "versioningSuspended": false,
+        "locking": false,
+        "replication": false,
+        "tags": null,
+        "quota": {
+          "quota": 500000000000,
+          "size": 0,
+          "rate": 0,
+          "requests": 0,
+          "quotatype": "hard"
+        }
+      },
+      "prefixUsage": {
+        ".venvs": 5701454722,
+        ".venvs/": 0,
+        "_write_test": 0,
+        "build_snapshot_100ms.py": 16623,
+        "home": 0,
+        "home/": 0,
+        "outputs": 284099945429,
+        "outputs/": 0,
+        "read_day_parquet.py": 5896,
+        "scratch": 17784517,
+        "scratch/": 0
+      },
+      "created": "2026-07-13T10:39:32.326832512Z",
+      "access": {
+        "read": true,
+        "write": true
+      }
+    },
+    "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5790444  10000000 10000000           68649       0       0        \n",
+    "temporary_hot_root_absent": true,
+    "business_processes": []
+  },
+  "retained_items": [
+    {
+      "reason": "original reader/receipt contract has no accepted replacement for this exact object; retirement whitelist does not cover it",
+      "identity": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/qualification/factor-bank/old256/runs/2026-04-22/qualification-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-04-22/manifest.json",
+        "bytes": 103886148,
+        "etag": "\"5d54e03573b683e38a123255b8f2d368-1\"",
+        "modified": "Mon, 12 Oct 2026 13:50:28 GMT",
+        "uid": "1007",
+        "mode": "33204"
+      }
+    },
+    {
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank",
+      "reason": "Z5 old/new per-column comparison and full-regression acceptance are missing; new-v3 601 completed days alone does not satisfy retirement",
+      "progress": {
+        "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+        "sha256": "02dad97c680e0937e40c74e721acde458627daadb0fd21a3cc45477d277815e4",
+        "identity": {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+          "bytes": 5481,
+          "etag": "\"b11bfc02f02e732e31ea33f7d8bf45f2\"",
+          "modified": "Mon, 26 Oct 2026 04:02:58 GMT",
+          "uid": "1007",
+          "mode": "33152"
+        }
+      },
+      "historical_bytes_in_progress": 20122985327,
+      "fresh_whole_root_inventory_complete": false
+    }
+  ],
+  "new_s3_inventory_excluding_this_receipt": [
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/RESTORE.md",
+        "bytes": 1205,
+        "etag": "\"cd5341e64f1f3a627047cd097d403bdb\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "bcd79cc0e98dc326bebb139aafed3e8f22de6cf03dea3d78484d7bcd0b614a40"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/STORAGE_CLEANUP_20261102.json",
+        "bytes": 5334,
+        "etag": "\"af215bed2facbf4586e7ae653352b5ba\"",
+        "modified": "Mon, 02 Nov 2026 10:14:11 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "de27e496cdf0c37f09d4c4f5b72c24446afb74228f1db3055abe98e9c7b41ab7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/archive-batches-complete.json",
+        "bytes": 4852,
+        "etag": "\"bfa43e42fc82fd5077c06bb97f923540\"",
+        "modified": "Mon, 02 Nov 2026 10:21:11 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "435adfd908e7c6c3192020e1b1237452ceb5289c12e45fcfc76d880d5d288534"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/archive-batches.json",
+        "bytes": 137,
+        "etag": "\"b9e040c01224f848c2e20134a0856641\"",
+        "modified": "Mon, 02 Nov 2026 10:15:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b48ce4d6b3a31283c44988053b168f1e5a09b239507d6e1ca3a5a7a10384f0f8"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/archive-staging-release.json",
+        "bytes": 12511926,
+        "etag": "\"20acdbc824c3216bf3b433766fc4fa44\"",
+        "modified": "Mon, 02 Nov 2026 10:21:13 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "ed8af3c4b3185ccbb7cf03021decfdaca2f137bba6563c6bbcd3af0ef26fa566"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/cleanup-wangly-0-checked_20261102T101638Z_42002490cfac40b0ae6a23c6733d6cb6.json",
+        "bytes": 6659,
+        "etag": "\"fd14455f61a8b4a601226be510421c2d\"",
+        "modified": "Mon, 02 Nov 2026 10:16:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "309c51f8a91352419556b26f44a14b58306d9658a03a95ce417da1c9978e1e88"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/cleanup-wangly-1-checked_20261102T101648Z_a85f8c479f3841cfbb9fff34c32f4ed2.json",
+        "bytes": 7086,
+        "etag": "\"08ad8abe3637c8779e07e44e35826dc7\"",
+        "modified": "Mon, 02 Nov 2026 10:16:54 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "3b9bd0a7f31fb16cc628d4ebcffc281d764a65831489bb8c860b8fddedfa721e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/cleanup-wangly-2-checked_20261102T101654Z_7f2496eedc964262893a2af67363bff4.json",
+        "bytes": 7090,
+        "etag": "\"22bfc1157362dd87c64ed289847dab2c\"",
+        "modified": "Mon, 02 Nov 2026 10:16:58 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "2605682b2674352a1237bf7a9040f73852484092d1947da2f9a67afe2e5c4f58"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/cleanup-wangly-3-checked_20261102T101658Z_ea1b6d776dde482483612e40cf93bd9e.json",
+        "bytes": 7040,
+        "etag": "\"406e456d86ef1ea1890089aa8a8a914d\"",
+        "modified": "Mon, 02 Nov 2026 10:17:10 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "e491811ee65a9cfdadefbde3603aa71ac6c45fa3945eb4226999d38cb4de474a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/control-release-complete.json",
+        "bytes": 207,
+        "etag": "\"809ba5ffc2a3116ed0c6955bc81427b8\"",
+        "modified": "Mon, 02 Nov 2026 10:29:51 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "997e897b567714bf26d501186e5c80f0b1445de975f77c6b83719e8c3f5df046"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/control-release-prepared.json",
+        "bytes": 41667,
+        "etag": "\"8789cb2de923a2b7b1549a5fe0c7b43b\"",
+        "modified": "Mon, 02 Nov 2026 10:28:25 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "420724081aca72997a50efdd99ee41dc3d493d5436ab57d4a9d314d5c2a66a47"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"61a266e2695a7096a1c78f50e145e1ba\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "75aadd3518fd7b2b9f01f0ab5ff76da97bd245f7f8df21d643216dc466d693d4"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-guard-checked.log",
+        "bytes": 169,
+        "etag": "\"e442c4f928e2e1b3260f4439fa73b847\"",
+        "modified": "Mon, 02 Nov 2026 10:28:21 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "8ff1bd44946e7f3b5863c65d6ca76d8445356a9d61f04b26e207734610da2c98"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-guard.log",
+        "bytes": 382,
+        "etag": "\"796c7bdb6784130d4248dba6acecb8bf\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "fe1ccb44998fb75794d372dbae9a29df16b46bf9983d7bc09464c1154b470bef"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-manifest.json",
+        "bytes": 3540,
+        "etag": "\"0f56c386d02870c335e68be014c2e51f\"",
+        "modified": "Mon, 02 Nov 2026 10:17:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "8f1717c38e1be8cceeb987e3e07e1cc72f72a669c1907c87b92e6716e069b0b1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-prepared.json",
+        "bytes": 4476,
+        "etag": "\"149e9014626de0b2aa83a37b5aea51fd\"",
+        "modified": "Mon, 02 Nov 2026 10:17:49 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "bc8b71480a484c0214c980c3173728dfdccec3ac52010d8057b29f9ab544409c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-readback-manifest.json",
+        "bytes": 3549,
+        "etag": "\"1b9487ddf907ab5b9ecc213205f14aae\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "e69dd83f21355514b98e2e7f91a573aa9fc6d5ed4e8ce33f314df6ce98678b88"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"2873e3807f822cfc319a172628a40f14\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "77b65bff7b03ef31ef4adfcf607a4c6d4388a923132a43dbd2e0c8fe941e64a1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-restore-guard.log",
+        "bytes": 231,
+        "etag": "\"db813c1f84a99bc95caf90ca3f7c786f\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "073e5f04312b8a34ce3c26b4eabe58fd8fe4f3d1ad3f5c45066c593c2db619e6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-selection.json",
+        "bytes": 4461,
+        "etag": "\"8b0b769a4e5acc9be053d781f733f99f\"",
+        "modified": "Mon, 02 Nov 2026 10:17:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "0d22530d2bd17cd548d2826253bdee3b709899e4982ce5529f9a1a7119e50746"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027-spec.json",
+        "bytes": 1330,
+        "etag": "\"0fc397d29c5b4c5976e0f8639547672b\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5c51ba12824cf8ca544cfc9d338e093fbaf9ec6fd55c562957a6bb3501d7245a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/duplicates-wangly-szse-z3-speed-20261027.zip",
+        "bytes": 17572838,
+        "etag": "\"15e8644ab31ce0c3d3379ed257d27fed\"",
+        "modified": "Mon, 02 Nov 2026 10:17:48 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "287f0d3b6cdf54c59ee5ea303ac347c7d05c83d984b326df7d5fbeb0c6095cd6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/execution-summary.json",
+        "bytes": 681,
+        "etag": "\"edf8cba42065336c437452e178d5ee0c\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "4c017ae39c2cbe5f13fc0d5ff1711eca4abf84fa5ceac172af83f09e718aa2c5"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/ext4-complete.json",
+        "bytes": 400,
+        "etag": "\"b61de9e7752e9d3dfd6fb66b96b87592\"",
+        "modified": "Mon, 02 Nov 2026 10:15:05 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a295dcaed3d641c59792437dc866a5e0ebb435a850f8d65175a20adb5aaa45d7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/ext4-prepared.json",
+        "bytes": 9030,
+        "etag": "\"4e3434ecbc8d0187333c4e706c47bdac\"",
+        "modified": "Mon, 02 Nov 2026 10:14:11 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "c71461bf8d3a812d98d4d3646811fc2f1adf0ea957c6d13f10a6fdec3881f5d0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/final-live-state.json",
+        "bytes": 1911,
+        "etag": "\"747981d4e943603ccff459650f1be901\"",
+        "modified": "Mon, 02 Nov 2026 10:29:51 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "e17088ef45e6c6c0a709814fbedaad82b776d9419d4235b0812ea36d4d41ed96"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/guard-resources.json",
+        "bytes": 19858,
+        "etag": "\"094b31f215fe9a68a41cd6e2f86d5200\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "668e902976fd170557710a5d5044a0606be8d940aa075b39f369a54f9bd17884"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/initial-state.json",
+        "bytes": 1882,
+        "etag": "\"5046a85618a3eccf20df0ee5bb32a533\"",
+        "modified": "Mon, 02 Nov 2026 10:14:08 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5ae3f23e55648bd2adc91476797b7df646e4f00519da9019830c4dfeedd9101a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"4280b997ee3a377bf172bd2398fd9d23\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "6dd4bed7bb3a83e3a69b95eac764a853d1a809c19c28b21b59b00e3470efe89c"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-guard-checked.log",
+        "bytes": 380,
+        "etag": "\"2585ee9ca6ea8106d7b4164167f1c73c\"",
+        "modified": "Mon, 02 Nov 2026 10:28:22 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "92f01530634b5bbcc8ef6b0cbce59559a0a6217a626e52e13381e3eac9f90a04"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-manifest.json",
+        "bytes": 8545,
+        "etag": "\"c99108afdaf6f9883c68e449fb348519\"",
+        "modified": "Mon, 02 Nov 2026 10:17:55 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "641b8d604529b908256e60e5c85ac258a60bebb77c084f0baf7f8db044655803"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-prepared.json",
+        "bytes": 10832,
+        "etag": "\"4250df1cad67fe0b381762f4063dc4d1\"",
+        "modified": "Mon, 02 Nov 2026 10:17:57 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "41d7cb86ac9485bbd70f6089d13e343f713b2cca46caf392d321f079421939d0"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-readback-manifest.json",
+        "bytes": 8554,
+        "etag": "\"369409ecdab3abbb607fffacd21c80f7\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "b69777631ac28e7337b04b8c7a4848c30c4f3e11a6cff0529e41ebe764ce5439"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"68f2e512de5e3876ff3dae12c5bc16d2\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "2fb7d6d83f25a2385bc89886fc2926b1f64938b51308bbcbc8debcde153a728a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-restore-guard.log",
+        "bytes": 219,
+        "etag": "\"d1078f47e211e8b6459bab45db65e117\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "c3c47fcf5bfe82424f1e134a61e6510f80580968ee8b3cf346898608634c2c54"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-selection.json",
+        "bytes": 11936,
+        "etag": "\"b138ff4cbaf2aa0fe408efc1d501d515\"",
+        "modified": "Mon, 02 Nov 2026 10:17:55 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "ea51df1ae49d7f2c93ac6a3eb5b0c307074a61ffa33601624ee8a6b7c5a2aad2"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs-spec.json",
+        "bytes": 939,
+        "etag": "\"7c2a38aa3d2812e52cd81221ee3d5b99\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "44c6f0516dbf03fa52b0c9b3e44349636283d0a295526d05af1aeea235314c99"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-r05-control-logs.zip",
+        "bytes": 24084396,
+        "etag": "\"2ff13693faa52cb9ad2aa03fb3447e34\"",
+        "modified": "Mon, 02 Nov 2026 10:17:55 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "aff555b41516a034e98cc1cfb0c722b4db2465e5ae87d876c8db5aa00638457e"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"8bcaee5f38a76702994d80f40df12a00\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "bf34e1a3a28cfafe8824bf5362e655e9410beec1eff6e2ec4d69847fa00fea10"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-guard-checked.log",
+        "bytes": 379,
+        "etag": "\"108af339d36e11da9e36fb823d103ac7\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "63d1e39e1536a5654be28da413ab543532c928fce4cc4650495952b5f280052a"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-manifest.json",
+        "bytes": 16788,
+        "etag": "\"9049cf9983cfc76411fb4ac5701ec109\"",
+        "modified": "Mon, 02 Nov 2026 10:17:51 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "977d2e8cb6cbc0cd5599e80c0e3de3f9e39ca2dad99a86736798ffb2a8e34140"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-prepared.json",
+        "bytes": 20796,
+        "etag": "\"c272bf4c6015bcc9cdb580441c32cd5d\"",
+        "modified": "Mon, 02 Nov 2026 10:17:54 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "8c2a7ec2b8c1f1edb97cada58b30604aed1ce4ed90524d960b35f50bb7be7745"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-readback-manifest.json",
+        "bytes": 16797,
+        "etag": "\"0c97075bf38da14641d4f7e0d8bc9fd9\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "49c47d37e351dc7380d7f45a143b31d84c18ec83744baf8f8dac865ac28d46a1"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"d0ea3d8cd232c39da40e4734a7cb60f4\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "54f0dc56c591b03d0afa7554dd64f3ce1c99d7499fd8d71e666412fe7f4a7967"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-restore-guard.log",
+        "bytes": 218,
+        "etag": "\"2b3d7ee82769803b5a3f3c1f4a2b72a0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "d2a93e5d70a8789d5900251381e069150586f36980bd5f7d020b4aba022147f7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-selection.json",
+        "bytes": 24630,
+        "etag": "\"784f55addf9758d5b34ec8c3be8deb3c\"",
+        "modified": "Mon, 02 Nov 2026 10:17:51 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "cf4eaf3bcc37ec6caa48d2098c56e01bd307b99117bf582c2cd70861a4126b21"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs-spec.json",
+        "bytes": 1651,
+        "etag": "\"e5b712e67293ce591861edc08cc59c6f\"",
+        "modified": "Mon, 02 Nov 2026 10:28:23 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "2b4541db9ed6c91483a8b320be9fddcbf9a5593436ffb9a2da629024ff95cf76"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-control-logs.zip",
+        "bytes": 47089707,
+        "etag": "\"9ca1fc93ffe30cc1444e4f02bda053e0\"",
+        "modified": "Mon, 02 Nov 2026 10:17:51 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "de663b92e7dce4378c29f7cb66b45640c94feace94ad75af7f052024cb8089eb"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-guard-checked.json",
+        "bytes": 183,
+        "etag": "\"0105a1e5df56fbcfaea1152b95f5f105\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "30c17f6a4fe1e475e9516e553c44522862c390e0fec4a9d82f81727fd55eeaaa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-guard-checked.log",
+        "bytes": 376,
+        "etag": "\"d4371594ddbe84a010828b26b4cc33e0\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "71bb2cdf759623f91935f60e5c268f124daf443d402fba97dc2fe3eb040db974"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-manifest.json",
+        "bytes": 7463339,
+        "etag": "\"d50a53e1824813bcf1a62e90582c5d8d\"",
+        "modified": "Mon, 02 Nov 2026 10:18:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "16204c452f1f707ec455b624bf3baf58f5ede6066fcfaa5e2729925e10481b6b"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-prepared.json",
+        "bytes": 8297485,
+        "etag": "\"b598f6d373a102369947deafc0aa1bbf\"",
+        "modified": "Mon, 02 Nov 2026 10:18:07 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5315818ecf4119d0750ab9c8c5cca29a4a57d25726532221de7be2b2676db73f"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-readback-manifest.json",
+        "bytes": 7463348,
+        "etag": "\"cb979a1a1a40db55774708c4cf07f325\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "1b395c6e9dac9e12e82ac19de0ce1183f797ed5711d0a9653f7c434dc5cba650"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-restore-guard.json",
+        "bytes": 175,
+        "etag": "\"b95dfa1adfe4124afd02f7a0760c650a\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "e38142a3e4ee94a310e00f328018bdf6fa161a17f090d1ed9f49cf0e7b0c433d"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-restore-guard.log",
+        "bytes": 212,
+        "etag": "\"4e40ef4076e5bbd89de1b2a289db99fb\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "5deb3347861983dd2d6e6cc3f3a29cbff3b7ddcf038971910fac9fc76a77a652"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-selection.json",
+        "bytes": 10861259,
+        "etag": "\"42fcf93bb6bf54967c9a9cbaa42a5775\"",
+        "modified": "Mon, 02 Nov 2026 10:18:01 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "c45bfdea80a9463fb72a447477151488841826608b5fa20e74e94806c74a4da6"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot-spec.json",
+        "bytes": 1435747,
+        "etag": "\"437706b018f8c9706087c40d560df0ed\"",
+        "modified": "Mon, 02 Nov 2026 10:28:24 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "c07c61c23906d7c0b6b3fd3d3f8dc4c45ae8d1eae7c4c055adec4a6340168c21"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/production-v3-hot.zip",
+        "bytes": 94518042,
+        "etag": "\"7795e6a8f8142377fcd816b935ba37e2\"",
+        "modified": "Mon, 02 Nov 2026 10:18:00 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a1a2af4eaf14169bb795cb93ee0921c7832bf4bb0bea04e1eb0c6cb698eaf9d7"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/restore-wangly-0_20261102T101749Z_c510024889c341c9930dbbced0d73192.json",
+        "bytes": 6890,
+        "etag": "\"cef0d493383cc11fc3bc35e44b00a529\"",
+        "modified": "Mon, 02 Nov 2026 10:17:49 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "7c394f5f6bd7bda3e3fa8a099c7ed26fac094e0a30a90d846f1d047274c88083"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/restore-wangly-1_20261102T101751Z_a8c84b2114674f6b9f4ade5b09f95604.json",
+        "bytes": 6833,
+        "etag": "\"1baafd8c66c18ec3e8024626370a51df\"",
+        "modified": "Mon, 02 Nov 2026 10:17:54 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a5f08431500d003a72e74d0be88bd88f958b252f3fe325b08fcc0c439adb8f07"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/restore-wangly-2_20261102T101755Z_ed87a109682f494bad66b05beb888b6f.json",
+        "bytes": 6840,
+        "etag": "\"521e81a1d9c312c6f794b14671ed0358\"",
+        "modified": "Mon, 02 Nov 2026 10:17:57 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "a3c1b40ed642592b73a1f5907531316e4bfd426111e3283cd026740d8713c7fa"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/restore-wangly-3_20261102T101802Z_0311f001e1464cb18619fd17bf618a9b.json",
+        "bytes": 6810,
+        "etag": "\"dc1daab1fe881d15efcac6a6599363bf\"",
+        "modified": "Mon, 02 Nov 2026 10:18:05 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "3da1751619cddf99803481366d09edad125057e4b73dca7596bc1150bf1398ab"
+    },
+    {
+      "identity": {
+        "key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/retained-items.json",
+        "bytes": 1751,
+        "etag": "\"2b8126d13a986a8c72cddb8c55bc9f14\"",
+        "modified": "Mon, 02 Nov 2026 10:27:11 GMT",
+        "uid": "1007",
+        "mode": "33152"
+      },
+      "sha256": "64eab88cf06e9280a4b43d9994a6e82f8b873fe268d8ad549c40b71d3de48789"
+    }
+  ],
+  "new_s3_other_bytes": 231585072,
+  "final_receipt_key": "outputs/sirui/storage-cleanup/2026-11-02-exact-files-01a19b08/wangly/final-receipt.json",
+  "final_receipt_bytes": 33053,
+  "new_s3_total_bytes": 231618125,
+  "removed_s3_bytes": 0,
+  "net_s3_bytes_added": 231618125,
+  "control_files_retained_bytes_before_this_receipt": 74414,
+  "review_date": "2026-11-09",
+  "scope": "exact original target files only; all task-local staging released; original scientific sources retained where gates are missing"
+}

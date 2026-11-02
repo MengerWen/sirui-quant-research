@@ -1,0 +1,785 @@
+{
+  "account": "wenjie",
+  "guards": [
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-code-archive_20261102T102410Z_4a8f1e566d4e47cf99d236a61b46e706.json",
+      "name": "cleanup-code-archive",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-code-archive-cbd6b5de.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.7375492896505047,
+        "cpu_system_seconds": 0.049954,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.745974,
+        "cpu_user_seconds": 0.69602,
+        "io_read_bytes": 0,
+        "io_read_operations": 29249,
+        "io_write_bytes": 516096,
+        "io_write_operations": 5278,
+        "memory_current_end_bytes": 16809984,
+        "memory_peak_bytes": 40574976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.011422572657466
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 29817081856
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-code-bundle-verify_20261102T102409Z_72438e9df3eb4a1a8bec23221f36df88.json",
+      "name": "cleanup-code-bundle-verify",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-code-bundle-verify-e05552c1.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.008492296471020266,
+        "cpu_system_seconds": 0.003073,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.004319,
+        "cpu_user_seconds": 0.001247,
+        "io_read_bytes": 131072,
+        "io_read_operations": 3098,
+        "io_write_bytes": 8192,
+        "io_write_operations": 5,
+        "memory_current_end_bytes": 10481664,
+        "memory_peak_bytes": 11845632,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5085785705596209
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 29504540672
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-code-checkout-restore_20261102T102417Z_5017170ba9fe46a3a02fe0814d1cbefb.json",
+      "name": "cleanup-code-checkout-restore",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-code-checkout-restore-f2c38caa.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.18167022503586935,
+        "cpu_system_seconds": 0.020928,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.092752,
+        "cpu_user_seconds": 0.071824,
+        "io_read_bytes": 0,
+        "io_read_operations": 82,
+        "io_write_bytes": 8192,
+        "io_write_operations": 2347,
+        "memory_current_end_bytes": 41107456,
+        "memory_peak_bytes": 61476864,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5105514675378799
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 29749657600
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-code-history-restore_20261102T102411Z_e9b389c880074f719f2ac5c2841d6dbe.json",
+      "name": "cleanup-code-history-restore",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-code-history-restore-a1a7c9b1.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.8952526497970205,
+        "cpu_system_seconds": 0.169959,
+        "cpu_throttled_seconds": 0.000595,
+        "cpu_usage_seconds": 4.490628,
+        "cpu_user_seconds": 4.32067,
+        "io_read_bytes": 10424320,
+        "io_read_operations": 384952,
+        "io_write_bytes": 8192,
+        "io_write_operations": 225348,
+        "memory_current_end_bytes": 324362240,
+        "memory_peak_bytes": 404238336,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.016045471653342
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 30944198656
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-code-source-restore_20261102T102418Z_aebdc453da8a419e9b52815c0f1e0484.json",
+      "name": "cleanup-code-source-restore",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-code-source-restore-825b2530.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.5145662398293053,
+        "cpu_system_seconds": 0.029069,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.263268,
+        "cpu_user_seconds": 0.2342,
+        "io_read_bytes": 0,
+        "io_read_operations": 4616,
+        "io_write_bytes": 8192,
+        "io_write_operations": 1423,
+        "memory_current_end_bytes": 39116800,
+        "memory_peak_bytes": 58433536,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5116309225559235
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 29847126016
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wenjie-0-checked_20261102T101638Z_4737b3e4bea24e8fa2e551111713d761.json",
+      "name": "cleanup-wenjie-0-checked",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-wenjie-0-checked-3d7f1c07.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.6234557385628986,
+        "cpu_system_seconds": 0.114923,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.631603,
+        "cpu_user_seconds": 0.516679,
+        "io_read_bytes": 0,
+        "io_read_operations": 1423,
+        "io_write_bytes": 8192,
+        "io_write_operations": 5,
+        "memory_current_end_bytes": 10764288,
+        "memory_peak_bytes": 39276544,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.0130679067224264
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 26370879488
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wenjie-1-checked_20261102T101648Z_573df925b4184d5b80d2c592f7361667.json",
+      "name": "cleanup-wenjie-1-checked",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-cleanup-wenjie-1-checked-fac496aa.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.6819558670284034,
+        "cpu_system_seconds": 0.033907,
+        "cpu_throttled_seconds": 0.000928,
+        "cpu_usage_seconds": 0.349038,
+        "cpu_user_seconds": 0.315131,
+        "io_read_bytes": 0,
+        "io_read_operations": 657,
+        "io_write_bytes": 20480,
+        "io_write_operations": 79,
+        "memory_current_end_bytes": 18411520,
+        "memory_peak_bytes": 37707776,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5118190441280603
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 26354335744
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wenjie-0_20261102T101724Z_6adc322f9f934177832ea84b394a0a20.json",
+      "name": "restore-wenjie-0",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-restore-wenjie-0-b520b9ad.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.7872049170379158,
+        "cpu_system_seconds": 0.292789,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.584982,
+        "cpu_user_seconds": 1.292192,
+        "io_read_bytes": 0,
+        "io_read_operations": 1783,
+        "io_write_bytes": 8192,
+        "io_write_operations": 193,
+        "memory_current_end_bytes": 489279488,
+        "memory_peak_bytes": 528035840,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.013430004939437
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 26874699776
+      }
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wenjie-1_20261102T101728Z_5f0f64bdbf34497bb265242dbb7a4445.json",
+      "name": "restore-wenjie-1",
+      "git_revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+      "scope_unit": "guard-restore-wenjie-1-2aebb4d7.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.4863128126579584,
+        "cpu_system_seconds": 0.036951,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.248734,
+        "cpu_user_seconds": 0.211783,
+        "io_read_bytes": 0,
+        "io_read_operations": 485,
+        "io_write_bytes": 8192,
+        "io_write_operations": 32,
+        "memory_current_end_bytes": 71114752,
+        "memory_peak_bytes": 90431488,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5114691480994225
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 26955853824
+      }
+    }
+  ],
+  "limits": {
+    "cpu_quota": "100%",
+    "memory_max_bytes": 2147483648,
+    "nice": 19,
+    "io_class": 3
+  }
+}

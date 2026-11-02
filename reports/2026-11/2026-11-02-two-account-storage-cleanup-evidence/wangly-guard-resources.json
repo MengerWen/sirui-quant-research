@@ -1,0 +1,699 @@
+{
+  "account": "wangly",
+  "guards": [
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wangly-0-checked_20261102T101638Z_42002490cfac40b0ae6a23c6733d6cb6.json",
+      "name": "cleanup-wangly-0-checked",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-cleanup-wangly-0-checked-411e3c96.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.2497730666390105,
+        "cpu_system_seconds": 0.026904,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.127571,
+        "cpu_user_seconds": 0.100667,
+        "io_read_bytes": 4096,
+        "io_read_operations": 427,
+        "io_write_bytes": 8192,
+        "io_write_operations": 4,
+        "memory_current_end_bytes": 10489856,
+        "memory_peak_bytes": 38817792,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5107476226985455
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 8912637952
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wangly-1-checked_20261102T101648Z_a85f8c479f3841cfbb9fff34c32f4ed2.json",
+      "name": "cleanup-wangly-1-checked",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-cleanup-wangly-1-checked-e2ef76f1.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.9136662738971066,
+        "cpu_system_seconds": 0.282752,
+        "cpu_throttled_seconds": 0.00127,
+        "cpu_usage_seconds": 5.497966,
+        "cpu_user_seconds": 5.215215,
+        "io_read_bytes": 893222912,
+        "io_read_operations": 9298,
+        "io_write_bytes": 49152,
+        "io_write_operations": 1109,
+        "memory_current_end_bytes": 503369728,
+        "memory_peak_bytes": 531771392,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.017477231100202
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 9369366528
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wangly-2-checked_20261102T101654Z_7f2496eedc964262893a2af67363bff4.json",
+      "name": "cleanup-wangly-2-checked",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-cleanup-wangly-2-checked-03f2f4ae.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.7956395493151244,
+        "cpu_system_seconds": 0.128701,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 2.796022,
+        "cpu_user_seconds": 2.667321,
+        "io_read_bytes": 333135872,
+        "io_read_operations": 5270,
+        "io_write_bytes": 32768,
+        "io_write_operations": 565,
+        "memory_current_end_bytes": 200712192,
+        "memory_peak_bytes": 229306368,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.5141817703843117
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 9519550464
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/cleanup-wangly-3-checked_20261102T101658Z_ea1b6d776dde482483612e40cf93bd9e.json",
+      "name": "cleanup-wangly-3-checked",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-cleanup-wangly-3-checked-45e9cafa.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.983192563657564,
+        "cpu_system_seconds": 0.911189,
+        "cpu_throttled_seconds": 0.009316,
+        "cpu_usage_seconds": 11.330469,
+        "cpu_user_seconds": 10.41928,
+        "io_read_bytes": 2940928,
+        "io_read_operations": 491092,
+        "io_write_bytes": 14942208,
+        "io_write_operations": 80821,
+        "memory_current_end_bytes": 114360320,
+        "memory_peak_bytes": 231968768,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 11.524160595610738
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 9683279872
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wangly-0_20261102T101749Z_c510024889c341c9930dbbced0d73192.json",
+      "name": "restore-wangly-0",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-restore-wangly-0-77b5a9fe.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.40094159693454323,
+        "cpu_system_seconds": 0.039998,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.204996,
+        "cpu_user_seconds": 0.164997,
+        "io_read_bytes": 0,
+        "io_read_operations": 448,
+        "io_write_bytes": 8192,
+        "io_write_operations": 12,
+        "memory_current_end_bytes": 46088192,
+        "memory_peak_bytes": 87605248,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 0.5112864356487989
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 9680629760
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wangly-1_20261102T101751Z_a8c84b2114674f6b9f4ade5b09f95604.json",
+      "name": "restore-wangly-1",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-restore-wangly-1-8662520c.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.743724160717353,
+        "cpu_system_seconds": 0.222059,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.495885,
+        "cpu_user_seconds": 1.273826,
+        "io_read_bytes": 0,
+        "io_read_operations": 1551,
+        "io_write_bytes": 8192,
+        "io_write_operations": 129,
+        "memory_current_end_bytes": 458006528,
+        "memory_peak_bytes": 505704448,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.011343827471137
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 10181484544
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wangly-2_20261102T101755Z_ed87a109682f494bad66b05beb888b6f.json",
+      "name": "restore-wangly-2",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-restore-wangly-2-d32f390b.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.8044559473864732,
+        "cpu_system_seconds": 0.125028,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.812145,
+        "cpu_user_seconds": 0.687116,
+        "io_read_bytes": 0,
+        "io_read_operations": 1071,
+        "io_write_bytes": 8192,
+        "io_write_operations": 69,
+        "memory_current_end_bytes": 249184256,
+        "memory_peak_bytes": 280821760,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.0095580779016018
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 10444271616
+      }
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261102-01a19b08/guard-output/algobench/reports/guard/restore-wangly-3_20261102T101802Z_0311f001e1464cb18619fd17bf618a9b.json",
+      "name": "restore-wangly-3",
+      "git_revision": "f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e",
+      "scope_unit": "guard-restore-wangly-3-afa9cbd0.scope",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.9644052192104434,
+        "cpu_system_seconds": 0.355826,
+        "cpu_throttled_seconds": 0.00084,
+        "cpu_usage_seconds": 3.388197,
+        "cpu_user_seconds": 3.032372,
+        "io_read_bytes": 0,
+        "io_read_operations": 110980,
+        "io_write_bytes": 8192,
+        "io_write_operations": 35913,
+        "memory_current_end_bytes": 675717120,
+        "memory_peak_bytes": 725188608,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.5132503770291805
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 11285569536
+      }
+    }
+  ],
+  "limits": {
+    "cpu_quota": "100%",
+    "memory_max_bytes": 2147483648,
+    "nice": 19,
+    "io_class": 3
+  }
+}

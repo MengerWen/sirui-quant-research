@@ -1,0 +1,34 @@
+{
+  "at": "2026-11-02T10:26:28.626706+00:00",
+  "worktree_removed": "/tmp/wenjie-sse-formal-17e9a303-20261029-01a18845",
+  "head": "17e9a30313398c4799b308644e207b0b60343889",
+  "files_deleted": 1420,
+  "logical_bytes": 23975481,
+  "allocated_bytes": 26943488,
+  "source_archive": [
+    {
+      "key": "outputs/sirui/code-archives/2026-11-02/storage-cleanup-01a19b08/worktree-source.zip",
+      "bytes": 5741937,
+      "sha256": "a12bcfa7393ec6e239870c59a5749df699188f23143303ea0de609fb0945d1a7"
+    },
+    {
+      "key": "outputs/sirui/code-archives/2026-11-02/storage-cleanup-01a19b08/worktree-source-manifest.json",
+      "bytes": 503863,
+      "sha256": "18b0e90c4ebe6d3cf0bbf333022e8eb576fe7c37f623bb41ae62c016188ebf87"
+    }
+  ],
+  "history_bundle": {
+    "identity": {
+      "key": "outputs/sirui/code-archives/2026-10-29/sse60-preformal/sse60.git.bundle",
+      "bytes": 307512509,
+      "etag": "\"cbc3ed39dc307bf12420052fac81879e\"",
+      "modified": "Thu, 29 Oct 2026 14:54:30 GMT",
+      "uid": "1005",
+      "mode": "33152"
+    },
+    "sha256": "948e4f595ae6bf2388a7ed4b1c11aacf71ff507649f7b54d83a5831a5880a96e",
+    "existing": true,
+    "staged_bytes": 307512509
+  },
+  "history_and_source_restore_verified": true
+}
