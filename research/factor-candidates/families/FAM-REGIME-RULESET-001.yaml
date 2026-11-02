@@ -175,6 +175,12 @@ review:
   verdict: pass
   comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- round: 7
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第2.4节删除04，退市整理字段缺按时点来源；保留02、03、06，06按沪3.3.13/6.6第1项、深3.3.15第1项重算验收后再推进computed，当前保持reviewed。
+  commit: 6bbc82033fd0901a8e00ba7022b805ffa474e477
 status: reviewed
 variants:
 - variant_id: VAR-REGIME-RULESET-001-01
@@ -210,6 +216,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 退市整理状态没有可核实的按时点来源；退市整理期的涨跌幅由 06 按实际涨跌停价覆盖（用户 2026-11-02）
 - variant_id: VAR-REGIME-RULESET-001-05
   family_id: FAM-REGIME-RULESET-001
   definition: 按证券和交易日读取09:35前已知且已生效的规则版本，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。

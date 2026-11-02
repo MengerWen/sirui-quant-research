@@ -297,8 +297,8 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-FLOAT-SUPPLY-001 | 已知流通供给规模 | A | reviewed | control | stock | C0 |
-| FAM-TICK-DISCRETENESS-001 | 相对最小报价单位 | A | reviewed | control | stock | C0 |
+| FAM-FLOAT-SUPPLY-001 | 已知流通供给规模 | A | computed | control | stock | C0 |
+| FAM-TICK-DISCRETENESS-001 | 相对最小报价单位 | A | computed | control | stock | C0 |
 
 ### DIM-FLOAT-SUPPLY · 解禁、减持、发行与新增可交易供给
 
@@ -508,7 +508,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-REGIME-LISTINGAGE-001 | 上市阶段与可用交易历史 | A | reviewed | control | stock | C0 |
+| FAM-REGIME-LISTINGAGE-001 | 上市阶段与可用交易历史 | A | computed | control | stock | C0 |
 | FAM-REGIME-REOPEN-001 | 停牌后价格发现重启状态 | A | reviewed | control | stock | C0 |
 | FAM-REGIME-RULESET-001 | 交易规则类别与生效版本 | A | reviewed | control | stock | C0 |
 

@@ -1,0 +1,191 @@
+{
+  "date": "2026-11-02",
+  "initial_head": "437afa20b2b65e369494751c42aea0b9c9404f84",
+  "initial_other_dirty": " M docs/trading-rules.md\n?? PLAN/2026-11-02-factor-candidates-round8.md\n?? PLAN/2026-11-02-subtitle-background-translation.md\n?? reports/2026-09/2026-09-21-end-to-end-leakage-audit-evidence/\n?? reports/2026-10/2026-10-29-signal-horizon-decay-evidence/stages-r01.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-decay-evidence/stages-r02.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-decay-evidence/transfer-r02.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/coverage-fill-r01.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/coverage-fill-r02.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-r01.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-r02-guard-pointer.txt\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-r02.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/industry-r03-guard-pointer.txt\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/integration-r01.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/unit-r01.log.json\n?? reports/2026-10/2026-10-29-signal-horizon-followup-evidence/unit-r02.log.json\n?? reports/2026-10/2026-10-29-wangly-storage-audit-evidence/\n?? reports/2026-10/2026-10-30-wangly-storage-audit.md\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r01.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r02.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r03.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r04.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r05.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r06.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress-r07.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/apply-progress.jsonl\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/fetch-helper-closeout.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/fetch-r02-closeout.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/initial-state.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r01.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r01.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r02.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r02.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r03.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r03.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r05.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/linux-tests-r05.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-apply-revision.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-apply-revision.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-budget-revision.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-budget-revision.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-checkout.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-checkout.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/maintenance-sparse-checkout.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/prepare-r01.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/prepare-r01.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/runtime-preparation.stderr.txt\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/s3-before.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/server-github-fetch-diagnostic.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/server-test-temp-review.json\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/summary-budget-precheck.jsonl\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/telemetry-sample-profile.jsonl\n?? reports/2026-10/2026-10-30-wangly-storage-cleanup-evidence/telemetry-sample-profile.stderr.txt\n?? reports/2026-11/2026-11-01-sse-factor-production-evidence/progress.json\n?? research/factor-candidates/reviews/2026-11-02-round7-claude-review.md\n",
+  "model": {
+    "timestamp": "2026-11-02T10:08:21.610Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "review_commit": "6bbc82033fd0901a8e00ba7022b805ffa474e477",
+  "rules_commit": "8ee7c355e68c75aeb06297ce516061da449d0ad2",
+  "protected_blobs": {
+    "research/factor-candidates/README.md": "367c83155080e07c7b2e28448990a8c242250538",
+    "PLAN/factor_preregister_candidates_batch1_v1.yaml": "1ca01d819820a023aca19831250b939557ecf0d0",
+    "PLAN/factor_preregister_candidates_batch1c_v1.yaml": "696470641f2ab073e0a2ead8bc17492e72d514a0"
+  },
+  "artifacts": {
+    "local_root": "D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d",
+    "budget_bytes": 67108864,
+    "budget_files": 3000,
+    "consumer": "本轮测试和有界核对/运行凭证；正式材料Git与S3",
+    "expiry": "测试载荷验收后释放，回执/报告保留到审核，2026-11-03复查"
+  },
+  "commits": [
+    "6bbc82033fd0901a8e00ba7022b805ffa474e477",
+    "8ee7c355e68c75aeb06297ce516061da449d0ad2"
+  ],
+  "tests": [
+    {
+      "stage": "A",
+      "receipt": {
+        "started_at": "2026-11-02T10:18:47.236629+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round8-20261102-01a1901d\\a-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 80380,
+        "exit_code": 0,
+        "wall_seconds": 9.484266799998295
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [80380], \"pid\": 80380, \"console_signal_audit\": true}\r\n........................................................................ [ 34%]\r\n........................................................................ [ 68%]\r\n.................................................................        [100%]\r\n209 passed in 8.46s\r\n",
+      "precheck": "separate process query empty before launch"
+    }
+  ],
+  "blocked": [],
+  "A": {
+    "families": 64,
+    "status_counts": {
+      "computed": 11,
+      "rejected": 1,
+      "reviewed": 41,
+      "parked": 1,
+      "idea": 2,
+      "in_model": 8
+    },
+    "dropped": {
+      "VAR-REGIME-LISTINGAGE-001-02": "1c 已计算；正式期缺失 95% 以上，与 01 全期相关 0.99998，不进模型（用户 2026-11-02）",
+      "VAR-REGIME-RULESET-001-04": "退市整理状态没有可核实的按时点来源；退市整理期的涨跌幅由 06 按实际涨跌停价覆盖（用户 2026-11-02）",
+      "VAR-FLOAT-SUPPLY-001-06": "自由流通股本的历史口径不能确认按当时可知；规模和流通比例由 01、04 覆盖（用户 2026-11-02）",
+      "VAR-FLOAT-SUPPLY-001-07": "自由流通股本的历史口径不能确认按当时可知；规模和流通比例由 01、04 覆盖（用户 2026-11-02）"
+    },
+    "computed": [
+      "FAM-FLOAT-SUPPLY-001",
+      "FAM-TICK-DISCRETENESS-001",
+      "FAM-REGIME-LISTINGAGE-001"
+    ],
+    "before": {
+      "FAM-FLOAT-SUPPLY-001": {
+        "status": "reviewed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-FLOAT-SUPPLY-001-02",
+          "VAR-FLOAT-SUPPLY-001-03",
+          "VAR-FLOAT-SUPPLY-001-05",
+          "VAR-FLOAT-SUPPLY-001-09"
+        ]
+      },
+      "FAM-TICK-DISCRETENESS-001": {
+        "status": "reviewed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-TICK-DISCRETENESS-001-02"
+        ]
+      },
+      "FAM-REGIME-LISTINGAGE-001": {
+        "status": "reviewed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-REGIME-LISTINGAGE-001-03"
+        ]
+      },
+      "FAM-REGIME-RULESET-001": {
+        "status": "reviewed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-REGIME-RULESET-001-01",
+          "VAR-REGIME-RULESET-001-05",
+          "VAR-REGIME-RULESET-001-07",
+          "VAR-REGIME-RULESET-001-08",
+          "VAR-REGIME-RULESET-001-09"
+        ]
+      }
+    },
+    "after": {
+      "FAM-FLOAT-SUPPLY-001": {
+        "status": "computed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-FLOAT-SUPPLY-001-02",
+          "VAR-FLOAT-SUPPLY-001-03",
+          "VAR-FLOAT-SUPPLY-001-05",
+          "VAR-FLOAT-SUPPLY-001-06",
+          "VAR-FLOAT-SUPPLY-001-07",
+          "VAR-FLOAT-SUPPLY-001-09"
+        ],
+        "review": {
+          "round": 7,
+          "reviewer": "Claude",
+          "date": "2026-11-02",
+          "verdict": "pass",
+          "comments": "01、04、08已签收；06、07按第2.5节删除，标注历史自由流通口径未确认，01/04覆盖规模与流通比例；族为computed，链接冻结1c预注册。",
+          "commit": "6bbc82033fd0901a8e00ba7022b805ffa474e477"
+        }
+      },
+      "FAM-TICK-DISCRETENESS-001": {
+        "status": "computed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-TICK-DISCRETENESS-001-02"
+        ],
+        "review": {
+          "round": 7,
+          "reviewer": "Claude",
+          "date": "2026-11-02",
+          "verdict": "pass",
+          "comments": "按第2.6节，01、03已签收，族为computed，链接冻结1c预注册。",
+          "commit": "6bbc82033fd0901a8e00ba7022b805ffa474e477"
+        }
+      },
+      "FAM-REGIME-LISTINGAGE-001": {
+        "status": "computed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-REGIME-LISTINGAGE-001-02",
+          "VAR-REGIME-LISTINGAGE-001-03"
+        ],
+        "review": {
+          "round": 7,
+          "reviewer": "Claude",
+          "date": "2026-11-02",
+          "verdict": "pass",
+          "comments": "按第2.1节删除02：正式期缺失95%以上、与01相关0.99998；保留01、04并改为computed，冻结预注册与r01值保留。",
+          "commit": "6bbc82033fd0901a8e00ba7022b805ffa474e477"
+        }
+      },
+      "FAM-REGIME-RULESET-001": {
+        "status": "reviewed",
+        "preregistration": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+        "deleted": [
+          "VAR-REGIME-RULESET-001-01",
+          "VAR-REGIME-RULESET-001-04",
+          "VAR-REGIME-RULESET-001-05",
+          "VAR-REGIME-RULESET-001-07",
+          "VAR-REGIME-RULESET-001-08",
+          "VAR-REGIME-RULESET-001-09"
+        ],
+        "review": {
+          "round": 7,
+          "reviewer": "Claude",
+          "date": "2026-11-02",
+          "verdict": "pass",
+          "comments": "按第2.4节删除04，退市整理字段缺按时点来源；保留02、03、06，06按沪3.3.13/6.6第1项、深3.3.15第1项重算验收后再推进computed，当前保持reviewed。",
+          "commit": "6bbc82033fd0901a8e00ba7022b805ffa474e477"
+        }
+      }
+    }
+  }
+}

@@ -155,7 +155,13 @@ review:
   verdict: pass
   comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
-status: reviewed
+- round: 7
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第2.1节删除02：正式期缺失95%以上、与01相关0.99998；保留01、04并改为computed，冻结预注册与r01值保留。
+  commit: 6bbc82033fd0901a8e00ba7022b805ffa474e477
+status: computed
 variants:
 - variant_id: VAR-REGIME-LISTINGAGE-001-01
   family_id: FAM-REGIME-LISTINGAGE-001
@@ -174,6 +180,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-LISTINGAGE-001 logic.observation：同时记录截至T−1可核实实际有效交易日数量。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 1c 已计算；正式期缺失 95% 以上，与 01 全期相关 0.99998，不进模型（用户 2026-11-02）
 - variant_id: VAR-REGIME-LISTINGAGE-001-03
   family_id: FAM-REGIME-LISTINGAGE-001
   definition: 对正的上市交易所交易日龄取log1p；输入及缺失条件沿上市交易所日龄，不补缺失为0。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
