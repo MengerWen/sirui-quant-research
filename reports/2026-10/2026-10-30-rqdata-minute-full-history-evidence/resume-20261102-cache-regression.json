@@ -1,0 +1,297 @@
+{
+  "cache-baseline-r01": {
+    "drop_cache": false,
+    "dates": [
+      "2025-10-09",
+      "2025-10-10",
+      "2025-10-13",
+      "2025-10-14",
+      "2025-10-15",
+      "2025-10-16",
+      "2025-10-17",
+      "2025-10-20"
+    ],
+    "before": {
+      "current_bytes": 76750848,
+      "file_bytes": 266240,
+      "anon_bytes": 75096064
+    },
+    "samples": [
+      {
+        "date": "2025-10-09",
+        "current_bytes": 85000192,
+        "file_bytes": 8593408,
+        "anon_bytes": 75096064
+      },
+      {
+        "date": "2025-10-10",
+        "current_bytes": 94625792,
+        "file_bytes": 8593408,
+        "anon_bytes": 75096064
+      },
+      {
+        "date": "2025-10-13",
+        "current_bytes": 101261312,
+        "file_bytes": 25526272,
+        "anon_bytes": 74289152
+      },
+      {
+        "date": "2025-10-14",
+        "current_bytes": 111669248,
+        "file_bytes": 34144256,
+        "anon_bytes": 76255232
+      },
+      {
+        "date": "2025-10-15",
+        "current_bytes": 118104064,
+        "file_bytes": 42512384,
+        "anon_bytes": 74289152
+      },
+      {
+        "date": "2025-10-16",
+        "current_bytes": 128589824,
+        "file_bytes": 42512384,
+        "anon_bytes": 74289152
+      },
+      {
+        "date": "2025-10-17",
+        "current_bytes": 135217152,
+        "file_bytes": 59338752,
+        "anon_bytes": 74289152
+      },
+      {
+        "date": "2025-10-20",
+        "current_bytes": 145399808,
+        "file_bytes": 59338752,
+        "anon_bytes": 74289152
+      }
+    ],
+    "file_growth_bytes": 59072512,
+    "file_growth_limit_bytes": 8388608,
+    "passed": false,
+    "source_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+    "guard": {
+      "start_ts": "2026-11-02T03:53:10.358224Z",
+      "end_ts": "2026-11-02T03:53:13.217266Z",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.13166019038298232,
+        "cpu_system_seconds": 0.067262,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.330874,
+        "cpu_user_seconds": 0.263611,
+        "io_read_bytes": 0,
+        "io_read_operations": 2666,
+        "io_write_bytes": 12288,
+        "io_write_operations": 26,
+        "memory_current_end_bytes": 78381056,
+        "memory_peak_bytes": 145399808,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.5130906999111176
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  },
+  "cache-release-r01": {
+    "drop_cache": true,
+    "dates": [
+      "2025-10-09",
+      "2025-10-10",
+      "2025-10-13",
+      "2025-10-14",
+      "2025-10-15",
+      "2025-10-16",
+      "2025-10-17",
+      "2025-10-20"
+    ],
+    "before": {
+      "current_bytes": 71393280,
+      "file_bytes": 110592,
+      "anon_bytes": 69840896
+    },
+    "samples": [
+      {
+        "date": "2025-10-09",
+        "current_bytes": 71286784,
+        "file_bytes": 110592,
+        "anon_bytes": 69844992
+      },
+      {
+        "date": "2025-10-10",
+        "current_bytes": 73089024,
+        "file_bytes": 110592,
+        "anon_bytes": 71757824
+      },
+      {
+        "date": "2025-10-13",
+        "current_bytes": 71004160,
+        "file_bytes": 110592,
+        "anon_bytes": 69660672
+      },
+      {
+        "date": "2025-10-14",
+        "current_bytes": 73134080,
+        "file_bytes": 110592,
+        "anon_bytes": 71757824
+      },
+      {
+        "date": "2025-10-15",
+        "current_bytes": 71073792,
+        "file_bytes": 110592,
+        "anon_bytes": 69660672
+      },
+      {
+        "date": "2025-10-16",
+        "current_bytes": 73216000,
+        "file_bytes": 110592,
+        "anon_bytes": 71761920
+      },
+      {
+        "date": "2025-10-17",
+        "current_bytes": 71188480,
+        "file_bytes": 110592,
+        "anon_bytes": 69664768
+      },
+      {
+        "date": "2025-10-20",
+        "current_bytes": 73105408,
+        "file_bytes": 110592,
+        "anon_bytes": 71761920
+      }
+    ],
+    "file_growth_bytes": 0,
+    "file_growth_limit_bytes": 8388608,
+    "passed": true,
+    "source_manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+    "guard": {
+      "start_ts": "2026-11-02T03:53:24.466317Z",
+      "end_ts": "2026-11-02T03:53:26.176758Z",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.23531875435581823,
+        "cpu_system_seconds": 0.08573,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 0.356375,
+        "cpu_user_seconds": 0.270646,
+        "io_read_bytes": 0,
+        "io_read_operations": 2634,
+        "io_write_bytes": 12288,
+        "io_write_operations": 18,
+        "memory_current_end_bytes": 10850304,
+        "memory_peak_bytes": 88170496,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1.5144351795315742
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      }
+    }
+  },
+  "r08_guard": {
+    "start_ts": "2026-11-02T03:00:55.390297Z",
+    "end_ts": "2026-11-02T03:17:34.278583Z",
+    "exit_code": 137,
+    "termination_reason": "memory_high_sustained",
+    "resource_usage": {
+      "average_effective_cores": 0.010975961875227428,
+      "cpu_system_seconds": 2.762099,
+      "cpu_throttled_seconds": 0.001929,
+      "cpu_usage_seconds": 10.960653,
+      "cpu_user_seconds": 8.198554,
+      "io_read_bytes": 8192,
+      "io_read_operations": 39854,
+      "io_write_bytes": 28672,
+      "io_write_operations": 716,
+      "memory_current_end_bytes": 6442094592,
+      "memory_peak_bytes": 6442967040,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 998.6052361149341
+    },
+    "scope": {
+      "events_delta": {
+        "high": 8,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 8,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  }
+}
