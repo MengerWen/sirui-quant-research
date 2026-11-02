@@ -215,5 +215,9 @@
     }
   ],
   "retained_bytes_excluding_this_index": 3266826,
-  "restoration": "For *.json.gz and *.jsonl.gz, gzip-decompress and compare the source_sha256 recorded in local-metadata-compression.json; no research payload bodies are included."
+  "restoration": "For *.json.gz and *.jsonl.gz, gzip-decompress and compare the source_sha256 recorded in local-metadata-compression.json; no research payload bodies are included.",
+  "hash_policy": {
+    "stored_file_sha256": "Gzip files use exact stored bytes. Text files use canonical Git LF bytes; normalize CRLF to LF when validating a Windows checkout.",
+    "compressed_source_sha256": "source_sha256 in local-metadata-compression.json uses exact decompressed source bytes, including the original line endings."
+  }
 }

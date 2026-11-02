@@ -124,7 +124,7 @@ S3 大项采用“已有签收定位 → 读取 924 日日库存 → 对选中�
 
 00:36 末次系统盘读数，wenjie 已用 6,952,161,280 B、余 3,287,838,720 B；wangly 已用 5,932,548,096 B、余 4,307,451,904 B。期间存在其他任务写入，不将变化归因于本轮扫描。两处运行检出均干净，wenjie 为 `main@a70ccd0e6d475a487e6b62e0424a9ac09629a334`，wangly 为 `main@f3a20cf7fecd86eea4ecae19898c4c7b6a1d7f8e`。沪市所属任务已从 A 轮进入 B 初始准备 scope，wangly 未见活动业务 scope；本轮没有干预这些变化。证据为 `*-final-filesystem.json`。服务器同步与业务启动不属于本次文档交付动作。
 
-本地只保留本报告、候选评估及有界元数据证据，预算 50 MiB；大元数据文件无损 gzip 后保存，原 JSONL 的 SHA 和压缩包身份记录在证据索引。候选 JSON 明确 `deletion_authorized=false`、`executable_delete_plan=false`。复查日 2026-11-10，日期不自动触发删除。模型运行记录核对为 `gpt-6.1-sol / xhigh`，没有子代理或额外模型请求。文档交付仅核对内容、提交与远端包含状态，不安排浏览器或桌面验收。
+本地只保留本报告、候选评估及有界元数据证据，预算 50 MiB；大元数据文件无损 gzip 后保存，原 JSONL 的 SHA 和压缩包身份记录在证据索引。索引中文本文件的 SHA 以 Git 入库的 LF 字节为准，Windows 检出验证时先规范 CRLF；gzip 包及其展开原文按各自记录的原始字节核对。候选 JSON 明确 `deletion_authorized=false`、`executable_delete_plan=false`。复查日 2026-11-10，日期不自动触发删除。模型运行记录核对为 `gpt-6.1-sol / xhigh`，没有子代理或额外模型请求。文档交付仅核对内容、提交与远端包含状态，不安排浏览器或桌面验收。
 
 本地已释放本任务 9 份元数据展开副本、29,861,017 逻辑字节，保留的 gzip 为 2,818,646 B，逐包完整恢复与原 SHA 一致；报告和其余小型证据一并保留。没有本任务临时 worktree、服务器扫描目录或删除失败项。这个本地收尾不计入两账户的服务器释放量，见 [本地产物收尾](2026-11-03-storage-audit-evidence/local-artifact-closeout.json)。
 
