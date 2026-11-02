@@ -173,9 +173,23 @@ def shares(args):
                 quota_before=quota_before, quota_after=dict(rq.user.get_quota()), network=budget.snapshot())
 
 
+def suspensions(args):
+    manifest_path=args.root/'manifest.json'
+    m=json.loads(manifest_path.read_text())
+    row=next(x for x in m['files'] if x['path']=='reference/suspension_reference/000.parquet')
+    path=args.root/row['path']
+    if path.stat().st_size>64<<20 or _sha256_file(path)!=row['sha256']:
+        raise ValueError('existing suspension reference identity differs')
+    f=pd.read_parquet(path,columns=['rq_code','date','is_suspended','source','provider'])
+    f=f.loc[f.is_suspended.eq(True)].sort_values(['date','rq_code']).head(10)
+    return dict(status='verified_source_sample',source_manifest=str(manifest_path),
+                source_manifest_sha256=_sha256_file(manifest_path),file=row,
+                rows=json.loads(f.to_json(orient='records')),database_queries=0,rq_requests=0)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['minutes', 'daily', 'shares'])
+    parser.add_argument('mode', choices=['minutes', 'daily', 'shares', 'suspensions'])
     parser.add_argument('--root', type=Path)
     parser.add_argument('--revision', required=True)
     args = parser.parse_args(argv)

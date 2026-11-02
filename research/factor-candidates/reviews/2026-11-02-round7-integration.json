@@ -8600,6 +8600,22 @@
       },
       "log": "{\"console_isolated\": true, \"console_pids\": [80620], \"pid\": 80620, \"console_signal_audit\": true}\r\n....                                                                     [100%]\r\n4 passed in 4.64s\r\n",
       "sha256": "999318005ac3dcbb42285c98a5b568b7ff76af5a21b2eed09bb541a5862984b3"
+    },
+    {
+      "stage": "D-source",
+      "passed": 16,
+      "pytest_seconds": 7.17,
+      "wrapper_seconds": 8.9422377,
+      "log": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-release-pytest.log",
+      "process_check": "separate check confirmed no pytest before launch"
+    },
+    {
+      "stage": "D-core-initial",
+      "passed": 16,
+      "pytest_seconds": 9.01,
+      "wrapper_seconds": 10.723,
+      "log": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-core-pytest.log",
+      "process_check": "overlap detected in combined check/launch command; did not wait; subsequent release test launched only after separate empty process check"
     }
   ],
   "reuse": [
@@ -19809,5 +19825,256 @@
       "source_sha": "matched"
     },
     "hash_scope": "Git blob bytes (LF); Windows working-copy CRLF bytes are not server source identity"
+  },
+  "D_input_probe": {
+    "at": "2026-11-02T16:24:27.405647+08:00",
+    "account": "wangly",
+    "revision": "77fc9b20684bb358502debe3fabd9c2edf1d1fb0",
+    "samples": [
+      {
+        "table": "instrument_daily",
+        "code": "000001",
+        "day": "2024-01-02",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "000001.XSHE",
+            "date": "2024-01-02",
+            "name": null,
+            "exchange": "XSHE",
+            "status": "Active",
+            "board_type": "MainBoard",
+            "special_type": "Normal",
+            "listed_date": "1991-04-03",
+            "de_listed_date": null
+          }
+        ]
+      },
+      {
+        "table": "share_structure",
+        "code": "000001",
+        "day": "2024-01-02",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "000001.XSHE",
+            "date": "2024-01-02",
+            "circulation_a": "19405546950",
+            "total_a": "19405918198"
+          }
+        ]
+      },
+      {
+        "table": "instrument_daily",
+        "code": "300750",
+        "day": "2026-07-06",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "300750.XSHE",
+            "date": "2026-07-06",
+            "name": null,
+            "exchange": "XSHE",
+            "status": "Active",
+            "board_type": "GEM",
+            "special_type": "Normal",
+            "listed_date": "2018-06-11",
+            "de_listed_date": null
+          }
+        ]
+      },
+      {
+        "table": "share_structure",
+        "code": "300750",
+        "day": "2026-07-06",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "300750.XSHE",
+            "date": "2026-07-06",
+            "circulation_a": "4257035731",
+            "total_a": "4408350561"
+          }
+        ]
+      },
+      {
+        "table": "instrument_daily",
+        "code": "688041",
+        "day": "2026-07-06",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "688041.XSHG",
+            "date": "2026-07-06",
+            "name": null,
+            "exchange": "XSHG",
+            "status": "Active",
+            "board_type": "KSH",
+            "special_type": "Normal",
+            "listed_date": "2022-08-12",
+            "de_listed_date": null
+          }
+        ]
+      },
+      {
+        "table": "share_structure",
+        "code": "688041",
+        "day": "2026-07-06",
+        "status": "returned",
+        "rows": [
+          {
+            "order_book_id": "688041.XSHG",
+            "date": "2026-07-06",
+            "circulation_a": "2324338091",
+            "total_a": "2324338091"
+          }
+        ]
+      },
+      {
+        "table": "instrument_daily",
+        "code": "000040",
+        "day": "2025-06-25",
+        "status": "returned",
+        "rows": []
+      },
+      {
+        "table": "share_structure",
+        "code": "000040",
+        "day": "2025-06-25",
+        "status": "returned",
+        "rows": []
+      }
+    ],
+    "telemetry": [
+      {
+        "table": "instrument_daily",
+        "date": "2024-01-02",
+        "lower": "000001",
+        "upper": "000001",
+        "exchange": "XSHE",
+        "sql_sha256": "23d9c33e36feb34a5a1985cb61f277f53bcafbb5d9595a1c626dcd52873d4cca",
+        "query_count": 1,
+        "drain_seconds": 0.01813674159348011,
+        "parse_seconds": 0.008163729682564735,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 73,
+        "read_rows": 1,
+        "seconds": 0.026898225769400597
+      },
+      {
+        "table": "share_structure",
+        "date": "2024-01-02",
+        "lower": "000001",
+        "upper": "000001",
+        "exchange": "XSHE",
+        "sql_sha256": "f98344dafda3f1a55bea294019824bb19db9fee9c267df7fd6410dd09567816a",
+        "query_count": 1,
+        "drain_seconds": 0.01274813525378704,
+        "parse_seconds": 0.002224508672952652,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 47,
+        "read_rows": 1,
+        "seconds": 0.015715671703219414
+      },
+      {
+        "table": "instrument_daily",
+        "date": "2026-07-06",
+        "lower": "300750",
+        "upper": "300750",
+        "exchange": "XSHE",
+        "sql_sha256": "de10ab1c090319eb2b03b28c9d8a396f48fd55d850bbdfff49d543f0333660fd",
+        "query_count": 1,
+        "drain_seconds": 0.012213513255119324,
+        "parse_seconds": 0.0027959123253822327,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 67,
+        "read_rows": 1,
+        "seconds": 0.015633709728717804
+      },
+      {
+        "table": "share_structure",
+        "date": "2026-07-06",
+        "lower": "300750",
+        "upper": "300750",
+        "exchange": "XSHE",
+        "sql_sha256": "ae3d093eff11e3be174b0f1c0ebadc1c6b8983e04471b500ebe413c0d90693cd",
+        "query_count": 1,
+        "drain_seconds": 0.011208895593881607,
+        "parse_seconds": 0.0016439612954854965,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 45,
+        "read_rows": 1,
+        "seconds": 0.01354527659714222
+      },
+      {
+        "table": "instrument_daily",
+        "date": "2026-07-06",
+        "lower": "688041",
+        "upper": "688041",
+        "exchange": "XSHG",
+        "sql_sha256": "a7ff175190d8ec7b7a504189a7d9cb0d1dadf4c2c9df93728c555abe97f52a1e",
+        "query_count": 1,
+        "drain_seconds": 0.011536313220858574,
+        "parse_seconds": 0.0032106414437294006,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 67,
+        "read_rows": 1,
+        "seconds": 0.015256449580192566
+      },
+      {
+        "table": "share_structure",
+        "date": "2026-07-06",
+        "lower": "688041",
+        "upper": "688041",
+        "exchange": "XSHG",
+        "sql_sha256": "0aecaeeb31c99eda05f28b77c8b45cec13dbdce0bb6f171f0a732f3657f8ac20",
+        "query_count": 1,
+        "drain_seconds": 0.010642919689416885,
+        "parse_seconds": 0.0013082046061754227,
+        "retained_rows": 1,
+        "status": "complete",
+        "bytes_read": 45,
+        "read_rows": 1,
+        "seconds": 0.012596901506185532
+      },
+      {
+        "table": "instrument_daily",
+        "date": "2025-06-25",
+        "lower": "000040",
+        "upper": "000040",
+        "exchange": "XSHE",
+        "sql_sha256": "db53cf3834da601595d71615191ca12326519243534af2472d23d58699c38dc4",
+        "query_count": 1,
+        "drain_seconds": 0.009934404864907265,
+        "parse_seconds": 0.0007271990180015564,
+        "retained_rows": 0,
+        "status": "complete",
+        "bytes_read": 0,
+        "read_rows": 0,
+        "seconds": 0.011078063398599625
+      },
+      {
+        "table": "share_structure",
+        "date": "2025-06-25",
+        "lower": "000040",
+        "upper": "000040",
+        "exchange": "XSHE",
+        "sql_sha256": "04e411182b2734657135a13ffe28064c449c62b0bed6d5b3a1a6a10c3fa6cbbb",
+        "query_count": 1,
+        "drain_seconds": 0.011843234300613403,
+        "parse_seconds": 0.0002720169723033905,
+        "retained_rows": 0,
+        "status": "complete",
+        "bytes_read": 0,
+        "read_rows": 0,
+        "seconds": 0.012639733031392097
+      }
+    ],
+    "wall_seconds": 0.1426839418709278
   }
 }
