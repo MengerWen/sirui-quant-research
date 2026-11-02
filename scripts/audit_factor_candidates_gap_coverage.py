@@ -47,11 +47,14 @@ def intervals(calendar,selected):
 def clock_offset(row,day):
     basis=row['source_time_basis']
     if basis=='OFFICIAL_MDDATE_MDTIME':return 0,None
-    if basis not in ('SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP','SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):raise ValueError('unknown source time basis '+str(basis))
-    fields={x['name']:x['value'] for x in json.loads(row['raw_fields_json'])['fields']}
-    stamp=fields['timeStamp']
-    if basis.startswith('SZ_'):event=pd.to_datetime(stamp,format='%Y%m%d%H%M%S%f')
-    else:event=pd.to_datetime(day+' '+str(stamp).zfill(6),format='%Y-%m-%d %H%M%S')
+    raw=json.loads(row['raw_fields_json'])
+    if basis=='DISK_SZ_ORIGTIME_MILLISECONDS':event=pd.to_datetime(raw['hq'][1],format='%Y%m%d%H%M%S%f')
+    elif basis=='DISK_SSE_BUSINESS_DATETIME_SECONDS':event=pd.to_datetime(raw[1],format='%Y%m%d%H%M%S')
+    elif basis in ('SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP','SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):
+        fields={x['name']:x['value'] for x in raw['fields']};stamp=fields['timeStamp']
+        if basis.startswith('SZ_'):event=pd.to_datetime(stamp,format='%Y%m%d%H%M%S%f')
+        else:event=pd.to_datetime(day+' '+str(stamp).zfill(6),format='%Y-%m-%d %H%M%S')
+    else:raise ValueError('unknown source time basis '+str(basis))
     hours=(pd.Timestamp(row['source_event_time'])-event).total_seconds()/3600
     if hours not in (0.,8.):raise ValueError('unconfirmed event clock offset '+str(hours))
     return int(hours),str(event)
@@ -66,7 +69,9 @@ def clock_census(a,calendar,budget):
         sql=f"SELECT {','.join(cols)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' LIMIT 5"
         f=bounded_snapshot_sql(sql,cols,budget,stage='snapshot-event-clock-census',day=day);samples=[]
         for row in f.to_dict('records'):
-            hours,event=clock_offset(row,day);row.pop('raw_fields_json');row.update(offset_hours=hours,raw_event_clock=event);samples.append(row)
+            try:hours,event=clock_offset(row,day)
+            except Exception as error:raise ValueError(day+' '+market+' '+str(error)) from error
+            row.pop('raw_fields_json');row.update(offset_hours=hours,raw_event_clock=event);samples.append(row)
         if not samples:raise ValueError('clock probe unexpectedly empty '+day+' '+market)
         return dict(date=day,market=market,samples=samples,sql_sha256=hashlib.sha256(sql.encode()).hexdigest())
     with ThreadPoolExecutor(max_workers=min(2,account_sql_limit())) as pool:
@@ -77,7 +82,7 @@ def clock_census(a,calendar,budget):
                 state['rules'][key]=hours
             state['probes'].append(row)
             if len(state['probes'])%40==0:durable_json(path,state);print(json.dumps(dict(stage='clock_census',completed=len(state['probes']),rules=len(state['rules']))),flush=True)
-    state['complete']=len(state['probes'])==len(calendar)*2;durable_json(path,state);print(json.dumps(dict(stage='clock_census_complete',probes=len(state['probes']),rules=len(state['rules']))),flush=True)
+    state['complete']=len(state['probes'])==len(calendar)*2;state['completion_revision']=a.revision;durable_json(path,state);print(json.dumps(dict(stage='clock_census_complete',probes=len(state['probes']),rules=len(state['rules']))),flush=True)
 
 
 def main():

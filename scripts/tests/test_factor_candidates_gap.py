@@ -83,8 +83,8 @@ def test_snapshot_sql_is_single_day_code_bounded_and_uses_event_time():
 def test_source_clock_normalization_preserves_official_and_restores_vendor_events():
     from algobench.factor_candidates_gap import normalized_snapshots,TIME_BASES
     raw=pd.concat([snapshots().iloc[[0]]]*3,ignore_index=True)
-    raw['source_time_basis']=list(TIME_BASES);raw['run_id']='verified'
-    rules={basis+'|verified':hours for basis,hours in zip(TIME_BASES,[0,8,8])}
+    raw['source_time_basis']=list(TIME_BASES[:3]);raw['run_id']='verified'
+    rules={basis+'|verified':hours for basis,hours in zip(TIME_BASES[:3],[0,8,8])}
     raw['source_event_time']=['2026-10-30 09:25:01','2026-10-30 17:25:01','2026-10-30 17:25:01']
     assert normalized_snapshots(raw,rules).source_event_time.eq(pd.Timestamp('2026-10-30 09:25:01')).all()
     raw.loc[0,'source_time_basis']='UNCONFIRMED'
