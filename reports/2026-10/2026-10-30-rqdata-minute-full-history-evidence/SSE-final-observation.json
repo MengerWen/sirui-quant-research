@@ -1,0 +1,8 @@
+{
+  "at": "2026-11-02T20:44:27.760888+08:00",
+  "pid": 697850,
+  "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-bounded-candidate-run-r01-55712d4a.scope",
+  "nice": 0,
+  "script": "run_sse_public340_factor_production.py",
+  "control": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/diagnostics/bounded-compatibility/candidate"
+}

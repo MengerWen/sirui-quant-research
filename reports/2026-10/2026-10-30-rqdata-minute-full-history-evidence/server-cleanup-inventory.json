@@ -1,0 +1,82 @@
+{
+  "at": "2026-11-02T20:42:57.829497+08:00",
+  "targets": [
+    {
+      "path": "/tmp/wenjie-rq1m-full-01a1901c",
+      "files": 3527,
+      "bytes": 447108592,
+      "links": [],
+      "head": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "dirty": ""
+    },
+    {
+      "path": "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+      "files": 1295,
+      "bytes": 33996770,
+      "links": []
+    },
+    {
+      "path": "/tmp/wenjie-rq-futures-regression-r01",
+      "files": 49,
+      "bytes": 195511,
+      "links": [
+        {
+          "path": "/tmp/wenjie-rq-futures-regression-r01/test_pinned_source_contract_ancurrent",
+          "target": "/tmp/wenjie-rq-futures-regression-r01/test_pinned_source_contract_an0"
+        },
+        {
+          "path": "/tmp/wenjie-rq-futures-regression-r01/test_data_count_differences_arcurrent",
+          "target": "/tmp/wenjie-rq-futures-regression-r01/test_data_count_differences_ar0"
+        },
+        {
+          "path": "/tmp/wenjie-rq-futures-regression-r01/test_resume_uses_signed_partiacurrent",
+          "target": "/tmp/wenjie-rq-futures-regression-r01/test_resume_uses_signed_partia0"
+        },
+        {
+          "path": "/tmp/wenjie-rq-futures-regression-r01/test_overlap_fetches_only_opencurrent",
+          "target": "/tmp/wenjie-rq-futures-regression-r01/test_overlap_fetches_only_open0"
+        },
+        {
+          "path": "/tmp/wenjie-rq-futures-regression-r01/test_discovery_uses_all_historcurrent",
+          "target": "/tmp/wenjie-rq-futures-regression-r01/test_discovery_uses_all_histor0"
+        }
+      ]
+    }
+  ],
+  "references": [],
+  "access_limits": [
+    {
+      "pid": 77727,
+      "name": "systemd",
+      "created": 1784192770.89,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    },
+    {
+      "pid": 77729,
+      "name": "(sd-pam)",
+      "created": 1784192770.9,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    },
+    {
+      "pid": 711220,
+      "name": "sshd-session",
+      "created": 1793623376.94,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    }
+  ]
+}

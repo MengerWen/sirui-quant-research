@@ -1,0 +1,23 @@
+{
+  "guard_field_copies_verified": 6,
+  "guard_original_bytes_required": false,
+  "source_history": {
+    "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "3aded5a8a39f04da09db4c589ef55825bcf970ab": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "0909c9938076b462aa9a04c593482ce51316a377": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "43327875fed259eb19baf4ec9e94a38bb47d5bfe": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "8995401f7d9fdb613a09e29d7a4bc74500f07c98": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "c99f7ac5246f72c140797b05e33c42201d1a365c": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "da40ddc90beb6d359e8f4a5e90fa4eda72e7bf44": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "d1bb6db1f3b3bdb9e3c6d6d5d9ecb5fd84a44fa6": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "47e6df94d8353f15ec136713b72a67f4596558e2": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "15c8ace9f127e7e98bd6df03b5e528fb53692c52": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "ad6cf21c18f85e96204c6bca504007b01c7e357b": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "eed7730b405cb24b9e882a2af6853bab013311d8": "GitHub codex/open5m-calibration-resource-guard e99a0acad4aaf46a3e9ae7c38d1654891465bdd6",
+    "0a55f665e40471d9f65cbe22dccf349ebd5dcd28": "GitHub main dd95e4764630b59ad1ef52841cb11a44428d09c5",
+    "13faca1e47c1a62f1e2916e5361a133abc836685": "GitHub main dd95e4764630b59ad1ef52841cb11a44428d09c5",
+    "07bd687dce065c28626140448729d5af9a5b2e4b": "GitHub main dd95e4764630b59ad1ef52841cb11a44428d09c5",
+    "be8db8c8318e35e5a4b5d76d5a83ea3d54193813": "GitHub main dd95e4764630b59ad1ef52841cb11a44428d09c5"
+  },
+  "github_refs": "e99a0acad4aaf46a3e9ae7c38d1654891465bdd6\trefs/heads/codex/open5m-calibration-resource-guard\ndd95e4764630b59ad1ef52841cb11a44428d09c5\trefs/heads/main\n"
+}

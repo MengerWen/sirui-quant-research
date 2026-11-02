@@ -1,0 +1,97 @@
+{
+  "rows": [
+    {
+      "round": 4,
+      "start": "2026-10-31T04:43:12.264290Z",
+      "end": "2026-10-31T16:48:52.525486Z",
+      "wall_seconds": 43537.13126147166,
+      "cpu_seconds": 3038.97124,
+      "memory_peak_bytes": 8589422592,
+      "exit_code": 137
+    },
+    {
+      "round": 5,
+      "start": "2026-11-02T02:14:44.816546Z",
+      "end": "2026-11-02T02:29:45.665653Z",
+      "wall_seconds": 900.2401339523494,
+      "cpu_seconds": 0.788064,
+      "memory_peak_bytes": 116281344,
+      "exit_code": 124
+    },
+    {
+      "round": 6,
+      "start": "2026-11-02T02:44:01.088299Z",
+      "end": "2026-11-02T02:44:32.352008Z",
+      "wall_seconds": 31.05949274636805,
+      "cpu_seconds": 0.658412,
+      "memory_peak_bytes": 116109312,
+      "exit_code": 1
+    },
+    {
+      "round": 7,
+      "start": "2026-11-02T02:51:02.505776Z",
+      "end": "2026-11-02T02:51:03.712566Z",
+      "wall_seconds": 1.0146646536886692,
+      "cpu_seconds": 0.831818,
+      "memory_peak_bytes": 124006400,
+      "exit_code": 1
+    },
+    {
+      "round": 8,
+      "start": "2026-11-02T03:00:55.390297Z",
+      "end": "2026-11-02T03:17:34.278583Z",
+      "wall_seconds": 998.6052361149341,
+      "cpu_seconds": 10.960653,
+      "memory_peak_bytes": 6442967040,
+      "exit_code": 137
+    },
+    {
+      "round": 9,
+      "start": "2026-11-02T04:50:48.300666Z",
+      "end": "2026-11-02T05:13:50.037255Z",
+      "wall_seconds": 1381.1140617914498,
+      "cpu_seconds": 13.835445,
+      "memory_peak_bytes": 893272064,
+      "exit_code": 124
+    },
+    {
+      "round": 10,
+      "start": "2026-11-02T05:27:15.243479Z",
+      "end": "2026-11-02T06:03:33.620188Z",
+      "wall_seconds": 2177.954295648262,
+      "cpu_seconds": 48.249711,
+      "memory_peak_bytes": 893218816,
+      "exit_code": 0
+    },
+    {
+      "round": 11,
+      "start": "2026-11-02T06:06:37.320557Z",
+      "end": "2026-11-02T08:40:50.821676Z",
+      "wall_seconds": 9253.298847487196,
+      "cpu_seconds": 765.785156,
+      "memory_peak_bytes": 1500160000,
+      "exit_code": 0
+    },
+    {
+      "round": "futures-r01",
+      "start": "2026-11-02T09:12:04.907143Z",
+      "end": "2026-11-02T10:04:08.100732Z",
+      "wall_seconds": 3122.95080842264,
+      "cpu_seconds": 222.362632,
+      "memory_peak_bytes": 362524672,
+      "exit_code": 0
+    },
+    {
+      "round": "pilot-r01",
+      "start": "2026-10-31T04:18:24.439909Z",
+      "end": "2026-10-31T04:27:48.377308Z",
+      "wall_seconds": 563.743122400716,
+      "cpu_seconds": 31.421428,
+      "memory_peak_bytes": 3818926080,
+      "exit_code": 0
+    }
+  ],
+  "observed_wall_seconds": 61967.11192468926,
+  "observed_cpu_seconds": 4133.864559,
+  "boundary": "pilot and download-r04..r11 plus futures-r01; excludes earlier initialization/r01..r03, tests, diagnostics, transfer CPU and unattended outage"
+}

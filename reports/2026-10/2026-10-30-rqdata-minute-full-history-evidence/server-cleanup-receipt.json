@@ -1,0 +1,48 @@
+{
+  "removed_roots": [
+    "/tmp/wenjie-rq1m-full-01a1901c",
+    "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+    "/tmp/wenjie-rq-futures-regression-r01"
+  ],
+  "regular_files": 4871,
+  "logical_bytes": 481300873,
+  "symlinks": 5,
+  "ordinary_rm_exit_code": 0,
+  "absence_verified": true,
+  "access_limits": [
+    {
+      "pid": 77727,
+      "name": "systemd",
+      "created": 1784192770.89,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    },
+    {
+      "pid": 77729,
+      "name": "(sd-pam)",
+      "created": 1784192770.9,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    },
+    {
+      "pid": 711220,
+      "name": "sshd-session",
+      "created": 1793623376.94,
+      "unreadable": [
+        "cwd",
+        "open_files",
+        "maps"
+      ],
+      "script_names": []
+    }
+  ],
+  "retention_review": "2026-11-09"
+}

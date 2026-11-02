@@ -1,0 +1,91 @@
+{
+  "wenjie": {
+    "at": "2026-11-02T20:43:35.711341+08:00",
+    "removed_paths": [
+      {
+        "path": "/tmp/wenjie-rq1m-full-01a1901c",
+        "exists": false,
+        "symlink": false
+      },
+      {
+        "path": "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+        "exists": false,
+        "symlink": false
+      },
+      {
+        "path": "/tmp/wenjie-rq-futures-regression-r01",
+        "exists": false,
+        "symlink": false
+      }
+    ],
+    "retained_controls": [
+      {
+        "path": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+        "files": 73,
+        "bytes": 13603300
+      },
+      {
+        "path": "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c",
+        "files": 7,
+        "bytes": 960157
+      }
+    ],
+    "business_processes": [
+      {
+        "pid": 697850,
+        "script": "run_sse_public340_factor_production.py"
+      }
+    ]
+  },
+  "wangly": {
+    "at": "2026-11-02T20:43:35.761397+08:00",
+    "imports": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+        "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+        "marker_sha256": "024c77d357143f12365805f09c16ff78b42c1aab664dc9adb56e18bab091d323",
+        "marker": {
+          "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq1m-full-20261031-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+        },
+        "contract_and_marker_bytes": 2698199
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+        "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+        "marker_sha256": "71983dfa1493e2aec00b2b5ddb7fc2699b9f7069f1ba2441ac7a6a140c97e7e9",
+        "marker": {
+          "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+          "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq-components-202312-202610-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+        },
+        "contract_and_marker_bytes": 20555
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+        "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+        "marker_sha256": "320d10d5d2a01b4bd3a90a5ae61c9d04043d6e50a6c21d9f5b73fd43f0985bd1",
+        "marker": {
+          "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+          "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+          "producer": "wenjie",
+          "producer_host": "dataserver-1",
+          "run_id": "rq-futures-contracts-20261102-r01",
+          "schema_version": 1,
+          "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+        },
+        "contract_and_marker_bytes": 364506
+      }
+    ],
+    "business_processes": []
+  }
+}

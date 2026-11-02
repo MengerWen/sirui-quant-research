@@ -1,0 +1,18 @@
+[
+  {
+    "path": "D:/MG/_TaskRuntime/sirui/rq1m-full-01a1901c",
+    "files": 14,
+    "bytes": 10154,
+    "budget": 134217728,
+    "purpose": "中断、内存修复及监控审计的操作原件；源码和结论在 Git，数据在两端封存根",
+    "review": "2026-11-09"
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\rq1m-resume-20261102-01a1901c",
+    "files": 160,
+    "bytes": 1966938,
+    "budget": 268435456,
+    "purpose": "中断、内存修复及监控审计的操作原件；源码和结论在 Git，数据在两端封存根",
+    "review": "2026-11-09"
+  }
+]
