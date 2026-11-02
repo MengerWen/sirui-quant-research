@@ -10,7 +10,6 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
-from types import SimpleNamespace
 import subprocess
 import sys
 import time
@@ -118,12 +117,11 @@ def capacity_check(args, *, task_bytes_upper_bound=None):
     if task_bytes_upper_bound is not None:
         existing = task_bytes_upper_bound
     elif args.root.is_relative_to(Path("/home/wenjie/hdd-store")):
-        from run_sse_public340_factor_production import capacity_page
+        from _object_read_retry import object_page
         prefix = args.root.relative_to(Path("/home/wenjie/hdd-store")).as_posix()+"/"
         existing, token, seen = 0, None, set()
-        policy = SimpleNamespace(formal_production=True, control=args.control, attempt="rq1m-capacity")
         for number in range(1280):
-            page = capacity_page(policy, objects, prefix, token)
+            page = object_page(objects, prefix, token=token, control=args.control, attempt="rq1m-capacity")
             if any(not row["key"].startswith(prefix) for row in page["rows"]):
                 raise ValueError("capacity inventory escaped dataset prefix")
             existing += sum(row["bytes"] for row in page["rows"])
@@ -381,7 +379,8 @@ def run_download(args, requests):
     else:
         pending = days
     checks = []
-    task_bytes = capacity_check(args)["task_bytes"]
+    initial_capacity = vars(args).pop("_initial_capacity", None)
+    task_bytes = (initial_capacity if initial_capacity is not None else capacity_check(args))["task_bytes"]
     for day in days:
         capacity_check(args, task_bytes_upper_bound=task_bytes)
         for market in ("XSHE", "XSHG"):
@@ -522,7 +521,9 @@ def main(argv=None):
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
     a.control.mkdir(parents=True, exist_ok=True)
-    capacity_check(a)
+    durable_json(a.control / "wait.json", dict(status="preflight", phase=a.phase,
+        at=now().isoformat(), revision=a.revision, pid=os.getpid()))
+    a._initial_capacity = capacity_check(a)
     if a.phase == "seal":
         manifest = read_json(a.root / "manifest.json")
         if not manifest["complete"] or manifest["revision"] != a.revision:

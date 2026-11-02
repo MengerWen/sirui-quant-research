@@ -194,6 +194,7 @@ def test_capacity_page_retries_transient_failures_and_restores_timeout(tmp_path,
     assert full.capacity_check(args)["task_bytes"] == 10
     assert calls == [(120, 100), (120, 100)]
     assert objects.timeout == 30
+    assert full.read_json(next((tmp_path/"storage_reads").glob("*.json")))["outcome"] == "recovered"
 
 
 def test_factor_pool_catalog_uses_native_signed_control_read(tmp_path, monkeypatch):
