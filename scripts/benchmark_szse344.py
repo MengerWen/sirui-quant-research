@@ -21,6 +21,7 @@ import pandas as pd
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.open5m_330_candidates import build_formal_candidates
 from algobench.ml.open5m_330_runtime import DayBlock
+from algobench.ml.open5m_330_data import history_policy_from_method,training_dates_for_policy
 from algobench.ml.open5m_330_evaluation import select_quantile_group, QuantileGroup
 from algobench.ml.szse344_contract import load_contract, checkpoints, immutable_json
 from algobench.ml.szse344_data import preprocess_features
@@ -163,11 +164,13 @@ def prepare(collection_path, atlas, prices, output):
 
 
 class Inputs:
-    def __init__(self,path,horizon='close'):
+    def __init__(self,path,horizon='close',feature_order='native'):
         self.doc=json.loads(Path(path).read_text())
         if self.doc['schema']!='szse344-benchmark-input-v1' or self.doc['purpose']!=PURPOSE:
             raise ContractError('不是测速输入')
         self.horizon=horizon
+        if feature_order not in ('native','C'):raise ContractError('未知特征内存布局')
+        self.feature_order=feature_order
         self.rows={r['date']:r for r in self.doc['days']}
         self.cache={}
 
@@ -184,8 +187,10 @@ class Inputs:
             raise ContractError('测速输入字节不同')
         with np.load(row['path']) as z:
             y=z[self.horizon]
+            x=z['x']
+            if self.feature_order=='C':x=np.ascontiguousarray(x)
             # atlas无执行参考字段；所有实验均只用于成本和等价核对。
-            return DayBlock(date.fromisoformat(key),z['x'],y,np.isfinite(y),
+            return DayBlock(date.fromisoformat(key),x,y,np.isfinite(y),
                 np.zeros(len(y),bool),np.zeros(len(y),bool),z['codes'])
 
 
@@ -292,6 +297,8 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
         status=status,stop_scope='single_validation_fold',rounds=len(round_seconds),timing=dict(timing),
         curve=curve,model=metadata,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         train_days=len(train),train_rows=sum(b.size for b in train),validation_days=len(validation),
+        admitted_train_days=len(training_dates_for_policy([b.trade_date for b in train],history_policy_from_method(c))),
+        admitted_train_rows=path.training_rows if path is not None else None,
         prediction_sha256=sha256(output/'predictions.npz') if path is not None else None,
         model_sha256=sha256(output/'model.txt') if path is not None else None)
     immutable_json(output/'result.json',result)
@@ -381,11 +388,14 @@ def evaluation_probe(inputs_path,baseline,output):
     print(json.dumps({k:float(np.median(v)) for k,v in samples.items()}),flush=True)
 
 
-def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fold_indices=(0,7,14)):
+def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fold_indices=(0,7,14),dataset_cache=None,bin_threads=None,feature_order='native'):
     """使用正式共同检查点函数测量折初始化、缓存和训练调度。"""
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
-    data=Inputs(inputs_path)
+    data=Inputs(inputs_path) if feature_order=='native' else Inputs(inputs_path,feature_order=feature_order)
+    from algobench.ml.szse344_dataset_cache import DatasetCache
+    bins=DatasetCache(dataset_cache,sha256(inputs_path)+':close',bin_threads=bin_threads,
+        temporary_root=Path(inputs_path).resolve().parents[1]) if dataset_cache else None
     folds=contract.folds(data.doc['dates'])
     folds=[folds[i] for i in fold_indices]
     counters=defaultdict(float)
@@ -407,7 +417,7 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
                 if timing['rounds']%100==0:
                     print(json.dumps(dict(phase='cohort',path=path_index,rounds=timing['rounds'],
                         train_seconds=timing['round'])),flush=True)
-        path=NativePath(*args,**kwargs,observer=observe)
+        path=NativePath(*args,**kwargs,observer=observe,**({'dataset_cache':bins} if bins else {}))
         advance=path.advance
         evidence=[]
         def measured(iteration):
@@ -439,14 +449,18 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
                 threads=threads,curve=curve,model=detail,model_sha256=sha256(target/'model.txt'),
                 prediction_sha256=sha256(target/'predictions.npz')))
         report=dict(purpose=PURPOSE,case=case,threads=threads,workers=workers,cache_days=cache_days,
+            feature_order=feature_order,
             folds=[f.fold_id for f in folds],inputs_sha256=sha256(inputs_path),
             counters=dict(counters),path_timings=[dict(t) for _,t,_ in paths],
+            admitted_train_rows=[getattr(p,'training_rows',None) for p,_,_ in paths],
             cache=block_for.cache_info()._asdict(),result=result)
+        report['dataset_cache']=bins.summary() if bins else None
         immutable_json(output/'cohort.json',report)
         print(json.dumps(dict(case=case['id'],threads=threads,workers=workers,cache_days=cache_days,
             stopped=result['stopped_iteration'],wall=result['wall_seconds'],counters=dict(counters))),flush=True)
     finally:
         for path,_,_ in paths:path.close()
+        if bins:bins.close()
 
 
 def compare_runs(left,right):
@@ -553,6 +567,10 @@ def main():
     p.add_argument('--workers',type=int,default=16)
     p.add_argument('--cache-days',type=int,default=8)
     p.add_argument('--folds',default='0,7,14')
+    p.add_argument('--dataset-cache',type=Path)
+    p.add_argument('--bin-threads',type=int)
+    p.add_argument('--feature-order',choices=('native','C'),default='native')
+    p.add_argument('--method-id')
     p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
     if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
@@ -561,8 +579,15 @@ def main():
     elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
     elif a.phase=='cohort':
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
+        if a.method_id:
+            contract=load_contract()
+            tree=next(t for t in tree_catalog(contract) if t['tree_id']==case['candidate']['tree_id'])
+            methods=list(contract.science.methods.method_candidates())
+            replacement=next(c for c in build_formal_candidates(contract.science,[tree],methods) if c['method_id']==a.method_id)
+            case={**case,'candidate':replacement}
         cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
-            fold_indices=tuple(int(i) for i in a.folds.split(',')))
+            fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
+            feature_order=a.feature_order)
     else:
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
         fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)

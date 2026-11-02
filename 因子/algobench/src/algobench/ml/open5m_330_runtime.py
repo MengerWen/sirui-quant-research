@@ -751,6 +751,7 @@ def assemble_training_block(
     contract: Open5m330Contract,
     method: Mapping[str, Any],
     blocks: Sequence[DayBlock],
+    *, include_features: bool = True,
 ) -> dict[str, Any]:
     """Features, target, weights and query groups for one candidate."""
 
@@ -771,7 +772,8 @@ def assemble_training_block(
         count = int(rows.sum())
         if count == 0:
             continue
-        features.append(block.features[rows])
+        if include_features:
+            features.append(block.features[rows])
         if method["family"] == "ranking":
             targets.append(relevance_levels(
                 block.raw_return[rows], side=method["side"],
@@ -791,7 +793,7 @@ def assemble_training_block(
             )
             targets.append(values)
         row_dates.extend([block.trade_date] * count)
-    if not features:
+    if not targets:
         raise ContractError(
             f"{method['method_id']}: the history policy admits no training row"
         )
@@ -805,7 +807,7 @@ def assemble_training_block(
             f"{method['method_id']}: assembled rows fell outside the admitted window"
         )
     return {
-        "features": np.concatenate(features, axis=0),
+        "features": np.concatenate(features, axis=0) if include_features else None,
         "target": np.concatenate(targets, axis=0),
         "weight": weights,
         "group": (

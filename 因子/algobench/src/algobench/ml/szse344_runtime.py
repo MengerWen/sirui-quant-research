@@ -66,7 +66,7 @@ def check_memory(limit_bytes, *, reserve=0):
 
 
 class NativePath:
-    def __init__(self, contract, candidate, train_blocks, validation, *, threads, seed=None, memory_limit=100 * 1024**3, observer=None):
+    def __init__(self, contract, candidate, train_blocks, validation, *, threads, seed=None, memory_limit=100 * 1024**3, observer=None, dataset_cache=None):
         import lightgbm as lgb
         self.contract = contract
         self.validation = validation
@@ -74,12 +74,20 @@ class NativePath:
         check_memory(memory_limit, reserve=estimate)
         self.observer = observer
         started = time.perf_counter()
-        training = assemble_training_block(contract.science, candidate, train_blocks)
+        binding = dataset_cache.bind(contract, candidate, train_blocks, threads=threads, seed=seed) if dataset_cache else None
+        if binding and binding['hit']:
+            training = assemble_training_block(contract.science, candidate, train_blocks, include_features=False)
+        else:
+            training = assemble_training_block(contract.science, candidate, train_blocks)
+        self.training_rows = int(training['target'].size)
         if observer is not None:
             observer('assemble', time.perf_counter() - started)
         self.spec = training_spec(contract, candidate, threads=threads, maximum=training['max_daily_cross_section'], seed=seed)
         started = time.perf_counter()
-        dataset = build_dataset(self.spec, training['features'], training['target'], training['weight'], group=training['group'])
+        if dataset_cache:
+            dataset = dataset_cache.dataset(binding, self.spec, training)
+        else:
+            dataset = build_dataset(self.spec, training['features'], training['target'], training['weight'], group=training['group'])
         dataset.free_raw_data = True
         self.booster = lgb.Booster(params=self.spec.parameters, train_set=dataset)
         self.iteration, self.terminal, self.threads = 0, False, threads

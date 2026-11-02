@@ -1,6 +1,5 @@
 """测速覆盖、用途隔离及输入完整性的本地验收。"""
 from datetime import date
-import importlib.util
 import json
 from pathlib import Path
 import sys
@@ -31,14 +30,18 @@ def test_representative_cases_cover_extremes_and_windows():
 
 def test_timing_inputs_check_hash_and_keep_missing_returns(tmp_path):
     path=tmp_path/'day.npz'
-    np.savez(path,x=np.array([[1.,2.],[3.,4.]]),codes=np.array(['000001','000002']),close=np.array([.1,np.nan]))
+    np.savez(path,x=np.asfortranarray([[1.,2.],[3.,4.]]),codes=np.array(['000001','000002']),close=np.array([.1,np.nan]))
     document=dict(schema='szse344-benchmark-input-v1',purpose=bench.PURPOSE,
         days=[dict(date='2024-01-02',path=str(path),sha256=bench.sha256(path))])
     manifest=tmp_path/'inputs.json'
     manifest.write_text(json.dumps(document))
     block=bench.Inputs(manifest).block(date(2024,1,2))
+    assert block.features.flags.f_contiguous and not block.features.flags.c_contiguous
     assert block.label_valid.tolist()==[True,False]
     assert np.isnan(block.raw_return[1])
+    contiguous=bench.Inputs(manifest,feature_order='C').block('2024-01-02')
+    assert contiguous.features.flags.c_contiguous
+    assert contiguous.features.tobytes()==block.features.tobytes()
     path.write_bytes(b'corrupt')
     with pytest.raises(bench.ContractError,match='字节'):
         bench.Inputs(manifest).block('2024-01-02')
