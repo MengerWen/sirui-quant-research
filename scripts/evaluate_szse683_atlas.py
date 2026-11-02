@@ -195,6 +195,7 @@ def main():
     STATE.update(collection=collection, scratch=a.scratch, dates=dates, columns=collection.columns, metadata=records)
     started = time.monotonic()
     context = mp.get_context('fork')
+    price_acceptance = None
     if a.phase == 'matrix':
         worker = matrix_day
     else:
@@ -204,6 +205,11 @@ def main():
                 or not a.ready_only and not set(dates) <= set(price['dates'])
                 or not a.limit_days and not a.ready_only and (not price['complete'] or price['dates'] != collection.dates)):
             raise ValueError('price input incomplete or different')
+        if not a.ready_only and not a.limit_days:
+            price_acceptance=json.loads((a.prices/'consumer-acceptance.json').read_text())
+            if (not price_acceptance['passed'] or price_acceptance['kind']!='prices' or price_acceptance['guard_exit_code']!=0
+                    or not price_acceptance['scope_absent'] or price_acceptance['source_document_sha256']!=sha((a.prices/'labels.json').read_bytes())):
+                raise ValueError('native price consumer acceptance differs')
         STATE.update(prices=a.prices, price_days={r['date']: r for r in price['days']},
             matrix_days=[json.loads((a.scratch / 'matrix-days' / f'{d}.json').read_text()) for d in dates])
         worker = evaluate_day
@@ -284,6 +290,7 @@ def main():
     proof = dict(passed=True, dates=len(dates), columns=344, stock_days=sum(r['rows'] for r in rows),
         datasets=datasets, collection_sha256=COLLECTION_SHA, label_manifest_sha256=sha((a.prices/'labels.json').read_bytes()),
         feature_manifest_sha256=collection.science['feature_manifest_sha256'], scientific_identity=collection.science,
+        price_acceptance=price_acceptance,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         independent_daily_ic_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS},
         group_mean_checks=len(dates)*344*10*3, density_count_checks=len(datasets)*344,
