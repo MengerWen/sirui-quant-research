@@ -1,0 +1,455 @@
+{
+  "run_id": "rq-futures-contracts-20261102-r01",
+  "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+  "root": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+  "transfer_manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+  "business_manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+  "file_count": 2783,
+  "total_bytes": 53551150,
+  "copy_bytes": 53915348,
+  "largest_file": 1226677,
+  "checks": {
+    "daily_contract_count_issues": [],
+    "minute_count_issues": [],
+    "expired_front": [],
+    "dominant_comparisons": [
+      {
+        "date": "2024-01-02",
+        "codes": [
+          "IC2401",
+          "IF2401",
+          "IH2401",
+          "IM2401"
+        ],
+        "rows": 960,
+        "equal": true,
+        "method": "same-source six-field reuse assembly; no independent provider re-download"
+      },
+      {
+        "date": "2025-06-30",
+        "codes": [
+          "IC2507",
+          "IF2507",
+          "IH2507",
+          "IM2507"
+        ],
+        "rows": 960,
+        "equal": true,
+        "method": "same-source six-field reuse assembly; no independent provider re-download"
+      },
+      {
+        "date": "2026-10-30",
+        "codes": [
+          "IC2611",
+          "IF2611",
+          "IH2611",
+          "IM2611"
+        ],
+        "rows": 960,
+        "equal": true,
+        "method": "same-source six-field reuse assembly; no independent provider re-download"
+      }
+    ],
+    "contract_count": 156,
+    "daily_contract_days": 11264,
+    "minute_contract_days": 5632,
+    "minute_rows": 1351680,
+    "open_interest_rows": 1351680,
+    "reused_contract_days": 2732
+  },
+  "guard": {
+    "argv": [
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_futures_contracts.py",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c",
+      "--source-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--source-manifest-sha256",
+      "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+      "--revision",
+      "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "216067108864",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "1073741824",
+      "--download-clock-offset-seconds",
+      "-78.209149"
+    ],
+    "business_command_timing": {
+      "active_wall_seconds": 3122.8763400223106,
+      "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+      "command": [
+        "nice",
+        "-n",
+        "19",
+        "ionice",
+        "-c3",
+        "python",
+        "scripts/run_rqdata_futures_contracts.py",
+        "--root",
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+        "--control",
+        "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c",
+        "--source-root",
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+        "--source-manifest-sha256",
+        "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+        "--revision",
+        "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+        "--account-baseline-bytes",
+        "351376637392",
+        "--other-pending-bytes",
+        "216067108864",
+        "--failure-reserve-bytes",
+        "64000000000",
+        "--output-budget-bytes",
+        "1073741824",
+        "--download-clock-offset-seconds",
+        "-78.209149"
+      ],
+      "end_epoch": 1793613847.8726087,
+      "exit_code": 0,
+      "raw_wall_seconds": 3122.876313181594,
+      "schema_version": "guard-business-command-timing-v1",
+      "start_epoch": 1793610724.996295
+    },
+    "cleanup_elapsed_seconds": 0.0,
+    "cpu_quota": "100%",
+    "end_ts": "2026-11-02T10:04:08.100732Z",
+    "exit_code": 0,
+    "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+    "guard_error": null,
+    "hostname": "dataserver-1",
+    "killed_by_guard": false,
+    "lock_name": "rqdata_full_history",
+    "memory_high": "6G",
+    "memory_max": "8G",
+    "memory_swap_max": "0",
+    "mode": "systemd",
+    "name": "rq-futures-contracts-download-r01",
+    "parent_slice": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events.local",
+      "events_start": {
+        "high": 23010648,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "high": 128849018880,
+      "max": 137438953472,
+      "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+      "peak_bytes": 44165562368
+    },
+    "peak_source": "memory.peak",
+    "psi_memory": {
+      "end": "some avg10=0.01 avg60=0.01 avg300=0.00 total=23042432986\nfull avg10=0.01 avg60=0.01 avg300=0.00 total=22845907056",
+      "start": "some avg10=0.00 avg60=0.00 avg300=0.11 total=23041388076\nfull avg10=0.00 avg60=0.00 avg300=0.10 total=22844869230"
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "resource_usage": {
+      "average_effective_cores": 0.07120273281291688,
+      "cpu_system_seconds": 3.907421,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 222.362632,
+      "cpu_user_seconds": 218.455212,
+      "io_read_bytes": 16384,
+      "io_read_operations": 132214,
+      "io_write_bytes": 113642920,
+      "io_write_operations": 225712,
+      "memory_current_end_bytes": 16343040,
+      "memory_peak_bytes": 362524672,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 3122.95080842264
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scope_cleanup_by_guard": false,
+    "scope_empty_after_cleanup": null,
+    "scope_kill_escalated": false,
+    "scope_memory_peak_bytes": 362524672,
+    "scope_unit": "guard-rq-futures-contracts-download-r01-399f1889.scope",
+    "sentinel_exit_code": 0,
+    "start_ts": "2026-11-02T09:12:04.907143Z",
+    "termination_reason": null,
+    "trading_window": {
+      "active_wall_seconds": 3122.95080842264,
+      "backup": {
+        "attempts": [],
+        "check_failures": 0,
+        "checkpoints": {
+          "missing_requested": "2026-11-02T08:57:00+08:00",
+          "missing_started": "2026-11-02T08:52:00+08:00",
+          "thaw": "2026-11-02T09:36:00+08:00"
+        },
+        "errors": [],
+        "last_check_error": null,
+        "retry_seconds": 30
+      },
+      "freeze_intervals": [],
+      "frozen_seconds": 0,
+      "helper_event_log": "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/guard-runtime/trading-events/guard-rq-futures-contracts-download-r01-399f1889.scope.jsonl",
+      "helper_events": [],
+      "helper_python": "/usr/bin/python3.14",
+      "policy": "freeze",
+      "start_wait_seconds": 0.000144,
+      "test_override": null,
+      "test_pause_grace_seconds": null,
+      "test_skipped_timers": []
+    },
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 1403671,
+        "marks": 51,
+        "min_delta_usec": 10000,
+        "usage_baseline_usec": 221461923
+      },
+      "enabled": true,
+      "idle_seconds": 0.5628922842442989,
+      "last_progress_source": "guard_log",
+      "last_progress_ts": "2026-11-02T10:04:07.521331Z",
+      "paths": [
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01/batch_manifest.jsonl",
+        "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/wait.json"
+      ],
+      "termination_reason": null,
+      "timeout_seconds": 900.0,
+      "trigger_ts": null,
+      "triggered": false
+    }
+  },
+  "network": {
+    "started_at": "2026-11-02T17:12:05.536222+08:00",
+    "ended_at": "2026-11-02T18:04:07.521265+08:00",
+    "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+    "download_clock_offset_seconds": -78.209149,
+    "rate_limit_Bps": 625000,
+    "received_payload_bytes": 20385867,
+    "sent_payload_bytes": 247139,
+    "throttled_received_bytes": 0,
+    "throttled_sent_bytes": 0,
+    "receive_calls": 11640,
+    "send_calls": 4837,
+    "pacing_wait_seconds": 0.0,
+    "elapsed_seconds": 3121.985074132681,
+    "requested_receive_buffer_bytes": 262144,
+    "actual_receive_buffer_bytes": [
+      524288
+    ]
+  },
+  "rqdatac_version": "3.5.3.1",
+  "requests": {
+    "complete": 1391,
+    "methods": {
+      "all_instruments": 1,
+      "instruments": 1,
+      "get_trading_dates": 1,
+      "get_price": 1388
+    },
+    "other": 0,
+    "quota_positive_delta": 19199754,
+    "first_quota": {
+      "bytes_used": 1534278996,
+      "bytes_limit": 10737418240.0,
+      "remaining_days": 369,
+      "license_type": "TRIAL"
+    },
+    "last_quota": {
+      "bytes_used": 1554387454,
+      "bytes_limit": 10737418240.0,
+      "remaining_days": 369,
+      "license_type": "TRIAL"
+    }
+  },
+  "parent_memory": {
+    "memory.current": "7883751424",
+    "memory.max": "137438953472",
+    "memory.high": "128849018880"
+  },
+  "account": {
+    "name": "wenjie",
+    "size": 218848659186,
+    "objects": 294793,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 157102,
+      "BETWEEN_1024_B_AND_64_KB": 107924,
+      "BETWEEN_10_MB_AND_64_MB": 3088,
+      "BETWEEN_128_MB_AND_512_MB": 77,
+      "BETWEEN_1_MB_AND_10_MB": 20527,
+      "BETWEEN_256_KB_AND_512_KB": 5922,
+      "BETWEEN_512_KB_AND_1_MB": 20277,
+      "BETWEEN_64_KB_AND_256_KB": 22979,
+      "BETWEEN_64_MB_AND_128_MB": 370,
+      "GREATER_THAN_512_MB": 8,
+      "LESS_THAN_1024_B": 113621
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 294793
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 644245094400,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".cache": 0,
+      ".cache/": 0,
+      ".venvs": 5702372844,
+      ".venvs/": 0,
+      "bin": 66144008,
+      "bin/": 0,
+      "data/": 0,
+      "outputs": 212585024810,
+      "outputs/": 0,
+      "python-envs": 163568796,
+      "python-envs/": 0,
+      "scratch": 59134966,
+      "scratch/": 0,
+      "sirui-quant-research": 190880428,
+      "sirui-quant-research-a4f9d35": 32379764,
+      "sirui-quant-research-a4f9d35/": 0,
+      "sirui-quant-research-zero-pair": 29054485,
+      "sirui-quant-research-zero-pair/": 0,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+      "sirui-quant-research/": 0,
+      "tmp/": 0
+    },
+    "created": "2026-07-13T07:29:58.833312257Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "contract_sha256": "c3a66649881877e53dcc5a0ad6f822316d2ac493c51e35e8ba5cd76fef01afb6"
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "rq1m-K5-final-pretransfer-v1",
+  "observed_at": "2026-11-02T18:06:25.936904+08:00",
+  "account_summary_bytes": 289819207187,
+  "quota_bytes": 500000000000,
+  "production_baseline_bytes": 410773425621,
+  "production_completed_retained_bytes": 44997199835,
+  "production_input_bytes": 40661468,
+  "production_control_archive_bytes": 13252556,
+  "receiving_existing_floor_bytes": 433484498760,
+  "other_pending_upper_bounds": {
+    "1a_full_upper_bound": 3221225472,
+    "model_B_full_envelope": 10737418240,
+    "atlas_uncredited_envelope": 1073741824,
+    "batch1c_full_and_temporary_envelope": 3221225472
+  },
+  "failure_reserve_bytes": 20000000000,
+  "temporary_tar_bytes": 0,
+  "source_copy_bytes": 10411728807,
+  "marker_reserve_bytes": 196608,
+  "projected_peak_bytes": 482203950531,
+  "shortfall_bytes": 0,
+  "main_transfer_passed": true,
+  "components_only_peak_bytes": 490857852821,
+  "components_only_passed": true,
+  "source_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+  "assumptions": [
+    "Original production B remains unchanged. Only a separately verified, non-overlapping post-baseline release credit is subtracted from B+completed-production retained bytes.",
+    "All 516 removed objects predate the baseline, were deleted afterward, remain absent now; original S3 receipt and plan hashes match.",
+    "The 610 current certificate objects are counted in the net release; no debit is made from current account summary.",
+    "1a 3GiB, 1c 3GiB, model B 10GiB, atlas 1GiB remain fully uncredited; future dataset is conservatively counted at its 1GiB envelope.",
+    "Recheck current account, quota, target states and actual futures copy bytes immediately before transfer.",
+    "No new deletions are performed."
+  ],
+  "historical_verified_net_release_credit_bytes": 22340040720,
+  "release_credit_observed_at": "2026-11-02T17:51:15.566586+08:00",
+  "futures_full_envelope_bytes": 1073741824,
+  "headroom_bytes": 17796049469,
+  "futures_actual_copy_bytes": 53915348,
+  "source_identity": {
+    "main_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+    "futures_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+    "futures_transfer_manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee"
+  }
+}
