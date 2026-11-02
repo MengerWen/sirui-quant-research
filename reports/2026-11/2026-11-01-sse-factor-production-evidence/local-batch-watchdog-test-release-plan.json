@@ -1,0 +1,29 @@
+{
+  "task": "sse-factor-production-20261101-01a192e5",
+  "phase": "B-controller-local-regression",
+  "targets": [
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-red-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-green-r01"
+  ],
+  "purpose": "Completed pytest fixtures; source committed and pushed, test logs retained",
+  "source_revision": "79da127694abab5e92f2125884a10b3348e1c6ff",
+  "main_publication": "9c4dc7b176068457137632dd040ab4b4d66e06a4",
+  "files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-red-r01\\test_guarded_stage_watches_its0\\control\\guards\\sse601-b-score-r01-controller.json",
+      "bytes": "340",
+      "sha256": "185cbc0a7d6bd72239fa48ff0ce4b1b78d93dc70049624e17fef938e6abfa52b",
+      "last_write_utc": "2026-11-02T02:48:19.9401197Z"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-green-r01\\test_guarded_stage_watches_its0\\control\\guards\\sse601-b-score-r01-controller.json",
+      "bytes": "343",
+      "sha256": "9d1c23d279f362f10c09b3e73e59eb2668fef419660500ca349b21cfafd48e96",
+      "last_write_utc": "2026-11-02T02:49:48.2719488Z"
+    }
+  ],
+  "process_references": [],
+  "prepared_utc": "2026-11-02T03:13:14.5411520Z",
+  "physical_delta": "unmeasured",
+  "status": "prepared"
+}

@@ -1,0 +1,24 @@
+{
+  "task": "sse-factor-production-20261101-01a192e5",
+  "phase": "B-controller-local-regression",
+  "status": "complete",
+  "plan": "local-batch-watchdog-test-release-plan.json",
+  "plan_sha256": "acd49fe57a4c00a0850ea736815428953a08d5b2e3aa20f9c6921eb0ea547877",
+  "removed_directories": [
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-red-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse-factor-production-01a192e5\\pytest-batch-watchdog-green-r01"
+  ],
+  "removed_files": 2,
+  "released_logical_bytes": 683,
+  "physical_delta": "unmeasured",
+  "archive_created": false,
+  "retained_sources": [
+    "79da127694abab5e92f2125884a10b3348e1c6ff",
+    "tests-batch-watchdog-red-r01.log",
+    "tests-batch-watchdog-red-r01.log.json",
+    "tests-batch-watchdog-green-r01.log",
+    "tests-batch-watchdog-green-r01.log.json"
+  ],
+  "missing_verified": true,
+  "checked_utc": "2026-11-02T03:13:45.4956222Z"
+}
