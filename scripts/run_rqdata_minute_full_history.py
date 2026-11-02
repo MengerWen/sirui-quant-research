@@ -318,6 +318,7 @@ def k3_compare(args, ds):
                             adjust_type="none", skip_suspended=True), estimated_rows=50*240)
         new = normalize_price_bars(raw, frequency="1m").set_index(["rq_code", "timestamp"])
         old = pd.read_parquet(args.prior_root / "stocks" / f"{day}.parquet")
+        release_read_cache(args.prior_root / "stocks" / f"{day}.parquet")
         old = old.loc[old.rq_code.isin(codes)].set_index(["rq_code", "timestamp"])
         both = old.index.union(new.index)
         differences = {}
@@ -353,9 +354,11 @@ def factor_pool_coverage(args, ds):
         if not available:
             continue
         coverage = pd.read_parquet(ds.root / "coverage" / f"{day}.parquet")
+        release_read_cache(ds.root / "coverage" / f"{day}.parquet")
         observed = set(coverage.loc[coverage.status.eq("returned"), "rq_code"].str.split(".").str[0])
         if day in ds.prior_coverage and any(not code.startswith("6") for code in required):
             old = pd.read_parquet(args.prior_root / "stocks" / f"{day}.parquet", columns=["rq_code"])
+            release_read_cache(args.prior_root / "stocks" / f"{day}.parquet")
             observed.update(old.rq_code.str.split(".").str[0])
         summary.append(dict(date=day, catalogs=available, required_codes=len(required),
                             missing_codes=sorted(required-observed)))

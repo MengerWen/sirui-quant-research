@@ -454,6 +454,7 @@ class MinuteDataset(RQDataRequests):
                 if _sha256_file(r.path) != r.content_sha256:
                     raise ValueError("coverage shard content differs")
                 frame = pd.read_parquet(r.path, columns=["rq_code"])
+                release_read_cache(r.path)
                 for code, count in frame.groupby("rq_code").size().items():
                     if code in returned:
                         raise ValueError("overlapping minute coverage")
@@ -483,6 +484,7 @@ class MinuteDataset(RQDataRequests):
                 if path.suffix == ".parquet":
                     import pyarrow.parquet as pq
                     item["rows"] = pq.ParquetFile(path).metadata.num_rows
+                    release_read_cache(path)
                 files.append(item)
         manifest = dict(**self.identity, run_id=self.root.name, revision=self.revision, complete=complete,
                         files=files, generated_at=datetime.now(ZoneInfo("Asia/Shanghai")).isoformat(),
