@@ -1,0 +1,222 @@
+{
+  "revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+  "launch": {
+    "revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+    "arguments": [
+      "C:\\Python313\\python.exe",
+      "scripts/run_wenjie_with_rqdata.py",
+      "--checkout",
+      "/tmp/wenjie-rq1m-full-01a1901c",
+      "--pycache-prefix",
+      "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+      "--guard-runtime-root",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/guard-runtime",
+      "--launch-log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r09-launch.log",
+      "--",
+      "--name",
+      "rq1m-full-download-r09",
+      "--memory-max",
+      "8G",
+      "--memory-high",
+      "6G",
+      "--cpu-quota",
+      "100%",
+      "--lock-name",
+      "rqdata_full_history",
+      "--manifest-out",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r09-guard.json",
+      "--log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r09.log",
+      "--watchdog-timeout",
+      "900",
+      "--watchdog-cpu-progress",
+      "--watchdog-path",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl",
+      "--watchdog-path",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/wait.json",
+      "--",
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_minute_full_history.py",
+      "download",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+      "--prior-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+      "--revision",
+      "8c7fab8fd96c280ff26fa9957463d573db05be01",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "200000000000",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "16000000000",
+      "--factor-pool-catalog",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+      "--max-dates",
+      "16",
+      "--wait-for-quota",
+      "--seal-on-complete",
+      "--components-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+      "--reuse-minute-source",
+      "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+      "--reuse-minute-source-sha256",
+      "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986"
+    ],
+    "exit_code": 0,
+    "stdout": "{\"ssh_exit_code\": 0, \"ssh_wall_seconds\": 0.5807267000000138, \"credential_transport\": \"SSH stdin, process memory only\"}\n{\"launched_pid\": 2753723, \"launch_log\": \"/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r09-launch.log\"}\n",
+    "stderr": ""
+  },
+  "linux_tests": {
+    "exit_code": 0,
+    "stdout": "..............                                                           [100%]\n14 passed in 25.84s\n",
+    "stderr": "Running as unit: guard-rq1m-memory-regression-r07-15b1fcb9.scope; invocation ID: 5d06e4ee2d94468ba16000ca9cd203cb\nGUARD_MANIFEST=/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r07_20261102T045001Z_82621d3ae44d4a98b3b26901f2a0d1ed.json\n"
+  },
+  "monitor": {
+    "at": "2026-11-02T12:51:13.150045+08:00",
+    "segment": "09",
+    "processes": [
+      {
+        "pid": 2753723,
+        "nice": 0,
+        "rss": 24522752,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.07,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 365244416,
+        "scope_peak_bytes": 881790976,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 50167808,
+          "file": 308977664,
+          "shmem": 152551424,
+          "kernel": 5439488
+        },
+        "connections": []
+      },
+      {
+        "pid": 2754024,
+        "nice": 0,
+        "rss": 18501632,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.02,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r09-e6a071a6.scope",
+        "scope_bytes": 115245056,
+        "scope_peak_bytes": 116756480,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 113975296,
+          "file": 57344,
+          "shmem": 53248,
+          "kernel": 1212416
+        },
+        "connections": []
+      },
+      {
+        "pid": 2754150,
+        "nice": 19,
+        "rss": 183111680,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 0.48,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r09-e6a071a6.scope",
+        "scope_bytes": 115245056,
+        "scope_peak_bytes": 116756480,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 113975296,
+          "file": 57344,
+          "shmem": 53248,
+          "kernel": 1212416
+        },
+        "connections": [
+          [
+            "127.0.0.1",
+            9000,
+            "ESTABLISHED"
+          ]
+        ]
+      }
+    ],
+    "wait": {
+      "status": "preflight",
+      "phase": "download",
+      "at": "2026-11-02T12:50:48.947959+08:00",
+      "revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+      "pid": 2754150
+    },
+    "capacity": {
+      "task_bytes": 9183766414,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "capacity_inventory",
+        "pages": 1,
+        "bytes": 7306069,
+        "at": "2026-11-02T12:50:53.029370+08:00"
+      }
+    ],
+    "log_tail": [],
+    "sse_progress": {
+      "accepted_count": 159,
+      "last_date": "2026-01-21",
+      "updated_epoch": 1793594894.2713287
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "462528023580",
+      "user_usec": "447786713256",
+      "system_usec": "14741310324",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "421200",
+      "nr_throttled": "0",
+      "throttled_usec": "0",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    }
+  },
+  "source_handoff": {
+    "run_id": "szse683-minute-source-63-20261102",
+    "root": "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+    "manifest_sha256": "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+    "file_count": 131,
+    "total_bytes": 544808771,
+    "dates": 63,
+    "independent_verification": "pending before RQ initialization"
+  }
+}
