@@ -19,6 +19,7 @@ from algobench.anchors.rqdata_fetch import MINUTE_FIELDS, normalize_price_bars, 
 from algobench.signal_horizon import minute_frame
 
 CLOCKS = ('09:36', '09:46', '11:30', '15:00')
+PRICE_BATCH_NAMES = 4096
 HORIZONS = {'10m': '09:46', 'lunch': '11:30', 'close': '15:00'}
 CONTRACT = dict(schema='szse683-observational-returns-v1', timezone='Asia/Shanghai',
     minute_timestamp='interval_end', entry='09:36 VWAP',
@@ -116,11 +117,11 @@ def read_marks(records, day):
 
 
 def fetch_marks(client, requester, day, codes):
-    """单日、串行、每次至多256只，只请求四个已登记分钟。"""
+    """单日、串行、每次至多4096条分钟记录，只请求四个已登记时点。"""
     pieces = []
     for clock in CLOCKS:
-        for start in range(0, len(codes), 256):
-            batch = codes[start:start + 256]
+        for start in range(0, len(codes), PRICE_BATCH_NAMES):
+            batch = codes[start:start + PRICE_BATCH_NAMES]
             parameters = dict(order_book_ids=batch, start_date=day, end_date=day,
                 frequency='1m', fields=list(MINUTE_FIELDS), adjust_type='none',
                 skip_suspended=True, time_slice=(clock, clock))

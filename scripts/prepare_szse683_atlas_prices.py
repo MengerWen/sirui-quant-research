@@ -19,6 +19,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--day', action='append', help='明确单日资格范围；省略时处理完整683日')
     p.add_argument('--pilot-fetch', action='store_true', help='从已有日期实取两只股票并对照四个时点')
+    p.add_argument('--pilot-names', type=int, default=2)
     a = p.parse_args()
     import pyarrow as pa
     pa.set_cpu_count(1)
@@ -61,13 +62,15 @@ def main():
         import pandas as pd
         day = days[0]
         original, evidence = read_marks(sources[day], day)
-        codes = sorted(original.rq_code.unique())[:2]
+        if not 1 <= a.pilot_names <= 4096:
+            raise ValueError('pilot names must be within 1..4096')
+        codes = sorted(original.rq_code.unique())[:a.pilot_names]
         fresh = fetch_marks(*api(), day, codes)
         expected = price_labels(original.loc[original.rq_code.isin(codes)], day)
         actual = price_labels(fresh, day)
         pd.testing.assert_frame_equal(actual, expected, check_exact=True)
-        _atomic_write_parquet(fresh, a.output / 'pilot-marks.parquet', compression='zstd')
-        write_json(a.output / 'pilot.json', dict(passed=True, date=day, codes=codes,
+        _atomic_write_parquet(fresh, a.output / f'pilot-{len(codes)}-marks.parquet', compression='zstd')
+        write_json(a.output / f'pilot-{len(codes)}.json', dict(passed=True, date=day, codes=codes,
             price_rows=len(fresh), sources=evidence, network=budget.snapshot(), code_revision=revision))
         return
     started = time.monotonic()
