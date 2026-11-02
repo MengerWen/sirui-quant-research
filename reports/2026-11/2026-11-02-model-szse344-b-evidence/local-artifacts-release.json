@@ -66,13 +66,28 @@
       ],
       "retained": "测试源码、测试日志及退出回执",
       "verified_at": "2026-11-02T17:43:51.7761972+08:00"
+    },
+    {
+      "status": "released",
+      "deleted_files": 22,
+      "deleted_logical_bytes": 5074.0,
+      "targets": [
+        {
+          "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-ranking-cache-identity-r01",
+          "files": 22,
+          "bytes": 5074.0,
+          "purpose": "已通过排名缓存身份合成测试，保留日志及代码SHA"
+        }
+      ],
+      "retained": "原始测试日志和执行回执"
     }
   ],
-  "deleted_directories": 25,
-  "deleted_files": 11194,
-  "deleted_logical_bytes": 62864559,
+  "deleted_directories": 26,
+  "deleted_files": 11216,
+  "deleted_logical_bytes": 62869633,
   "retained_reason": "原始测试日志、退出凭证、成本元数据及控制脚本",
-  "retained_files": 70,
-  "retained_bytes": 171394,
+  "retained_files": 77,
+  "retained_bytes": 177244,
   "physical_note": "未将并发写入影响下的磁盘空余变化称为本任务独占净释放"
 }

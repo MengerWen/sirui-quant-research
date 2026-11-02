@@ -1,0 +1,25 @@
+{
+  "status": "released",
+  "utc": "2026-11-02T10:02:11.869923+00:00",
+  "root": "/tmp/wangly-szse344-b-20261102-01a1901d",
+  "root_absent": true,
+  "deleted_files": 1850,
+  "deleted_logical_bytes": 9943067357,
+  "deleted_allocated_bytes": 9947287552,
+  "retained_manifest": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/manifest.json",
+  "manifest_sha256": "411e36994537521691feabe70d59b1bb5526a3c37766e362e1c298aa3d79f347",
+  "archives": 18,
+  "archive_bytes": 555827200,
+  "all_archives_rehashed_after_delete": true,
+  "s3_deleted_bytes": 0,
+  "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6534840  10000000 10000000           68715       0       0        \n",
+  "system_control_bytes": 7027388,
+  "retained_inputs": "atlas价格仍由原任务保留供S9；公司原始因子和分钟线不在本次删除范围；共享环境的恢复备份保留",
+  "receipt": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/hot-release-receipt.json",
+    "bytes": 984,
+    "sha256": "1191b3ddbaa81f8c84b17cc5403caadd8fe019ad4adc82a44c0666e862c78aac"
+  },
+  "persistent_current_bytes": 556778743,
+  "persistent_objects": 22
+}
