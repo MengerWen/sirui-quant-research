@@ -1,6 +1,6 @@
 family_id: FAM-LIMIT-CAGE-003
 dimension_id: DIM-PRICE-LIMIT
-name: 价格笼子边界的机械拆单拥挤
+name: 有效申报价格范围边界上的申报集中
 route: A
 a_question:
 - Q3
@@ -16,7 +16,7 @@ logic:
     边界贴靠占比越高，现有拆单/高频重挂类算法因子越可能混入制度性机械拆分， 因而算法信号强度下降。
   horizon: 主要10分钟和上午；只要股票持续处于激进交易状态就有效。
   link_to_algo: |
-    Q3：区分“机构主动选择拆单”与“规则强迫任何激进交易者拆单”； Q4：当价格笼子大量绑定时，现有算法识别器的生成机制发生变化。
+    Q3：区分“机构主动选择拆单”与“规则强迫任何激进交易者拆单”； Q4：当有效申报价格范围大量绑定时，现有算法识别器的生成机制发生变化。
   falsifier: |
     贴笼子边界的订单并不具有更高的子单频率/重挂率， 或在控制现有f72、f73、depth-match后，边界绑定程度不改变算法信号解释。
 direction:
@@ -27,7 +27,7 @@ availability:
   inputs:
   - 09:30–09:35逐笔新委托价格和方向
   - 每笔委托到达前的有效盘口
-  - 当日生效的价格笼子/有效申报价格规则
+  - 当日生效的有效申报价格范围/有效申报价格规则
   - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
 data:
 - source: 公司L2逐笔委托与快照
@@ -67,6 +67,7 @@ computed_forms_note: |-
   变体候选，第4批登记：逐笔重建动态申报基准价及有效申报边界贴靠/距离分布；历史规则和前置盘口合同未完整，保持idea。
   默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
   原报告已列形式：报告b：other为距动态有效申报边界的tick距离分布。 （P1a 审核修改，用户 2026-11-02 确认）
+  规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
 overlap:
   nearest_existing: f72_algo_aggressive；f73_algo_depth_consuming；dm03_price_room；dm04_price_cap
   nearest_family: FAM-VOL-LIMITROOM-001
@@ -98,7 +99,7 @@ sources:
   checked: 'no'
 - type: inference
   note: |-
-    价格笼子边界聚集会污染算法拆单识别是本研究推测。
+    有效申报价格范围边界聚集会污染算法拆单识别是本研究推测。
     核对范围：未抽查或访问受限；不得作为唯一入库依据
   checked: 'no'
 - type: report
@@ -114,4 +115,10 @@ review:
   verdict: revise
   comments: 保持 idea；4.5：逐笔重建申报基准价放第4批，保持idea。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第2.2、2.3、2.5节落实定义、数据及规则用语；引用docs/trading-rules.md对应条款；原报告逐字引用保留。仅更名和用语通过，逐笔申报基准价合同仍未核，保持idea。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: idea

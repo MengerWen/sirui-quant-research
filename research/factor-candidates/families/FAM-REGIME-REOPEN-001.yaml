@@ -104,6 +104,8 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为停牌长度、复牌交易日龄和无历史停牌类别；停牌缺数据与真实停牌必须分开，不能把类别作有序收益强度。
   报告b：other为复牌首日和复牌后年龄分箱。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记4个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
+  第6轮审核后的有效1c变体为01、02、03、04；其余保留ID与dropped_reason，不进入预注册或计算。
+  规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
 overlap:
   nearest_existing: f47_voljump_c；f81_algo_recent_jump；f94_algo_detected_jump_path_share
   nearest_family: FAM-GAP-STATE-001；none
@@ -149,6 +151,12 @@ review:
   verdict: pass
   comments: pass；2.3：A路线至少Q4，保留Q3，不用T日事后停牌状态。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-REGIME-REOPEN-001-01

@@ -92,6 +92,8 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为交易日年龄及正年龄的log1p形式；年龄窗口和变换均属同族，缺上市日不填0。
   报告b：other为上市第1-5日、6-20日等离散状态。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记4个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
+  第6轮审核后的有效1c变体为01、02、04；其余保留ID与dropped_reason，不进入预注册或计算。
+  规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
 overlap:
   nearest_existing: f54_algo_union_strength；f80_algo_short_volatility
   nearest_family: FAM-VOL-STATE-001；none
@@ -147,6 +149,12 @@ review:
   verdict: pass
   comments: pass；2.3：A路线至少Q4，保留Q3和上市阶段类别。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-REGIME-LISTINGAGE-001-01
@@ -174,9 +182,11 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: other
   basis: 报告a FAM-REGIME-LISTINGAGE-001 computed_forms_note：交易日年龄及正年龄的log1p形式。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则1：log1p为已保留日龄的单调变换。
 - variant_id: VAR-REGIME-LISTINGAGE-001-04
   family_id: FAM-REGIME-LISTINGAGE-001
-  definition: 保留原报告明确的第1–5日、第6–20日两个区间，其余已知年龄统一记其他，未知另记未知；日龄基准及T日计数按待定P03，未定前不生产。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  definition: 按交易所交易日龄划分第1–5日、第6–20日、第21日及以后；原始上市首日记1，T日计入，缺上市日或日历时记未知。类别变量，按原生类别输入，不做截面标准化；不对类别取log、排名或zscore。依据第6轮审核3.3
+    P03；不以该年龄分类替代真实涨跌幅制度状态（沪3.3.13、6.6，深3.3.15，历史差异见docs/trading-rules.md第9节）。
   inputs:
   - T日开盘前已知原始上市日及当时交易日历
   - 截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态

@@ -1,0 +1,102 @@
+family_id: FAM-AUCCARRY-SILENT-001
+dimension_id: DIM-AUCTION-CARRY
+name: 9:25–9:30 新增委托（与交易规则不符，已否决）
+route: A
+a_question:
+- Q1
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: |
+    报告b：竞价结束后仍未完成的机构母单，可以继续在09:25撮合完成之后到09:30连续竞价开始前提交新委托。 这批订单和09:25撮合前最后可见未匹配量不是同一个对象：前者是竞价结束后新增的执行需求， 后者是撮合前已有需求。若竞价方向在静默期继续出现新订单，说明需求并未以开盘价一次性完成。
+  observation: |-
+    报告b：从确认09:25竞价撮合已经结束之后，到09:30连续竞价开始之前，累计新进入系统的买、卖委托股数或金额， 取买减卖的带符号净值；同时保留其相对09:25最终竞价成交量、ADV和流通市值的尺度形式。 只计能根据交易所事件时间和订单生命周期确认属于撮合后新增的订单，不把竞价残余订单自动结转误算为新单。
+
+    交易规则核对：9:25–9:30交易所不接受申报（沪3.3.1，深3.3.1），不存在该时段交易所新增申报的观测对象。投资者这段时间下的单09:30起才到交易所，已落在[09:30,09:35)数据中。
+  prediction: |
+    报告b：净新增买需求越大，09:35之后收益方向越偏正；净新增卖需求越大，收益方向越偏负。 若其方向与09:30–09:35算法单方向一致，母单尚未结束的解释更强；方向相反则削弱该解释。
+  horizon: |
+    报告b：主要应在09:35后的10分钟和上午出现；若是真正的全天执行任务，效应可延长到收盘。
+  link_to_algo: |
+    报告b：Q1：直接寻找竞价成交之后仍在继续提交的需求，是“母单跨交易阶段继续执行”的证据。 Q3：仅在竞价成交、静默期新增订单和连续交易算法流方向一致时，更像持续执行； 若竞价后立刻反向，竞价需求更可能是开盘价流动性或一次性定价需求。
+  falsifier: |
+    报告b：严格剥离竞价残余结转后，静默期净新增方向与09:30–09:35算法方向和后续价格都没有稳定关系， 或所谓新增量主要由交易所时间戳/缓存释放规则机械产生。
+direction:
+  target: return
+  sign: positive
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:25最终开盘集合竞价成交记录
+  - 开盘集合竞价撮合结束后至09:30的逐笔委托与订单状态事件
+  - 09:30–09:35逐笔委托、成交、撤单
+  - 前一交易日以前的ADV和流通股本
+data:
+- source: 公司本地沪深L2逐笔
+  fields:
+  - 委托
+  - 成交
+  - 撤单
+  - 时间戳
+  - 订单引用
+  frequency: event
+  history_from: '2020-01-02'
+  coverage: stock
+  point_in_time: true
+  status: unavailable
+  note: 仅保留原提案所需字段；拟观测的9:25–9:30交易所新增申报与沪3.3.1、深3.3.1不符，不生产该族。
+- source: 公司本地开盘集合竞价成交
+  fields:
+  - 09:25最终成交价
+  - 最终匹配量
+  frequency: event
+  history_from: '2020-01-02'
+  coverage: stock
+  point_in_time: true
+  status: unavailable
+  note: 仅保留原提案所需字段；拟观测的9:25–9:30交易所新增申报与沪3.3.1、深3.3.1不符，不生产该族。
+computed_forms:
+- raw
+- ratio_to_adv
+- ratio_to_float_cap
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f54_algo_union_strength；f133_directional_taker_net
+  note: 原提案将其与开盘集合竞价未成交申报的撤单区分；规则核对确认09:30起收到的申报已包含在既有开盘五分钟数据中。
+cost: C3
+download_estimate: 无；使用本地逐笔，但需开发跨开盘集合竞价/连续阶段的事件语义校验。
+sources:
+- type: paper
+  author: Gerace et al.
+  year: 2015
+  title: 'Call Auction Transparency and Market Liquidity: Evidence from China'
+  journal: International Review of Finance
+  doi: 10.1111/irfi.12047
+  market_sample_frequency: 中国上交所，开盘集合竞价制度变化；日内行情
+  checked: 'no'
+- type: paper
+  author: Zhou et al.
+  year: 2008
+  title: Empirical regularities of order placement in the Chinese stock market
+  journal: Physica A
+  note: 深交所23只股票、2003年、超高频委托；研究开盘集合竞价、cool period和连续竞价订单
+  checked: 'no'
+- type: inference
+  note: 9:25–9:30新增订单可代理跨阶段母单剩余量属于本研究推测，未找到直接验证母单身份的A股文献。
+  checked: 'no'
+- type: official
+  title: 沪深交易所交易规则第3.3.1条
+  note: 用户2026-11-02确认按交易规则否决，条款摘要见docs/trading-rules.md第1节；报告原提案身份见p1a-integration.json。
+  checked: 'yes'
+status: rejected
+status_reason: 观测对象与交易规则不符：9:25–9:30交易所不接受申报（沪3.3.1，深3.3.1）；这段时间投资者下的单09:30起才到交易所，已在[09:30,09:35)数据中。
+review:
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: reject
+  comments: 观测对象与交易规则不符：9:25–9:30交易所不接受申报（沪3.3.1，深3.3.1）；这段时间投资者下的单09:30起才到交易所，已在[09:30,09:35)数据中。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb

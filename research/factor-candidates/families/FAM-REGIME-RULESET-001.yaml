@@ -104,6 +104,8 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为类别编码及事件生效标志；类别不作截面排名、不计算行业相对值。
   报告b：other为多类别规则状态编码。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记9个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
+  第6轮审核后的有效1c变体为02、03、04、06；其余保留ID与dropped_reason，不进入预注册或计算。
+  规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
 overlap:
   nearest_existing: dm03_price_room；dm04_price_cap；dm05_lot_floor；f27_childseq_c；f109_taker_child_execution；f72_algo_aggressive
   nearest_family: FAM-VOL-LIMITROOM-001
@@ -167,6 +169,12 @@ review:
   verdict: pass
   comments: pass；2.3：A路线至少Q4，保留Q2/Q3及原生规则类别。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-REGIME-RULESET-001-01
@@ -177,6 +185,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则2：单一市场内交易所恒定。
 - variant_id: VAR-REGIME-RULESET-001-02
   family_id: FAM-REGIME-RULESET-001
   definition: 按证券和交易日读取09:35前已知且已生效的board，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
@@ -209,9 +218,10 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则4：规则版本只是测试期才出现的时间标记。
 - variant_id: VAR-REGIME-RULESET-001-06
   family_id: FAM-REGIME-RULESET-001
-  definition: 按证券和交易日读取09:35前已知且已生效的限幅类别，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  definition: 用T日开盘前已知的实际涨跌幅限制价格、有效参考前收及是否不设涨跌幅限制的状态生成涨跌幅限制类别；按实际价格对应制度分类，不从ST名称或板块固定写死比例。未知状态保留未知；类别变量，按原生类别输入，不做截面标准化，不把类别编号解释为有序强度。依据第6轮审核3.2；沪3.3.13、3.3.17、4.3.3、6.6，深3.3.14、3.3.15、3.3.19、4.4.3；2023/2026差异按docs/trading-rules.md第9节。
   inputs:
   - T日开盘前已知证券参考属性及已生效的涨跌幅限制类别
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
@@ -225,6 +235,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则3：申报数量/数量步长/有效申报价格范围类别在研究区间由板块决定。
 - variant_id: VAR-REGIME-RULESET-001-08
   family_id: FAM-REGIME-RULESET-001
   definition: 按证券和交易日读取09:35前已知且已生效的quantity_step，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
@@ -233,6 +244,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则3：申报数量/数量步长/有效申报价格范围类别在研究区间由板块决定。
 - variant_id: VAR-REGIME-RULESET-001-09
   family_id: FAM-REGIME-RULESET-001
   definition: 按证券和交易日读取09:35前已知且已生效的price_cage_class，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
@@ -241,3 +253,4 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则3：申报数量/数量步长/有效申报价格范围类别在研究区间由板块决定。

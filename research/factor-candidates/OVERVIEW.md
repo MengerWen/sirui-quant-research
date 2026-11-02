@@ -90,7 +90,7 @@
 | DIM-ALGO-CROWDING | 1 | 1 | — | 3 | — |
 | DIM-ANALYST | — | — | — | — | — |
 | DIM-AUCTION-CANCEL | — | — | — | — | — |
-| DIM-AUCTION-CARRY | — | — | — | — | — |
+| DIM-AUCTION-CARRY | 1 | — | 1 | — | — |
 | DIM-AUCTION-DEMAND | 2 | 2 | 1 | — | — |
 | DIM-AUCTION-PRICE | — | — | 2 | 2 | — |
 | DIM-BUYBACK | — | — | — | — | — |
@@ -186,21 +186,23 @@
 
 ### DIM-AUCTION-CARRY · 竞价需求向连续交易的承接
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-AUCCARRY-SILENT-001 | 9:25–9:30 新增委托（与交易规则不符，已否决） | A | rejected | predictor | stock | C3 |
 
 ### DIM-AUCTION-DEMAND · 竞价匹配量、未匹配量与方向
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-AUCTION-IMBALANCE-001 | 撮合前最后可见状态的未满足需求 | A | reviewed | predictor | stock | C2 |
-| FAM-AUCTION-WITHDRAWAL-001 | 竞价残余报价承诺的撤回 | A | reviewed | predictor | stock | C3 |
+| FAM-AUCTION-IMBALANCE-001 | 开盘集合竞价最后一张快照的虚拟未匹配量 | A | reviewed | predictor | stock | C2 |
+| FAM-AUCTION-WITHDRAWAL-001 | 开盘集合竞价未成交申报在连续竞价中的撤单 | A | reviewed | predictor | stock | C3 |
 
 ### DIM-AUCTION-PRICE · 集合竞价价格路径与最终定价
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-AUCTION-INSTABILITY-001 | 竞价清算价反复 | A | reviewed | conditioner | stock | C2 |
-| FAM-AUCTION-REVISION-001 | 竞价后段重定价 | A | reviewed | predictor | stock | C2 |
+| FAM-AUCTION-INSTABILITY-001 | 开盘集合竞价虚拟参考价格的反复 | A | reviewed | conditioner | stock | C2 |
+| FAM-AUCTION-REVISION-001 | 9:20–9:25 开盘集合竞价虚拟参考价格的变化 | A | reviewed | predictor | stock | C2 |
 
 ### DIM-BUYBACK · 回购、增持与价格敏感买入任务
 
@@ -339,8 +341,8 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-CLOSE-CONCENTRATION-001 | 收盘竞价成交集中度暴露 | A | reviewed | control | stock | C1 |
-| FAM-CLOSEAUC-RESID-002 | 前日收盘竞价最后可见残余 （P1a 审核修改，用户 2026-11-02 确认） | A | reviewed | predictor | stock | C2 |
+| FAM-CLOSE-CONCENTRATION-001 | 收盘集合竞价成交额占全天成交额的比例 | A | reviewed | control | stock | C1 |
+| FAM-CLOSEAUC-RESID-002 | 前日收盘集合竞价撮合后的未成交申报 | A | reviewed | predictor | stock | C2 |
 
 ### DIM-HK-SESSION · 港股在A股闭市后的增量时段与当日开盘
 
@@ -462,7 +464,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-PREV-CLOSE-001 | 前日收盘竞价价格偏移 | B | reviewed | predictor | stock | C1 |
+| FAM-PREV-CLOSE-001 | 前日收盘价相对连续竞价最后成交价的偏移 | B | reviewed | predictor | stock | C1 |
 | FAM-PREV-PATH-001 | 历史收益与趋势暴露 | A | computed | control | stock | C0 |
 
 ### DIM-PRICE-ANCHORS · 历史成交密集区、成本位置与价格锚
@@ -473,7 +475,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-LIMIT-CAGE-003 | 价格笼子边界的机械拆单拥挤 | A | idea | conditioner | stock | C3 |
+| FAM-LIMIT-CAGE-003 | 有效申报价格范围边界上的申报集中 | A | idea | conditioner | stock | C3 |
 | FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | computed | predictor | stock | C0 |
 | FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | reviewed | conditioner | stock | C2 |
 
@@ -558,6 +560,6 @@
 
 | checked | 条数 |
 | --- | --- |
-| yes | 352 |
+| yes | 353 |
 | failed | 6 |
-| no | 354 |
+| no | 357 |

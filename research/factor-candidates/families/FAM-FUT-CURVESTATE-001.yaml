@@ -120,6 +120,7 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为两实际合约对数价差的基点形式及期限间隔；不声称扣除了公平利率/分红，不使用market截面排名。
   报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记13个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
+  第6轮审核后的有效1c变体为07、08、09、10、11、12；其余保留ID与dropped_reason，不进入预注册或计算。
 overlap:
   nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
   nearest_family: FAM-BASIS-IM-001
@@ -168,6 +169,12 @@ review:
   verdict: pass
   comments: pass；2.1、2.2、4.2：改conditioner/negative；主量用a日线，盘中结构留候选，合约数据待第10节。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-FUT-CURVESTATE-001-01
@@ -181,6 +188,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: raw
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-02
   family_id: FAM-FUT-CURVESTATE-001
   definition: IH对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
@@ -191,6 +199,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: change_vs_prev_day
   basis: 报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-03
   family_id: FAM-FUT-CURVESTATE-001
   definition: IH对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
@@ -201,6 +210,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: ts_zscore_own_history
   basis: 原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-04
   family_id: FAM-FUT-CURVESTATE-001
   definition: IF主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。
@@ -212,6 +222,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: raw
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-05
   family_id: FAM-FUT-CURVESTATE-001
   definition: IF对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
@@ -222,6 +233,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: change_vs_prev_day
   basis: 报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-06
   family_id: FAM-FUT-CURVESTATE-001
   definition: IF对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
@@ -232,6 +244,7 @@ variants:
   - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
   computed_form: ts_zscore_own_history
   basis: 原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则5：只保留IC、IM。
 - variant_id: VAR-FUT-CURVESTATE-001-07
   family_id: FAM-FUT-CURVESTATE-001
   definition: IC主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。
@@ -245,7 +258,7 @@ variants:
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。
 - variant_id: VAR-FUT-CURVESTATE-001-08
   family_id: FAM-FUT-CURVESTATE-001
-  definition: IC对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: IC对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。逐日变化为T−1对数价差减T−2对数价差，单位bp（第6轮审核3.3 P07）。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
     同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
   inputs:
   - T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日
@@ -255,7 +268,8 @@ variants:
   basis: 报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。
 - variant_id: VAR-FUT-CURVESTATE-001-09
   family_id: FAM-FUT-CURVESTATE-001
-  definition: IC对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: IC对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。历史序列由每个历史日使用其当天冻结的合约对计算的值组成；60个观测、至少40有效值、样本标准差（第6轮审核3.3
+    P08），不固定当前合约对回算历史。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
     同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
   inputs:
   - T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日
@@ -276,7 +290,7 @@ variants:
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。
 - variant_id: VAR-FUT-CURVESTATE-001-11
   family_id: FAM-FUT-CURVESTATE-001
-  definition: IM对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: IM对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。逐日变化为T−1对数价差减T−2对数价差，单位bp（第6轮审核3.3 P07）。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
     同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
   inputs:
   - T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日
@@ -286,7 +300,8 @@ variants:
   basis: 报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。
 - variant_id: VAR-FUT-CURVESTATE-001-12
   family_id: FAM-FUT-CURVESTATE-001
-  definition: IM对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: IM对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。历史序列由每个历史日使用其当天冻结的合约对计算的值组成；60个观测、至少40有效值、样本标准差（第6轮审核3.3
+    P08），不固定当前合约对回算历史。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
     同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
   inputs:
   - T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日
@@ -304,3 +319,4 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：另保留两合约最后交易日的天数间隔。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：当月/下月到期间隔接近常数。

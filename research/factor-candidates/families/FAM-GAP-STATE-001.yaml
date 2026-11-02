@@ -8,8 +8,8 @@ a_question:
 role: control
 scope: stock
 logic:
-  mechanism: 隔夜新闻与未成交需求在开盘集中体现；既有持仓者面对新的浮盈浮亏，可以卖出其可卖存量。相同正跳空可能来自新估值，也可能来自暂时竞价买压，两者对后续算法单的含义相反。
-  observation: 用已确认竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。
+  mechanism: 隔夜新闻与未成交需求在开盘集中体现；既有持仓者面对新的浮盈浮亏，可以卖出其可卖存量。相同正跳空可能来自新估值，也可能来自暂时开盘集合竞价买压，两者对后续算法单的含义相反。
+  observation: 用已确认开盘集合竞价成交价相对T日有效除权除息参考昨收的价格变化bp；没有开盘集合竞价成交时仅可另标连续竞价首笔开盘，不能混作同一状态。保留原始有符号值，并可扣除以T-1行业归属建立的同业中位跳空。机械调整只用当日开盘前已知公司行动，不使用未来事件回溯生成的价格尺度；参考价或开盘来源无法确认时缺失。
     数据来源采用当日日线 open 与开盘前已知有效参考昨收；T 日只读取 09:35 前已形成且收到的 open，其余日线数据截至 T-1。（第 2 轮审核修改，用户 2026-10-31 确认）
   prediction: 条件方向一是新信息尚未消化时，正跳空后的买方算法压力可能继续推高价格；条件方向二是暂时买压或存量获利盘兑现时，相同正跳空后的买方算法压力更易被抵消，价格可能回落。负跳空亦可能是信息延续或过度卖压回补。原始跳空本身不能给出无条件单调方向，本族用于控制算法信号是否仅在押开盘重估状态。
   horizon: 三个出场时点均需控制；本族不把多日动量文献直接当作09:35后方向依据。
@@ -47,7 +47,7 @@ data:
   coverage: 沪深股票
   point_in_time: true
   status: per_inventory_1027
-  note: 依据 data-inventory-20261027.md；2026-10-30-round2-data-checks.md 两市日线 open 可读，深市样本与竞价成交价一致。只取已形成且已收到的当日open。
+  note: 依据 data-inventory-20261027.md；2026-10-30-round2-data-checks.md 两市日线 open 可读，深市样本与开盘集合竞价成交价一致。只取已形成且已收到的当日open。
 computed_forms:
 - raw
 - industry_relative
@@ -67,11 +67,10 @@ sources:
   url: https://www.szse.cn/English/rules/siteRule/P020260708406221548360.pdf
   authors: 深圳证券交易所
   checked: 'no'
-  note: '报告a文献编号：AU05。
-
+  note: |-
+    报告a文献编号：AU05。
     第4.4节及5.2.3定义除权除息参考，3.1.4–3.1.5规定回转交易；本源仅支持制度背景
-
-    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
 - type: paper
   authors: Hong, Harrison; Stein, Jeremy C.
   year: 1999
@@ -80,11 +79,10 @@ sources:
   doi: 10.1111/0022-1082.00184
   url: https://doi.org/10.1111/0022-1082.00184
   checked: 'no'
-  note: '报告a文献编号：AU02。
-
+  note: |-
+    报告a文献编号：AU02。
     理论区分渐进消化与过度反应；A股隔夜跳空两分支是推测，不是该文日内实证结论
-
-    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。'
+    本轮书目核对：仅取得登记元数据、原链接受限或标题/作者未核齐；不作为唯一实证依据。
 - type: research_report
   who: 用户提供的GPT报告a
   date: '2026-10-31'
@@ -98,9 +96,15 @@ review:
   date: '2026-10-31'
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
-  comments: '通过
-
-    成本改 C0，见 4.6'
+  comments: |-
+    通过
+    成本改 C0，见 4.6
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第2.2、2.3、2.5节落实定义、数据及规则用语；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-GAP-STATE-001-01
@@ -132,3 +136,6 @@ variants:
   computed_form: ts_zscore_own_history
   basis: 族observation及第2轮审核4.6/PLAN A.4已批准日线open口径。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+computed_forms_note: |-
+  undefined
+  规则依据：沪2.4.2、3.3.1、5.2.1，深2.3.2、3.3.1、5.2.1；实际成交价格按沪3.5.2、深3.4.3。

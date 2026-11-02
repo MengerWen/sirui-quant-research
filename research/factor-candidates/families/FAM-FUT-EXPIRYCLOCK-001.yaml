@@ -109,6 +109,7 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为距最后交易日交易日数及到期日类别标志；不同品种为同族变体，不作截面排名。
   报告b：other为交割周、切换窗口等离散状态。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记4个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
+  第6轮审核后的有效1c变体为01；其余保留ID与dropped_reason，不进入预注册或计算。
 overlap:
   nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
   nearest_family: FAM-BASIS-IM-001
@@ -155,16 +156,21 @@ review:
   verdict: pass
   comments: pass；2.1、2.2：改conditioner并采用b的algo_signal_strength/negative，a不预设的理由留note。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-FUT-EXPIRYCLOCK-001-01
   family_id: FAM-FUT-EXPIRYCLOCK-001
-  definition: 开盘前冻结IH、IF、IC、IM最近仍可交易合约，记录从T日之后至最后交易日的交易日数，到期当日0。实际属性确认四品种日期一致时只输出共同值；若不一致，按未覆盖冲突停止交审，不擅自选一个品种代替。
-    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: 开盘前冻结IC、IM最近仍可交易合约，记录从T日之后至最后交易日的交易日数，到期当日0。实际属性确认两品种日期一致时只输出共同值；若不一致，按未覆盖冲突停止交审，不擅自选一个品种代替。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
     同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
   inputs:
-  - T日开盘前公布并冻结的IH/IF/IC/IM实际合约listed_date、last_trading_date和仍可交易状态
-  - T日事前已知交易日历；四品种一致时复用共同时钟
+  - T日开盘前公布并冻结的IC/IM实际合约listed_date、last_trading_date和仍可交易状态
+  - T日事前已知交易日历；IC/IM两品种一致时复用共同时钟
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-FUT-EXPIRYCLOCK-001 observation：IH/IF/IC/IM取当日仍可交易、到期最近的实际合约；到期相同复用同一时钟，T日之后至最后交易日的交易日数，到期当日0。；第6轮PLAN
@@ -180,6 +186,7 @@ variants:
   computed_form: raw
   basis: 报告a FAM-FUT-EXPIRYCLOCK-001 observation：IH/IF/IC/IM取当日仍可交易、到期最近的实际合约；到期相同复用同一时钟，T日之后至最后交易日的交易日数，到期当日0。
     同时记录是否最后交易日。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：到期日类别及交割周/切换窗口由剩余交易日确定，不增加信息。
 - variant_id: VAR-FUT-EXPIRYCLOCK-001-03
   family_id: FAM-FUT-EXPIRYCLOCK-001
   definition: 事前判断T日是否在同一最近到期合约的交割周；周界及休市跨周处理待定P02，不自己补实现。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
@@ -190,6 +197,7 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告b FAM-FUTTERM-EXPIRY-001 observation：记录交割周。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：到期日类别及交割周/切换窗口由剩余交易日确定，不增加信息。
 - variant_id: VAR-FUT-EXPIRYCLOCK-001-04
   family_id: FAM-FUT-EXPIRYCLOCK-001
   definition: 按开盘前已公布合约属性判断T日是否处在事前固定切换窗口；窗口边界待定P01，不依据当日成交量选择，不借用其他族5日阈值。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
@@ -200,3 +208,4 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告b FAM-FUTTERM-EXPIRY-001 observation：事前固定的主力切换窗口。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：到期日类别及交割周/切换窗口由剩余交易日确定，不增加信息。

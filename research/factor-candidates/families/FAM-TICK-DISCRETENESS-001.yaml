@@ -86,6 +86,8 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。
   报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
   第6轮1c登记3个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。 价格倒数与100/前收只差常数，不另造重复列；09:35即时价格版留第2批，原逻辑未写逐日变化，不登记该形式。
+  第6轮审核后的有效1c变体为01、03；其余保留ID与dropped_reason，不进入预注册或计算。
+  规则依据：沪3.3.11、深3.3.11，A股最小报价单位0.01元。
 overlap:
   nearest_existing: f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity
   nearest_family: FAM-ACTIVITY-GRAIN-001；none
@@ -165,6 +167,12 @@ review:
   verdict: pass
   comments: pass；2.3、4.3：A路线至少Q4，主量100/有效参考前收，官方tick原文待B4。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
+- round: 6
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
+  commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 status: reviewed
 variants:
 - variant_id: VAR-TICK-DISCRETENESS-001-01
@@ -185,9 +193,11 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: raw
   basis: 报告a FAM-TICK-DISCRETENESS-001 computed_forms_note：名义价格、其倒数和相对一跳为同族尺度形式；1/参考价与主量仅相差常数，不另登记。；第6轮PLAN C和第3轮审核2.1通用规则。
+  dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则1：名义价格等于100除以每跳bp。
 - variant_id: VAR-TICK-DISCRETENESS-001-03
   family_id: FAM-TICK-DISCRETENESS-001
-  definition: 相对tick主量相对历史申万一级行业剔除本股后的中位数，至少5个其他有效成员；先log的适用性待定P09，未定前不生产该变体。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  definition: 对主量100/当日有效参考前收先取自然对数，再减历史申万一级同业剔除本股后的中位数；至少5个其他有效成员，否则缺失。行业映射用快照日期早于D−1的最近月末，价格须在09:35前已知且生效，缺失或非正时缺失。正规模量先log、有符号量不log；如需历史汇总用20日/至少15日，ts历史为60个观测/至少40值/样本标准差，本变体不另展开这些形式。依据第6轮审核3.3
+    P09；最小报价单位0.01元（沪3.3.11，深3.3.11）。
   inputs:
   - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
   - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
