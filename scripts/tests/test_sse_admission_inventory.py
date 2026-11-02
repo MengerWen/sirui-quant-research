@@ -72,6 +72,51 @@ def test_descriptor_qualification_checks_actual_full_scoring_candidate_counts(ch
     with pytest.raises(ValueError):compare_stocks([left],[right])
 
 
+@pytest.mark.parametrize('formal',[False,True])
+def test_descriptor_verification_reads_native_diagnostics_and_creates_fresh_readback(tmp_path,monkeypatch,formal):
+    import pandas as pd
+    import verify_sse_admission_descriptors as verifier
+    day='2024-02-22';revision='a'*40;code='600000'
+    root=tmp_path/'primary';hot=tmp_path/'new-hot';descriptor=tmp_path/'descriptor'
+    panel=tmp_path/'panel.parquet'
+    pd.DataFrame(dict(date=[day],code=[code],factor=[float('nan')])).to_parquet(panel,index=False)
+    preflight=dict(revision=revision,dates=[day],formal_production=formal,
+        members={day:[code]},manifest={'features':[{'model_column':'factor'}]})
+    preflight['content_sha256']=production.content_hash(preflight)
+    stock=dict(code=code,status='no_evidence',input_rows=0,candidate_edges=0)
+    clock=dict(stock_sources={},stock_rows={},content_sha256='clock')
+    values={str(root/'preflight.json'):preflight,
+        str(root/'complete.json'):dict(revision=revision,passed=True,dates=[day],accepted=[dict(reused=False)]),
+        str(root/'factor-bank/run_identity.json'):{},
+        str(descriptor/'admission'/(day+'.json.gz')):dict(stocks=[stock],clock=dict(path=str(descriptor/'clock.json'),sha256='sha')),
+        str(root/'clocks'/day/'clock.json'):clock,str(descriptor/'clock.json'):clock,
+        str(root/'factor-bank/stock_diagnostics'/(day+('.json.gz' if formal else '.json'))):dict(stocks=[stock])}
+    class Publication:
+        def read_json(self,path,*,with_sha256=False):
+            value=values[str(path)]
+            return (value,'sha') if with_sha256 else value
+        def stage_verified(self,path,local,**kwargs):
+            local.write_bytes(panel.read_bytes())
+    pub=Publication()
+    class Store:
+        def __init__(self,root,hot,identity,manifest,*,publisher):
+            self.root,self.hot_root,self.publisher=root,hot,publisher
+        def load(self,*args):return dict(artifacts=[dict(role='panel',path='primary-panel',sha256='sha')])
+        def receipt_hash(self,*args):return 'receipt'
+        def read_json(self,path):return pub.read_json(self.root/path)
+    monkeypatch.setattr(production,'revision',lambda expected:None)
+    monkeypatch.setattr(production,'publication',lambda:pub)
+    monkeypatch.setattr(production,'production_manifest',lambda:{})
+    monkeypatch.setattr(production,'save',lambda args,path,value:value)
+    monkeypatch.setattr(verifier,'ReceiptStore',Store)
+    monkeypatch.setattr(verifier,'day_identity',lambda *args:{})
+    monkeypatch.setattr(verifier,'checked_descriptor',lambda *args:None)
+    result=verifier.verify(SimpleNamespace(expected_revision=revision,production_output=root,
+        descriptor_output=descriptor,hot=hot,control=tmp_path/'control',output=tmp_path/'out'))
+    assert result['status']=='accepted' and result['stock_days']==1
+    assert (hot/'readback').is_dir() and not list((hot/'readback').iterdir())
+
+
 def test_execution_snapshot_restores_exact_bytes_and_per_attempt_date_binding(tmp_path,monkeypatch):
     preflight,_=frozen();preflight['content_sha256']=production.content_hash(preflight)
     raw=json.dumps(preflight,indent=3).encode()+b'\n'

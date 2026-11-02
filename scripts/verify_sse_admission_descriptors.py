@@ -57,7 +57,8 @@ def verify(args):
         merged=store.load(day,'model328')
         if merged is None:raise ValueError('描述符对照日期尚未完整签收')
         panel=source_panel_frame(store,next(row for row in merged['artifacts'] if row['role']=='panel'))
-        scored=store.read_json(Path('stock_diagnostics')/(day+'.json.gz'))['stocks']
+        suffix='.json.gz' if preflight.get('formal_production') else '.json'
+        scored=store.read_json(Path('stock_diagnostics')/(day+suffix))['stocks']
         compare_stocks(described['stocks'],scored)
         coverage=verify_stock_rows(day,preflight['members'][day],scored,panel,columns,
             {row['code']:row['candidate_edges'] for row in described['stocks']})
