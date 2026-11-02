@@ -158,3 +158,16 @@ def test_suite_resumes_only_complete_bound_cases(tmp_path,monkeypatch):
     (previous/'model.txt').write_bytes(b'corrupt')
     with pytest.raises(bench.ContractError,match='载荷'):
         bench.suite(tmp_path/'inputs.json',tmp_path/'corrupt',completed_root=previous.parent)
+
+
+def test_best_checkpoint_comparison_detects_near_boundary_flip():
+    def checkpoint(iteration,value):
+        return dict(iteration=iteration,metrics=[dict(subset='all',strategy='L',q=.05,mean_bp=value)])
+    a=[checkpoint(10,1.),checkpoint(20,1.+1e-13)]
+    b=[checkpoint(10,1.+1e-13),checkpoint(20,1.)]
+    assert bench.equivalent_payload(a,b)
+    assert bench.best_checkpoints(a)!=bench.best_checkpoints(b)
+    tied=[checkpoint(10,1.),checkpoint(20,1.)]
+    assert list(bench.best_checkpoints(tied).values())==[[10,20]]
+    assert not bench.equivalent_payload({'count':1},{'count':2})
+    assert not bench.equivalent_payload([0.],[1e-30])

@@ -436,7 +436,8 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
             scores=NativePath.advance(path,result['stopped_iteration'])
             np.savez(target/'predictions.npz',**{str(i):s for i,s in enumerate(scores)})
             immutable_json(target/'result.json',dict(status=result['stop_reason'],rounds=result['stopped_iteration'],
-                threads=threads,curve=curve,model=detail,model_sha256=sha256(target/'model.txt')))
+                threads=threads,curve=curve,model=detail,model_sha256=sha256(target/'model.txt'),
+                prediction_sha256=sha256(target/'predictions.npz')))
         report=dict(purpose=PURPOSE,case=case,threads=threads,workers=workers,cache_days=cache_days,
             folds=[f.fold_id for f in folds],inputs_sha256=sha256(inputs_path),
             counters=dict(counters),path_timings=[dict(t) for _,t,_ in paths],
@@ -455,13 +456,21 @@ def compare_runs(left,right):
         return '\n'.join(line for line in (path/'model.txt').read_text().splitlines()
             if not line.startswith('[num_threads:'))
     differences=[]
+    for path,row in ((left,a),(right,b)):
+        if sha256(path/'model.txt')!=row['model_sha256']:differences.append('model_artifact_sha256')
+        if row.get('prediction_sha256') and sha256(path/'predictions.npz')!=row['prediction_sha256']:
+            differences.append('prediction_artifact_sha256')
+    if a.get('case') and b.get('case') and any(a['case'][k]!=b['case'][k] for k in ('candidate','fold')):
+        differences.append('scientific_configuration')
     if model(left)!=model(right):differences.append('model_export_except_num_threads')
     if (a['status'],a['rounds'])!=(b['status'],b['rounds']):differences.append('stopping')
     if len(a['curve'])!=len(b['curve']):differences.append('checkpoint_count')
+    if best_checkpoints(a['curve'])!=best_checkpoints(b['curve']):differences.append('best_checkpoints')
     maximum=0.
     for x,y in zip(a['curve'],b['curve']):
         if (x['iteration'],x['selected'])!=(y['iteration'],y['selected']):differences.append('checkpoint_selection')
-        for xr,yr in zip(x['records'],y['records'],strict=True):
+        if len(x['records'])!=len(y['records']):differences.append('checkpoint_record_count')
+        for xr,yr in zip(x['records'],y['records']):
             if {k:v for k,v in xr.items() if k not in ('total','long','short')}!={k:v for k,v in yr.items() if k not in ('total','long','short')}:
                 differences.append('checkpoint_discrete')
             for key in ('total','long','short'):
@@ -472,6 +481,7 @@ def compare_runs(left,right):
     with np.load(left/'predictions.npz') as x,np.load(right/'predictions.npz') as y:
         if x.files!=y.files:differences.append('prediction_keys')
         for k in x.files:
+            if k not in y.files:continue
             v,w=x[k],y[k]
             if v.shape!=w.shape:
                 differences.append('prediction_shape')
@@ -482,6 +492,48 @@ def compare_runs(left,right):
             if maximum>1e-12:differences.append('prediction_relative_error')
     return dict(passed=not differences,differences=sorted(set(differences)),maximum_relative_error=maximum,
         raw_model_identical=a['model_sha256']==b['model_sha256'],threads=[a['threads'],b['threads']])
+
+
+def best_checkpoints(curve):
+    best={}
+    for checkpoint in curve:
+        rows=checkpoint.get('metrics')
+        if rows is None:rows=checkpoint_summary(checkpoint['records'])
+        for row in rows:
+            value=row['mean_bp']
+            if value is None:continue
+            key=json.dumps([row['subset'],row['strategy'],row['q']])
+            if key not in best or value>best[key][0]:best[key]=(value,[checkpoint['iteration']])
+            elif value==best[key][0]:best[key][1].append(checkpoint['iteration'])
+    return {k:v[1] for k,v in best.items()}
+
+
+def equivalent_payload(left,right):
+    if isinstance(left,dict) and isinstance(right,dict):
+        return left.keys()==right.keys() and all(equivalent_payload(left[k],right[k]) for k in left)
+    if isinstance(left,list) and isinstance(right,list):
+        return len(left)==len(right) and all(equivalent_payload(a,b) for a,b in zip(left,right))
+    if isinstance(left,float) and isinstance(right,float):
+        if not math.isfinite(left) or not math.isfinite(right):
+            return left==right or math.isnan(left) and math.isnan(right)
+        return abs(left-right)<=1e-12*max(abs(left),abs(right))
+    return type(left) is type(right) and left==right
+
+
+def compare_cohorts(left,right):
+    a,b=[json.loads((Path(p)/'cohort.json').read_text()) for p in (left,right)]
+    differences=[]
+    for key in ('case','folds','inputs_sha256'):
+        if a[key]!=b[key]:differences.append(key)
+    if best_checkpoints(a['result']['checkpoint_curve'])!=best_checkpoints(b['result']['checkpoint_curve']):
+        differences.append('pooled_best_checkpoints')
+    excluded={'wall_seconds','cpu_seconds','effective_cores'}
+    if not equivalent_payload({k:v for k,v in a['result'].items() if k not in excluded},
+            {k:v for k,v in b['result'].items() if k not in excluded}):
+        differences.append('pooled_metrics_or_stopping')
+    folds={fold:compare_runs(Path(left)/fold,Path(right)/fold) for fold in a['folds'] if fold in b['folds']}
+    if not all(r['passed'] for r in folds.values()):differences.append('fold_models_predictions_or_selection')
+    return dict(passed=not differences,differences=differences,folds=folds)
 
 
 def main():
