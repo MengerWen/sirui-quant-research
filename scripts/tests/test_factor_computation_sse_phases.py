@@ -31,7 +31,9 @@ def test_q1_comparison_preserves_multiplicity_and_normalizes_source_types():
 @pytest.mark.parametrize('column,value', [('mdtime',None),('tradingphasecode',None),
     ('tradingphasecode','unknown'),('tradingphasecode',3.5),('nescsecurityid','000001.SZ')])
 def test_unknown_phase_fields_are_not_defaulted(column, value):
-    source = frame(); source.loc[0,column] = value
+    source = frame()
+    source[column] = source[column].astype(object)
+    source.loc[0,column] = value
     with pytest.raises((ValueError, TypeError)):
         phases.canonical_phase(source)
 

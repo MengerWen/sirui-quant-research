@@ -1,0 +1,59 @@
+{
+  "tested_worktree_base": "08608942b4368949e36aac5485917c77109d8f44",
+  "platform": "Windows",
+  "python": "3.13.7",
+  "pandas": "3.0.5",
+  "numpy": "2.5.2",
+  "pyarrow": "25.0.1",
+  "tests_passed": 120,
+  "changed_test": "scripts/tests/test_factor_computation_sse_phases.py",
+  "changed_test_sha256": "d1ec532c508bfd29721a4647c7d8697807f050cc81ab3dabe7be2a63aa8d85b2",
+  "execution": {
+    "started_at": "2026-11-02T21:16:39.649718+08:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_sse_bounded_campaign.py",
+      "scripts/tests/test_sse_public340_factor_production.py",
+      "scripts/tests/test_run_sse_factor_batch.py",
+      "scripts/tests/test_compare_sse_production_runs.py",
+      "scripts/tests/test_sse_clock_cache.py",
+      "scripts/tests/test_sse_resume_capacity.py",
+      "scripts/tests/test_prepare_sse_incremental_inputs.py",
+      "scripts/tests/test_verify_sse_factor_bank.py",
+      "scripts/tests/test_verify_sse_factor_campaign.py",
+      "scripts/tests/test_factor_computation_sse_phases.py",
+      "因子/algobench/tests/test_sse_incremental_inputs.py",
+      "因子/algobench/tests/test_sse_factor_production.py",
+      "因子/algobench/tests/test_factor_bank_collection.py",
+      "--basetemp=D:/MG/_TaskRuntime/sirui/sse683-production-01a19b6a/combined-pytest-r03",
+      "-q"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 300.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 51288,
+    "exit_code": 0,
+    "wall_seconds": 32.63208850000228
+  },
+  "original_logs": "D:/MG/_TaskRuntime/sirui/sse683-production-01a19b6a/combined-windows-r01.log, combined-windows-r02.log, combined-windows-r03.log",
+  "earlier_attempts": [
+    {
+      "attempt": "r01",
+      "exit_code": 4,
+      "reason": "nonexistent test file path; no tests collected"
+    },
+    {
+      "attempt": "r02",
+      "exit_code": 1,
+      "passed": 119,
+      "failed": 1,
+      "reason": "mixed-type invalid input could not be assigned to inferred strict string fixture before validation"
+    }
+  ]
+}
