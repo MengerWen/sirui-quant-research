@@ -34,6 +34,18 @@ def f40_exclusive_required(row):
     return bool(row.get('f40_exclusive')) or 40*row['f40_maximum_side_edges']+4*1024**3>60*1024**3
 
 
+def stage_watch_roots(command,control,hot):
+    values=list(map(str,command));roots=[]
+    for option,parent in (('--control',control),('--hot',hot)):
+        if values.count(option)!=1 or values.index(option)+1>=len(values):
+            raise ValueError('计算阶段必须声明唯一的控制与热目录')
+        path=Path(values[values.index(option)+1]);parent=Path(parent)
+        if path==parent or not path.is_relative_to(parent):
+            raise ValueError('watchdog 必须绑定批次根下的计算阶段目录')
+        roots.append(path)
+    return roots
+
+
 class Batch:
     def __init__(self,args):
         self.args=args
@@ -53,6 +65,7 @@ class Batch:
 
     def guarded(self,label,command):
         args=self.args
+        watch_roots=stage_watch_roots(command,args.control,args.hot)
         control=args.control/'guards';control.mkdir(parents=True,exist_ok=True)
         name=f'sse601-{args.batch.lower()}-{label}-{args.attempt}'
         self.state('running',current_label=label,guard_name=name,next_step='wait_for_guard_completion')
@@ -60,8 +73,9 @@ class Batch:
         argv=[sys.executable,'scripts/run_guarded.py','--name',name,'--memory-max','100G',
             '--cpu-quota','1600%','--manifest-out',str(control/(name+'.json')),
             '--log',str(control/(name+'.log')),'--watchdog-timeout','7200',
-            '--watchdog-cpu-progress','--watchdog-path',str(args.control),
-            '--watchdog-path',str(args.hot),'--',*map(str,command)]
+            '--watchdog-cpu-progress',
+            *[value for root in watch_roots for value in ('--watchdog-path',str(root))],
+            '--',*map(str,command)]
         status=subprocess.run(argv,cwd=production.ROOT).returncode
         row=dict(label=label,guard_name=name,exit_code=status,started_epoch=before,finished_epoch=time.time(),
             manifest=str(control/(name+'.json')))

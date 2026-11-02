@@ -35,3 +35,33 @@ def test_f40_input_capture_cannot_publish_bbo_checkpoints(tmp_path):
     full=batch.common('stock',['2025-07-16'])
     assert '--bbo-checkpoint-root' not in facts and '--bbo-side-checkpoints' not in facts
     assert '--bbo-checkpoint-root' in full and '--bbo-side-checkpoints' in full
+
+
+def test_guarded_stage_watches_its_own_control_and_hot_roots(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    batch=object.__new__(entry.Batch)
+    batch.args=SimpleNamespace(batch='B',attempt='r01',control=tmp_path/'control',hot=tmp_path/'hot')
+    batch.stages=[];batch.state=lambda *args,**kwargs:None
+    captured=[]
+    monkeypatch.setattr(entry.subprocess,'run',lambda argv,**kwargs:
+        captured.append(argv) or SimpleNamespace(returncode=0))
+    stage_control=batch.args.control/'stock';stage_hot=batch.args.hot/'stock'
+    batch.guarded('score',['python','stock.py','--control',str(stage_control),'--hot',str(stage_hot)])
+    argv=captured[0]
+    watched=[Path(argv[i+1]) for i,value in enumerate(argv) if value=='--watchdog-path']
+    assert watched==[stage_control,stage_hot]
+    assert '--watchdog-cpu-progress' in argv
+    assert argv[argv.index('--memory-max')+1]=='100G'
+
+
+@pytest.mark.parametrize('root_option',['--control','--hot'])
+def test_guarded_stage_requires_child_work_directories(tmp_path,monkeypatch,root_option):
+    from types import SimpleNamespace
+    batch=object.__new__(entry.Batch)
+    batch.args=SimpleNamespace(batch='B',attempt='r01',control=tmp_path/'control',hot=tmp_path/'hot')
+    batch.stages=[];batch.state=lambda *args,**kwargs:None
+    monkeypatch.setattr(entry.subprocess,'run',lambda *args,**kwargs:pytest.fail('invalid stage launched'))
+    command=['python','stock.py','--control',str(batch.args.control/'stock'),
+        '--hot',str(batch.args.hot/'stock')]
+    command[command.index(root_option)+1]=str(batch.args.control if root_option=='--control' else batch.args.hot)
+    with pytest.raises(ValueError,match='阶段'):batch.guarded('score',command)
