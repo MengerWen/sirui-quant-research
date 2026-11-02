@@ -314,6 +314,29 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,datas
     return result
 
 
+def cache_equivalence(inputs_path,case,output,*,threads,bin_threads,cache_root):
+    """同一受控阶段串行计时，证据比对安排在训练区间之外。"""
+    output.mkdir(parents=True,exist_ok=False)
+    if case['candidate']['family']=='ranking' and threads!=1:
+        raise ContractError('排名缓存核对使用固定单线程基线')
+    results={}
+    proofs={}
+    for name in ('reference','cold','warm'):
+        results[name]=fit_case(inputs_path,case,output/name,threads=threads,
+            dataset_cache=None if name=='reference' else cache_root,
+            bin_threads=None if name=='reference' else bin_threads)
+        if name!='reference':
+            proofs[name]=compare_runs(output/'reference',output/name)
+            immutable_json(output/(name+'-equivalence.json'),proofs[name])
+            if not proofs[name]['passed']:break
+    report=dict(purpose=PURPOSE,case=case,inputs_sha256=sha256(inputs_path),
+        measurements={k:{field:v[field] for field in ('wall_seconds','cpu_seconds','rounds','status','dataset_cache')}
+            for k,v in results.items()},proofs=proofs,
+        passed=len(proofs)==2 and all(p['passed'] for p in proofs.values()))
+    immutable_json(output/'equivalence.json',report)
+    print(json.dumps(report),flush=True)
+
+
 def suite(inputs,output,seconds=7200,completed_root=None):
     output=Path(output)
     output.mkdir(parents=True,exist_ok=False)
@@ -578,6 +601,11 @@ def execute(a):
         cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
             fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
             formal_horizon=a.formal_horizon,temporary_root=a.temporary_root)
+    elif a.phase=='cache-equivalence':
+        if a.dataset_cache is None:raise ContractError('缓存核对需要独立的新缓存根')
+        if a.dataset_cache.exists():raise ContractError('冷启动核对不能使用已存在的缓存')
+        case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
+        cache_equivalence(a.inputs,case,a.output,threads=a.threads,bin_threads=a.bin_threads,cache_root=a.dataset_cache)
     else:
         case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
         fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),
@@ -586,7 +614,7 @@ def execute(a):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('phase',choices=('prepare','suite','topology','case','cohort','inventory'))
+    p.add_argument('phase',choices=('prepare','suite','topology','case','cohort','inventory','cache-equivalence'))
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--inputs',type=Path)
     p.add_argument('--collection',type=Path)

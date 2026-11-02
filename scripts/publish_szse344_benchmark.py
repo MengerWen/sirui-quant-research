@@ -27,7 +27,7 @@ COMPONENTS=('baseline-r01','baseline-r02','topology-r01',
     'b3-cohort-bins127-cold-r01','b3-cohort-bins127-warm-r01',
     'b3-r5-reference-r01','b3-r5-warm-r01','b3-bins63-cold-r02','b3-bins63-warm-r01',
     'b3-bins255-cold-r01','b3-rank-repeat20-r01','b3-rank-current-reference-r01',
-    'b3-rank1-reference-r01','b3-rank1-cold-r01','b3-rank1-warm-r01')
+    'b3-rank1-reference-r01','b3-rank1-first-reference-r01','b3-rank1-trio-r01')
 
 
 def publish_file(publication, source, target):

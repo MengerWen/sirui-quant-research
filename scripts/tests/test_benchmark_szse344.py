@@ -144,6 +144,24 @@ def test_capacity_case_uses_only_registered_tree_and_method():
         bench.registered_case('tree0-fold0',tree_id='unknown')
 
 
+@pytest.mark.parametrize('equivalent',[False,True])
+def test_cache_acceptance_stops_before_warm_when_cold_differs(tmp_path,monkeypatch,equivalent):
+    source=tmp_path/'inputs.json';source.write_text('{}')
+    calls=[]
+    def fit(path,case,output,**kwargs):
+        calls.append(output.name)
+        assert (kwargs['dataset_cache'] is None)==(output.name=='reference')
+        output.mkdir()
+        return dict(wall_seconds=1.,cpu_seconds=1.,rounds=400,status='patience',dataset_cache=None)
+    monkeypatch.setattr(bench,'fit_case',fit)
+    monkeypatch.setattr(bench,'compare_runs',lambda *args:dict(passed=equivalent))
+    output=tmp_path/'comparison'
+    bench.cache_equivalence(source,dict(candidate={'family':'ranking'}),output,
+        threads=1,bin_threads=16,cache_root=tmp_path/'bins')
+    assert calls==(['reference','cold','warm'] if equivalent else ['reference','cold'])
+    assert json.loads((output/'equivalence.json').read_text())['passed']==equivalent
+
+
 def test_suite_resumes_only_complete_bound_cases(tmp_path,monkeypatch):
     cases=[dict(id='complete',candidate={'seed':1},fold=0),dict(id='pending',candidate={'seed':1},fold=7)]
     monkeypatch.setattr(bench,'load_contract',lambda:None)
