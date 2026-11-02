@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-11-02T12:35:17.931358+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\text-fix-runtime\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_sse_bounded_campaign.py",
+    "scripts/tests/test_sse_public340_factor_production.py",
+    "scripts/tests/test_run_sse_factor_batch.py",
+    "scripts/tests/test_compare_sse_production_runs.py",
+    "scripts/tests/test_sse_clock_cache.py",
+    "scripts/tests/test_sse_resume_capacity.py",
+    "scripts/tests/test_run_guarded_request.py",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/sse683-production-01a19b6a/bounded-pytest-r04",
+    "-q"
+  ],
+  "cwd": "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\text-fix-runtime",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 64612,
+  "exit_code": 0,
+  "wall_seconds": 15.525269099998695
+}
