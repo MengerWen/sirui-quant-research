@@ -125,7 +125,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
-    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+    sha256: e87f178c4f60b166ac45098b6f4c0a7b20f6648bbdd116503d5ddb7164f6c9ca
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FLOAT-SUPPLY-001-04
   variant_id: VAR-FLOAT-SUPPLY-001-04
@@ -152,7 +153,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
-    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+    sha256: e87f178c4f60b166ac45098b6f4c0a7b20f6648bbdd116503d5ddb7164f6c9ca
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FLOAT-SUPPLY-001-08
   variant_id: VAR-FLOAT-SUPPLY-001-08
@@ -181,7 +183,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
-    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+    sha256: e87f178c4f60b166ac45098b6f4c0a7b20f6648bbdd116503d5ddb7164f6c9ca
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-TICK-DISCRETENESS-001-01
   variant_id: VAR-TICK-DISCRETENESS-001-01
@@ -208,7 +211,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-TICK-DISCRETENESS-001.yaml
-    sha256: a9238ca595ec6e06c2172dea6cbddd39302475df9df88f4edcc1aa2635ce7619
+    sha256: 4335ba5daee87df40434c67ec715d057e881ab15e81b34514fcdd990df3bf922
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-TICK-DISCRETENESS-001-03
   variant_id: VAR-TICK-DISCRETENESS-001-03
@@ -238,7 +242,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-TICK-DISCRETENESS-001.yaml
-    sha256: a9238ca595ec6e06c2172dea6cbddd39302475df9df88f4edcc1aa2635ce7619
+    sha256: 4335ba5daee87df40434c67ec715d057e881ab15e81b34514fcdd990df3bf922
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-REGIME-RULESET-001-02
   variant_id: VAR-REGIME-RULESET-001-02
@@ -266,7 +271,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
-    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+    sha256: 9a410acb6fe9f3e36c89d9e30d6764632ded315f41b3672a526102059e79aeff
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -305,7 +311,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
-    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+    sha256: 9a410acb6fe9f3e36c89d9e30d6764632ded315f41b3672a526102059e79aeff
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -343,7 +350,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
-    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+    sha256: 9a410acb6fe9f3e36c89d9e30d6764632ded315f41b3672a526102059e79aeff
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -381,7 +389,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
-    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+    sha256: 9a410acb6fe9f3e36c89d9e30d6764632ded315f41b3672a526102059e79aeff
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -422,7 +431,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
-    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+    sha256: 8a113e52a1cc795c31a01bbf75f220ecac3b8395353da2d09146c5b43c1baf3b
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-REGIME-LISTINGAGE-001-02
   variant_id: VAR-REGIME-LISTINGAGE-001-02
@@ -451,7 +461,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
-    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+    sha256: 8a113e52a1cc795c31a01bbf75f220ecac3b8395353da2d09146c5b43c1baf3b
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-REGIME-LISTINGAGE-001-04
   variant_id: VAR-REGIME-LISTINGAGE-001-04
@@ -481,7 +492,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
-    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+    sha256: 8a113e52a1cc795c31a01bbf75f220ecac3b8395353da2d09146c5b43c1baf3b
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -522,7 +534,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
-    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+    sha256: 81e539823e59c24ac60407a0eb0e8f357f47207344e88693bca43af3138d5073
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-REGIME-REOPEN-001-02
   variant_id: VAR-REGIME-REOPEN-001-02
@@ -552,7 +565,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
-    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+    sha256: 81e539823e59c24ac60407a0eb0e8f357f47207344e88693bca43af3138d5073
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-REGIME-REOPEN-001-03
   variant_id: VAR-REGIME-REOPEN-001-03
@@ -582,7 +596,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
-    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+    sha256: 81e539823e59c24ac60407a0eb0e8f357f47207344e88693bca43af3138d5073
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -622,7 +637,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
-    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+    sha256: 81e539823e59c24ac60407a0eb0e8f357f47207344e88693bca43af3138d5073
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
   categorical:
     values:
@@ -663,7 +679,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-EXPIRYCLOCK-001.yaml
-    sha256: 9ac0c404a7b53eb86189ca90e7026fc3ef110e6a922313cf3c301877fae00454
+    sha256: b63d63668787be91786cd7f457308ad1f96f7db3d4c4a6698cde13466cfd9bb9
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-09
   variant_id: VAR-FUT-OIMIGRATION-001-09
@@ -693,7 +710,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-10
   variant_id: VAR-FUT-OIMIGRATION-001-10
@@ -722,7 +740,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-11
   variant_id: VAR-FUT-OIMIGRATION-001-11
@@ -752,7 +771,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-13
   variant_id: VAR-FUT-OIMIGRATION-001-13
@@ -782,7 +802,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-14
   variant_id: VAR-FUT-OIMIGRATION-001-14
@@ -811,7 +832,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-OIMIGRATION-001-15
   variant_id: VAR-FUT-OIMIGRATION-001-15
@@ -841,7 +863,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
-    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+    sha256: 974c44a72c5060c1e89c0958413410859e0453b8c4b17c75da973898be74187f
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-07
   variant_id: VAR-FUT-CURVESTATE-001-07
@@ -871,7 +894,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-08
   variant_id: VAR-FUT-CURVESTATE-001-08
@@ -900,7 +924,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-09
   variant_id: VAR-FUT-CURVESTATE-001-09
@@ -930,7 +955,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-10
   variant_id: VAR-FUT-CURVESTATE-001-10
@@ -960,7 +986,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-11
   variant_id: VAR-FUT-CURVESTATE-001-11
@@ -989,7 +1016,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 - record_id: VAR-FUT-CURVESTATE-001-12
   variant_id: VAR-FUT-CURVESTATE-001-12
@@ -1019,7 +1047,8 @@ records:
   - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
   source_family:
     path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
-    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+    sha256: a0bba293d441302f5e81c719169ab2ee25f13ab48e3dcab11d5bbf0a33285617
+    hash_scope: Git blob bytes (LF)
   review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
 run_binding_required:
 - published_code_sha

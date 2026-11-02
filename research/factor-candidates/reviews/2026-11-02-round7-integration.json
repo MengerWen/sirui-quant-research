@@ -19792,7 +19792,7 @@
     },
     "pre_register": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
     "compute_plan": "PLAN/2026-11-02-factor-candidates-batch1c-compute.md",
-    "preregister_sha256": "0b5144ee03b385105a167c97ea8e9e7c955956e433733e316b87b77204c749eb",
+    "preregister_sha256": "9dac693fc52f30811c0f9b8d1a98d239fa1277f48ec277949ea95a27fafab3c0",
     "B_commits": [
       "304b210194aed35606884511398ebd0c4f2635b8",
       "7fd9d750a93fd6bba3023652ae38489be0f42e2c"
@@ -19807,6 +19807,7 @@
       "definitions": "exact",
       "columns": "unique",
       "source_sha": "matched"
-    }
+    },
+    "hash_scope": "Git blob bytes (LF); Windows working-copy CRLF bytes are not server source identity"
   }
 }
