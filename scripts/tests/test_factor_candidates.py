@@ -207,6 +207,16 @@ def test_market_form_constraint_and_stock_exception(tmp_path, form):
         validator.load_catalog(write_catalog(tmp_path, families=[value]))
 
 
+def test_industry_forms_preserve_shared_value(tmp_path):
+    value = family("specified")
+    value["scope"] = "industry"
+    value["computed_forms"] = ["raw", "ts_zscore_own_history"]
+    validator.load_catalog(write_catalog(tmp_path, families=[value]))
+    value["computed_forms"].append("industry_relative")
+    with pytest.raises(validator.ValidationError, match="industry 不能使用 industry_relative"):
+        validator.load_catalog(write_catalog(tmp_path, families=[value]))
+
+
 @pytest.mark.parametrize("question", [None, [], ["Q1"]])
 def test_b_route_cannot_contain_a_question_even_empty(tmp_path, question):
     value = family()

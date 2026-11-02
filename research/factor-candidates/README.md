@@ -74,7 +74,7 @@ A 路线的四个问题：
 | `direction` | `target` 取 `return`、`algo_signal_strength`、`none`；`sign` 取 `positive`、`negative`、`nonmonotonic`、`unknown`，`nonmonotonic` 要用文字说明形状。只用于事后诊断 |
 | `availability` | `decision_time` 固定为 `"09:35"`；`inputs` 逐项写最晚用到的时刻，例如"前一交易日收盘""09:30–09:35 的 1 分钟线""按公告日，公告不晚于前一交易日" |
 | `data` | 列表，每项写 `source`（Doris 表或米筐接口）、`fields`、`frequency`、`history_from`、`coverage`（覆盖全部股票还是子集）、`point_in_time`（是否按当时口径，是否含退市股票）、`status`（同第 3 节） |
-| `computed_forms` | 列表，取值：`raw`、`ratio_to_adv`、`ratio_to_depth`、`ratio_to_float_cap`、`cs_rank`、`industry_relative`、`vs_prior_window`、`ts_zscore_own_history`、`change_vs_prev_day`、`other`（须说明）。`scope: market` 不能用 `cs_rank`、`industry_relative` |
+| `computed_forms` | 列表，取值：`raw`、`ratio_to_adv`、`ratio_to_depth`、`ratio_to_float_cap`、`cs_rank`、`industry_relative`、`vs_prior_window`、`ts_zscore_own_history`、`change_vs_prev_day`、`other`（须说明）。`scope: market` 不能用 `cs_rank`、`industry_relative`；`scope: industry` 不能用 `industry_relative`：同一行业内取值相同，减去行业中位数恒为 0（用户 2026-11-02 确定） |
 | `overlap` | `nearest_existing`：最接近的现有族或列，以及区别；算出来后填 `measured_max_abs_corr`。相关系数在 0.95 以上的只留一个 |
 | `cost` | `C0` 日线和参考数据；`C1` 分钟线；`C2` L2 聚合，不需要回放；`C3` L2 回放或订单重建。另写 `download_estimate`（需要新下载的数据量） |
 | `sources` | 格式见第 8 节 |

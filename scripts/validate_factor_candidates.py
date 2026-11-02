@@ -262,6 +262,8 @@ def _family(value: dict, checks: Checks, file: str) -> None:
         forms = checks.texts(value["computed_forms"], file, "computed_forms", FORMS)
         if value.get("scope") == "market" and any(form in ("cs_rank", "industry_relative") for form in forms):
             checks.error(file, "computed_forms", "market 不能使用 cs_rank、industry_relative")
+        if value.get("scope") == "industry" and "industry_relative" in forms:
+            checks.error(file, "computed_forms", "industry 不能使用 industry_relative")
         if "other" in forms:
             checks.text(value.get("computed_forms_note"), file, "computed_forms_note")
     if "overlap" in value:
