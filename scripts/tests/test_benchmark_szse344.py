@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -99,3 +100,37 @@ def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
     assert result[0]['groups']['S:0.2']==bench.logical_hash(['000001'])
     def all_members(*args,**kwargs):return bench.QuantileGroup(np.ones(3,bool),1,2)
     assert bench.selected_keys(candidate,scores,[block],all_members)!=result
+
+
+def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
+    days=[date(2024,1,2),date(2024,1,3),date(2024,1,4)]
+    folds=[SimpleNamespace(fold_id='first',train_dates=days[:1],validation_dates=days[1:2]),
+        SimpleNamespace(fold_id='second',train_dates=days[:2],validation_dates=days[2:])]
+    contract=SimpleNamespace(config={'resource':{'memory_limit_gib':100}},folds=lambda calendar:folds)
+    monkeypatch.setattr(bench,'load_contract',lambda:contract)
+    def block(day):
+        return bench.DayBlock(day,np.zeros((2,1)),np.array([.1,.2]),np.ones(2,bool),
+            np.zeros(2,bool),np.zeros(2,bool),np.array(['000001','000002']))
+    monkeypatch.setattr(bench,'Inputs',lambda path:SimpleNamespace(doc={'dates':days},load=block))
+    created=[]
+    class PathDouble:
+        def __init__(self,contract,candidate,train,validation,*,threads,observer):
+            self.validation=validation
+            self.closed=False
+            created.append(self)
+            observer('binning',.1)
+        def advance(self,iteration):return [np.array([0.,1.]) for _ in self.validation]
+        def save(self,path):path.write_text('tree\n');return {'actual_trees':10}
+        def close(self):self.closed=True
+    monkeypatch.setattr(bench,'NativePath',PathDouble)
+    source=tmp_path/'inputs.json';source.write_text('{}')
+    case=dict(id='test',candidate=dict(family='regression',learning_rate=.1,max_boost_round=10))
+    output=tmp_path/'cohort'
+    bench.cohort_probe(source,case,output,fold_indices=(0,1))
+    assert all(p.closed for p in created)
+    assert len(created)==2
+    result=json.loads((output/'cohort.json').read_text())
+    assert result['counters']['day_loads']==3
+    assert result['cache']['hits']>0
+    assert (output/'first/model.txt').is_file() and (output/'second/model.txt').is_file()
+    assert bench.compare_runs(output/'first',output/'first')['passed']
