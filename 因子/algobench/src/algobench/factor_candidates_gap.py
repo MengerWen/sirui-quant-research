@@ -7,8 +7,21 @@ import pandas as pd
 from .factor_candidates_batch1a import history_z,industry_relative,positive
 
 SNAPSHOT_COLUMNS=('code','source_event_time','total_volume','num_trades','open_price')
+SNAPSHOT_SOURCE_COLUMNS=(*SNAPSHOT_COLUMNS,'source_time_basis')
+TIME_OFFSETS={'OFFICIAL_MDDATE_MDTIME':0,
+    'SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP':8,
+    'SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS':8}
 GAP_COLUMNS=['VAR-GAP-STATE-001-01','VAR-GAP-STATE-001-02','VAR-GAP-STATE-001-03']
 MARKET_COLUMNS=['VAR-MARKET-GAP-001-01','VAR-MARKET-GAP-001-02']
+
+
+def normalized_snapshots(frame):
+    """Restore vendor wall clocks; official historical clocks are already local."""
+    f=frame.copy()
+    offsets=f.source_time_basis.map(TIME_OFFSETS)
+    if offsets.isna().any():raise ValueError('unknown snapshot event time basis: '+str(f.loc[offsets.isna(),'source_time_basis'].unique().tolist()))
+    f['source_event_time']=pd.to_datetime(f.source_event_time,errors='raise')-pd.to_timedelta(offsets,unit='h')
+    return f
 
 
 def last_snapshots(frame,day):

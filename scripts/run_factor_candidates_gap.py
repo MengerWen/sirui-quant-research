@@ -15,6 +15,8 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+from contextlib import contextmanager
+from unittest.mock import patch
 
 REPO=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(REPO/'scripts'),str(REPO/'因子/algobench/src'),str(REPO/'因子/lowlat/src'),str(REPO/'lv2_snapshot_workspace/src')]
@@ -22,7 +24,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 from algobench.durable_control import durable_json
-from algobench.factor_candidates_gap import SNAPSHOT_COLUMNS,last_snapshots,opening_table
+from algobench.factor_candidates_gap import SNAPSHOT_COLUMNS,SNAPSHOT_SOURCE_COLUMNS,TIME_OFFSETS,normalized_snapshots,last_snapshots,opening_table
 from algobench.formal_exactness import frame_exactness_identity
 from algobench.formal_model328_manifest import content_hash
 from snapshot.account_sql import account_sql_limit
@@ -54,10 +56,39 @@ def sources(args):
     return pool,calendar,m
 
 
+@contextmanager
+def event_time_gateway(day):
+    """Push down separate native clock ranges without SQL timestamp conversion."""
+    from snapshot import io as gateway
+    def sql(spec):
+        if spec.table!='snapshot' or spec.date!=day or spec.code_range is None:raise ValueError('single-day snapshot range required')
+        lo,hi=spec.code_range;branches=[]
+        for basis,hours in TIME_OFFSETS.items():
+            ranges=[]
+            for interval in spec.data_time_intervals:
+                start=str(pd.Timestamp(interval.start_inclusive)+pd.Timedelta(hours=hours))
+                end=str(pd.Timestamp(interval.end_exclusive)+pd.Timedelta(hours=hours))
+                ranges.append(f"(source_event_time >= '{start}' AND source_event_time < '{end}')")
+            branches.append(f"(source_time_basis = '{basis}' AND ({' OR '.join(ranges)}))")
+        # Unknown mappings are returned for explicit rejection, never silently dropped.
+        unknown=' AND '.join(f"source_time_basis <> '{basis}'" for basis in TIME_OFFSETS)
+        branches.append(f'(source_time_basis IS NULL OR ({unknown}))')
+        return f"SELECT {','.join(spec.columns)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' AND ({' OR '.join(branches)})"
+    with external_gateway(day,SNAPSHOT_SOURCE_COLUMNS,history=False,date_column='date',physical={}):
+        with patch.object(gateway,'build_select_sql',sql):yield
+
+
+def input_contract(calendar):
+    return dict(r01_manifest_sha256=R01_SHA,calendar_sha256=content_hash(calendar),
+        reducer_sha256=hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest(),
+        normalizer_sha256=hashlib.sha256(inspect.getsource(normalized_snapshots).encode()).hexdigest(),
+        time_offsets_hours=TIME_OFFSETS,projection=SNAPSHOT_SOURCE_COLUMNS)
+
+
 def fetch_window(day,codes,start,end,*,initial_width=128):
     reduced=[];telemetry=[];page_identities=[];started=time.perf_counter()
-    with external_gateway(day,SNAPSHOT_COLUMNS,history=False,date_column='date',physical={}):
-        plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':SNAPSHOT_COLUMNS},
+    with event_time_gateway(day):
+        plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':SNAPSHOT_SOURCE_COLUMNS},
             data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' '+start,day+' '+end),)})
         for block in plan.code_range_blocks():
             offset,width=0,initial_width
@@ -65,10 +96,10 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 selected=block[offset:offset+width];offset+=len(selected)
                 spec=plan.code_range_spec('snapshot',selected);metrics=StreamMetrics()
                 frames=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
-                f=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=SNAPSHOT_COLUMNS)
-                reduced.append(last_snapshots(f,day))
+                f=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=SNAPSHOT_SOURCE_COLUMNS)
+                reduced.append(last_snapshots(normalized_snapshots(f),day))
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
-                row=asdict(metrics);row['code_range']=spec.code_range;telemetry.append(row)
+                row=asdict(metrics);row['code_range']=spec.code_range;row['time_basis_counts']=f.source_time_basis.value_counts().to_dict();telemetry.append(row)
                 if _ROOT is not None:
                     durable_json(_ROOT/('query-progress-'+str(os.getpid())+'.json'),dict(date=day,start=start,end=end,pages=telemetry,
                         query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
@@ -99,6 +130,7 @@ def fetch_day(day,method=None):
         if _ROOT is not None:durable_json(_ROOT/'snapshot-coverage-blocker.json',dict(date=day,events=events,reason='no pre-09:35 snapshot frames for the full frozen stock pool'))
         raise ValueError('unexpected empty full-market snapshot day '+day)
     result=opening_table(pool,last)
+    result['gate_source']='snapshot'
     return result,dict(date=day,method=method,events=events,raw_rows=sum(r['read_rows'] for r in events),
         bytes_read=sum(r['bytes_read'] for r in events),query_count=sum(r['query_count'] for r in events),
         cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started)
@@ -130,29 +162,52 @@ def coverage_probe(args):
 def collect(args):
     global _POOL,_ROOT,_METHOD
     pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
-    pilot=json.loads((args.root/'pilot.json').read_text());assert pilot['equivalent']
-    _METHOD=pilot['chosen_method']
-    contract=pilot['identity'];assert contract['reducer_sha256']==hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest()
+    pilot=json.loads((args.root/'time-check.json').read_text());assert pilot['passed']
+    _METHOD='full'
+    contract=pilot['identity'];assert contract==json.loads(json.dumps(input_contract(calendar)))
     path=args.root/'snapshot-inputs.json';manifest=json.loads(path.read_text()) if path.exists() else dict(complete=False,contract=contract,files=[],months=[],started_at=datetime.now(timezone.utc).isoformat())
     if manifest['contract']!=contract:raise ValueError('snapshot checkpoint science identity differs')
     with ProcessPoolExecutor(max_workers=min(2,account_sql_limit()),mp_context=mp.get_context('fork')) as executor:
         for month in sorted({d[:7] for d in calendar}):
+            if args.month and month!=args.month:continue
             prior=[r for r in manifest['files'] if r['month']==month]
             if prior:
                 for r in prior:base.read_checked(r)
                 continue
             days=[d for d in calendar if d.startswith(month)];parts=[];stats=[]
-            pending=[d for d in days if d!=pilot['date']]
+            signed={r['date']:r for r in pilot['days']}
+            pending=[d for d in days if d not in signed]
             for frame,row in executor.map(fetch_day,pending):parts.append(frame);stats.append(row)
-            if pilot['date'] in days:
-                parts.append(base.read_checked(pilot['methods'][0]['file']));stats.append(dict(date=pilot['date'],reused_pilot=True,query_count=0,raw_rows=0,bytes_read=0,cpu_seconds=0,wall_seconds=0,events=[]))
+            for day in days:
+                if day in signed:
+                    parts.append(base.read_checked(signed[day]['file']));stats.append(dict(date=day,reused_pilot=True,query_count=0,raw_rows=0,bytes_read=0,cpu_seconds=0,wall_seconds=0,events=[]))
             combined=pd.concat(parts,ignore_index=True).sort_values(['date','code']).reset_index(drop=True)
             row=base.write_frame(combined,args.root/'checkpoints'/(month+'.parquet'));row['month']=month
             manifest['files'].append(row);manifest['months'].append(dict(month=month,days=days,stats=stats,revision=args.revision))
             durable_json(path,manifest)
             if sum(r['bytes'] for r in manifest['files'])>2*1024**3:raise ValueError('snapshot reduced-stage storage budget exceeded')
             emit('snapshot_month',month=month,stock_days=len(combined),queries=sum(r['query_count'] for r in stats),rows=sum(r['raw_rows'] for r in stats),bytes=sum(r['bytes_read'] for r in stats))
-    manifest['complete']=True;manifest['completed_at']=datetime.now(timezone.utc).isoformat();durable_json(path,manifest)
+    manifest['complete']=len(manifest['files'])==len({d[:7] for d in calendar});manifest['completed_at']=datetime.now(timezone.utc).isoformat();durable_json(path,manifest)
+
+
+def time_check(args):
+    global _POOL,_ROOT
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
+    evidence=dict(passed=False,identity=input_contract(calendar),days=[],revision=args.revision)
+    for day in ['2026-06-30','2026-10-30']:
+        frame,stats=fetch_day(day,'full')
+        if day=='2026-06-30':
+            old=json.loads((args.root/'pilot.json').read_text());expected=base.read_checked(old['methods'][0]['file'])
+            pd.testing.assert_frame_equal(expected,frame[expected.columns],check_exact=True)
+        valid=frame.open_valid
+        mismatch=frame.loc[valid & ~np.isclose(frame.snapshot_open,frame.l1_open,rtol=0,atol=1e-9)].copy()
+        row=dict(date=day,file=base.write_frame(frame,args.root/'checkpoints'/('time-'+day+'.parquet')),stats=stats,
+            cross_counts={market:dict(pool_size=len(f),valid=int(f.open_valid.sum()),zero_invalid=int((f.l1_volume.eq(0)&~f.open_valid).sum()),positive_invalid=int((f.l1_volume.gt(0)&~f.open_valid).sum()),zero_valid=int((f.l1_volume.eq(0)&f.open_valid).sum())) for market,f in frame.groupby('market')},
+            mismatches=mismatch.to_dict('records'))
+        evidence['days'].append(row);durable_json(args.root/'time-check.json',evidence)
+        emit('time_check_day',date=day,stats=stats,cross_counts=row['cross_counts'],mismatches=len(mismatch))
+        if len(mismatch):raise ValueError('unexplained snapshot/L1 opening price differences '+day)
+    evidence['passed']=True;durable_json(args.root/'time-check.json',evidence)
 
 
 def schema(args):
@@ -165,12 +220,12 @@ def schema(args):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe']);p.add_argument('--root',type=Path,required=True)
-    p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check']);p.add_argument('--root',type=Path,required=True)
+    p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');p.add_argument('--month');args=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:raise ValueError('checkout revision differs')
     pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
-    dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe})[args.stage](args)
+    dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check})[args.stage](args)
 
 
 if __name__=='__main__':main()

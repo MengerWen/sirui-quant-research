@@ -78,3 +78,29 @@ def test_snapshot_sql_is_single_day_code_bounded_and_uses_event_time():
         sql=gateway.build_select_sql(plan.code_range_spec('snapshot',plan.codes))
     assert "date = '2026-10-30'" in sql and "source_event_time < '2026-10-30 09:35:00'" in sql
     assert 'ORDER BY' not in sql and 'OFFSET' not in sql and ' IN ' not in sql
+
+
+def test_source_clock_normalization_preserves_official_and_restores_vendor_events():
+    from algobench.factor_candidates_gap import normalized_snapshots,TIME_OFFSETS
+    raw=pd.concat([snapshots().iloc[[0]]]*3,ignore_index=True)
+    raw['source_time_basis']=list(TIME_OFFSETS)
+    raw['source_event_time']=['2026-10-30 09:25:01','2026-10-30 17:25:01','2026-10-30 17:25:01']
+    assert normalized_snapshots(raw).source_event_time.eq(pd.Timestamp('2026-10-30 09:25:01')).all()
+    raw.loc[0,'source_time_basis']='UNCONFIRMED'
+    with pytest.raises(ValueError,match='unknown snapshot event time basis'):normalized_snapshots(raw)
+
+
+def test_native_clock_sql_filters_each_known_basis_and_returns_unknown_for_rejection():
+    from run_factor_candidates_gap import event_time_gateway
+    from algobench.factor_candidates_gap import SNAPSHOT_SOURCE_COLUMNS
+    from snapshot import io as gateway
+    from snapshot.query_plan import QueryPlan
+    with event_time_gateway('2026-10-30'):
+        plan=QueryPlan.for_research('2026-10-30',['000001'],tables=['snapshot'],columns_by_table={'snapshot':SNAPSHOT_SOURCE_COLUMNS},
+            data_time_intervals_by_table={'snapshot':(gateway.DataTimeInterval('2026-10-30 09:34:55','2026-10-30 09:35:00'),)})
+        sql=gateway.build_select_sql(plan.code_range_spec('snapshot',plan.codes))
+    assert "date = '2026-10-30'" in sql and "code >= '000001'" in sql
+    assert "source_event_time < '2026-10-30 09:35:00'" in sql
+    assert "source_event_time >= '2026-10-30 17:34:55'" in sql and "source_event_time < '2026-10-30 17:35:00'" in sql
+    assert 'source_time_basis IS NULL' in sql and 'source_time_basis <>' in sql
+    assert not any(x in sql for x in ['COUNT(', 'MAX(', 'OFFSET', 'ORDER BY'])
