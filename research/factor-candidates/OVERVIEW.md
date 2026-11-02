@@ -329,9 +329,9 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-FUT-CURVESTATE-001 | 前日近远月收盘价格结构 | A | reviewed | conditioner | market | C0 |
-| FAM-FUT-EXPIRYCLOCK-001 | 期指到期任务时钟 | A | reviewed | conditioner | market | C0 |
-| FAM-FUT-OIMIGRATION-001 | 实际合约持仓迁移代理 | A | reviewed | conditioner | market | C0 |
+| FAM-FUT-CURVESTATE-001 | 前日近远月收盘价格结构 | A | computed | conditioner | market | C0 |
+| FAM-FUT-EXPIRYCLOCK-001 | 期指到期任务时钟 | A | computed | conditioner | market | C0 |
+| FAM-FUT-OIMIGRATION-001 | 实际合约持仓迁移代理 | A | computed | conditioner | market | C0 |
 
 ### DIM-FX · 人民币汇率、中间价与外币敞口
 

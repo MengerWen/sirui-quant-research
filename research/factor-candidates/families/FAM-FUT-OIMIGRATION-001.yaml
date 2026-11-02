@@ -52,7 +52,7 @@ availability:
   - 前一日两合约OI
   - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
 data:
-- source: RQData 实际合约日线；单合约分钟 open_interest 曾核，日线全合约历史及发布时间仍须补核
+- source: RQData 已签收IC/IM实际合约日线
   fields:
   - open_interest
   - order_book_id
@@ -61,11 +61,12 @@ data:
   history_from: 研究期开始前至少2交易日；IM 不早于 2022-07-22
   coverage: market
   point_in_time: true
-  status: to_check
+  status: verified
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
-- source: RQData 实际合约属性
+    第9轮签收范围：IC/IM实际合约日线与属性，日线2023-12-01至2026-10-30；wangly导入标记及本次消费对象完整SHA已核。挂牌前滞后历史按定义缺失，不补下载；来源、时点与验收见reviews/2026-11-03-batch1c-2-acceptance.md。
+- source: RQData 已签收IC/IM实际合约属性与既有交易日历
   fields:
   - listed_date
   - maturity_date
@@ -74,10 +75,11 @@ data:
   history_from: 逐合约上市
   coverage: market
   point_in_time: true
-  status: to_check
+  status: verified
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
+    第9轮签收范围：IC/IM实际合约日线与属性，日线2023-12-01至2026-10-30；wangly导入标记及本次消费对象完整SHA已核。挂牌前滞后历史按定义缺失，不补下载；来源、时点与验收见reviews/2026-11-03-batch1c-2-acceptance.md。
 - source: RQData单合约行情
   fields:
   - volume
@@ -91,7 +93,7 @@ data:
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     报告b：当前规划只固定下载主力合约分钟线；需要新增前月和次月历史分钟/OI下载，并先验证全历史字段可得性。
     本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
-- source: 米筐期指全部挂牌合约日线；当月、下月合约1分钟线（米筐全期取数PLAN第10节，未下载）
+- source: 米筐期指全部挂牌合约日线；当月、下月合约1分钟线（米筐全期取数PLAN第10节已签收；本次只使用日线/属性）
   fields:
   - order_book_id
   - open
@@ -111,6 +113,8 @@ data:
   point_in_time: true
   status: to_check
   note: 本任务不下载；日线主量为1c，盘中迁移/期限形式留第2批。合约在开盘前选定，不用当天成交量选。 （P1a 审核修改，用户 2026-11-02 确认）
+    第9轮已读取IC/IM日线和属性；本条混合的分钟候选不在本次计算验收范围，保留to_check，不扩大为分钟变体验收。
+
 computed_forms:
 - raw
 - other
@@ -178,7 +182,14 @@ review:
   verdict: pass
   comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
-status: reviewed
+- round: 8
+  reviewer: Codex
+  date: '2026-11-03'
+  verdict: pass
+  comments: 按用户确认的第8轮意见完成1c-2离线计算及验收；每列10日复算、事前实际合约选择、两市逐日同值与未来信息检查通过。只签收IC/IM已用日线和合约属性，未进模型。见reviews/2026-11-03-batch1c-2-acceptance.md。
+  commit: bd23fce448338c147ddd4b01767198f17d9ee66d
+
+status: computed
 variants:
 - variant_id: VAR-FUT-OIMIGRATION-001-01
   family_id: FAM-FUT-OIMIGRATION-001
