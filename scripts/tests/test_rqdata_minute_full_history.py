@@ -173,6 +173,7 @@ def test_history_verification_registers_completed_dates_with_watchdog(tmp_path, 
     receipt = full.read_json(tmp_path/"wait.json")
     assert receipt["verified_dates"] == 24 and receipt["last_date"] == days[-1]
     assert watchdog.snapshot()["cpu_progress"]["marks"] == 0
+    clock[0] += 61
     assert not watchdog.poll()
     clock[0] += 901
     assert watchdog.poll(), "a stopped verification must still time out"
