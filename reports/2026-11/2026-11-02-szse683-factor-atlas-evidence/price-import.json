@@ -1,0 +1,9 @@
+{
+  "archive_sha256": "31c6861e35fecada6b1cd4dd316ee2e11a68e1a0844b0e2ee7aa2844be561cf2",
+  "dates": 683,
+  "new_labels": 63,
+  "passed": true,
+  "reused_labels": 620,
+  "source_acceptance_sha256": "7f842ff81e9e48fc48903e369c772fe8e43dccd99104b747c42c8b1af43c6d4e",
+  "verified_files": 685
+}
