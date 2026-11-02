@@ -1,0 +1,2237 @@
+{
+  "observed_epoch": 1793660998.9309392,
+  "observed_beijing": "2026-11-03T07:09:58.931056+08:00",
+  "execution_revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+  "state": {
+    "task": "sse-factor-production-20261101-01a192e5",
+    "batch": "B",
+    "stage": "complete",
+    "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+    "stages": [
+      {
+        "label": "stock-20241024-600839-ready",
+        "guard_name": "sse601-b-stock-20241024-600839-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793638329.6185656,
+        "finished_epoch": 1793638334.865838,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241024-600839-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20241024-600839-score",
+        "guard_name": "sse601-b-stock-20241024-600839-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793638334.8676708,
+        "finished_epoch": 1793639332.175657,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241024-600839-score-B-r09.json"
+      },
+      {
+        "label": "stock-20241030-600839-ready",
+        "guard_name": "sse601-b-stock-20241030-600839-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793639332.1872714,
+        "finished_epoch": 1793639348.7743735,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241030-600839-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20241030-600839-score",
+        "guard_name": "sse601-b-stock-20241030-600839-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793639348.7760468,
+        "finished_epoch": 1793640398.1185634,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241030-600839-score-B-r09.json"
+      },
+      {
+        "label": "stock-20241101-600839-ready",
+        "guard_name": "sse601-b-stock-20241101-600839-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793640398.133098,
+        "finished_epoch": 1793640407.7217085,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241101-600839-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20241101-600839-score",
+        "guard_name": "sse601-b-stock-20241101-600839-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793640407.7238739,
+        "finished_epoch": 1793641325.7163143,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241101-600839-score-B-r09.json"
+      },
+      {
+        "label": "stock-20241111-601727-ready",
+        "guard_name": "sse601-b-stock-20241111-601727-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793641325.7317283,
+        "finished_epoch": 1793641331.2933152,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241111-601727-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20241111-601727-score",
+        "guard_name": "sse601-b-stock-20241111-601727-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793641331.2951472,
+        "finished_epoch": 1793641930.5019054,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20241111-601727-score-B-r09.json"
+      },
+      {
+        "label": "stock-20250814-601606-ready",
+        "guard_name": "sse601-b-stock-20250814-601606-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793641930.518193,
+        "finished_epoch": 1793641935.9959433,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20250814-601606-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20250814-601606-score",
+        "guard_name": "sse601-b-stock-20250814-601606-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793641935.9978366,
+        "finished_epoch": 1793642187.9232457,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20250814-601606-score-B-r09.json"
+      },
+      {
+        "label": "stock-20250919-600580-ready",
+        "guard_name": "sse601-b-stock-20250919-600580-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793642187.940356,
+        "finished_epoch": 1793642193.1133838,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20250919-600580-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20250919-600580-score",
+        "guard_name": "sse601-b-stock-20250919-600580-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793642193.1148984,
+        "finished_epoch": 1793642498.3404799,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20250919-600580-score-B-r09.json"
+      },
+      {
+        "label": "stock-20251013-600111-ready",
+        "guard_name": "sse601-b-stock-20251013-600111-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793642498.3582318,
+        "finished_epoch": 1793642502.494431,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20251013-600111-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20251013-600111-score",
+        "guard_name": "sse601-b-stock-20251013-600111-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793642502.4965076,
+        "finished_epoch": 1793643034.4238894,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20251013-600111-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260113-600118-ready",
+        "guard_name": "sse601-b-stock-20260113-600118-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643034.4495149,
+        "finished_epoch": 1793643039.2993753,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260113-600118-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260113-600118-score",
+        "guard_name": "sse601-b-stock-20260113-600118-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643039.3010898,
+        "finished_epoch": 1793643276.259256,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260113-600118-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260126-600879-ready",
+        "guard_name": "sse601-b-stock-20260126-600879-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643276.2797863,
+        "finished_epoch": 1793643280.8388934,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260126-600879-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260126-600879-score",
+        "guard_name": "sse601-b-stock-20260126-600879-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643280.8413587,
+        "finished_epoch": 1793643770.482406,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260126-600879-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260127-601212-ready",
+        "guard_name": "sse601-b-stock-20260127-601212-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643770.5157228,
+        "finished_epoch": 1793643774.9249346,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260127-601212-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260127-601212-score",
+        "guard_name": "sse601-b-stock-20260127-601212-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793643774.926689,
+        "finished_epoch": 1793644121.1558275,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260127-601212-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260128-601212-ready",
+        "guard_name": "sse601-b-stock-20260128-601212-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793644121.1785324,
+        "finished_epoch": 1793644126.4110434,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260128-601212-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260128-601212-score",
+        "guard_name": "sse601-b-stock-20260128-601212-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793644126.4127913,
+        "finished_epoch": 1793644531.5240128,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260128-601212-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260526-600584-ready",
+        "guard_name": "sse601-b-stock-20260526-600584-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793644531.5509727,
+        "finished_epoch": 1793644537.0095766,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260526-600584-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260526-600584-score",
+        "guard_name": "sse601-b-stock-20260526-600584-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793644537.0113914,
+        "finished_epoch": 1793645251.4182746,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260526-600584-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260527-600584-ready",
+        "guard_name": "sse601-b-stock-20260527-600584-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645251.441129,
+        "finished_epoch": 1793645256.261102,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260527-600584-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260527-600584-score",
+        "guard_name": "sse601-b-stock-20260527-600584-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645256.263028,
+        "finished_epoch": 1793645604.4462771,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260527-600584-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260528-600584-ready",
+        "guard_name": "sse601-b-stock-20260528-600584-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645604.4661558,
+        "finished_epoch": 1793645610.5105698,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260528-600584-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260528-600584-score",
+        "guard_name": "sse601-b-stock-20260528-600584-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645610.5121841,
+        "finished_epoch": 1793645940.014797,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260528-600584-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260603-601991-ready",
+        "guard_name": "sse601-b-stock-20260603-601991-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645940.041216,
+        "finished_epoch": 1793645944.7240975,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260603-601991-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260603-601991-score",
+        "guard_name": "sse601-b-stock-20260603-601991-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793645944.7261245,
+        "finished_epoch": 1793646417.9557579,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260603-601991-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260604-600487-ready",
+        "guard_name": "sse601-b-stock-20260604-600487-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793646417.981968,
+        "finished_epoch": 1793646425.1706574,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260604-600487-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260604-600487-score",
+        "guard_name": "sse601-b-stock-20260604-600487-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793646425.1727529,
+        "finished_epoch": 1793646743.6879008,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260604-600487-score-B-r09.json"
+      },
+      {
+        "label": "stock-20260625-600584-ready",
+        "guard_name": "sse601-b-stock-20260625-600584-ready-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793646743.7127318,
+        "finished_epoch": 1793646748.0203476,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260625-600584-ready-B-r09.json"
+      },
+      {
+        "label": "stock-20260625-600584-score",
+        "guard_name": "sse601-b-stock-20260625-600584-score-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793646748.022351,
+        "finished_epoch": 1793647123.5375636,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-stock-20260625-600584-score-B-r09.json"
+      },
+      {
+        "label": "batch-prepare",
+        "guard_name": "sse601-b-batch-prepare-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793647123.5405626,
+        "finished_epoch": 1793648956.1942763,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-prepare-B-r09.json"
+      },
+      {
+        "label": "batch-run-000",
+        "guard_name": "sse601-b-batch-run-000-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793648956.1967378,
+        "finished_epoch": 1793650144.543006,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-000-B-r09.json"
+      },
+      {
+        "label": "batch-run-001",
+        "guard_name": "sse601-b-batch-run-001-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793650144.5456033,
+        "finished_epoch": 1793651578.4578762,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-001-B-r09.json"
+      },
+      {
+        "label": "batch-run-002",
+        "guard_name": "sse601-b-batch-run-002-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793651578.4603624,
+        "finished_epoch": 1793652494.133097,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-002-B-r09.json"
+      },
+      {
+        "label": "batch-run-003",
+        "guard_name": "sse601-b-batch-run-003-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793652494.1357448,
+        "finished_epoch": 1793653752.7043285,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-003-B-r09.json"
+      },
+      {
+        "label": "batch-run-004",
+        "guard_name": "sse601-b-batch-run-004-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793653752.7069168,
+        "finished_epoch": 1793655106.1330595,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-004-B-r09.json"
+      },
+      {
+        "label": "batch-run-005",
+        "guard_name": "sse601-b-batch-run-005-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793655106.1354957,
+        "finished_epoch": 1793656370.6441042,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-005-B-r09.json"
+      },
+      {
+        "label": "batch-run-006",
+        "guard_name": "sse601-b-batch-run-006-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793656370.6466746,
+        "finished_epoch": 1793657696.515503,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-006-B-r09.json"
+      },
+      {
+        "label": "batch-run-007",
+        "guard_name": "sse601-b-batch-run-007-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793657696.51825,
+        "finished_epoch": 1793659009.0156765,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-007-B-r09.json"
+      },
+      {
+        "label": "batch-run-008",
+        "guard_name": "sse601-b-batch-run-008-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793659009.018359,
+        "finished_epoch": 1793660602.4346929,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-008-B-r09.json"
+      },
+      {
+        "label": "batch-run-009",
+        "guard_name": "sse601-b-batch-run-009-B-r09",
+        "exit_code": 0,
+        "started_epoch": 1793660602.437085,
+        "finished_epoch": 1793660971.5358167,
+        "manifest": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/guards/sse601-b-batch-run-009-B-r09.json"
+      }
+    ],
+    "schedule_sha256": "96f3352d48e80881c31e35c4eeac8c10f25a3051748f6f89938405ad2ad3d439",
+    "updated_epoch": 1793660990.5435739,
+    "batch_progress": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/B/progress.json",
+    "accepted_count": 37,
+    "gaps": [],
+    "next_step": "final_acceptance"
+  },
+  "controller": {
+    "pid": 4087492,
+    "alive": false
+  },
+  "controller_exit": {
+    "exit_codes": [
+      0
+    ],
+    "request_sha256": "552d9f84136d001c4b11c5b8ca8da3866564944e4be94fd7c9c01b54a0e47b9b",
+    "controller_pid": 4087492,
+    "utc": "2026-11-02T23:09:50.727282+00:00"
+  },
+  "original_signed_days": 601,
+  "target_signed_days": 601,
+  "target_days": 683,
+  "pending_original": 0,
+  "pending_incremental": 82,
+  "b_signed_dates": [
+    "2024-10-23",
+    "2024-10-24",
+    "2024-10-30",
+    "2024-10-31",
+    "2024-11-01",
+    "2024-11-04",
+    "2024-11-07",
+    "2024-11-11",
+    "2024-11-26",
+    "2025-02-14",
+    "2025-07-17",
+    "2025-08-14",
+    "2025-08-28",
+    "2025-09-01",
+    "2025-09-19",
+    "2025-10-13",
+    "2026-01-07",
+    "2026-01-13",
+    "2026-01-16",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-28",
+    "2026-01-29",
+    "2026-02-04",
+    "2026-02-10",
+    "2026-03-03",
+    "2026-04-21",
+    "2026-05-20",
+    "2026-05-26",
+    "2026-05-27",
+    "2026-05-28",
+    "2026-06-03",
+    "2026-06-04",
+    "2026-06-23",
+    "2026-06-25",
+    "2026-06-26",
+    "2026-06-30"
+  ],
+  "last_native_marker": {
+    "date": "2026-06-30",
+    "sha256": "ebdfa55977a40fe52b076a7a935b2ac0b021bf03e3bc659b9ca2d7a37b9a26f1",
+    "receipt_sha256": "d72039f4cff57de8ea4aa3ac75a5a4b48041d9b60aae71786b603b74883e53e5"
+  },
+  "finished_guards": [
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse683-b-r09-initial-prepare_20261102T162746Z_c703faf4ce2945aab6ba31a0f36fa9e8.json",
+      "sha256": "2a86ca90fe1b6e11745755078f054979865986f50b5d4a7a346183a350ccaa0b",
+      "name": "sse683-b-r09-initial-prepare",
+      "exit_code": 0,
+      "scope_unit": "guard-sse683-b-r09-initial-prepare-ec56462d.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.41364541861897824,
+        "cpu_system_seconds": 233.619275,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 548.671885,
+        "cpu_user_seconds": 315.05261,
+        "io_read_bytes": 19791872,
+        "io_read_operations": 12099940,
+        "io_write_bytes": 13699083,
+        "io_write_operations": 1537090,
+        "memory_current_end_bytes": 36786176,
+        "memory_peak_bytes": 307929088,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1326.4304650872946
+      },
+      "peak_bytes": 307929088,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T16:27:46.150394Z",
+      "end_ts": "2026-11-02T16:49:53.675227Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-prepare-B-r09_20261102T191843Z_b1e2057c226a49788fb7906d65fbeac2.json",
+      "sha256": "a1fa9e8eb9f686c285d8b6f2194ac35d7cd7862d3d1a4ef2666843ca6092cada",
+      "name": "sse601-b-batch-prepare-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-prepare-B-r09-e5ae83f1.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.28812623471929943,
+        "cpu_system_seconds": 229.169843,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 527.500197,
+        "cpu_user_seconds": 298.330354,
+        "io_read_bytes": 19906560,
+        "io_read_operations": 12066100,
+        "io_write_bytes": 7393299,
+        "io_write_operations": 1546563,
+        "memory_current_end_bytes": 37904384,
+        "memory_peak_bytes": 309063680,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1830.7954411506653
+      },
+      "peak_bytes": 309063680,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:18:43.582701Z",
+      "end_ts": "2026-11-02T19:49:15.381317Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-000-B-r09_20261102T194916Z_2f2bb344206640389281de89a672bc6f.json",
+      "sha256": "503afb9e1f1f526dfd7bc20c27b7d0aeeca885fd221b7a36668ccfebbfe89663",
+      "name": "sse601-b-batch-run-000-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-000-B-r09-28a10b9e.scope",
+      "resource_usage": {
+        "average_effective_cores": 8.490591501456276,
+        "cpu_system_seconds": 291.254013,
+        "cpu_throttled_seconds": 6.69073,
+        "cpu_usage_seconds": 10079.366989,
+        "cpu_user_seconds": 9788.112976,
+        "io_read_bytes": 23101440,
+        "io_read_operations": 3567981,
+        "io_write_bytes": 296767511,
+        "io_write_operations": 4012229,
+        "memory_current_end_bytes": 37380096,
+        "memory_peak_bytes": 42190352384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1187.1218851208687
+      },
+      "peak_bytes": 42190352384,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:49:16.241604Z",
+      "end_ts": "2026-11-02T20:09:03.963027Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-001-B-r09_20261102T200904Z_7e6d6eabde9b4ee594dd149167be7244.json",
+      "sha256": "47d3d74eea54e55804994a532640624cae807cf7adec35a76d532ab2d284129c",
+      "name": "sse601-b-batch-run-001-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-001-B-r09-1cf2e00a.scope",
+      "resource_usage": {
+        "average_effective_cores": 8.673410249489379,
+        "cpu_system_seconds": 474.703187,
+        "cpu_throttled_seconds": 0.332229,
+        "cpu_usage_seconds": 12424.579544,
+        "cpu_user_seconds": 11949.876356,
+        "io_read_bytes": 22396928,
+        "io_read_operations": 5215341,
+        "io_write_bytes": 296955926,
+        "io_write_operations": 4910441,
+        "memory_current_end_bytes": 36855808,
+        "memory_peak_bytes": 63899357184,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1432.490702804178
+      },
+      "peak_bytes": 63899357184,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T20:09:04.589516Z",
+      "end_ts": "2026-11-02T20:32:58.004234Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-002-B-r09_20261102T203258Z_425c4ca8cca041b09acafdc82c182f23.json",
+      "sha256": "442ef204981991975201eae3e9a471ad6dcb9047aef68cb7c6a724aa94d7e35c",
+      "name": "sse601-b-batch-run-002-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-002-B-r09-494e0732.scope",
+      "resource_usage": {
+        "average_effective_cores": 10.554429272073945,
+        "cpu_system_seconds": 305.149947,
+        "cpu_throttled_seconds": 1.74292,
+        "cpu_usage_seconds": 9655.010809,
+        "cpu_user_seconds": 9349.860862,
+        "io_read_bytes": 23339008,
+        "io_read_operations": 3625227,
+        "io_write_bytes": 298553365,
+        "io_write_operations": 3617052,
+        "memory_current_end_bytes": 39825408,
+        "memory_peak_bytes": 44111310848,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 914.7828423604369
+      },
+      "peak_bytes": 44111310848,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T20:32:58.501945Z",
+      "end_ts": "2026-11-02T20:48:13.924796Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-003-B-r09_20261102T204814Z_f9a66246fd2d47bb944fc1951e8a1444.json",
+      "sha256": "3fbf0f36e24654aa08881c3a0d67575c6a8700fc0cfb49fa8250b7f8d77320a6",
+      "name": "sse601-b-batch-run-003-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-003-B-r09-e1a4a1b4.scope",
+      "resource_usage": {
+        "average_effective_cores": 10.394056188464166,
+        "cpu_system_seconds": 412.328092,
+        "cpu_throttled_seconds": 10.078231,
+        "cpu_usage_seconds": 13069.260587,
+        "cpu_user_seconds": 12656.932495,
+        "io_read_bytes": 21520384,
+        "io_read_operations": 4642317,
+        "io_write_bytes": 299356183,
+        "io_write_operations": 5503183,
+        "memory_current_end_bytes": 34230272,
+        "memory_peak_bytes": 43295473664,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1257.3782890941948
+      },
+      "peak_bytes": 43295473664,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T20:48:14.181049Z",
+      "end_ts": "2026-11-02T21:09:12.222269Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-004-B-r09_20261102T210912Z_c076c0741e7f40ccb99c8c06621aa17c.json",
+      "sha256": "402d870c89c61fee8e5b50945f9556819fdf90f65b2b46720c5f86301e0a6c55",
+      "name": "sse601-b-batch-run-004-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-004-B-r09-e7d690f2.scope",
+      "resource_usage": {
+        "average_effective_cores": 11.108058276484531,
+        "cpu_system_seconds": 581.718761,
+        "cpu_throttled_seconds": 9.468888,
+        "cpu_usage_seconds": 15018.865373,
+        "cpu_user_seconds": 14437.146612,
+        "io_read_bytes": 25591808,
+        "io_read_operations": 5333397,
+        "io_write_bytes": 301600792,
+        "io_write_operations": 5610996,
+        "memory_current_end_bytes": 30904320,
+        "memory_peak_bytes": 53566898176,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1352.06937154755
+      },
+      "peak_bytes": 53566898176,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T21:09:12.749560Z",
+      "end_ts": "2026-11-02T21:31:45.897632Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-005-B-r09_20261102T213146Z_042bd17ec54b44048571a713c90aa46b.json",
+      "sha256": "1c66581eb239b2233a8ab925d0fcc9d7927f853cc7f3b3075bb618076479d6ec",
+      "name": "sse601-b-batch-run-005-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-005-B-r09-62a6d8f4.scope",
+      "resource_usage": {
+        "average_effective_cores": 11.19738569278607,
+        "cpu_system_seconds": 501.59028,
+        "cpu_throttled_seconds": 3.350821,
+        "cpu_usage_seconds": 14146.002712,
+        "cpu_user_seconds": 13644.412432,
+        "io_read_bytes": 20119552,
+        "io_read_operations": 4364215,
+        "io_write_bytes": 301781014,
+        "io_write_operations": 5324639,
+        "memory_current_end_bytes": 31395840,
+        "memory_peak_bytes": 48805068800,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1263.3308434765786
+      },
+      "peak_bytes": 48805068800,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T21:31:46.182500Z",
+      "end_ts": "2026-11-02T21:52:50.193066Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-006-B-r09_20261102T215250Z_bb2d4325322a4c399f6a9e35bb948344.json",
+      "sha256": "b8c60cef6aeb4e1e4d22aa6e47296efe2bec2d2e9c69491b0ee7b69933e67d17",
+      "name": "sse601-b-batch-run-006-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-006-B-r09-8562249c.scope",
+      "resource_usage": {
+        "average_effective_cores": 10.763350737468606,
+        "cpu_system_seconds": 500.102747,
+        "cpu_throttled_seconds": 13.472714,
+        "cpu_usage_seconds": 14256.106556,
+        "cpu_user_seconds": 13756.003809,
+        "io_read_bytes": 11304960,
+        "io_read_operations": 4746323,
+        "io_write_bytes": 302805012,
+        "io_write_operations": 5455781,
+        "memory_current_end_bytes": 27512832,
+        "memory_peak_bytes": 53611761664,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1324.5045064240694
+      },
+      "peak_bytes": 53611761664,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T21:52:50.690857Z",
+      "end_ts": "2026-11-02T22:14:56.077254Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-007-B-r09_20261102T221456Z_f24a28b61f7744cfac0638c23dd1d75c.json",
+      "sha256": "8f8dc128bb59b4527d02d96a9a67d34f8e68be9eb39c5a6ff9bf8eb09439629f",
+      "name": "sse601-b-batch-run-007-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-007-B-r09-76b76393.scope",
+      "resource_usage": {
+        "average_effective_cores": 11.496946691072539,
+        "cpu_system_seconds": 547.808606,
+        "cpu_throttled_seconds": 13.17322,
+        "cpu_usage_seconds": 15075.500329,
+        "cpu_user_seconds": 14527.691724,
+        "io_read_bytes": 20942848,
+        "io_read_operations": 4483682,
+        "io_write_bytes": 303181848,
+        "io_write_operations": 5509865,
+        "memory_current_end_bytes": 35483648,
+        "memory_peak_bytes": 51971211264,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1311.2612186595798
+      },
+      "peak_bytes": 51971211264,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T22:14:56.563814Z",
+      "end_ts": "2026-11-02T22:36:48.549839Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-008-B-r09_20261102T223649Z_eb006a32bbfd45539bc72d90bd6585c2.json",
+      "sha256": "794fad95f1a08db4cfa7a1d2ef14dd42d23bb3beb2858db62fe9859ca275a8a6",
+      "name": "sse601-b-batch-run-008-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-008-B-r09-ba8c19ea.scope",
+      "resource_usage": {
+        "average_effective_cores": 11.046242135451454,
+        "cpu_system_seconds": 705.187577,
+        "cpu_throttled_seconds": 4.223405,
+        "cpu_usage_seconds": 17590.415983,
+        "cpu_user_seconds": 16885.228406,
+        "io_read_bytes": 19427328,
+        "io_read_operations": 5707083,
+        "io_write_bytes": 303018008,
+        "io_write_operations": 6477354,
+        "memory_current_end_bytes": 30257152,
+        "memory_peak_bytes": 54101540864,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1592.434401428327
+      },
+      "peak_bytes": 54101540864,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T22:36:49.064560Z",
+      "end_ts": "2026-11-02T23:03:22.193673Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-batch-run-009-B-r09_20261102T230322Z_3a3619b5b0f94fa59b68b6222889d408.json",
+      "sha256": "764fe44e1726d84a0651946397146b1ca2cf827074e09f0ac068d37d15a2922f",
+      "name": "sse601-b-batch-run-009-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-batch-run-009-B-r09-a7065b8d.scope",
+      "resource_usage": {
+        "average_effective_cores": 11.294484422880357,
+        "cpu_system_seconds": 146.742619,
+        "cpu_throttled_seconds": 0.045258,
+        "cpu_usage_seconds": 4161.17292,
+        "cpu_user_seconds": 4014.430301,
+        "io_read_bytes": 5267456,
+        "io_read_operations": 1236135,
+        "io_write_bytes": 75599895,
+        "io_write_operations": 1491544,
+        "memory_current_end_bytes": 21843968,
+        "memory_peak_bytes": 41618018304,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 368.4252210371196
+      },
+      "peak_bytes": 41618018304,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T23:03:22.480215Z",
+      "end_ts": "2026-11-02T23:09:31.465908Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241024-600839-ready-B-r09_20261102T165209Z_dc870268745d46ebb7e02a7d738f29e0.json",
+      "sha256": "f0751e6186ad277d22757b155157a6f647dfda17d7b7277e569424a24f6a4893",
+      "name": "sse601-b-stock-20241024-600839-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241024-600839-ready-B-r09-cfcb85c2.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.41901887793433906,
+        "cpu_system_seconds": 0.306158,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.343027,
+        "cpu_user_seconds": 1.036869,
+        "io_read_bytes": 19300352,
+        "io_read_operations": 10386,
+        "io_write_bytes": 6915854,
+        "io_write_operations": 297,
+        "memory_current_end_bytes": 33611776,
+        "memory_peak_bytes": 295346176,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.205170627683401
+      },
+      "peak_bytes": 295346176,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T16:52:09.660660Z",
+      "end_ts": "2026-11-02T16:52:14.296547Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241024-600839-score-B-r09_20261102T165214Z_63f5ef357f924b7987a9efff01f1345a.json",
+      "sha256": "2e1a51dc985f044008da5a33d841e4dd7985dbbc67bbbe76255fc0741d4e144a",
+      "name": "sse601-b-stock-20241024-600839-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241024-600839-score-B-r09-584aa874.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.3085101968537354,
+        "cpu_system_seconds": 50.68363,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1301.82397,
+        "cpu_user_seconds": 1251.14034,
+        "io_read_bytes": 22081536,
+        "io_read_operations": 225015,
+        "io_write_bytes": 96114,
+        "io_write_operations": 422093,
+        "memory_current_end_bytes": 46092288,
+        "memory_peak_bytes": 30868058112,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 994.8901988919824
+      },
+      "peak_bytes": 30868058112,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T16:52:14.912058Z",
+      "end_ts": "2026-11-02T17:08:51.541849Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241030-600839-ready-B-r09_20261102T170852Z_ce473d2d2e9e4feb95b838e635238421.json",
+      "sha256": "056349fe9d697b3dfd41fd6ae8d5df4c14875f385b84049794dc5af5ef842c88",
+      "name": "sse601-b-stock-20241030-600839-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241030-600839-ready-B-r09-64dc7ee8.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.12922056053127143,
+        "cpu_system_seconds": 0.23842,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.23793,
+        "cpu_user_seconds": 0.999509,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10691,
+        "io_write_bytes": 6915977,
+        "io_write_operations": 307,
+        "memory_current_end_bytes": 17633280,
+        "memory_peak_bytes": 295534592,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 9.57997701689601
+      },
+      "peak_bytes": 295534592,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:08:52.230577Z",
+      "end_ts": "2026-11-02T17:09:08.547563Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241030-600839-score-B-r09_20261102T170908Z_38ce62480c204bb19d9d6175d5585c70.json",
+      "sha256": "098c3e6ff5ee2a7135543d40ed434d93a47a7cd6042e5d89a1d1767b91d6efb4",
+      "name": "sse601-b-stock-20241030-600839-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241030-600839-score-B-r09-11d1ee06.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.1245941995184479,
+        "cpu_system_seconds": 53.13741,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1175.658408,
+        "cpu_user_seconds": 1122.520997,
+        "io_read_bytes": 27717632,
+        "io_read_operations": 256778,
+        "io_write_bytes": 124913,
+        "io_write_operations": 608729,
+        "memory_current_end_bytes": 55029760,
+        "memory_peak_bytes": 36743069696,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1045.4067862909287
+      },
+      "peak_bytes": 36743069696,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:09:08.822462Z",
+      "end_ts": "2026-11-02T17:26:35.603430Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241101-600839-ready-B-r09_20261102T172638Z_633160f7ee4844d291971518171b20d7.json",
+      "sha256": "1f379d84057f9fc72c4aafb63ae64b3305ac58656e93a1dee83c24675e637875",
+      "name": "sse601-b-stock-20241101-600839-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241101-600839-ready-B-r09-648f857d.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.18904708688620925,
+        "cpu_system_seconds": 0.217531,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.19514,
+        "cpu_user_seconds": 0.977609,
+        "io_read_bytes": 499712,
+        "io_read_operations": 10664,
+        "io_write_bytes": 6916104,
+        "io_write_operations": 292,
+        "memory_current_end_bytes": 15884288,
+        "memory_peak_bytes": 294694912,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 6.321917040273547
+      },
+      "peak_bytes": 294694912,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:26:38.176907Z",
+      "end_ts": "2026-11-02T17:26:47.251466Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241101-600839-score-B-r09_20261102T172647Z_8138e8e9b4834688bc4f3fabd85fe9f5.json",
+      "sha256": "e49da1372888a541636a225bb639fcf98bb3d6cc8546ed59573d288c14488821",
+      "name": "sse601-b-stock-20241101-600839-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241101-600839-score-B-r09-168899cd.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.330981680181588,
+        "cpu_system_seconds": 53.448435,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1217.313375,
+        "cpu_user_seconds": 1163.864941,
+        "io_read_bytes": 21946368,
+        "io_read_operations": 263776,
+        "io_write_bytes": 125036,
+        "io_write_operations": 575007,
+        "memory_current_end_bytes": 55087104,
+        "memory_peak_bytes": 32784801792,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 914.5981444567442
+      },
+      "peak_bytes": 32784801792,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:26:47.772658Z",
+      "end_ts": "2026-11-02T17:42:05.118047Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241111-601727-ready-B-r09_20261102T174205Z_7933fc2236b947c498a9ae3d986e0afd.json",
+      "sha256": "2e32747afb05fd9b36989665ba276327fa2ccb25718abc14339cb448e6a00de3",
+      "name": "sse601-b-stock-20241111-601727-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241111-601727-ready-B-r09-57545c0a.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.311297873829539,
+        "cpu_system_seconds": 0.237893,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.219388,
+        "cpu_user_seconds": 0.981494,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10381,
+        "io_write_bytes": 6924423,
+        "io_write_operations": 285,
+        "memory_current_end_bytes": 21581824,
+        "memory_peak_bytes": 294526976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.91710995323956
+      },
+      "peak_bytes": 294526976,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:42:05.777587Z",
+      "end_ts": "2026-11-02T17:42:10.648451Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20241111-601727-score-B-r09_20261102T174211Z_7fb7e56abcd540aea3d247d33b8ff767.json",
+      "sha256": "781cd17691e1d827255713ae36f17d7a5a5e4cf2adf480786b96100688c38d91",
+      "name": "sse601-b-stock-20241111-601727-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20241111-601727-score-B-r09-0a1a0380.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.132301558732755,
+        "cpu_system_seconds": 30.3131,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 676.161988,
+        "cpu_user_seconds": 645.848888,
+        "io_read_bytes": 20905984,
+        "io_read_operations": 347026,
+        "io_write_bytes": 125162,
+        "io_write_operations": 607009,
+        "memory_current_end_bytes": 53477376,
+        "memory_peak_bytes": 22810361856,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 597.1571643482894
+      },
+      "peak_bytes": 22810361856,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:42:11.339714Z",
+      "end_ts": "2026-11-02T17:52:10.074275Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20250814-601606-ready-B-r09_20261102T175210Z_375829c4511d4e2ab805a1a6a67d378f.json",
+      "sha256": "7b51031ee4081d4035dd5ebe8d8ab9bc5baa06d5b3ce4e922d6c7b98b1affb23",
+      "name": "sse601-b-stock-20250814-601606-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20250814-601606-ready-B-r09-2cad7049.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.3534435012504949,
+        "cpu_system_seconds": 0.23404,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.210366,
+        "cpu_user_seconds": 0.976325,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10401,
+        "io_write_bytes": 6924546,
+        "io_write_operations": 292,
+        "memory_current_end_bytes": 19615744,
+        "memory_peak_bytes": 293179392,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.4244964066892862
+      },
+      "peak_bytes": 293179392,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:52:10.560821Z",
+      "end_ts": "2026-11-02T17:52:15.566439Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20250814-601606-score-B-r09_20261102T175216Z_5678ec15b77245a9ae720665e0c9f98f.json",
+      "sha256": "cc552cd18864715ff419457354a90fd13d87944edc0721e597e57ce79ec2cd4b",
+      "name": "sse601-b-stock-20250814-601606-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20250814-601606-score-B-r09-93bb81f2.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.286491535734143,
+        "cpu_system_seconds": 16.186103,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 321.252723,
+        "cpu_user_seconds": 305.06662,
+        "io_read_bytes": 282624,
+        "io_read_operations": 219661,
+        "io_write_bytes": 100713,
+        "io_write_operations": 530428,
+        "memory_current_end_bytes": 40394752,
+        "memory_peak_bytes": 10761240576,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 249.71227099187672
+      },
+      "peak_bytes": 10761240576,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:52:16.040014Z",
+      "end_ts": "2026-11-02T17:56:27.265640Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20250919-600580-ready-B-r09_20261102T175627Z_f639b74b0b13436b8226ced39e5939c9.json",
+      "sha256": "1494b78161fb78a39a25c149e41ed0c12747c79ebe6f0871b9bbe94982cd89a4",
+      "name": "sse601-b-stock-20250919-600580-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20250919-600580-ready-B-r09-c477dd7d.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.3432990991167202,
+        "cpu_system_seconds": 0.283325,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.336386,
+        "cpu_user_seconds": 1.053061,
+        "io_read_bytes": 368640,
+        "io_read_operations": 10368,
+        "io_write_bytes": 6924670,
+        "io_write_operations": 292,
+        "memory_current_end_bytes": 21655552,
+        "memory_peak_bytes": 293449728,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.892774561420083
+      },
+      "peak_bytes": 293449728,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:56:27.984474Z",
+      "end_ts": "2026-11-02T17:56:32.880722Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20250919-600580-score-B-r09_20261102T175633Z_14ad4321164d429d97c0fc6d2f03446a.json",
+      "sha256": "6fadf0fe0d571305266ad9141f91a3c26f52e88737115165ce81851207204d8e",
+      "name": "sse601-b-stock-20250919-600580-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20250919-600580-score-B-r09-9a5be4ca.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.3880297666317802,
+        "cpu_system_seconds": 21.893276,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 420.86308,
+        "cpu_user_seconds": 398.969805,
+        "io_read_bytes": 22466560,
+        "io_read_operations": 311132,
+        "io_write_bytes": 100837,
+        "io_write_operations": 623966,
+        "memory_current_end_bytes": 55078912,
+        "memory_peak_bytes": 16060227584,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 303.2089729756117
+      },
+      "peak_bytes": 16060227584,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T17:56:33.159461Z",
+      "end_ts": "2026-11-02T18:01:37.822718Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20251013-600111-ready-B-r09_20261102T180138Z_d3c0dcab9ecd48ac8dc166412adf73d2.json",
+      "sha256": "6ba05a7d185d9d396dca6d3d48911da4df17be4ec75a70d146d788519ac7603d",
+      "name": "sse601-b-stock-20251013-600111-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20251013-600111-ready-B-r09-a1444453.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.4199992458521943,
+        "cpu_system_seconds": 0.221358,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.28147,
+        "cpu_user_seconds": 1.060111,
+        "io_read_bytes": 57344,
+        "io_read_operations": 9405,
+        "io_write_bytes": 6642172,
+        "io_write_operations": 283,
+        "memory_current_end_bytes": 20918272,
+        "memory_peak_bytes": 293367808,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.0511245261877775
+      },
+      "peak_bytes": 293367808,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:01:38.400134Z",
+      "end_ts": "2026-11-02T18:01:42.319915Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20251013-600111-score-B-r09_20261102T180142Z_a7685831d21941b8a9f53ea6ebb4b308.json",
+      "sha256": "7054d5355eb282d4b4d81f870b04f4246d435b014ffcd6241a4e0a3eb5169042",
+      "name": "sse601-b-stock-20251013-600111-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20251013-600111-score-B-r09-ef1b8fc9.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.2690061433442603,
+        "cpu_system_seconds": 38.026071,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 673.322367,
+        "cpu_user_seconds": 635.296296,
+        "io_read_bytes": 21532672,
+        "io_read_operations": 471057,
+        "io_write_bytes": 100960,
+        "io_write_operations": 826154,
+        "memory_current_end_bytes": 62107648,
+        "memory_peak_bytes": 20557971456,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 530.590313160792
+      },
+      "peak_bytes": 20557971456,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:01:42.540700Z",
+      "end_ts": "2026-11-02T18:10:34.222703Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260113-600118-ready-B-r09_20261102T181034Z_527febfc29c04a548ec2c483d7ef3777.json",
+      "sha256": "c3427932217852232639fc1f732e4bcd66f86fda364677b092478608fec49637",
+      "name": "sse601-b-stock-20260113-600118-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260113-600118-ready-B-r09-01d1f949.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.40037751631802104,
+        "cpu_system_seconds": 0.264689,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.368681,
+        "cpu_user_seconds": 1.103992,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10425,
+        "io_write_bytes": 6924920,
+        "io_write_operations": 289,
+        "memory_current_end_bytes": 25833472,
+        "memory_peak_bytes": 295931904,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.4184761736541986
+      },
+      "peak_bytes": 295931904,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:10:34.494499Z",
+      "end_ts": "2026-11-02T18:10:39.167763Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260113-600118-score-B-r09_20261102T181039Z_654c3395497d4b0b989f10f79d8ad911.json",
+      "sha256": "67d01f33034ba8e53d951698856551e38b37fa27fc11121490d9c65a29fabbf2",
+      "name": "sse601-b-stock-20260113-600118-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260113-600118-score-B-r09-4fa54116.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.4625333904041526,
+        "cpu_system_seconds": 20.870676,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 344.366698,
+        "cpu_user_seconds": 323.496021,
+        "io_read_bytes": 19849216,
+        "io_read_operations": 266649,
+        "io_write_bytes": 101086,
+        "io_write_operations": 663472,
+        "memory_current_end_bytes": 59408384,
+        "memory_peak_bytes": 12118032384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 235.45903311297297
+      },
+      "peak_bytes": 12118032384,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:10:39.347128Z",
+      "end_ts": "2026-11-02T18:14:35.940061Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260126-600879-ready-B-r09_20261102T181436Z_0903a570e20c40c4864231e5cf0d199e.json",
+      "sha256": "5d4156f11ebab9fe621fd8a4aa0d3088704f28ca95824770e41aeb476cf5d325",
+      "name": "sse601-b-stock-20260126-600879-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260126-600879-ready-B-r09-d674c7e4.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.46901572109078754,
+        "cpu_system_seconds": 0.325303,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.417409,
+        "cpu_user_seconds": 1.092106,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10364,
+        "io_write_bytes": 6925047,
+        "io_write_operations": 290,
+        "memory_current_end_bytes": 23539712,
+        "memory_peak_bytes": 293687296,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.022092727944255
+      },
+      "peak_bytes": 293687296,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:14:36.326128Z",
+      "end_ts": "2026-11-02T18:14:40.717828Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260126-600879-score-B-r09_20261102T181440Z_f9df8fa5a06841ce9044811555c216e7.json",
+      "sha256": "c81e147126a8502f06dce1be28acfebe4bee683676b4b2ef3dbed1bc80164720",
+      "name": "sse601-b-stock-20260126-600879-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260126-600879-score-B-r09-aac3766b.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.5268658586710395,
+        "cpu_system_seconds": 35.014578,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 744.943482,
+        "cpu_user_seconds": 709.928905,
+        "io_read_bytes": 27357184,
+        "io_read_operations": 394187,
+        "io_write_bytes": 125789,
+        "io_write_operations": 818560,
+        "memory_current_end_bytes": 65368064,
+        "memory_peak_bytes": 20673466368,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 487.89058827236295
+      },
+      "peak_bytes": 20673466368,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:14:40.895045Z",
+      "end_ts": "2026-11-02T18:22:49.883854Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260127-601212-ready-B-r09_20261102T182250Z_8a5a42dfc0634f45a2ad1f9a2fbb13ee.json",
+      "sha256": "55c64ccc1ef882a707359cd3c873923d16c7bfaa94a3d86a04755b8ad71b04ba",
+      "name": "sse601-b-stock-20260127-601212-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260127-601212-ready-B-r09-152c4bbd.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.44365825828786215,
+        "cpu_system_seconds": 0.236468,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.26533,
+        "cpu_user_seconds": 1.028861,
+        "io_read_bytes": 65536,
+        "io_read_operations": 10382,
+        "io_write_bytes": 6925173,
+        "io_write_operations": 295,
+        "memory_current_end_bytes": 25452544,
+        "memory_peak_bytes": 295403520,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.8520375229418278
+      },
+      "peak_bytes": 295403520,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:22:50.559903Z",
+      "end_ts": "2026-11-02T18:22:54.570770Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260127-601212-score-B-r09_20261102T182254Z_46f28f33c8374e03a35ebd6b5d778aca.json",
+      "sha256": "e55ab9b2212365c8db73f3dd0bba3b993f4e107498cc4d61334ec2f172dcfcf6",
+      "name": "sse601-b-stock-20260127-601212-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260127-601212-score-B-r09-7191c5e9.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.323167766305553,
+        "cpu_system_seconds": 27.642897,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 455.908649,
+        "cpu_user_seconds": 428.265753,
+        "io_read_bytes": 25210880,
+        "io_read_operations": 261999,
+        "io_write_bytes": 101336,
+        "io_write_operations": 594896,
+        "memory_current_end_bytes": 58449920,
+        "memory_peak_bytes": 18808877056,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 344.5584608465433
+      },
+      "peak_bytes": 18808877056,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:22:54.971087Z",
+      "end_ts": "2026-11-02T18:28:40.306371Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260128-601212-ready-B-r09_20261102T182841Z_22d4bde61ae149f49284dd500b820b74.json",
+      "sha256": "fa5192f2b78341ab7de4d5d4b981b8cc6fdfc14e0d783a82e08b2e7543318bb4",
+      "name": "sse601-b-stock-20260128-601212-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260128-601212-ready-B-r09-16b54731.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.35080942600797055,
+        "cpu_system_seconds": 0.254669,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.297315,
+        "cpu_user_seconds": 1.042646,
+        "io_read_bytes": 90112,
+        "io_read_operations": 10388,
+        "io_write_bytes": 6925297,
+        "io_write_operations": 293,
+        "memory_current_end_bytes": 22179840,
+        "memory_peak_bytes": 294658048,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.698061978444457
+      },
+      "peak_bytes": 294658048,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:28:41.222747Z",
+      "end_ts": "2026-11-02T18:28:45.853511Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260128-601212-score-B-r09_20261102T182846Z_fde443a0db8343dd97c7d1b9a0df1f6f.json",
+      "sha256": "e72e30a1c40b61ca1b8d86a009939f7152dd50eaa842650e5867bd78027105d1",
+      "name": "sse601-b-stock-20260128-601212-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260128-601212-score-B-r09-6bb7e482.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.2165872365025157,
+        "cpu_system_seconds": 30.83398,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 491.473224,
+        "cpu_user_seconds": 460.639244,
+        "io_read_bytes": 14823424,
+        "io_read_operations": 252558,
+        "io_write_bytes": 101462,
+        "io_write_operations": 610928,
+        "memory_current_end_bytes": 53133312,
+        "memory_peak_bytes": 17095065600,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 403.9769687317312
+      },
+      "peak_bytes": 17095065600,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:28:46.458025Z",
+      "end_ts": "2026-11-02T18:35:31.189521Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260526-600584-ready-B-r09_20261102T183531Z_cdf903c4f8a84d0092bd7a570742b306.json",
+      "sha256": "d23348a6058347eae7d1e6e67f60cd89b859b7a8bce8982629fb5f553bfafdbe",
+      "name": "sse601-b-stock-20260526-600584-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260526-600584-ready-B-r09-f7cf2bf8.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.33489419504994494,
+        "cpu_system_seconds": 0.247894,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.287167,
+        "cpu_user_seconds": 1.039274,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10376,
+        "io_write_bytes": 6925421,
+        "io_write_operations": 290,
+        "memory_current_end_bytes": 20434944,
+        "memory_peak_bytes": 293228544,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.8435034677386284
+      },
+      "peak_bytes": 293228544,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:35:31.593465Z",
+      "end_ts": "2026-11-02T18:35:36.591226Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260526-600584-score-B-r09_20261102T183537Z_52a7ef6f5ef8414ab4e6316e149cb92c.json",
+      "sha256": "bb63c04ad6eda038f702e5ba9f0e9c0eb353e13b0499c4d846deffc40edd0375",
+      "name": "sse601-b-stock-20260526-600584-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260526-600584-score-B-r09-5d6c41db.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.3517429050058731,
+        "cpu_system_seconds": 38.817647,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 964.033512,
+        "cpu_user_seconds": 925.215865,
+        "io_read_bytes": 19668992,
+        "io_read_operations": 275557,
+        "io_write_bytes": 97490,
+        "io_write_operations": 712107,
+        "memory_current_end_bytes": 61210624,
+        "memory_peak_bytes": 20792442880,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 713.1781557202339
+      },
+      "peak_bytes": 20792442880,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:35:37.055719Z",
+      "end_ts": "2026-11-02T18:47:30.789388Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260527-600584-ready-B-r09_20261102T184731Z_0c9652de9f7e423bb1bc5be921a57589.json",
+      "sha256": "a1afc87bfde16bcfd72f6ce69274298f52dcccf6072cf0f48e468879a13a16a2",
+      "name": "sse601-b-stock-20260527-600584-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260527-600584-ready-B-r09-c69cde24.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.37885849298433333,
+        "cpu_system_seconds": 0.319958,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.409739,
+        "cpu_user_seconds": 1.089782,
+        "io_read_bytes": 802816,
+        "io_read_operations": 10390,
+        "io_write_bytes": 6933740,
+        "io_write_operations": 304,
+        "memory_current_end_bytes": 20103168,
+        "memory_peak_bytes": 296300544,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.7210172824561596
+      },
+      "peak_bytes": 296300544,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:47:31.484464Z",
+      "end_ts": "2026-11-02T18:47:35.761202Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260527-600584-score-B-r09_20261102T184736Z_708fb7668d5c4d729499c123020d9426.json",
+      "sha256": "d9a68df9d0365c3d634d17642b8278af16e595f506988b92e8f7558ebb5a027a",
+      "name": "sse601-b-stock-20260527-600584-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260527-600584-score-B-r09-baa87724.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.3559682072466797,
+        "cpu_system_seconds": 27.414893,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 469.860529,
+        "cpu_user_seconds": 442.445636,
+        "io_read_bytes": 8572928,
+        "io_read_operations": 281706,
+        "io_write_bytes": 81233,
+        "io_write_operations": 659111,
+        "memory_current_end_bytes": 53735424,
+        "memory_peak_bytes": 15878369280,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 346.5129392333329
+      },
+      "peak_bytes": 15878369280,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:47:36.310293Z",
+      "end_ts": "2026-11-02T18:53:23.996441Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260528-600584-ready-B-r09_20261102T185324Z_0c9780d741ef453bb70b31a088e27fbf.json",
+      "sha256": "a86fab8f46d06f4c33a277ad0ebda90154c0b055f4e6c3c15fd59cdbd1146286",
+      "name": "sse601-b-stock-20260528-600584-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260528-600584-ready-B-r09-7a096fe9.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.3672829383524483,
+        "cpu_system_seconds": 0.293594,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.306213,
+        "cpu_user_seconds": 1.012618,
+        "io_read_bytes": 0,
+        "io_read_operations": 10384,
+        "io_write_bytes": 6933864,
+        "io_write_operations": 292,
+        "memory_current_end_bytes": 21622784,
+        "memory_peak_bytes": 293113856,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.5564216673374176
+      },
+      "peak_bytes": 293113856,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:53:24.510555Z",
+      "end_ts": "2026-11-02T18:53:30.108417Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260528-600584-score-B-r09_20261102T185330Z_4461ddc18b7046e3898e471b34b48e0b.json",
+      "sha256": "42a8b17a4765268b93105bbab710b034d82e942fcfa24621e56da68e4450cab7",
+      "name": "sse601-b-stock-20260528-600584-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260528-600584-score-B-r09-af8012bd.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.5070913865743294,
+        "cpu_system_seconds": 23.140489,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 493.681925,
+        "cpu_user_seconds": 470.541435,
+        "io_read_bytes": 65536,
+        "io_read_operations": 281709,
+        "io_write_bytes": 101835,
+        "io_write_operations": 687038,
+        "memory_current_end_bytes": 48775168,
+        "memory_peak_bytes": 17616805888,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 327.5726537872106
+      },
+      "peak_bytes": 17616805888,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:53:30.555917Z",
+      "end_ts": "2026-11-02T18:58:59.777900Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260603-601991-ready-B-r09_20261102T185900Z_6dfcc6663f2346ee8f85680989b3b8ad.json",
+      "sha256": "a485c01d24370795ef3470ceaa7133b9ca47b5be3280cded1175d940afa96a38",
+      "name": "sse601-b-stock-20260603-601991-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260603-601991-ready-B-r09-d926a26d.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.4968212671180668,
+        "cpu_system_seconds": 0.301028,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.374481,
+        "cpu_user_seconds": 1.073453,
+        "io_read_bytes": 49152,
+        "io_read_operations": 10392,
+        "io_write_bytes": 6933989,
+        "io_write_operations": 297,
+        "memory_current_end_bytes": 23289856,
+        "memory_peak_bytes": 294137856,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.766550248488784
+      },
+      "peak_bytes": 294137856,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:59:00.087064Z",
+      "end_ts": "2026-11-02T18:59:04.550059Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260603-601991-score-B-r09_20261102T185904Z_37ec840c0afd421ebb49b263688c8fb5.json",
+      "sha256": "c910d2f22dde7336c3cf335a6a35b5039f7fee5833ab7b6e5e2f88632359ad44",
+      "name": "sse601-b-stock-20260603-601991-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260603-601991-score-B-r09-1791e6d7.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.1945591282250114,
+        "cpu_system_seconds": 28.069636,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 561.895003,
+        "cpu_user_seconds": 533.825368,
+        "io_read_bytes": 25669632,
+        "io_read_operations": 323152,
+        "io_write_bytes": 81481,
+        "io_write_operations": 756006,
+        "memory_current_end_bytes": 59428864,
+        "memory_peak_bytes": 21598928896,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 470.3785603605211
+      },
+      "peak_bytes": 21598928896,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T18:59:04.773482Z",
+      "end_ts": "2026-11-02T19:06:56.905370Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260604-600487-ready-B-r09_20261102T190658Z_ab38517e051346ccae2957ccc08ed8f3.json",
+      "sha256": "8ac39e6e34356ecadd51a290dca4de718347c7681a64e563cfb93de2380eb05a",
+      "name": "sse601-b-stock-20260604-600487-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260604-600487-ready-B-r09-159fe3fb.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.26257100137491696,
+        "cpu_system_seconds": 0.290514,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.352731,
+        "cpu_user_seconds": 1.062216,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10681,
+        "io_write_bytes": 6934114,
+        "io_write_operations": 300,
+        "memory_current_end_bytes": 21139456,
+        "memory_peak_bytes": 291274752,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 5.151867467910051
+      },
+      "peak_bytes": 291274752,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:06:58.027989Z",
+      "end_ts": "2026-11-02T19:07:04.103773Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260604-600487-score-B-r09_20261102T190705Z_b9639e7257b84a6487bdb0b36a2c21dd.json",
+      "sha256": "d0cbd0e81c6129d38be86bbf695666dfe40b5d506be965885a260e543f07b21c",
+      "name": "sse601-b-stock-20260604-600487-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260604-600487-score-B-r09-4600f231.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.1776317198929531,
+        "cpu_system_seconds": 18.059085,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 373.016453,
+        "cpu_user_seconds": 354.957367,
+        "io_read_bytes": 29085696,
+        "io_read_operations": 319865,
+        "io_write_bytes": 81605,
+        "io_write_operations": 718794,
+        "memory_current_end_bytes": 62832640,
+        "memory_peak_bytes": 11616194560,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 316.7513635195792
+      },
+      "peak_bytes": 11616194560,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:07:05.217308Z",
+      "end_ts": "2026-11-02T19:12:23.417716Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260625-600584-ready-B-r09_20261102T191223Z_6eed401727a4468289974eb09404684d.json",
+      "sha256": "a4d28a901fd072a604a4bb77602a7abf868f1a50ca85c8225225c9b959cab79d",
+      "name": "sse601-b-stock-20260625-600584-ready-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260625-600584-ready-B-r09-2d2808a6.scope",
+      "resource_usage": {
+        "average_effective_cores": 0.43038566394705957,
+        "cpu_system_seconds": 0.249082,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 1.316625,
+        "cpu_user_seconds": 1.067543,
+        "io_read_bytes": 57344,
+        "io_read_operations": 10415,
+        "io_write_bytes": 6934239,
+        "io_write_operations": 299,
+        "memory_current_end_bytes": 21467136,
+        "memory_peak_bytes": 294461440,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 3.0591748524457216
+      },
+      "peak_bytes": 294461440,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:12:23.795456Z",
+      "end_ts": "2026-11-02T19:12:27.536300Z"
+    },
+    {
+      "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse601-b-stock-20260625-600584-score-B-r09_20261102T191228Z_482ca28af0c24b2880f832515c3c86d0.json",
+      "sha256": "3dc40d906634c4002b26fdff82fee4359b9661b786148090409acf17e3eb5ed8",
+      "name": "sse601-b-stock-20260625-600584-score-B-r09",
+      "exit_code": 0,
+      "scope_unit": "guard-sse601-b-stock-20260625-600584-score-B-r09-9c7544cb.scope",
+      "resource_usage": {
+        "average_effective_cores": 1.2153297941411485,
+        "cpu_system_seconds": 26.508333,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 453.774614,
+        "cpu_user_seconds": 427.266281,
+        "io_read_bytes": 21549056,
+        "io_read_operations": 452275,
+        "io_write_bytes": 102213,
+        "io_write_operations": 863883,
+        "memory_current_end_bytes": 63373312,
+        "memory_peak_bytes": 13937553408,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 373.3757011368871
+      },
+      "peak_bytes": 13937553408,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+      "start_ts": "2026-11-02T19:12:28.066987Z",
+      "end_ts": "2026-11-02T19:18:42.777875Z"
+    }
+  ],
+  "scopes": [],
+  "production_scope_cpu_seconds": 137714.023282,
+  "capacity_latest_completed": {
+    "persistent_bytes": 25101522276,
+    "persistent_objects": 34023,
+    "hot_bytes": 58791891,
+    "complete": true,
+    "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+    "attempt": "B-r09-008",
+    "pages": 341,
+    "observed_epoch": 1793660591.2935731,
+    "scan_wall_seconds": 50.800814513117075,
+    "source": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/B/storage-capacity.json",
+    "observation_age_seconds": 407.57668113708496
+  },
+  "capacity_projection": {
+    "upper_bound_bytes": 609094357606,
+    "quota_bytes": 644245094400,
+    "verified_signed_credit_floor_bytes": 8795328334,
+    "native_account_summary_bytes": 229100235046
+  },
+  "hot_root": {
+    "owned_regular_bytes": 1229605796,
+    "symlinks_not_followed": [
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stage_records_its_exact_ccurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stage_records_its_exact_c1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stage_requires_the_formalcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stage_requires_the_formal3"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_checks_unacceptecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_checks_unaccepte1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_counts_rebuilt_ucurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_counts_rebuilt_u1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_detects_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_detects_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_rejects_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_rejects_5"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_carries_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_baseline_carries_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_peak_still_rejectcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_account_peak_still_reject0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_full_run_envelope_includecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_full_run_envelope_include2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_unsigned_retained_files_ccurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_unsigned_retained_files_c0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_resume_forecast_uses_all_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_resume_forecast_uses_all_2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_batch_bounds_procecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_batch_bounds_proce0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_guarded_stage_requires_chcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_guarded_stage_requires_ch1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_guarded_stage_watches_itscurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_guarded_stage_watches_its0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_f40_input_capture_cannot_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_f40_input_capture_cannot_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_accepted_stock_reference_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_accepted_stock_reference_2"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_bbo_diagnostic_cannot_pubcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_bbo_diagnostic_cannot_pub1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stock_cannot_override_frocurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_stock_cannot_override_fro3"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_resumed_monthly_audit_inccurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_resumed_monthly_audit_inc0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_capacity_page_has_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_capacity_page_has_1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_capacity_uses_smalcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_capacity_uses_smal0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_read_retry_is_bocurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_read_retry_is_bo1"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_inventory_retriecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_capacity_inventory_retrie0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_parameter_resume_reuses_ocurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_parameter_resume_reuses_o0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_hot_release_requires_signcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_hot_release_requires_sign0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_gate_requires_an_ecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_formal_gate_requires_an_e0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_abrupt_worker_exit_keeps_current",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_abrupt_worker_exit_keeps_0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_clock_failure_keeps_currecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_clock_failure_keeps_curre0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_worker_observation_presercurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_worker_observation_preser0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_run_signs_each_day_beforecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_run_signs_each_day_before0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_inflight_request_is_not_scurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_inflight_request_is_not_s0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_child_failure_stops_queuecurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_child_failure_stops_queue0"
+      },
+      {
+        "path": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_plan_rejects_overlap_reorcurrent",
+        "target": "/tmp/wenjie-sse-factor-production-20261101-01a192e5/diagnostics/bounded-compatibility/pytest-r02/test_plan_rejects_overlap_reor0"
+      }
+    ],
+    "includes_shared_alias_target_bytes": false
+  },
+  "account_sql_limit": 3,
+  "account_memory": {
+    "memory.current": "3118043136",
+    "memory.events": "low 0\nhigh 23024143\nmax 352510\noom 424\noom_kill 27\noom_group_kill 0\nsock_throttled 0",
+    "memory.swap.current": "0"
+  },
+  "system_quota": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6858740  10000000 10000000          134032       0       0        \n",
+    "available_bytes": 3216650240
+  },
+  "account_memory_events_delta": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "interval": {
+    "wall_seconds": 1218.2252855300903,
+    "new_signed_days": 3,
+    "cpu_seconds": 13181.119426000005,
+    "effective_cores_including_wait_and_freeze": 10.819935838275152
+  },
+  "status": "B_complete_requires_final_acceptance"
+}

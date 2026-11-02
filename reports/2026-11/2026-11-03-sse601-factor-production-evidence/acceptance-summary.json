@@ -1,0 +1,67 @@
+{
+  "schema_version": "sse-original601-acceptance-summary-v1",
+  "execution_revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+  "source": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/final-acceptance.json",
+    "sha256": "a41adac49a6b9e8678dd97dea0047fcfdfdefec9a07ba738eebb5eb00c400cd6",
+    "content_sha256": "b5110121356c987cb6285dd057749f2d7107859428da3fbcd0cc69ef00e60e65"
+  },
+  "accepted_dates": 601,
+  "stock_days": 1370521,
+  "columns": 340,
+  "gaps": [],
+  "scientific_complete": true,
+  "all_source_artifacts_readback_exact": true,
+  "months": 30,
+  "B_controller_exit": {
+    "exit_codes": [
+      0
+    ],
+    "request_sha256": "552d9f84136d001c4b11c5b8ca8da3866564944e4be94fd7c9c01b54a0e47b9b",
+    "controller_pid": 4087492,
+    "utc": "2026-11-02T23:09:50.727282+00:00"
+  },
+  "B_guard_count": 46,
+  "B_bulk_guard_count": 10,
+  "B_guard_wall_seconds": 23884.725237550214,
+  "B_guard_cpu_seconds": 137714.023282,
+  "B_bulk_wall_seconds": 12003.799281952903,
+  "B_bulk_cpu_seconds": 125476.281802,
+  "B_scope_peak_bytes": 63899357184,
+  "B_all_exit_zero": true,
+  "B_memory_max_oom_delta_zero": true,
+  "B_swap_zero": true,
+  "B_full_observation": {
+    "path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/B-manual-observations/20261103T070959.json",
+    "sha256": "6d252cc9cfb5d91ef7dbdb71eaa3222dfa5746660cf6bb87ba937792e11a6518"
+  },
+  "verification_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse683-original601-final-verify-r01_20261102T231007Z_50a1403afbe346828cc01f3b72013a08.json",
+    "resource_usage": {
+      "average_effective_cores": 2.0623531917899682,
+      "cpu_system_seconds": 223.241752,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 625.895935,
+      "cpu_user_seconds": 402.654183,
+      "io_read_bytes": 368640,
+      "io_read_operations": 11217477,
+      "io_write_bytes": 1254272,
+      "io_write_operations": 1819363,
+      "memory_current_end_bytes": 69386240,
+      "memory_peak_bytes": 948277248,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 303.48629783280194
+    },
+    "scope_absent": true,
+    "exit_record": {
+      "exit_codes": [
+        0
+      ],
+      "error": null,
+      "request_sha256": "4818f0ec53ac0b05fcd58d0557b20a90fdcb554bc38684a7a8296e57d86c8f28",
+      "utc": "2026-11-02T23:15:12.056476+00:00"
+    }
+  },
+  "pending_incremental_days": 82,
+  "observed_epoch": 1793661328.9999764
+}
