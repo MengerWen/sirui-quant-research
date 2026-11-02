@@ -29,6 +29,7 @@ from algobench.anchors.rqdata_network import SocketBudget, assert_download_windo
 from algobench.durable_control import durable_json
 from sirui_trading_window import is_trading_day
 from cleanup_s3_retired_trials import client as storage_client
+from run_rqdata_minute_full_history import signed_json
 
 
 def moment():
@@ -97,7 +98,7 @@ def main(argv=None):
     source_rows, source_sha = verified_industry_source(old_root)
     full_root = Path('/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01')
     cutoff_path = full_root / 'cutoff.json'
-    cutoff = json.loads(cutoff_path.read_text())['date']
+    cutoff = signed_json(cutoff_path)['date']
     def window():
         assert_download_window(moment(), is_trading_day=is_trading_day)
         if active_rqdata_peers():
