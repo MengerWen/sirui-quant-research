@@ -1,0 +1,10 @@
+{
+  "plan_sha256": "4565e88443966c72d61b06a736f3e960d2844c0a1474a5c4cbc68e7a8a5c55c5",
+  "removed_files": 0,
+  "removed_logical_bytes": 0,
+  "retained_reader_roots": [
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/reads",
+    "/tmp/wangly-szse344-b45-20261103-01a1901d/collection"
+  ],
+  "reason": "bounded reader directories remain available for continuation; no raw source payload remains"
+}

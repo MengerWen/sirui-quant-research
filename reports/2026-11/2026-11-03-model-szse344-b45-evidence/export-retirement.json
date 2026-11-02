@@ -1,0 +1,11 @@
+{
+  "plan_sha256": "2e2b3d60bbfddedc7b7de7e530cd4ce4429a1f8a09b3f6af563cb631ad8a5db4",
+  "deleted": [
+    "outputs/sirui/published/model-szse344-b45/szse344-old-predictions-20261103-r01/TRANSFER_MANIFEST.json",
+    "outputs/sirui/published/model-szse344-b45/szse344-old-predictions-20261103-r01/_SUCCESS",
+    "outputs/sirui/published/model-szse344-b45/szse344-old-predictions-20261103-r01/test_predictions.parquet"
+  ],
+  "removed_logical_bytes": 13589095,
+  "original_retained_verified": true,
+  "consumer_import_retained": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/model-szse344-b45/szse344-old-predictions-20261103-r01"
+}

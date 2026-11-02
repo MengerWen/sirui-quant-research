@@ -1,0 +1,1202 @@
+{
+  "collected_at": "2026-11-02T17:48:53.178892+00:00",
+  "features": {
+    "days": 683,
+    "rows": 1957362,
+    "columns": 344,
+    "bytes": 6078151015,
+    "sha256": "3e66b9765a14bc8be4f509947ce91460001998b26e09331d7e17e3bb977f112c"
+  },
+  "source_identities": {
+    "full": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+      "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+      "marker_sha256": "024c77d357143f12365805f09c16ff78b42c1aab664dc9adb56e18bab091d323"
+    },
+    "prior": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01",
+      "manifest_sha256": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
+      "marker_sha256": "13b3b3e2fcdd8c14a9b450922ef9865059f2e73b75172766a78fae1b239c6615"
+    },
+    "components": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+      "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+      "marker_sha256": "71983dfa1493e2aec00b2b5ddb7fc2699b9f7069f1ba2441ac7a6a140c97e7e9"
+    },
+    "futures": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+      "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+      "marker_sha256": "320d10d5d2a01b4bd3a90a5ae61c9d04043d6e50a6c21d9f5b73fd43f0985bd1"
+    },
+    "prediction": {
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/model-szse344-b45/szse344-old-predictions-20261103-r01",
+      "manifest_sha256": "bc395f329b0b54ecaafd0eae92aaa80bbafd0bee6978d7c873029c9e18969650",
+      "marker_sha256": "02d3b2998f8d43818ff3107ead750345b81fd029c3fb9d37f50761a0a7a9cac5"
+    },
+    "suspension": {
+      "manifest_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce",
+      "marker_sha256": "2d25c6a95e10b8aad9fc5e2a7bbbf237d482ed605ae8896f91b78d18fe8790ae",
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01"
+    }
+  },
+  "suspension": {
+    "rows": 1957362,
+    "unknown_l1": 136,
+    "unknown_sealed": 0,
+    "known_conflicts": 0,
+    "blocked_dates": 119,
+    "missing": [
+      {
+        "date": "2024-01-25",
+        "code": "002776",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-02-07",
+        "code": "000046",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-03-04",
+        "code": "002740",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-03-18",
+        "code": "002002",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-04-18",
+        "code": "002089",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-04-26",
+        "code": "000005",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-06-05",
+        "code": "000416",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-06-05",
+        "code": "002699",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-06-28",
+        "code": "000996",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-06-28",
+        "code": "002087",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-05",
+        "code": "002433",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-11",
+        "code": "000961",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-18",
+        "code": "300282",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-22",
+        "code": "300742",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-24",
+        "code": "000971",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-25",
+        "code": "300116",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-07-29",
+        "code": "300799",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-05",
+        "code": "002621",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-12",
+        "code": "000836",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-12",
+        "code": "000982",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-12",
+        "code": "002610",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-15",
+        "code": "002325",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-15",
+        "code": "002435",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-16",
+        "code": "002280",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-19",
+        "code": "002288",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-19",
+        "code": "300262",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-23",
+        "code": "002341",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-26",
+        "code": "002665",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-27",
+        "code": "000976",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-08-30",
+        "code": "002505",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-09-02",
+        "code": "000023",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-09-05",
+        "code": "002502",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-09-18",
+        "code": "000861",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-09-20",
+        "code": "300495",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-09-27",
+        "code": "002308",
+        "halted_sealed": false
+      },
+      {
+        "date": "2024-10-11",
+        "code": "000413",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-02-17",
+        "code": "300114",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-04-30",
+        "code": "000040",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-04-30",
+        "code": "300117",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-05-22",
+        "code": "300630",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-05-29",
+        "code": "300108",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-06-27",
+        "code": "002750",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-07-04",
+        "code": "002336",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-07-11",
+        "code": "000584",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-07-16",
+        "code": "000622",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-07-21",
+        "code": "300208",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-09-30",
+        "code": "000627",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-10-14",
+        "code": "300280",
+        "halted_sealed": false
+      },
+      {
+        "date": "2025-11-11",
+        "code": "000851",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-01-22",
+        "code": "300379",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-03-27",
+        "code": "002231",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-04-13",
+        "code": "300391",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-04-22",
+        "code": "300344",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-06-03",
+        "code": "000638",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-10",
+        "code": "300029",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-14",
+        "code": "000004",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-14",
+        "code": "002808",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-17",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-20",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-21",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-22",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-23",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-24",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-27",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-28",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-29",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-30",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-07-31",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-03",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-04",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-05",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-06",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-07",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-10",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-11",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-12",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-13",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-14",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-17",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-18",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-19",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-20",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-21",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-24",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-25",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-26",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-27",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-28",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-08-31",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-01",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-02",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-03",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-04",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-07",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-08",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-09",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-10",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-11",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-14",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-15",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-16",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-17",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-18",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-21",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-22",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-23",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-24",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-28",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-29",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-09-30",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-08",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-09",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-12",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-13",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-14",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-15",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-16",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-19",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-20",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-21",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-22",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-23",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-23",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-26",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-26",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-27",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-27",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-28",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-28",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-28",
+        "code": "301139",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-29",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-29",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-29",
+        "code": "301139",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-30",
+        "code": "000016",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-30",
+        "code": "002898",
+        "halted_sealed": false
+      },
+      {
+        "date": "2026-10-30",
+        "code": "301139",
+        "halted_sealed": false
+      }
+    ]
+  },
+  "doris_supplement": {
+    "stock_days": 136,
+    "days": 119,
+    "returned_rows": {
+      "daily_bar": 0,
+      "instrument_daily": 0
+    }
+  },
+  "reproduction": {
+    "passed": true,
+    "days": 176,
+    "differences": [],
+    "summary": [
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 50537,
+        "mean": 10.357352916287493,
+        "metric": "L",
+        "minutes": 10,
+        "positive_fraction": 0.625,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 40.8624158801716,
+        "t": 3.3626453751881926
+      },
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 50537,
+        "mean": 2.554466859261881,
+        "metric": "S",
+        "minutes": 10,
+        "positive_fraction": 0.5454545454545454,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 36.824700096344145,
+        "t": 0.920274499388018
+      },
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 50537,
+        "mean": 6.455909887774687,
+        "metric": "A",
+        "minutes": 10,
+        "positive_fraction": 0.7329545454545454,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 14.365772236182472,
+        "t": 5.961901783230278
+      },
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 101048,
+        "mean": 7.934835563613881,
+        "metric": "L",
+        "minutes": 10,
+        "positive_fraction": 0.5965909090909091,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 39.431547816736504,
+        "t": 2.6696261034425244
+      },
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 101048,
+        "mean": 1.749020779643358,
+        "metric": "S",
+        "minutes": 10,
+        "positive_fraction": 0.4943181818181818,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 38.09704155655842,
+        "t": 0.6090599626220342
+      },
+      {
+        "days": 176,
+        "exit": "09:45",
+        "long_trades": 101048,
+        "mean": 4.841928171628619,
+        "metric": "A",
+        "minutes": 10,
+        "positive_fraction": 0.75,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 10.728241086326632,
+        "t": 5.987508624358201
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 50537,
+        "mean": 25.35731198841217,
+        "metric": "L",
+        "minutes": 235,
+        "positive_fraction": 0.6590909090909091,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 120.60254389835353,
+        "t": 2.7893504345455895
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 50537,
+        "mean": 3.0237693874615723,
+        "metric": "S",
+        "minutes": 235,
+        "positive_fraction": 0.45454545454545453,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 108.8390495869102,
+        "t": 0.3685702346294263
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 50537,
+        "mean": 14.19054068793687,
+        "metric": "A",
+        "minutes": 235,
+        "positive_fraction": 0.7556818181818182,
+        "q": 0.1,
+        "short_trades": 50622,
+        "std": 28.942730675018428,
+        "t": 6.504527794923197
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 101048,
+        "mean": 20.798329086878265,
+        "metric": "L",
+        "minutes": 235,
+        "positive_fraction": 0.6363636363636364,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 115.80008726750907,
+        "t": 2.382735815670307
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 101048,
+        "mean": 1.3912672138890818,
+        "metric": "S",
+        "minutes": 235,
+        "positive_fraction": 0.42613636363636365,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 109.00721822980752,
+        "t": 0.16932131308462123
+      },
+      {
+        "days": 176,
+        "exit": "close",
+        "long_trades": 101048,
+        "mean": 11.094798150383673,
+        "metric": "A",
+        "minutes": 235,
+        "positive_fraction": 0.7159090909090909,
+        "q": 0.2,
+        "short_trades": 101186,
+        "std": 23.263413428156653,
+        "t": 6.3270650634639
+      }
+    ]
+  },
+  "labels": {
+    "complete_days": 564,
+    "blocked_dates": [
+      "2024-01-25",
+      "2024-02-07",
+      "2024-03-04",
+      "2024-03-18",
+      "2024-04-18",
+      "2024-04-26",
+      "2024-06-05",
+      "2024-06-28",
+      "2024-07-05",
+      "2024-07-11",
+      "2024-07-18",
+      "2024-07-22",
+      "2024-07-24",
+      "2024-07-25",
+      "2024-07-29",
+      "2024-08-05",
+      "2024-08-12",
+      "2024-08-15",
+      "2024-08-16",
+      "2024-08-19",
+      "2024-08-23",
+      "2024-08-26",
+      "2024-08-27",
+      "2024-08-30",
+      "2024-09-02",
+      "2024-09-05",
+      "2024-09-18",
+      "2024-09-20",
+      "2024-09-27",
+      "2024-10-11",
+      "2025-02-17",
+      "2025-04-30",
+      "2025-05-22",
+      "2025-05-29",
+      "2025-06-27",
+      "2025-07-04",
+      "2025-07-11",
+      "2025-07-16",
+      "2025-07-21",
+      "2025-09-30",
+      "2025-10-14",
+      "2025-11-11",
+      "2026-01-22",
+      "2026-03-27",
+      "2026-04-13",
+      "2026-04-22",
+      "2026-06-03",
+      "2026-07-10",
+      "2026-07-14",
+      "2026-07-17",
+      "2026-07-20",
+      "2026-07-21",
+      "2026-07-22",
+      "2026-07-23",
+      "2026-07-24",
+      "2026-07-27",
+      "2026-07-28",
+      "2026-07-29",
+      "2026-07-30",
+      "2026-07-31",
+      "2026-08-03",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-06",
+      "2026-08-07",
+      "2026-08-10",
+      "2026-08-11",
+      "2026-08-12",
+      "2026-08-13",
+      "2026-08-14",
+      "2026-08-17",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-20",
+      "2026-08-21",
+      "2026-08-24",
+      "2026-08-25",
+      "2026-08-26",
+      "2026-08-27",
+      "2026-08-28",
+      "2026-08-31",
+      "2026-09-01",
+      "2026-09-02",
+      "2026-09-03",
+      "2026-09-04",
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-14",
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30"
+    ],
+    "audit_sha256": "a6f848fbf80a71b34c5e56250cef1e4759bbf4a49842c7e16ec87b68e2578ca0",
+    "comparison_sha256": "43707f1dbb69981e801cec4fc4fefe802c3927d91e07f1572b2cab1961e73a91",
+    "totals": {
+      "close": {
+        "delisting": 0,
+        "fallback_affected": 808,
+        "halted": 4274,
+        "missing_entry": 5823,
+        "missing_exit": 5190,
+        "missing_name": 1614429,
+        "new_listing": 514,
+        "no_long": 7167,
+        "no_short": 3333,
+        "rows": 1614429,
+        "valid": 1607798
+      },
+      "m10": {
+        "delisting": 0,
+        "fallback_affected": 2837,
+        "halted": 4274,
+        "missing_entry": 5823,
+        "missing_exit": 7502,
+        "missing_name": 1614429,
+        "new_listing": 514,
+        "no_long": 7167,
+        "no_short": 3333,
+        "rows": 1614429,
+        "valid": 1605769
+      },
+      "morning": {
+        "delisting": 0,
+        "fallback_affected": 24336,
+        "halted": 4274,
+        "missing_entry": 5823,
+        "missing_exit": 29355,
+        "missing_name": 1614429,
+        "new_listing": 514,
+        "no_long": 7167,
+        "no_short": 3333,
+        "rows": 1614429,
+        "valid": 1584270
+      }
+    },
+    "comparisons": {
+      "m10": {
+        "both_valid": 1605769,
+        "different": 0,
+        "maximum_relative_error": 0.0
+      },
+      "morning": {
+        "both_valid": 1584270,
+        "different": 0,
+        "maximum_relative_error": 0.0
+      },
+      "close": {
+        "both_valid": 1607798,
+        "different": 0,
+        "maximum_relative_error": 0.0
+      }
+    }
+  },
+  "five_folds": [
+    {
+      "index": 2,
+      "id": "fold_2024-09",
+      "start": "2024-09-02",
+      "end": "2024-09-30",
+      "days": 19
+    },
+    {
+      "index": 5,
+      "id": "fold_2024-12",
+      "start": "2024-12-02",
+      "end": "2024-12-31",
+      "days": 22
+    },
+    {
+      "index": 8,
+      "id": "fold_2025-03",
+      "start": "2025-03-03",
+      "end": "2025-03-31",
+      "days": 21
+    },
+    {
+      "index": 11,
+      "id": "fold_2025-06",
+      "start": "2025-06-03",
+      "end": "2025-06-30",
+      "days": 20
+    },
+    {
+      "index": 14,
+      "id": "fold_2025-09",
+      "start": "2025-09-01",
+      "end": "2025-09-30",
+      "days": 22
+    }
+  ],
+  "hot_inventory": {
+    "root": "/tmp/wangly-szse344-b45-20261103-01a1901d",
+    "files": 7571,
+    "bytes": 6271267322
+  },
+  "capacity": {
+    "fixed_production_baseline": 410773425621,
+    "release_credit": 22340040720,
+    "receiving_existing_floor": 433484498760,
+    "own_kept_bytes": 6840438513,
+    "imported_bytes": 10465645066,
+    "projected_bytes": 489044193347,
+    "own_envelope_bytes": 10737418240,
+    "covered_credit": 0,
+    "other_pending_bytes": 7516192768,
+    "failure_reserve_bytes": 20000000000
+  },
+  "account": {
+    "name": "wangly",
+    "size": 293243385098,
+    "objects": 358441,
+    "objectHistogram": {
+      "BETWEEN_1024B_AND_1_MB": 149605,
+      "BETWEEN_1024_B_AND_64_KB": 100522,
+      "BETWEEN_10_MB_AND_64_MB": 5306,
+      "BETWEEN_128_MB_AND_512_MB": 109,
+      "BETWEEN_1_MB_AND_10_MB": 35762,
+      "BETWEEN_256_KB_AND_512_KB": 5636,
+      "BETWEEN_512_KB_AND_1_MB": 19828,
+      "BETWEEN_64_KB_AND_256_KB": 23619,
+      "BETWEEN_64_MB_AND_128_MB": 140,
+      "GREATER_THAN_512_MB": 4,
+      "LESS_THAN_1024_B": 167515
+    },
+    "objectsVersionsHistogram": {
+      "BETWEEN_1000_AND_10000": 0,
+      "BETWEEN_100_AND_1000": 0,
+      "BETWEEN_10_AND_100": 0,
+      "BETWEEN_2_AND_10": 0,
+      "GREATER_THAN_10000": 0,
+      "SINGLE_VERSION": 0,
+      "UNVERSIONED": 358441
+    },
+    "details": {
+      "versioning": false,
+      "versioningSuspended": false,
+      "locking": false,
+      "replication": false,
+      "tags": null,
+      "quota": {
+        "quota": 500000000000,
+        "size": 0,
+        "rate": 0,
+        "requests": 0,
+        "quotatype": "hard"
+      }
+    },
+    "prefixUsage": {
+      ".venvs": 5701454722,
+      ".venvs/": 0,
+      "_write_test": 0,
+      "build_snapshot_100ms.py": 16623,
+      "home": 0,
+      "home/": 0,
+      "outputs": 287524123340,
+      "outputs/": 0,
+      "read_day_parquet.py": 5896,
+      "scratch": 17784517,
+      "scratch/": 0
+    },
+    "created": "2026-07-13T10:39:32.326832512Z",
+    "access": {
+      "read": true,
+      "write": true
+    }
+  },
+  "b5_started": false,
+  "full_inputs_published": false,
+  "formal_contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7"
+}

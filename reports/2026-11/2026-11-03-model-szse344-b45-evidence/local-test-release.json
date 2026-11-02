@@ -1,0 +1,17 @@
+[
+  {
+    "plan_sha256": "0b5cee0884400fb1ab1c394c8fcd8b4d57c84b79392cb252897f53cb7171a1a2",
+    "removed_directories": 9,
+    "removed_files": 76.0,
+    "removed_logical_bytes": 189131.0,
+    "remaining": [],
+    "retained": "Git source, test execution logs, transfer receipt and active monitor source"
+  },
+  {
+    "plan_sha256": "06e096bdd1eaded283d0b82ab3d2129e599ff244226f4f5f6a2c5126a41704eb",
+    "removed_directories": 1,
+    "removed_files": 1.0,
+    "removed_logical_bytes": 85.0,
+    "remaining": []
+  }
+]

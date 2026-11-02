@@ -1,0 +1,10 @@
+{
+  "archive": "/tmp/wangly-szse344-b45-20261103-01a1901d/b4-control-evidence.tgz",
+  "proof": "/tmp/wangly-szse344-b45-20261103-01a1901d/control-restore-proof",
+  "archive_sha256": "4d4becabe2d5f1dfafeb47d75d1bec9e0f4205fc960047dbe323a5034c11143c",
+  "removed_files": 107,
+  "removed_logical_bytes": 1467283,
+  "retained": "/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d/b45-20261103/b4-control-evidence.tgz",
+  "remaining": [],
+  "retained_archive_verified": true
+}

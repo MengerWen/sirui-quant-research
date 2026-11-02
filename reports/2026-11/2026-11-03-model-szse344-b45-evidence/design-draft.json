@@ -1,0 +1,1577 @@
+{
+  "purpose": "cost_design_draft_only",
+  "approved": false,
+  "contract_hash": "860fdaf3bb6df39c88b655af9582834e502767246f60af865ae9ff8f7d6b5cc7",
+  "tree_design": {
+    "purpose": "formal_label_capacity_trial_only",
+    "approved": false,
+    "tree_ids": [
+      "t330-e1cfb132843d4f88",
+      "t330-dc057b40c7e058c1",
+      "t330-bb1868a2e27efe57",
+      "t330-0fbf3d0f8aa481b1",
+      "t330-712635238aaace68",
+      "t330-451e3977b938350b",
+      "t330-570cbc472b6cddaa",
+      "t330-60e593fd7aab0093",
+      "t330-bc7be7953bd62193",
+      "t330-7287401ca48f3cf3",
+      "t330-7c61e1e9b88698fd",
+      "t330-558e52d3020e739d"
+    ],
+    "trees": [
+      {
+        "learning_rate": 0.01,
+        "num_leaves": 7,
+        "max_depth": 7,
+        "min_data_in_leaf": 100,
+        "max_bin": 63,
+        "feature_fraction": 0.6,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 0.0,
+        "lambda_l2": 0.0,
+        "tree_id": "t330-e1cfb132843d4f88",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 10000
+      },
+      {
+        "learning_rate": 0.03,
+        "num_leaves": 15,
+        "max_depth": -1,
+        "min_data_in_leaf": 300,
+        "max_bin": 127,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 1.0,
+        "lambda_l1": 0.1,
+        "lambda_l2": 1.0,
+        "tree_id": "t330-dc057b40c7e058c1",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 0,
+        "max_boost_round": 4000
+      },
+      {
+        "learning_rate": 0.05,
+        "num_leaves": 31,
+        "max_depth": 5,
+        "min_data_in_leaf": 1000,
+        "max_bin": 255,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 1.0,
+        "lambda_l2": 10.0,
+        "tree_id": "t330-bb1868a2e27efe57",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 2000
+      },
+      {
+        "learning_rate": 0.1,
+        "num_leaves": 63,
+        "max_depth": 7,
+        "min_data_in_leaf": 3000,
+        "max_bin": 127,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 1.0,
+        "lambda_l1": 10.0,
+        "lambda_l2": 100.0,
+        "tree_id": "t330-0fbf3d0f8aa481b1",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 0,
+        "max_boost_round": 1000
+      },
+      {
+        "learning_rate": 0.01,
+        "num_leaves": 15,
+        "max_depth": 5,
+        "min_data_in_leaf": 3000,
+        "max_bin": 63,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 1.0,
+        "lambda_l1": 1.0,
+        "lambda_l2": 1000.0,
+        "tree_id": "t330-712635238aaace68",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 0,
+        "max_boost_round": 10000
+      },
+      {
+        "learning_rate": 0.03,
+        "num_leaves": 7,
+        "max_depth": 3,
+        "min_data_in_leaf": 1000,
+        "max_bin": 255,
+        "feature_fraction": 0.6,
+        "bagging_fraction": 1.0,
+        "lambda_l1": 10.0,
+        "lambda_l2": 1000.0,
+        "tree_id": "t330-451e3977b938350b",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 0,
+        "max_boost_round": 4000
+      },
+      {
+        "learning_rate": 0.05,
+        "num_leaves": 63,
+        "max_depth": -1,
+        "min_data_in_leaf": 100,
+        "max_bin": 63,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 10.0,
+        "lambda_l2": 1.0,
+        "tree_id": "t330-570cbc472b6cddaa",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 2000
+      },
+      {
+        "learning_rate": 0.1,
+        "num_leaves": 31,
+        "max_depth": -1,
+        "min_data_in_leaf": 300,
+        "max_bin": 255,
+        "feature_fraction": 0.6,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 0.0,
+        "lambda_l2": 100.0,
+        "tree_id": "t330-60e593fd7aab0093",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 1000
+      },
+      {
+        "learning_rate": 0.01,
+        "num_leaves": 31,
+        "max_depth": 7,
+        "min_data_in_leaf": 300,
+        "max_bin": 127,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 0.1,
+        "lambda_l2": 1000.0,
+        "tree_id": "t330-bc7be7953bd62193",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 10000
+      },
+      {
+        "learning_rate": 0.03,
+        "num_leaves": 63,
+        "max_depth": 7,
+        "min_data_in_leaf": 1000,
+        "max_bin": 63,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 0.0,
+        "lambda_l2": 10.0,
+        "tree_id": "t330-7287401ca48f3cf3",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 4000
+      },
+      {
+        "learning_rate": 0.05,
+        "num_leaves": 7,
+        "max_depth": 3,
+        "min_data_in_leaf": 3000,
+        "max_bin": 127,
+        "feature_fraction": 0.6,
+        "bagging_fraction": 0.7,
+        "lambda_l1": 0.1,
+        "lambda_l2": 10.0,
+        "tree_id": "t330-7c61e1e9b88698fd",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 1,
+        "max_boost_round": 2000
+      },
+      {
+        "learning_rate": 0.1,
+        "num_leaves": 15,
+        "max_depth": 5,
+        "min_data_in_leaf": 100,
+        "max_bin": 255,
+        "feature_fraction": 1.0,
+        "bagging_fraction": 1.0,
+        "lambda_l1": 0.0,
+        "lambda_l2": 0.0,
+        "tree_id": "t330-558e52d3020e739d",
+        "roles": [
+          "pairwise_generated"
+        ],
+        "legacy_anchor_id": null,
+        "off_axis_fields": [],
+        "bagging_freq": 0,
+        "max_boost_round": 1000
+      }
+    ],
+    "selection": "first_12_unique_effective_rows_of_existing_pairwise_generator",
+    "coverage": {
+      "algorithm": "constrained_greedy_pairwise_coverage",
+      "algorithm_version": 1,
+      "seed": 20260918,
+      "axis_order": [
+        "learning_rate",
+        "num_leaves",
+        "max_depth",
+        "min_data_in_leaf",
+        "max_bin",
+        "feature_fraction",
+        "bagging_fraction",
+        "lambda_l1",
+        "lambda_l2"
+      ],
+      "axis_values": {
+        "learning_rate": [
+          0.01,
+          0.03,
+          0.05,
+          0.1
+        ],
+        "num_leaves": [
+          7,
+          15,
+          31,
+          63
+        ],
+        "max_depth": [
+          3,
+          5,
+          7,
+          -1
+        ],
+        "min_data_in_leaf": [
+          100,
+          300,
+          1000,
+          3000
+        ],
+        "max_bin": [
+          63,
+          127,
+          255
+        ],
+        "feature_fraction": [
+          0.6,
+          0.8,
+          1.0
+        ],
+        "bagging_fraction": [
+          0.7,
+          1.0
+        ],
+        "lambda_l1": [
+          0.0,
+          0.1,
+          1.0,
+          10.0
+        ],
+        "lambda_l2": [
+          0,
+          1,
+          10,
+          100,
+          1000
+        ]
+      },
+      "legal_pair_count": 477,
+      "covered_pair_count": 341,
+      "uncovered_pairs": [
+        [
+          "bagging_fraction",
+          "lambda_l2",
+          1.0,
+          10
+        ],
+        [
+          "feature_fraction",
+          "lambda_l1",
+          0.6,
+          1.0
+        ],
+        [
+          "feature_fraction",
+          "lambda_l2",
+          0.6,
+          1
+        ],
+        [
+          "feature_fraction",
+          "lambda_l2",
+          0.8,
+          0
+        ],
+        [
+          "feature_fraction",
+          "lambda_l2",
+          0.8,
+          100
+        ],
+        [
+          "feature_fraction",
+          "lambda_l2",
+          1.0,
+          1
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          0.0,
+          1000
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          0.0,
+          1
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          0.1,
+          0
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          0.1,
+          100
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          1.0,
+          0
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          1.0,
+          100
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          1.0,
+          1
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          10.0,
+          0
+        ],
+        [
+          "lambda_l1",
+          "lambda_l2",
+          10.0,
+          10
+        ],
+        [
+          "learning_rate",
+          "bagging_fraction",
+          0.05,
+          1.0
+        ],
+        [
+          "learning_rate",
+          "feature_fraction",
+          0.03,
+          1.0
+        ],
+        [
+          "learning_rate",
+          "feature_fraction",
+          0.1,
+          0.8
+        ],
+        [
+          "learning_rate",
+          "lambda_l1",
+          0.01,
+          10.0
+        ],
+        [
+          "learning_rate",
+          "lambda_l1",
+          0.03,
+          1.0
+        ],
+        [
+          "learning_rate",
+          "lambda_l1",
+          0.05,
+          0.0
+        ],
+        [
+          "learning_rate",
+          "lambda_l1",
+          0.1,
+          0.1
+        ],
+        [
+          "learning_rate",
+          "lambda_l1",
+          0.1,
+          1.0
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.01,
+          100
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.01,
+          10
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.01,
+          1
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.03,
+          0
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.03,
+          100
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.05,
+          0
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.05,
+          1000
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.05,
+          100
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.1,
+          1000
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.1,
+          10
+        ],
+        [
+          "learning_rate",
+          "lambda_l2",
+          0.1,
+          1
+        ],
+        [
+          "learning_rate",
+          "max_bin",
+          0.01,
+          255
+        ],
+        [
+          "learning_rate",
+          "max_bin",
+          0.1,
+          63
+        ],
+        [
+          "learning_rate",
+          "max_depth",
+          0.01,
+          -1
+        ],
+        [
+          "learning_rate",
+          "max_depth",
+          0.01,
+          3
+        ],
+        [
+          "learning_rate",
+          "max_depth",
+          0.03,
+          5
+        ],
+        [
+          "learning_rate",
+          "max_depth",
+          0.05,
+          7
+        ],
+        [
+          "learning_rate",
+          "max_depth",
+          0.1,
+          3
+        ],
+        [
+          "learning_rate",
+          "min_data_in_leaf",
+          0.01,
+          1000
+        ],
+        [
+          "learning_rate",
+          "min_data_in_leaf",
+          0.03,
+          100
+        ],
+        [
+          "learning_rate",
+          "min_data_in_leaf",
+          0.03,
+          3000
+        ],
+        [
+          "learning_rate",
+          "min_data_in_leaf",
+          0.05,
+          300
+        ],
+        [
+          "learning_rate",
+          "min_data_in_leaf",
+          0.1,
+          1000
+        ],
+        [
+          "learning_rate",
+          "num_leaves",
+          0.01,
+          63
+        ],
+        [
+          "learning_rate",
+          "num_leaves",
+          0.03,
+          31
+        ],
+        [
+          "learning_rate",
+          "num_leaves",
+          0.05,
+          15
+        ],
+        [
+          "learning_rate",
+          "num_leaves",
+          0.1,
+          7
+        ],
+        [
+          "max_bin",
+          "feature_fraction",
+          255,
+          0.8
+        ],
+        [
+          "max_bin",
+          "feature_fraction",
+          63,
+          1.0
+        ],
+        [
+          "max_bin",
+          "lambda_l1",
+          127,
+          0.0
+        ],
+        [
+          "max_bin",
+          "lambda_l1",
+          127,
+          1.0
+        ],
+        [
+          "max_bin",
+          "lambda_l1",
+          255,
+          0.1
+        ],
+        [
+          "max_bin",
+          "lambda_l1",
+          63,
+          0.1
+        ],
+        [
+          "max_bin",
+          "lambda_l2",
+          127,
+          0
+        ],
+        [
+          "max_bin",
+          "lambda_l2",
+          255,
+          1
+        ],
+        [
+          "max_bin",
+          "lambda_l2",
+          63,
+          100
+        ],
+        [
+          "max_depth",
+          "feature_fraction",
+          -1,
+          1.0
+        ],
+        [
+          "max_depth",
+          "feature_fraction",
+          3,
+          0.8
+        ],
+        [
+          "max_depth",
+          "feature_fraction",
+          3,
+          1.0
+        ],
+        [
+          "max_depth",
+          "feature_fraction",
+          5,
+          0.6
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          -1,
+          1.0
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          3,
+          0.0
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          3,
+          1.0
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          5,
+          0.1
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          5,
+          10.0
+        ],
+        [
+          "max_depth",
+          "lambda_l1",
+          7,
+          1.0
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          -1,
+          0
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          -1,
+          1000
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          -1,
+          10
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          3,
+          0
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          3,
+          100
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          3,
+          1
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          5,
+          100
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          5,
+          1
+        ],
+        [
+          "max_depth",
+          "lambda_l2",
+          7,
+          1
+        ],
+        [
+          "max_depth",
+          "max_bin",
+          3,
+          63
+        ],
+        [
+          "max_depth",
+          "max_bin",
+          5,
+          127
+        ],
+        [
+          "max_depth",
+          "max_bin",
+          7,
+          255
+        ],
+        [
+          "max_depth",
+          "min_data_in_leaf",
+          -1,
+          1000
+        ],
+        [
+          "max_depth",
+          "min_data_in_leaf",
+          -1,
+          3000
+        ],
+        [
+          "max_depth",
+          "min_data_in_leaf",
+          3,
+          100
+        ],
+        [
+          "max_depth",
+          "min_data_in_leaf",
+          3,
+          300
+        ],
+        [
+          "max_depth",
+          "min_data_in_leaf",
+          5,
+          300
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          100,
+          0.1
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          100,
+          1.0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          1000,
+          0.1
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          300,
+          1.0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          300,
+          10.0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l1",
+          3000,
+          0.0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          100,
+          1000
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          100,
+          100
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          100,
+          10
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          1000,
+          0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          1000,
+          100
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          1000,
+          1
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          300,
+          0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          300,
+          10
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          3000,
+          0
+        ],
+        [
+          "min_data_in_leaf",
+          "lambda_l2",
+          3000,
+          1
+        ],
+        [
+          "min_data_in_leaf",
+          "max_bin",
+          100,
+          127
+        ],
+        [
+          "min_data_in_leaf",
+          "max_bin",
+          1000,
+          127
+        ],
+        [
+          "min_data_in_leaf",
+          "max_bin",
+          300,
+          63
+        ],
+        [
+          "min_data_in_leaf",
+          "max_bin",
+          3000,
+          255
+        ],
+        [
+          "num_leaves",
+          "bagging_fraction",
+          15,
+          0.7
+        ],
+        [
+          "num_leaves",
+          "bagging_fraction",
+          31,
+          1.0
+        ],
+        [
+          "num_leaves",
+          "feature_fraction",
+          15,
+          0.6
+        ],
+        [
+          "num_leaves",
+          "feature_fraction",
+          31,
+          0.8
+        ],
+        [
+          "num_leaves",
+          "feature_fraction",
+          63,
+          0.6
+        ],
+        [
+          "num_leaves",
+          "feature_fraction",
+          7,
+          0.8
+        ],
+        [
+          "num_leaves",
+          "feature_fraction",
+          7,
+          1.0
+        ],
+        [
+          "num_leaves",
+          "lambda_l1",
+          15,
+          10.0
+        ],
+        [
+          "num_leaves",
+          "lambda_l1",
+          31,
+          10.0
+        ],
+        [
+          "num_leaves",
+          "lambda_l1",
+          63,
+          0.1
+        ],
+        [
+          "num_leaves",
+          "lambda_l1",
+          63,
+          1.0
+        ],
+        [
+          "num_leaves",
+          "lambda_l1",
+          7,
+          1.0
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          15,
+          100
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          15,
+          10
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          31,
+          0
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          31,
+          1
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          63,
+          0
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          63,
+          1000
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          7,
+          100
+        ],
+        [
+          "num_leaves",
+          "lambda_l2",
+          7,
+          1
+        ],
+        [
+          "num_leaves",
+          "max_bin",
+          31,
+          63
+        ],
+        [
+          "num_leaves",
+          "max_bin",
+          63,
+          255
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          15,
+          7
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          7,
+          -1
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          7,
+          5
+        ],
+        [
+          "num_leaves",
+          "min_data_in_leaf",
+          15,
+          1000
+        ],
+        [
+          "num_leaves",
+          "min_data_in_leaf",
+          31,
+          100
+        ],
+        [
+          "num_leaves",
+          "min_data_in_leaf",
+          31,
+          3000
+        ],
+        [
+          "num_leaves",
+          "min_data_in_leaf",
+          63,
+          300
+        ],
+        [
+          "num_leaves",
+          "min_data_in_leaf",
+          7,
+          300
+        ]
+      ],
+      "pair_coverage_complete": false,
+      "single_value_coverage_complete": true,
+      "rejected_pair_count": 4,
+      "rejected_pairs": [
+        [
+          "num_leaves",
+          "max_depth",
+          15,
+          3
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          31,
+          3
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          63,
+          3
+        ],
+        [
+          "num_leaves",
+          "max_depth",
+          63,
+          5
+        ]
+      ],
+      "rejection_reason": "num_leaves must not exceed 2 ** max_depth when max_depth > 0",
+      "generated_row_count": 12,
+      "added_named_row_count": 17,
+      "deduplicated_row_count": 17,
+      "full_cartesian_product_row_count": 92160,
+      "full_cartesian_product_forbidden": true
+    },
+    "full_tree_count": 54,
+    "five_fold_indices": [
+      2,
+      5,
+      8,
+      11,
+      14
+    ]
+  },
+  "cases": [
+    {
+      "id": "reg-full-close",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    {
+      "id": "reg-five-close",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "reg-five-morning",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "morning",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "reg-five-m10",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "m10",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "rank-five-long20",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "LONG20-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "rank-five-pair10",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "LONG10-full_no_decay",
+        "SHORT10-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "r2-five-weighted",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R2-a1-full_hl20"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "r4-five-rolling",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R4-a0p5-rolling_120"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "r5-five-weighted",
+      "tree_id": "t330-a128af1774384992",
+      "method_ids": [
+        "R5-a1-full_hl60"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-00",
+      "tree_id": "t330-e1cfb132843d4f88",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-01",
+      "tree_id": "t330-dc057b40c7e058c1",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-02",
+      "tree_id": "t330-bb1868a2e27efe57",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-03",
+      "tree_id": "t330-0fbf3d0f8aa481b1",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-04",
+      "tree_id": "t330-712635238aaace68",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-05",
+      "tree_id": "t330-451e3977b938350b",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-06",
+      "tree_id": "t330-570cbc472b6cddaa",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-07",
+      "tree_id": "t330-60e593fd7aab0093",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-08",
+      "tree_id": "t330-bc7be7953bd62193",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-09",
+      "tree_id": "t330-7287401ca48f3cf3",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-10",
+      "tree_id": "t330-7c61e1e9b88698fd",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    },
+    {
+      "id": "stage2-tree-11",
+      "tree_id": "t330-558e52d3020e739d",
+      "method_ids": [
+        "R1-a0-full_no_decay"
+      ],
+      "horizon": "close",
+      "fold_indices": [
+        0,
+        7,
+        14
+      ]
+    }
+  ],
+  "measurement_status": "not_started_missing_L1_reference_136_stock_days",
+  "proposed_halving_progress": [
+    5,
+    10,
+    20
+  ],
+  "proposed_survivors": [
+    12,
+    6,
+    3,
+    2
+  ],
+  "scales": [
+    {
+      "id": "A",
+      "levers": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "stage1_tree_ids": [
+        "t330-a128af1774384992"
+      ],
+      "stage1_methods": 105,
+      "stage1_horizons": 2,
+      "stage1_folds": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ],
+      "stage2_regression_seats_per_horizon": 2,
+      "stage2_ranking_seats_per_horizon": 0
+    },
+    {
+      "id": "B",
+      "levers": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ],
+      "stage1_tree_ids": [
+        "t330-a128af1774384992",
+        "t330-b1ae343aa6fb8911"
+      ],
+      "stage1_methods": 105,
+      "stage1_horizons": 2,
+      "stage1_folds": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ],
+      "stage2_regression_seats_per_horizon": 4,
+      "stage2_ranking_seats_per_horizon": 0
+    },
+    {
+      "id": "C",
+      "levers": [
+        "L1",
+        "L3",
+        "L4"
+      ],
+      "stage1_tree_ids": [
+        "t330-a128af1774384992"
+      ],
+      "stage1_methods": 133,
+      "stage1_horizons": 2,
+      "stage1_folds": [
+        2,
+        5,
+        8,
+        11,
+        14
+      ],
+      "stage2_regression_seats_per_horizon": 15,
+      "stage2_ranking_seats_per_horizon": 4
+    }
+  ],
+  "wall_seconds": null,
+  "uncertainty": "formal-label measurements required; no validated <=12-hour option",
+  "local_windows_contract_hash": "7811ba4d357a6deef0b38ad4ae35f4ef9e016dcc3795af0c1078438b5eb4cc14",
+  "contract_binding_note": "Uses the observed wangly runtime identity; Windows szse344_inputs.py has CRLF while the committed Git blob and wangly file are byte-identical LF. No local approval or new contract was issued."
+}
