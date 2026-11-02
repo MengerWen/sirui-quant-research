@@ -47,8 +47,13 @@ def intervals(calendar,selected):
 def clock_offset(row,day):
     basis=row['source_time_basis']
     if basis=='OFFICIAL_MDDATE_MDTIME':return 0,None
-    raw=json.loads(row['raw_fields_json'])
-    if basis=='DISK_SZ_ORIGTIME_MILLISECONDS':event=pd.to_datetime(raw['hq'][1],format='%Y%m%d%H%M%S%f')
+    if basis=='xtp_data_time;receiver_unavailable':
+        event=pd.to_datetime(str(json.loads(row['decoded_json'])['sdk']['data_time']),format='%Y%m%d%H%M%S%f')
+    else:
+        raw=json.loads(row['raw_fields_json'])
+        event=None
+    if event is not None:pass
+    elif basis=='DISK_SZ_ORIGTIME_MILLISECONDS':event=pd.to_datetime(raw['hq'][1],format='%Y%m%d%H%M%S%f')
     elif basis=='DISK_SSE_BUSINESS_DATETIME_SECONDS':event=pd.to_datetime(raw[1],format='%Y%m%d%H%M%S')
     elif basis in ('SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP','SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):
         fields={x['name']:x['value'] for x in raw['fields']};stamp=fields['timeStamp']
@@ -63,7 +68,7 @@ def clock_offset(row,day):
 def clock_census(a,calendar,budget):
     path=a.root/'clock-map.json';state=json.loads(path.read_text()) if path.exists() else dict(complete=False,probes=[],rules={},revision=a.revision)
     seen={(r['date'],r['market']) for r in state['probes']}
-    cols=['code','source_event_time','source_time_basis','run_id','raw_fields_json']
+    cols=['code','source_event_time','source_time_basis','run_id','raw_fields_json','decoded_json']
     def probe(task):
         day,market=task;lo,hi=SMALL[market]
         sql=f"SELECT {','.join(cols)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' LIMIT 5"
@@ -71,7 +76,7 @@ def clock_census(a,calendar,budget):
         for row in f.to_dict('records'):
             try:hours,event=clock_offset(row,day)
             except Exception as error:raise ValueError(day+' '+market+' '+str(error)) from error
-            row.pop('raw_fields_json');row.update(offset_hours=hours,raw_event_clock=event);samples.append(row)
+            row.pop('raw_fields_json');row.pop('decoded_json');row.update(offset_hours=hours,raw_event_clock=event);samples.append(row)
         if not samples:raise ValueError('clock probe unexpectedly empty '+day+' '+market)
         return dict(date=day,market=market,samples=samples,sql_sha256=hashlib.sha256(sql.encode()).hexdigest())
     with ThreadPoolExecutor(max_workers=min(2,account_sql_limit())) as pool:

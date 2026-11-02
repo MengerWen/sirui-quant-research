@@ -30,3 +30,4 @@ def test_event_clock_offset_is_measured_per_ingestion_batch():
     for basis,raw in [('DISK_SZ_ORIGTIME_MILLISECONDS',{'hq':['20261030','20261030092500000']}),('DISK_SSE_BUSINESS_DATETIME_SECONDS',['600000','20261030092501'])]:
         event='2026-10-30 09:25:00' if 'SZ_' in basis else '2026-10-30 09:25:01'
         assert clock_offset(dict(source_time_basis=basis,raw_fields_json=json.dumps(raw),source_event_time=event),'2026-10-30')[0]==0
+    assert clock_offset(dict(source_time_basis='xtp_data_time;receiver_unavailable',raw_fields_json='NULL',decoded_json=json.dumps({'sdk':{'data_time':20261030092501000}}),source_event_time='2026-10-30 09:25:01'),'2026-10-30')[0]==0
