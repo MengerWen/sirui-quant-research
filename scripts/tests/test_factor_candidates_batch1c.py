@@ -104,3 +104,14 @@ def test_independent_scalar_oracle_matches_observed_structural_states():
     for i in [0,1,9,12,15,18,21,39]:
         expected=scalar_oracle(f,i,days)
         for c in out:assert equal(out[c].iloc[i],expected[c]),(i,c,out[c].iloc[i],expected[c])
+
+
+
+def test_future_check_handles_numeric_and_native_categories_and_detects_changes():
+    from verify_factor_candidates_batch1c import assert_future_equal
+    original=pd.Series({'scale':22.16513854905999,'board':'主板','unknown':np.nan})
+    assert_future_equal(original,original.copy())
+    changed=original.copy();changed['scale']+=1
+    with pytest.raises(AssertionError,match='future information changed'):assert_future_equal(original,changed)
+    changed=original.copy();changed['board']='创业板'
+    with pytest.raises(AssertionError,match='future information changed'):assert_future_equal(original,changed)

@@ -20,6 +20,7 @@ import pandas as pd
 import run_factor_candidates_batch1c as runner
 from algobench.factor_candidates_batch1c import stock_features,vid
 from algobench.durable_control import durable_json
+from algobench.artifact_io import ObjectPublication
 from verify_factor_candidates_batch1a import verify_formal_pool
 from sirui_trading_window import BEIJING,seconds_until_allowed
 _ORACLE_GROUPS=None
@@ -46,7 +47,7 @@ def scalar_oracle(f,i,full_calendar):
     if not present:reference=math.nan
     ratio=math.nan
     if 'share_present' in f:
-        versions=f.iloc[:i].loc[f.share_present.iloc[:i].fillna(False).astype(bool)]
+        versions=f.iloc[:i].loc[f.share_present.iloc[:i].astype('boolean').fillna(False).astype(bool)]
         if len(versions):
             row=versions.iloc[-1];ratio=finite_positive(row.ratio_circulation_a)/finite_positive(row.total_a)
     age=float(bisect_right(full_calendar,day)-bisect_left(full_calendar,listed)) if full_calendar[0]<=listed<=day else math.nan
@@ -83,6 +84,11 @@ def equal(a,b):
     if pd.isna(a) or pd.isna(b):return bool(pd.isna(a) and pd.isna(b))
     if isinstance(a,str) or isinstance(b,str):return a==b
     return bool(np.isclose(a,b,rtol=1e-6,atol=1e-8))
+
+
+def assert_future_equal(original, perturbed):
+    assert list(original.index)==list(perturbed.index)
+    assert all(equal(original[c],perturbed[c]) for c in original.index), 'future information changed'
 
 
 def json_value(x):
@@ -194,7 +200,7 @@ def audit(args,m,panel):
         changed=g.copy()
         changed.loc[day,['close','volume','high','low','total_turnover','num_trades']]=[99999,1e12,1e9,.01,1e16,1e8]
         perturbed=stock_features(changed,full).iloc[i]
-        assert all(equal(original[c],perturbed[c]) for c in original),('future information',day,code)
+        assert_future_equal(original,perturbed)
         future.append(dict(date=day,code=code,stock_columns=len(original),passed=True,industry_peers='unchanged same-day base values'))
     return dict(samples=selected,coverage=coverage,comparisons=rows,future_information=future,
         manual_contract_complete=all(coverage.values()),family_sample_counts={family:10 for family in sorted({r['family_id'] for r in m['records']})})
@@ -204,13 +210,19 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ['root','source','reference']:p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--pilot',action='store_true');p.add_argument('--suspension-proof',type=Path)
-    p.add_argument('--revision',required=True);p.add_argument('--workers',type=int,default=16)
+    p.add_argument('--revision',required=True);p.add_argument('--producer-revision');p.add_argument('--workers',type=int,default=16)
     p.add_argument('--describe-only',action='store_true');a=p.parse_args()
     if os.environ.get('USER')!='wangly' or subprocess.check_output(['git','rev-parse','HEAD'],cwd=runner.REPO,text=True).strip()!=a.revision:raise ValueError('verification execution identity')
     if seconds_until_allowed(datetime.now(BEIJING)):raise RuntimeError('trading window closed')
     m,f=load_panel(a.root/('pilot' if a.pilot else 'values'))
-    assert m['code_sha']==a.revision and m['preregister_sha256']==runner._sha256_file(runner.PRE)
-    result=dict(status='described' if a.describe_only else 'verified',manifest=m,statistics=describe(m,f))
+    producer=a.producer_revision or a.revision
+    assert m['code_sha']==producer and m['preregister_sha256']==runner._sha256_file(runner.PRE)
+    if producer!=a.revision:
+        for relative in ['scripts/run_factor_candidates_batch1c.py','因子/algobench/src/algobench/factor_candidates_batch1c.py',
+                         'scripts/run_factor_candidates_batch1a.py','因子/algobench/src/algobench/factor_candidates_batch1a.py']:
+            expected=subprocess.check_output(['git','show',producer+':'+relative],cwd=runner.REPO)
+            assert expected==(runner.REPO/relative).read_bytes(),('production source differs',relative)
+    result=dict(status='described' if a.describe_only else 'verified',manifest=m,verification_sha=a.revision,statistics=describe(m,f))
     if not a.describe_only:
         result['pool']=verify_formal_pool(m,f)
         result['audit']=audit(a,m,f)
@@ -220,6 +232,14 @@ def main():
         subset=f.loc[f.date.str.startswith(pilot_m['pilot_month'])].reset_index(drop=True)
         pd.testing.assert_frame_equal(pilot.reset_index(drop=True),subset)
         result['pilot_full_equal']=True
+    publication=ObjectPublication.for_path(a.root)
+    if publication:
+        verified=[]
+        for row in m['files']:
+            actual=publication.readback_sha256(row['path'])
+            assert actual==row['sha256'],('native output readback',row['path'])
+            verified.append(dict(path=row['path'],bytes=row['bytes'],sha256=actual))
+        result['native_readback']=verified
     durable_json(a.root/('pilot-checks.json' if a.pilot else 'acceptance.json'),result)
     print(json.dumps({'status':result['status'],'rows':len(f),'columns':len(m['records']),'blocked':m['blocked']}))
 if __name__=='__main__':main()
