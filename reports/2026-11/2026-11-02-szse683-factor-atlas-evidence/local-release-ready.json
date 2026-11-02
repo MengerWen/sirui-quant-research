@@ -1,0 +1,86 @@
+[
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\evaluation-final.zip",
+    "files": 1,
+    "bytes": 554410369.0,
+    "container": false
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\prices-final.zip",
+    "files": 1,
+    "bytes": 15532338.0,
+    "container": false
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\qual-prices",
+    "files": 13,
+    "bytes": 2129093.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-delta-r01",
+    "files": 4,
+    "bytes": 895.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-evaluate-r01",
+    "files": 4,
+    "bytes": 748.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-evaluate-r02",
+    "files": 4,
+    "bytes": 748.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-export-r01",
+    "files": 4,
+    "bytes": 746.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-overlap-export-r01",
+    "files": 3,
+    "bytes": 416.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-prices-r01",
+    "files": 2,
+    "bytes": 410.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-shared-source-r01",
+    "files": 4,
+    "bytes": 753.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r03",
+    "files": 4,
+    "bytes": 746.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r04",
+    "files": 2,
+    "bytes": 410.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r05",
+    "files": 4,
+    "bytes": 746.0,
+    "container": true
+  },
+  {
+    "path": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r06",
+    "files": 4,
+    "bytes": 746.0,
+    "container": true
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "removed_paths": [
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\evaluation-final.zip",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\prices-final.zip",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\qual-prices",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-delta-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-evaluate-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-evaluate-r02",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-export-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-overlap-export-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-prices-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-shared-source-r01",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r03",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r04",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r05",
+    "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\pytest-source-r06"
+  ],
+  "removed_regular_files": 54.0,
+  "removed_logical_bytes": 572079164.0,
+  "remaining_targets": 0,
+  "allocated_space_change": "not measured",
+  "retained": "small test logs only; formal HTML/assets and browser evidence in dashboard; canonical aggregates on wangly and price inputs on wenjie",
+  "review_after": "2026-11-09"
+}
