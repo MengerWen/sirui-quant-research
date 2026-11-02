@@ -1,0 +1,560 @@
+{
+  "account": "wenjie",
+  "epoch": 1793609496.4091864,
+  "large_home_files": [
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/.git/objects/pack/pack-497f60681948444b7a58126cc0a5a95f10303ed9.pack",
+      "bytes": 321697250,
+      "allocated_bytes": 321703936,
+      "uid": 1005,
+      "mtime_ns": 1793430622828835152
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin/linux-x86_64/codex",
+      "bytes": 294451848,
+      "allocated_bytes": 294457344,
+      "uid": 1005,
+      "mtime_ns": 1791625208944376096
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/data/agent-host/sdk-cache/claude/0.3.220/linux-x64/node_modules/@anthropic-ai/claude-agent-sdk-linux-x64/claude",
+      "bytes": 275012592,
+      "allocated_bytes": 275017728,
+      "uid": 1005,
+      "mtime_ns": 0
+    },
+    {
+      "path": "/home/wenjie/src/nccl-local/lib/libnccl.so.2",
+      "bytes": 236524880,
+      "allocated_bytes": 236527616,
+      "uid": 1005,
+      "mtime_ns": 1786969123643298977
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/llvmlite/binding/libllvmlite.so",
+      "bytes": 178881768,
+      "allocated_bytes": 178884608,
+      "uid": 1005,
+      "mtime_ns": 1786524039073790094
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node_modules/@github/copilot-sdk-linux-x64/prebuilds/linux-x64/runtime.node",
+      "bytes": 146590168,
+      "allocated_bytes": 146595840,
+      "uid": 1005,
+      "mtime_ns": 1793034388000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node_modules/@github/copilot-sdk-linux-x64/prebuilds/linux-x64/runtime.node",
+      "bytes": 140467000,
+      "allocated_bytes": 140472320,
+      "uid": 1005,
+      "mtime_ns": 1792690335000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node",
+      "bytes": 126879696,
+      "allocated_bytes": 126885888,
+      "uid": 1005,
+      "mtime_ns": 1792521603000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node",
+      "bytes": 126879696,
+      "allocated_bytes": 126885888,
+      "uid": 1005,
+      "mtime_ns": 1792521603000000000
+    },
+    {
+      "path": "/home/wenjie/src/LightGBM-v4.7.0/.git/modules/eigen/objects/pack/pack-8b7b3610c62464f6e3138e5ba882a3a7ef4a182b.pack",
+      "bytes": 112694404,
+      "allocated_bytes": 112697344,
+      "uid": 1005,
+      "mtime_ns": 1786966211402612600
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/extensions/copilot/node_modules/@github/copilot/sdk/prebuilds/linux-x64/runtime.node",
+      "bytes": 112290984,
+      "allocated_bytes": 112295936,
+      "uid": 1005,
+      "mtime_ns": 1793133107000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/extensions/copilot/node_modules/@github/copilot/sdk/prebuilds/linux-x64/runtime.node",
+      "bytes": 112290984,
+      "allocated_bytes": 112295936,
+      "uid": 1005,
+      "mtime_ns": 1792691136000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin/linux-x86_64/codex-code-mode-host",
+      "bytes": 74036112,
+      "allocated_bytes": 74039296,
+      "uid": 1005,
+      "mtime_ns": 1791625207764336703
+    },
+    {
+      "path": "/home/wenjie/.gitdirs/sirui-quant-research.git/objects/pack/pack-b9cf5acf9381d86fb529f8cc3897ffaa12b7d0a4.pack",
+      "bytes": 68589383,
+      "allocated_bytes": 68595712,
+      "uid": 1005,
+      "mtime_ns": 1789748002778840187
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64/bin/linux-x86_64/codex-resources/voice/bin/codex-voice-host",
+      "bytes": 65039448,
+      "allocated_bytes": 65040384,
+      "uid": 1005,
+      "mtime_ns": 1791625209255386478
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/data/User/workspaceStorage/686539bb7b005ad09038f876b455e565/GitHub.copilot-chat/codebase-external.sqlite",
+      "bytes": 58400768,
+      "allocated_bytes": 58404864,
+      "uid": 1005,
+      "mtime_ns": 1787285332670572460
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pyarrow/libarrow.so.2500",
+      "bytes": 55368256,
+      "allocated_bytes": 55369728,
+      "uid": 1005,
+      "mtime_ns": 1786524039154151388
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A/preflight.json",
+      "bytes": 52206098,
+      "allocated_bytes": 52211712,
+      "uid": 1005,
+      "mtime_ns": 1793550006624607164
+    },
+    {
+      "path": "/home/wenjie/.local/bin/mihomo",
+      "bytes": 48840830,
+      "allocated_bytes": 48844800,
+      "uid": 1005,
+      "mtime_ns": 1784011153703796599
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/stock-days.jsonl.gz",
+      "bytes": 42003073,
+      "allocated_bytes": 42008576,
+      "uid": 1005,
+      "mtime_ns": 1793466678112781180
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64/python-env-tools/bin/pet",
+      "bytes": 35855064,
+      "allocated_bytes": 35860480,
+      "uid": 1005,
+      "mtime_ns": 1790651381285133873
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64/python-env-tools/bin/pet",
+      "bytes": 35855064,
+      "allocated_bytes": 35860480,
+      "uid": 1005,
+      "mtime_ns": 1791381928220194666
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/code-04c0d99f4fb0d8afe6ce4f0c58e31e183ac3e4b1",
+      "bytes": 34919648,
+      "allocated_bytes": 34926592,
+      "uid": 1005,
+      "mtime_ns": 1790319738000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/code-2a59476c9bfcb90b3ddc372c36762471b7dfad1c",
+      "bytes": 34915552,
+      "allocated_bytes": 34918400,
+      "uid": 1005,
+      "mtime_ns": 1791275593000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960",
+      "bytes": 33936608,
+      "allocated_bytes": 33943552,
+      "uid": 1005,
+      "mtime_ns": 1786487132000000000
+    },
+    {
+      "path": "/home/wenjie/.local/state/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+      "bytes": 33450604,
+      "allocated_bytes": 33452032,
+      "uid": 1005,
+      "mtime_ns": 1793006458695565013
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pyarrow/libarrow_flight.so.2500",
+      "bytes": 30025232,
+      "allocated_bytes": 30027776,
+      "uid": 1005,
+      "mtime_ns": 1786524039131814429
+    },
+    {
+      "path": "/home/wenjie/src/build-wheels/cmake-4.1.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+      "bytes": 29689505,
+      "allocated_bytes": 29691904,
+      "uid": 1005,
+      "mtime_ns": 1786968882349199516
+    },
+    {
+      "path": "/home/wenjie/.codex/.tmp/plugins/.git/objects/pack/pack-fcc78a4996c377ec091b0ecbe6cceadcf0953259.pack",
+      "bytes": 25531859,
+      "allocated_bytes": 25534464,
+      "uid": 1005,
+      "mtime_ns": 1791624897041937474
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-32a4b2a6.so",
+      "bytes": 25409073,
+      "allocated_bytes": 25411584,
+      "uid": 1005,
+      "mtime_ns": 1786524039249166328
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/scipy.libs/libscipy_openblas-5f890258.so",
+      "bytes": 25094609,
+      "allocated_bytes": 25096192,
+      "uid": 1005,
+      "mtime_ns": 1786524039123282946
+    },
+    {
+      "path": "/home/wenjie/src/sirui-ml-v2-build-tools/cmake/data/bin/ctest",
+      "bytes": 22380096,
+      "allocated_bytes": 22380544,
+      "uid": 1005,
+      "mtime_ns": 1786965525905279335
+    },
+    {
+      "path": "/home/wenjie/src/buildtools-local/cmake/data/bin/ctest",
+      "bytes": 22380096,
+      "allocated_bytes": 22380544,
+      "uid": 1005,
+      "mtime_ns": 1761201696000000000
+    },
+    {
+      "path": "/home/wenjie/src/LightGBM-v4.7.0/.git/modules/external_libs/fast_double_parser/modules/benchmark/dependencies/abseil-cpp/objects/pack/pack-1e89765d61fc8e66d07bf816cd7171aaaf93404a.pack",
+      "bytes": 22305055,
+      "allocated_bytes": 22306816,
+      "uid": 1005,
+      "mtime_ns": 1786966235520460200
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/xgboost/lib/libxgboost.so",
+      "bytes": 22296529,
+      "allocated_bytes": 22298624,
+      "uid": 1005,
+      "mtime_ns": 1786524039312981730
+    },
+    {
+      "path": "/home/wenjie/src/sirui-ml-v2-build-tools/cmake/data/bin/cpack",
+      "bytes": 21248000,
+      "allocated_bytes": 21250048,
+      "uid": 1005,
+      "mtime_ns": 1786965525826276694
+    },
+    {
+      "path": "/home/wenjie/src/buildtools-local/cmake/data/bin/cpack",
+      "bytes": 21248000,
+      "allocated_bytes": 21250048,
+      "uid": 1005,
+      "mtime_ns": 1761201696000000000
+    },
+    {
+      "path": "/home/wenjie/src/lightgbm-cuda-wheel-stage/lightgbm/lib/lib_lightgbm.so",
+      "bytes": 20803672,
+      "allocated_bytes": 20807680,
+      "uid": 1005,
+      "mtime_ns": 1786970334606002320
+    },
+    {
+      "path": "/home/wenjie/src/LightGBM-v4.7.0/lib_lightgbm.so",
+      "bytes": 20803672,
+      "allocated_bytes": 20807680,
+      "uid": 1005,
+      "mtime_ns": 1786969262198960892
+    },
+    {
+      "path": "/home/wenjie/src/lightgbm-cuda-overlay/lightgbm/lib/lib_lightgbm.so",
+      "bytes": 20803672,
+      "allocated_bytes": 20807680,
+      "uid": 1005,
+      "mtime_ns": 1786969329340219962
+    },
+    {
+      "path": "/home/wenjie/src/sirui-ml-v2-build-tools/cmake/data/bin/cmake",
+      "bytes": 20776896,
+      "allocated_bytes": 20779008,
+      "uid": 1005,
+      "mtime_ns": 1786965525754274287
+    },
+    {
+      "path": "/home/wenjie/src/buildtools-local/cmake/data/bin/cmake",
+      "bytes": 20776896,
+      "allocated_bytes": 20779008,
+      "uid": 1005,
+      "mtime_ns": 1761201696000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/extensions/copilot/dist/extension.js",
+      "bytes": 19755964,
+      "allocated_bytes": 19759104,
+      "uid": 1005,
+      "mtime_ns": 1792690817000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/extensions/copilot/dist/extension.js",
+      "bytes": 19713202,
+      "allocated_bytes": 19714048,
+      "uid": 1005,
+      "mtime_ns": 1793132802000000000
+    },
+    {
+      "path": "/home/wenjie/src/LightGBM-v4.7.0/lightgbm",
+      "bytes": 18720064,
+      "allocated_bytes": 18722816,
+      "uid": 1005,
+      "mtime_ns": 1786969262211961329
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pyarrow/libarrow_compute.so.2500",
+      "bytes": 18557840,
+      "allocated_bytes": 18558976,
+      "uid": 1005,
+      "mtime_ns": 1786524039137787390
+    },
+    {
+      "path": "/home/wenjie/src/LightGBM-v4.7.0/.git/modules/external_libs/fmt/objects/pack/pack-1b917d4394da019e3a72b8d26cb06c90863e9646.pack",
+      "bytes": 17618972,
+      "allocated_bytes": 17620992,
+      "uid": 1005,
+      "mtime_ns": 1786966217974960800
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node_modules/@vscode/vsce-sign/bin/vsce-sign",
+      "bytes": 17027531,
+      "allocated_bytes": 17031168,
+      "uid": 1005,
+      "mtime_ns": 1793034475000000000
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node_modules/@vscode/vsce-sign/bin/vsce-sign",
+      "bytes": 17027531,
+      "allocated_bytes": 17031168,
+      "uid": 1005,
+      "mtime_ns": 1792690478000000000
+    },
+    {
+      "path": "/home/wenjie/.codex/logs_2.sqlite",
+      "bytes": 16728064,
+      "allocated_bytes": 16732160,
+      "uid": 1005,
+      "mtime_ns": 1791653104366357452
+    },
+    {
+      "path": "/home/wenjie/.gitdirs/sirui-quant-research.git/objects/pack/pack-eef7bda4cf66895a558e7d6a5ef06b32a0067504.pack",
+      "bytes": 15702170,
+      "allocated_bytes": 15704064,
+      "uid": 1005,
+      "mtime_ns": 1784077765255832882
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pyarrow/libparquet.so.2500",
+      "bytes": 12803744,
+      "allocated_bytes": 12804096,
+      "uid": 1005,
+      "mtime_ns": 1786524039117185888
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/data/User/globalStorage/github.copilot-chat/commandEmbeddings.json",
+      "bytes": 12007800,
+      "allocated_bytes": 12009472,
+      "uid": 1005,
+      "mtime_ns": 1784013390457610684
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/zstandard/_cffi.cpython-314-x86_64-linux-gnu.so",
+      "bytes": 11436616,
+      "allocated_bytes": 11440128,
+      "uid": 1005,
+      "mtime_ns": 1786524039282467577
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/zstandard/backend_c.cpython-314-x86_64-linux-gnu.so",
+      "bytes": 10983168,
+      "allocated_bytes": 10985472,
+      "uid": 1005,
+      "mtime_ns": 1786524039279858865
+    },
+    {
+      "path": "/home/wenjie/src/sirui-quant-research/reports/2026-10/2026-10-29-wangly-preproduction-cleanup-evidence/control-plans-and-receipts.tar.gz",
+      "bytes": 10666487,
+      "allocated_bytes": 10670080,
+      "uid": 1005,
+      "mtime_ns": 1793413133969119627
+    }
+  ],
+  "home_scan_errors": [],
+  "local_candidates": [
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1792717573783713037
+      },
+      "allocated": {
+        "output": "672120832\t/home/wenjie/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1793213982635034875
+      },
+      "allocated": {
+        "output": "672108544\t/home/wenjie/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1791381928111191024
+      },
+      "allocated": {
+        "output": "68599808\t/home/wenjie/.vscode-server/extensions/ms-python.python-2026.8.0-linux-x64\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1789373882368824596
+      },
+      "allocated": {
+        "output": "2650112\t/home/wenjie/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1790651381165283315
+      },
+      "allocated": {
+        "output": "41517056\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-python-envs-1.38.0-linux-x64\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1785401169061215331
+      },
+      "allocated": {
+        "output": "45576192\t/home/wenjie/.vscode-server/extensions/ms-python.debugpy-2026.6.0-linux-x64\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1007.21434",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1791625023517174635
+      },
+      "allocated": {
+        "output": "4722688\t/home/wenjie/.vscode-server/extensions/openai.codex-audio-26.1007.21434\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1791625207464270225
+      },
+      "allocated": {
+        "output": "1025429504\t/home/wenjie/.vscode-server/extensions/openai.chatgpt-26.1007.21434-linux-x64\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1",
+      "stat": {
+        "uid": 1005,
+        "dev": 2178,
+        "mtime_ns": 1790651534467300772
+      },
+      "allocated": {
+        "output": "120889344\t/home/wenjie/.vscode-server/extensions/ms-python.vscode-pylance-2026.4.1\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02",
+      "allocated": {
+        "output": "1005555712\t/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      },
+      "pyvenv": "home = /usr/bin\nimplementation = CPython\nuv = 0.11.28\nversion_info = 3.14.4\ninclude-system-site-packages = false\nseed = true\n"
+    }
+  ],
+  "source_git": {
+    "status": ""
+  }
+}

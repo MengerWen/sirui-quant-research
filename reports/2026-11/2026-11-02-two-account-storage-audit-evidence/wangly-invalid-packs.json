@@ -1,0 +1,38 @@
+{
+  "account": "wangly",
+  "observed_epoch": 1793610581.5981865,
+  "reference_check": "no_references",
+  "stable_recheck_seconds": 2,
+  "targets": [
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_x3ogw1",
+      "bytes": 2596863,
+      "allocated_bytes": 2596864,
+      "uid": 1007,
+      "device": "2178",
+      "inode": "3571475",
+      "mtime_ns": "1793507520894425181",
+      "sha256": "94c978e9c5bccbc5022fdaa48b9e18765d6bb12851ac70405939ab3ffd795412",
+      "has_PACK_header": true,
+      "trailer_sha1_matches": false,
+      "indexed": false
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/tmp_pack_qoisrn",
+      "bytes": 3301375,
+      "allocated_bytes": 3301376,
+      "uid": 1007,
+      "device": "2178",
+      "inode": "3571476",
+      "mtime_ns": "1793507656229388462",
+      "sha256": "3c12a04dc26678fd9a372f65f2e29b0ac276176d4860f60fd00922dd31b8e1a3",
+      "has_PACK_header": true,
+      "trailer_sha1_matches": false,
+      "indexed": false
+    }
+  ],
+  "verified_bytes": 5898238,
+  "verified_allocated_bytes": 5898240,
+  "basis": "git count-objects reports both exact names as garbage; each PACK trailer checksum fails; no matching idx; no process references",
+  "deletion_executed": false
+}

@@ -1,0 +1,976 @@
+{
+  "account": "wenjie",
+  "epoch": 1793609808.1267505,
+  "roots": {
+    "/tmp/wenjie-sse-h2-h3-speed-20261027": {
+      "reference": {
+        "status": "no_references"
+      },
+      "duplicate_groups": [
+        {
+          "sha256": "cb319eff7d6f01fc6024fb8115ff9011e7432c7d98a51028d8952ee149ca41fe",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-f40-boundary-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 73797952,
+              "mtime_ns": 1793258788326843346
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-0-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75541920,
+              "mtime_ns": 1793273917270050468
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-1-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75548802,
+              "mtime_ns": 1793273935914677714
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-ref-2-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75551091,
+              "mtime_ns": 1793273941525866487
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-0-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75544210,
+              "mtime_ns": 1793273924061278939
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-1-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75546506,
+              "mtime_ns": 1793273930227486384
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-f40-prepare-warm-2-r01/2025-02-10-audit.jsonl",
+              "bytes": 24769583,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 75553386,
+              "mtime_ns": 1793273947583070264
+            }
+          ],
+          "copies": 7,
+          "distinct_inodes": 7,
+          "duplicate_logical_bytes": 148617498,
+          "duplicate_allocated_bytes": 148635648
+        },
+        {
+          "sha256": "64b73e3f31fea860438f57195be19870b798fdf281569dd28e2e600ceaab266d",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01/2026-06-10-audit.jsonl",
+              "bytes": 28602888,
+              "allocated_bytes": 28606464,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70481783,
+              "mtime_ns": 1793238819008373453
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01/2026-06-10-audit.jsonl",
+              "bytes": 28602888,
+              "allocated_bytes": 28606464,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70596988,
+              "mtime_ns": 1793240549489582471
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01/2026-06-10-audit.jsonl",
+              "bytes": 28602888,
+              "allocated_bytes": 28606464,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70604153,
+              "mtime_ns": 1793240584547746306
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 57205776,
+          "duplicate_allocated_bytes": 57212928
+        },
+        {
+          "sha256": "a9da1d2c4efc7f2a03924afa5536d56acd891136bba45b00acfdb8241ac22ab4",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01/2025-02-10-audit.jsonl",
+              "bytes": 24771819,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70479497,
+              "mtime_ns": 1793238814697228117
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01/2025-02-10-audit.jsonl",
+              "bytes": 24771819,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70594711,
+              "mtime_ns": 1793240546059468601
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01/2025-02-10-audit.jsonl",
+              "bytes": 24771819,
+              "allocated_bytes": 24772608,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70601849,
+              "mtime_ns": 1793240582615682167
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 49543638,
+          "duplicate_allocated_bytes": 49545216
+        },
+        {
+          "sha256": "61c7169c62c91af42ef3a5da24c2b945f4610fbc0222947c39cfaa7b7b9716e7",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-buffer-f40-profile-r01/2024-02-22-audit.jsonl",
+              "bytes": 20303369,
+              "allocated_bytes": 20303872,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70477229,
+              "mtime_ns": 1793238811129107830
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-base-r01/2024-02-22-audit.jsonl",
+              "bytes": 20303369,
+              "allocated_bytes": 20303872,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70592444,
+              "mtime_ns": 1793240543215374184
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-f40-prepare-parent-r01/2024-02-22-audit.jsonl",
+              "bytes": 20303369,
+              "allocated_bytes": 20303872,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70599569,
+              "mtime_ns": 1793240581568647408
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 40606738,
+          "duplicate_allocated_bytes": 40607744
+        },
+        {
+          "sha256": "4e4fad2c26dc995e6f4f3e737f7a8f1c12a8bdb35116506c64c02a027c9d70bd",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600707.parquet",
+              "bytes": 1373327,
+              "allocated_bytes": 1376256,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580508,
+              "mtime_ns": 1793076502003682049
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600707.parquet",
+              "bytes": 1373327,
+              "allocated_bytes": 1376256,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580559,
+              "mtime_ns": 1793076510313961990
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600707.parquet",
+              "bytes": 1373327,
+              "allocated_bytes": 1376256,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580681,
+              "mtime_ns": 1793076533842754594
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 2746654,
+          "duplicate_allocated_bytes": 2752512
+        },
+        {
+          "sha256": "e5c86aa2f83722e3c579d01749f3316ee6b0ecdcbe1509bb9c08f79ea59ecc51",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600487.parquet",
+              "bytes": 1557368,
+              "allocated_bytes": 1560576,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580488,
+              "mtime_ns": 1793076498273556394
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600487.parquet",
+              "bytes": 1557368,
+              "allocated_bytes": 1560576,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580564,
+              "mtime_ns": 1793076511204992006
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600487.parquet",
+              "bytes": 1557368,
+              "allocated_bytes": 1560576,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580702,
+              "mtime_ns": 1793076537386873982
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 3114736,
+          "duplicate_allocated_bytes": 3121152
+        },
+        {
+          "sha256": "9f5062f980c7d0c696a97e5cd07f17b4b8d6ffcbc87956ca915f812a8a2b1ed6",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/603986.parquet",
+              "bytes": 1424800,
+              "allocated_bytes": 1425408,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580448,
+              "mtime_ns": 1793076491765337155
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/603986.parquet",
+              "bytes": 1424800,
+              "allocated_bytes": 1425408,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580624,
+              "mtime_ns": 1793076523688412529
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/603986.parquet",
+              "bytes": 1424800,
+              "allocated_bytes": 1425408,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580768,
+              "mtime_ns": 1793076548984264656
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 2849600,
+          "duplicate_allocated_bytes": 2850816
+        },
+        {
+          "sha256": "4b7c9a5a2b3223c4349a6de2788744152505cfe4fe3ec548d9b43a06a77018a6",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600522.parquet",
+              "bytes": 1666794,
+              "allocated_bytes": 1667072,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580381,
+              "mtime_ns": 1793076475403785991
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600522.parquet",
+              "bytes": 1666794,
+              "allocated_bytes": 1667072,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580569,
+              "mtime_ns": 1793076512600039000
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600522.parquet",
+              "bytes": 1666794,
+              "allocated_bytes": 1667072,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580704,
+              "mtime_ns": 1793076537744886042
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 3333588,
+          "duplicate_allocated_bytes": 3334144
+        },
+        {
+          "sha256": "5574ec581cc8e1d3221f94183d57a9b6dbb400dcf0ef064a1700240a4d8e671d",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600206.parquet",
+              "bytes": 2084877,
+              "allocated_bytes": 2088960,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580349,
+              "mtime_ns": 1793076468715560688
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600206.parquet",
+              "bytes": 2084877,
+              "allocated_bytes": 2088960,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580623,
+              "mtime_ns": 1793076523560408217
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600206.parquet",
+              "bytes": 2084877,
+              "allocated_bytes": 2088960,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580745,
+              "mtime_ns": 1793076545649152308
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 4169754,
+          "duplicate_allocated_bytes": 4177920
+        },
+        {
+          "sha256": "4c972b205843047ab04016d2b75fe8cc58f1d9c99286ac47f429e6d40919e320",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580287,
+              "mtime_ns": 1793076455281108128
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580612,
+              "mtime_ns": 1793076519092257701
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580737,
+              "mtime_ns": 1793076543782089413
+            }
+          ],
+          "copies": 3,
+          "distinct_inodes": 3,
+          "duplicate_logical_bytes": 4495890,
+          "duplicate_allocated_bytes": 4497408
+        },
+        {
+          "sha256": "7f01f84d646e5d5aa89200da1230483eda7553ab7b90b658131ae8927ccdc4d7",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-0/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580260,
+              "mtime_ns": 1793076445282771319
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-1/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580646,
+              "mtime_ns": 1793076527262532928
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/heavy-2/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64580781,
+              "mtime_ns": 1793076551393345809
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/anchor-r01/profile/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64668602,
+              "mtime_ns": 1793077354976432946
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b1024-r01/profile/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64669704,
+              "mtime_ns": 1793077961149863446
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b65536-r01/profile/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64669388,
+              "mtime_ns": 1793077841655840840
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/profile-b8192-r01/profile/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 64669555,
+              "mtime_ns": 1793077907710061719
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r01/600584/profile-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67107003,
+              "mtime_ns": 1793220200721458290
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r01/600584/timing-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67106985,
+              "mtime_ns": 1793220182312839697
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r02/600584/profile-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67108807,
+              "mtime_ns": 1793222080073601901
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r02/600584/timing-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67108787,
+              "mtime_ns": 1793222055125760196
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r03/600584/profile-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67228073,
+              "mtime_ns": 1793223559486454350
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-collector-profile-r03/600584/timing-f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 67228061,
+              "mtime_ns": 1793223540834826373
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01/structural/native/f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 65088560,
+              "mtime_ns": 1793152500502834075
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/sh6-stock-budget-r01/structural/python/f40.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 65088547,
+              "mtime_ns": 1793152489481464505
+            }
+          ],
+          "copies": 15,
+          "distinct_inodes": 15,
+          "duplicate_logical_bytes": 31048654,
+          "duplicate_allocated_bytes": 31080448
+        },
+        {
+          "sha256": "9318d692d640f1a2bdf4bb475ed7198ac12b8fc81aaebd91cad17507ac05e0a8",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/profile-0-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490638,
+              "mtime_ns": 1793239565885549513
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/reference-0-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490542,
+              "mtime_ns": 1793239468096253705
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/reference-1-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490589,
+              "mtime_ns": 1793239516192874713
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/reference-2-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490607,
+              "mtime_ns": 1793239532289417217
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/timing-0-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490559,
+              "mtime_ns": 1793239484095792940
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/timing-1-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490577,
+              "mtime_ns": 1793239500182335107
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/timing-2-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490619,
+              "mtime_ns": 1793239548301956890
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r11-certified-public-stock-r01/600584/warmup-0-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 70490531,
+              "mtime_ns": 1793239452102714672
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r02/600584/boundaries-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 73808495,
+              "mtime_ns": 1793260295416000281
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-impact-boundary-r02/600584/timing-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 73808482,
+              "mtime_ns": 1793260279197455337
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-component-r02/600584/priority_components-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 73810795,
+              "mtime_ns": 1793262596401385256
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r12-priority-component-r02/600584/timing-f40.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 73810777,
+              "mtime_ns": 1793262579503816313
+            },
+            {
+              "path": "/tmp/wenjie-sse-h2-h3-speed-20261027/r13-sh7-r01/heavy-baseline/f40_sources/600584.parquet",
+              "bytes": 1450681,
+              "allocated_bytes": 1454080,
+              "uid": 1005,
+              "device": 37,
+              "inode": 76668573,
+              "mtime_ns": 1793278594207609511
+            }
+          ],
+          "copies": 13,
+          "distinct_inodes": 13,
+          "duplicate_logical_bytes": 17408172,
+          "duplicate_allocated_bytes": 17448960
+        }
+      ],
+      "duplicate_logical_bytes": 365140698
+    },
+    "/tmp/wenjie-sse-calibration-60s-20261025": {
+      "reference": {
+        "status": "no_references"
+      },
+      "duplicate_groups": [
+        {
+          "sha256": "7f01f84d646e5d5aa89200da1230483eda7553ab7b90b658131ae8927ccdc4d7",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/candidate-replay-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63304988,
+              "mtime_ns": 1792905930689421889
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/direct-max-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63281005,
+              "mtime_ns": 1792902697051538463
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/direction-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63258520,
+              "mtime_ns": 1792899792585607580
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/leaf-context-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63311127,
+              "mtime_ns": 1792906675079450274
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/native-ledger-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63287222,
+              "mtime_ns": 1792903563153727355
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/pending-bound-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63281625,
+              "mtime_ns": 1792903004492896543
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/projected-input-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63299290,
+              "mtime_ns": 1792905418306174540
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/projection-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63244777,
+              "mtime_ns": 1792897840263991834
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/resident-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63257783,
+              "mtime_ns": 1792899375570583838
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/tight-bound-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63287791,
+              "mtime_ns": 1792903903377195157
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/window-block-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63274048,
+              "mtime_ns": 1792901177358387277
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/window-bound-profile-r01/f40_sources/600584.parquet",
+              "bytes": 2217761,
+              "allocated_bytes": 2220032,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63273145,
+              "mtime_ns": 1792900415109751811
+            }
+          ],
+          "copies": 12,
+          "distinct_inodes": 12,
+          "duplicate_logical_bytes": 24395371,
+          "duplicate_allocated_bytes": 24420352
+        },
+        {
+          "sha256": "4c972b205843047ab04016d2b75fe8cc58f1d9c99286ac47f429e6d40919e320",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/candidate-replay-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63304980,
+              "mtime_ns": 1792905922114133236
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/direct-max-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63280987,
+              "mtime_ns": 1792902682408045288
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/direction-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63258510,
+              "mtime_ns": 1792899779633164895
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/leaf-context-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63311119,
+              "mtime_ns": 1792906666871174310
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/native-ledger-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63287212,
+              "mtime_ns": 1792903552084354239
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/pending-bound-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63281615,
+              "mtime_ns": 1792902992782501820
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/projected-input-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63299280,
+              "mtime_ns": 1792905407486810348
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/projection-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63244758,
+              "mtime_ns": 1792897819999310893
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/resident-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63257767,
+              "mtime_ns": 1792899357008960063
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/tight-bound-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63287781,
+              "mtime_ns": 1792903891810805418
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/window-block-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63274038,
+              "mtime_ns": 1792901166176011179
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/window-bound-profile-r01/f40_sources/600667.parquet",
+              "bytes": 2247945,
+              "allocated_bytes": 2248704,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63273133,
+              "mtime_ns": 1792900401090280340
+            }
+          ],
+          "copies": 12,
+          "distinct_inodes": 12,
+          "duplicate_logical_bytes": 24727395,
+          "duplicate_allocated_bytes": 24735744
+        },
+        {
+          "sha256": "9f5062f980c7d0c696a97e5cd07f17b4b8d6ffcbc87956ca915f812a8a2b1ed6",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/compact-heavy-profile-r01/f40_sources/603986.parquet",
+              "bytes": 1424800,
+              "allocated_bytes": 1425408,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63330339,
+              "mtime_ns": 1792909278857158670
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/sparse-profiles-heavy-r01/f40_sources/603986.parquet",
+              "bytes": 1424800,
+              "allocated_bytes": 1425408,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63331592,
+              "mtime_ns": 1792910007337644768
+            }
+          ],
+          "copies": 2,
+          "distinct_inodes": 2,
+          "duplicate_logical_bytes": 1424800,
+          "duplicate_allocated_bytes": 1425408
+        },
+        {
+          "sha256": "5574ec581cc8e1d3221f94183d57a9b6dbb400dcf0ef064a1700240a4d8e671d",
+          "files": [
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/compact-heavy-profile-r01/f40_sources/600206.parquet",
+              "bytes": 2084877,
+              "allocated_bytes": 2088960,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63330338,
+              "mtime_ns": 1792909276037063880
+            },
+            {
+              "path": "/tmp/wenjie-sse-calibration-60s-20261025/sparse-profiles-heavy-r01/f40_sources/600206.parquet",
+              "bytes": 2084877,
+              "allocated_bytes": 2088960,
+              "uid": 1005,
+              "device": 37,
+              "inode": 63331590,
+              "mtime_ns": 1792910003631520196
+            }
+          ],
+          "copies": 2,
+          "distinct_inodes": 2,
+          "duplicate_logical_bytes": 2084877,
+          "duplicate_allocated_bytes": 2088960
+        }
+      ],
+      "duplicate_logical_bytes": 52632443
+    }
+  }
+}

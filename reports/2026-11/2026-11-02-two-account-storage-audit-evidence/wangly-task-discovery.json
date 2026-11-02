@@ -1,0 +1,1797 @@
+{
+  "account": "wangly",
+  "observed_epoch": 1793609659.568615,
+  "s3_shallow": {
+    "outputs/sirui/published/szse-model328-factor-bank/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-12T03:26:39.555Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/published/szse-model328-factor-bank/baseline-20260113-1cca10f9-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/baseline-20260422-1cca10f9-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-p75-20261024/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T023232Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T050855Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T052408Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T053448Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T080438Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T100145Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T102009Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T105852Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T111352Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T113729Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T114353Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T120649Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T121309Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T123643Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T124307Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T130437Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T131131Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T133230Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T133855Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T140054Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T140649Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T142647Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T143241Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T145240Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T145839Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T151810Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T154704Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T170503Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T171057Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T173026Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T173649Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T175818Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T180512Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T181606Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T182400Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T184859Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T185523Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T192752Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261101T193446Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1420Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-0da3fc24-20261012T0856Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-1cca10f9-20261012T0502Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-477d4469-20261012T0556Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-6266e270-20261012T1034Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-815945eb-20261012T1013Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-8a188a19-20261012T0924Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-ad583874-20261012T0952Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preflight-bb09717e-20261012T0824Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/model328-preparation-20261012T0328Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-0da3fc24-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-6266e270-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-815945eb-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-8a188a19-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/optimized-20260422-bb09717e-r01/",
+        "outputs/sirui/published/szse-model328-factor-bank/perf-20251118-20261014T0235Z/",
+        "outputs/sirui/published/szse-model328-factor-bank/perf-continuation-20261016/",
+        "outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/",
+        "outputs/sirui/published/szse-model328-factor-bank/szse-incremental-production-20261101/",
+        "outputs/sirui/published/szse-model328-factor-bank/szse-v6-incremental-inputs-20261101/",
+        "outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 5.1343093775212765
+    },
+    "outputs/sirui/published/structural-calibration-grouped-v1/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/published/structural-calibration-grouped-v1/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-10T02:45:27.967Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/published/structural-calibration-grouped-v1/action-projection-c3b70dc9-20261010T0440Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/best-pressure-702325e9-20261010T1245Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-3184ee9f-20261010T0250Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-b63488b0-20261010T0328Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-extreme-20241230-c3b70dc9-20261010T0440Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-3184ee9f-20261010T0246Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-b63488b0-20261010T0328Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-normal-20250402-c3b70dc9-20261010T0440Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/collect-overlap-bd174420-20261010T0500Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/f40-components-b63488b0-20261010T0328Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/f40-hybrid-421df37e-20261010T0815Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/f40-pipeline-bd174420-20261010T0500Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/f40-reduction-12b3ef2b-20261010T0535Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/final-canary-0135b034-20261010T0910Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/final-canary-01c81273-20261010T0920Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1325Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-20261010T1330Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-exact-20261011T1209Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/full-601d-remaining-20261011T0927Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/global-estimate-12b3ef2b-20261010T0535Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/global-merge-12b3ef2b-20261010T0535Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/linux-shards-421df37e-20261010T0810Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/local-cases-b6a8292b-20261010T0830Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-020113b5-20261010T1150Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-079e97c0-20261010T1050Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-0d31f1ad-20261010T1145Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-2347235e-20261010T1040Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-3129b1c6-20261010T1110Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-318bd674-20261010T1140Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-3a7d5939-20261010T1125Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-53d56dfe-20261010T1200Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-702325e9-20261010T1130Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-b8b56e6f-20261010T1200Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-ba77d66d-20261010T1135Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-baseline-0c5b72ca-20261010T1015Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-baseline-0c5b72ca-20261010T1025Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-c255f25e-20261010T1215Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-cea4b7ae-20261010T1105Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-d82e5c5f-20261010T1055Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-e8f1a544-20261010T1100Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-f010bbbc-20261010T1035Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/normal-60s-f1a1e188-20261010T1120Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/remaining-stage-acceptance-20261011T0910Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/resource-check-b63488b0-20261010T0328Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/stock-bbo-41c62d18-20261010T0727Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/stock-bbo-f0c76fb3-20261010T0710Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/stock-shards-421df37e-20261010T0820Z/",
+        "outputs/sirui/published/structural-calibration-grouped-v1/throughput-bd174420-20261010T0500Z/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 5.759202083572745
+    },
+    "outputs/sirui/f40-full-period-20261024/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-23T18:19:09.862Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/COMPLETED.json",
+          "bytes": 1652,
+          "etag": "\"88ebf68d444827bb1918a0ab6d9866d2\"",
+          "modified": "2026-10-24T10:13:21.621Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/cache-apply-guard.path",
+          "bytes": 177,
+          "etag": "\"9a3c59a4131e95adbc48140a22ee7a2d\"",
+          "modified": "2026-10-24T09:47:31.248Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/cache-apply.log",
+          "bytes": 15690,
+          "etag": "\"48964c14c2e3e63ede14bd1f11b2075e\"",
+          "modified": "2026-10-24T09:47:28.602Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/cache-plan-guard.path",
+          "bytes": 176,
+          "etag": "\"b791e1079a0febf25a2a09ddd220394e\"",
+          "modified": "2026-10-24T09:23:55.951Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/cache-plan.log",
+          "bytes": 1238,
+          "etag": "\"bb9d62f718cec9381f0fa17d34b9500a\"",
+          "modified": "2026-10-24T09:23:53.904Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/finalization-tests-r02.log",
+          "bytes": 45,
+          "etag": "\"f158c93e0ec54bd4338ced5a2140e04c\"",
+          "modified": "2026-10-24T08:06:17.969Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/finalization-tests-r03.log",
+          "bytes": 3849,
+          "etag": "\"918b4b3c106b53f19d3cb59c0e132776\"",
+          "modified": "2026-10-24T08:10:34.008Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/finalization-tests.log",
+          "bytes": 3335,
+          "etag": "\"f0752cbfe57146e10e26f9d7f800c75d\"",
+          "modified": "2026-10-24T08:00:57.302Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/formal-r02.log",
+          "bytes": 1200,
+          "etag": "\"41c25bb63c02095b0ddcb742080c85b4\"",
+          "modified": "2026-10-24T02:18:38.248Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/formal-r03.log",
+          "bytes": 2667,
+          "etag": "\"05b8ea567d2faff807e0eaaddd025b0d\"",
+          "modified": "2026-10-24T02:50:08.711Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/formal-r04.log",
+          "bytes": 593483,
+          "etag": "\"2c4ba156b767fee7f16ad8db7239f7a9\"",
+          "modified": "2026-10-24T07:49:34.423Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/formal-r05.log",
+          "bytes": 27822,
+          "etag": "\"1b54bc7d0ef2aebf7314b35486333481\"",
+          "modified": "2026-10-24T09:03:56.442Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/formal.log",
+          "bytes": 425276,
+          "etag": "\"2c8f7aab87f3e8783d2cdd8bb618da63\"",
+          "modified": "2026-10-24T01:54:55.083Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/guard-r02.path",
+          "bytes": 170,
+          "etag": "\"66799b166942a06cd481eb70e62a3161\"",
+          "modified": "2026-10-24T02:18:49.388Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/guard-r03.path",
+          "bytes": 170,
+          "etag": "\"51ec58066526ab60d576ce0525110d51\"",
+          "modified": "2026-10-24T02:50:22.648Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/guard-r04.path",
+          "bytes": 170,
+          "etag": "\"0454c38ffa3d792442421cdf447a534b\"",
+          "modified": "2026-10-24T07:49:37.994Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/guard-r05.path",
+          "bytes": 170,
+          "etag": "\"d26d28c9620c84ac6f99ff9d6952cbf2\"",
+          "modified": "2026-10-24T09:03:58.094Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/guard.path",
+          "bytes": 166,
+          "etag": "\"d44fe7328fe985082b095b1af9b976f3\"",
+          "modified": "2026-10-24T01:55:03.135Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/hot-retirement-plan.json",
+          "bytes": 6764520,
+          "etag": "\"f406cac68cf4d4960a945cd3cf482230\"",
+          "modified": "2026-10-24T10:02:02.815Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/hot-retirement-receipt.json",
+          "bytes": 1735,
+          "etag": "\"0139d62f3f487d0e5d49511758512382\"",
+          "modified": "2026-10-24T10:06:04.376Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/inventory-r02.log",
+          "bytes": 2965,
+          "etag": "\"9ba75b7549fae7bc73769a125fc1ecb9\"",
+          "modified": "2026-10-24T02:42:32.916Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/inventory-r02.path",
+          "bytes": 171,
+          "etag": "\"60ea08737b94d091a7e389020e5a77d8\"",
+          "modified": "2026-10-24T02:42:38.598Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/inventory.log",
+          "bytes": 1966,
+          "etag": "\"421ff389cddaffad0f7b460010e18315\"",
+          "modified": "2026-10-24T02:25:48.959Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/inventory.path",
+          "bytes": 169,
+          "etag": "\"247d39f885ccc1560d10d98e95e2eb23\"",
+          "modified": "2026-10-24T02:25:59.351Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/retained-inventory-guard.path",
+          "bytes": 173,
+          "etag": "\"fca8d337c4e15140e9527688ed4f2b13\"",
+          "modified": "2026-10-24T09:52:59.398Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/retained-inventory.log",
+          "bytes": 3314,
+          "etag": "\"4f744dd80f63953a0c87e0c4137710b2\"",
+          "modified": "2026-10-24T09:52:57.070Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/retention-summary.json",
+          "bytes": 445,
+          "etag": "\"3462fd61552c156e0f52e599b38d9590\"",
+          "modified": "2026-10-24T10:13:25.862Z"
+        },
+        {
+          "key": "outputs/sirui/f40-full-period-20261024/storage-after-retirement.json",
+          "bytes": 1444093,
+          "etag": "\"57bb1a20c320f0e7e63d701deb3a7ffb\"",
+          "modified": "2026-10-24T09:52:52.456Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/f40-full-period-20261024/algobench/",
+        "outputs/sirui/f40-full-period-20261024/calibration/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 2.031503962352872
+    },
+    "outputs/sirui/published/szse683-atlas-20261101/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/published/szse683-atlas-20261101/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-11-02T02:13:01.593Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse683-atlas-20261101/wangly-release-ready.json",
+          "bytes": 3909,
+          "etag": "\"f13c9a87db04965fe86f5a62c126173a\"",
+          "modified": "2026-11-02T07:09:23.306Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse683-atlas-20261101/wangly-release-result.json",
+          "bytes": 1122,
+          "etag": "\"5b2c5424496dbafe3385b9ba5f011876\"",
+          "modified": "2026-11-02T07:23:34.703Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/published/szse683-atlas-20261101/evaluation/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 0.3933022264391184
+    },
+    "outputs/sirui/szse-model328-performance-20261018/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-18T13:12:06.477Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench16-32-r02-guard-path.txt",
+          "bytes": 175,
+          "etag": "\"936b183fdbcf0827d7058bbe4253551d\"",
+          "modified": "2026-10-18T13:24:08.422Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-32-guard-path.txt",
+          "bytes": 170,
+          "etag": "\"83b757b618c65e8874930df558568e77\"",
+          "modified": "2026-10-18T13:21:46.471Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-32-r02-guard-path.txt",
+          "bytes": 174,
+          "etag": "\"4a6610eb8b9298a00bf7a1d742e4df76\"",
+          "modified": "2026-10-18T13:23:53.798Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-guard-path.txt",
+          "bytes": 167,
+          "etag": "\"81bacc63c635a37a599c171bd72edb38\"",
+          "modified": "2026-10-18T13:15:11.153Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-hot-guard-path.txt",
+          "bytes": 171,
+          "etag": "\"be5f700b3af584a545f7eef02d34d70e\"",
+          "modified": "2026-10-18T13:17:52.720Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-hot-launch.json",
+          "bytes": 981,
+          "etag": "\"30399be7fae32eddcd693a8dfe13238f\"",
+          "modified": "2026-10-18T13:17:32.805Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench4-launch.json",
+          "bytes": 978,
+          "etag": "\"508203a35bb93f789b7cba80e0a44f99\"",
+          "modified": "2026-10-18T13:12:07.120Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench8-32-guard-path.txt",
+          "bytes": 170,
+          "etag": "\"bacaa683e91b9ae33340f842c2c8dd7d\"",
+          "modified": "2026-10-18T13:22:38.415Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/bench8-32-r02-guard-path.txt",
+          "bytes": 174,
+          "etag": "\"14c93e6cce838539c5d825a911d91b46\"",
+          "modified": "2026-10-18T13:24:02.410Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/benchmark-summary.json",
+          "bytes": 914,
+          "etag": "\"b80cc7373c07faa9ec3d326bb8c63ca3\"",
+          "modified": "2026-10-18T13:24:09.205Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/full-guard-path.txt",
+          "bytes": 172,
+          "etag": "\"780acff39fc9b5e01d6b29d5528f2745\"",
+          "modified": "2026-10-18T13:27:32.983Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/full-launch.json",
+          "bytes": 3518,
+          "etag": "\"3c99e7f6a920a984b912b7424fb6b78c\"",
+          "modified": "2026-10-18T13:25:04.555Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/guard-history.json",
+          "bytes": 42501,
+          "etag": "\"27325a00da59ff4638b5b9c7058e1749\"",
+          "modified": "2026-10-18T13:34:20.335Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/preflight.json",
+          "bytes": 418,
+          "etag": "\"29c904252bb2b5fc99effc9ad16e5b63\"",
+          "modified": "2026-10-18T13:12:07.022Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/runtime-logs.json",
+          "bytes": 3973,
+          "etag": "\"29739cbb79338f7b922e5be86e287436\"",
+          "modified": "2026-10-18T13:34:08.498Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/storage-closeout.json",
+          "bytes": 331,
+          "etag": "\"7b93497bd1a9a7e0f299ec56ef4fca96\"",
+          "modified": "2026-10-18T13:35:02.599Z"
+        },
+        {
+          "key": "outputs/sirui/szse-model328-performance-20261018/temporary-lifecycle-prepared.json",
+          "bytes": 107965,
+          "etag": "\"ae34a48704cdd7f5c8ce434c5d452cee\"",
+          "modified": "2026-10-18T13:34:20.517Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/szse-model328-performance-20261018/bench16-32-r02/",
+        "outputs/sirui/szse-model328-performance-20261018/bench4-32-r02/",
+        "outputs/sirui/szse-model328-performance-20261018/bench4-32/",
+        "outputs/sirui/szse-model328-performance-20261018/bench4/",
+        "outputs/sirui/szse-model328-performance-20261018/bench8-32-r02/",
+        "outputs/sirui/szse-model328-performance-20261018/bench8-32/",
+        "outputs/sirui/szse-model328-performance-20261018/full/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 1.4731756541877985
+    },
+    "outputs/sirui/pair-native-engine-20261027/": {
+      "rows": [],
+      "children": [
+        "outputs/sirui/pair-native-engine-20261027/cleanup-r68/",
+        "outputs/sirui/pair-native-engine-20261027/retained-r55/",
+        "outputs/sirui/pair-native-engine-20261027/retained-r56/",
+        "outputs/sirui/pair-native-engine-20261027/retained-r63/",
+        "outputs/sirui/pair-native-engine-20261027/retained-r67/",
+        "outputs/sirui/pair-native-engine-20261027/round2-retained-20261029/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 0.6574499793350697
+    },
+    "outputs/sirui/szse-z3-speed-20261027/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/szse-z3-speed-20261027/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-27T02:45:08.652Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/szse-z3-speed-20261027/z3-b-r01/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 0.3006810341030359
+    },
+    "outputs/sirui/system-disk-archive/": {
+      "rows": [],
+      "children": [
+        "outputs/sirui/system-disk-archive/2026-10-29/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 0.09689810127019882
+    },
+    "outputs/sirui/code-archives/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/code-archives/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-08T10:32:22.578Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/code-archives/2026-10-08/",
+        "outputs/sirui/code-archives/2026-10-29/"
+      ],
+      "complete": true,
+      "next_token": null,
+      "wall_seconds": 0.33338349871337414
+    }
+  },
+  "local_roots": {
+    "/tmp/wangly-szse-z3-speed-20261027": {
+      "files": 7122,
+      "bytes": 478599784,
+      "largest": [
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/python/derived/pair-native-single-stock/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "relative": "sz8-single-300164-r04/python/derived/pair-native-single-stock/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "bytes": 16605874,
+          "allocated_bytes": 16609280,
+          "mtime_ns": 1793154815225420094
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/native/derived/pair-native-single-stock/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "relative": "sz8-single-300164-r04/native/derived/pair-native-single-stock/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "bytes": 16605874,
+          "allocated_bytes": 16609280,
+          "mtime_ns": 1793154842388414309
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/counterfactual-derived/counterfactual/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "relative": "sz8-single-300164-r04/counterfactual-derived/counterfactual/date=2026-03-19/code=300164/response_template_winners.arrow",
+          "bytes": 16595306,
+          "allocated_bytes": 16596992,
+          "mtime_ns": 1793154864763233269
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/response_template_winners/bucket=000.parquet",
+          "relative": "current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/response_template_winners/bucket=000.parquet",
+          "bytes": 12725603,
+          "allocated_bytes": 12726272,
+          "mtime_ns": 1793230385067458535
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/response_template_winners/bucket=000.parquet",
+          "relative": "stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/response_template_winners/bucket=000.parquet",
+          "bytes": 12725603,
+          "allocated_bytes": 12726272,
+          "mtime_ns": 1793231610291527614
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/receipt.json",
+          "relative": "sz8-single-300164-r04/receipt.json",
+          "bytes": 9819040,
+          "allocated_bytes": 9822208,
+          "mtime_ns": 1793154873576555853
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-z3-d-reference-panel.parquet",
+          "relative": "sz8-z3-d-reference-panel.parquet",
+          "bytes": 9320236,
+          "allocated_bytes": 9322496,
+          "mtime_ns": 1793155595689687469
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/profile-tools-r01/bin/py-spy",
+          "relative": "profile-tools-r01/bin/py-spy",
+          "bytes": 8079336,
+          "allocated_bytes": 8081408,
+          "mtime_ns": 1793080881221531764
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r02/receipt.json",
+          "relative": "sz8-single-300164-r02/receipt.json",
+          "bytes": 7145842,
+          "allocated_bytes": 7147520,
+          "mtime_ns": 1793154082046584409
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03/receipt.json",
+          "relative": "sz8-single-300164-r03/receipt.json",
+          "bytes": 7006032,
+          "allocated_bytes": 7008256,
+          "mtime_ns": 1793154568917404770
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/integration-comparison-checkpoint.json",
+          "relative": "sz8-single-300164-r04/integration-comparison-checkpoint.json",
+          "bytes": 5320237,
+          "allocated_bytes": 5320704,
+          "mtime_ns": 1793154869629411380
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r02/integration-comparison-checkpoint.json",
+          "relative": "sz8-single-300164-r02/integration-comparison-checkpoint.json",
+          "bytes": 4006567,
+          "allocated_bytes": 4009984,
+          "mtime_ns": 1793154077992436019
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03/integration-comparison-checkpoint.json",
+          "relative": "sz8-single-300164-r03/integration-comparison-checkpoint.json",
+          "bytes": 3908084,
+          "allocated_bytes": 3911680,
+          "mtime_ns": 1793154564855256088
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/raw_consensus_orders/bucket=000.parquet",
+          "relative": "current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/raw_consensus_orders/bucket=000.parquet",
+          "bytes": 3854525,
+          "allocated_bytes": 3858432,
+          "mtime_ns": 1793230385135818107
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/raw_consensus_orders/bucket=000.parquet",
+          "relative": "stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/raw_consensus_orders/bucket=000.parquet",
+          "bytes": 3854525,
+          "allocated_bytes": 3858432,
+          "mtime_ns": 1793231610362770357
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/native/derived/pair-native-single-stock/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "relative": "sz8-single-300164-r04/native/derived/pair-native-single-stock/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "bytes": 3834170,
+          "allocated_bytes": 3837952,
+          "mtime_ns": 1793154842419415444
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/python/derived/pair-native-single-stock/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "relative": "sz8-single-300164-r04/python/derived/pair-native-single-stock/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "bytes": 3834162,
+          "allocated_bytes": 3837952,
+          "mtime_ns": 1793154815257421265
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04/counterfactual-derived/counterfactual/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "relative": "sz8-single-300164-r04/counterfactual-derived/counterfactual/date=2026-03-19/code=300164/raw_consensus_orders.arrow",
+          "bytes": 3823194,
+          "allocated_bytes": 3825664,
+          "mtime_ns": 1793154864860236819
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3905926-137202915213824-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3905926-137202915213824-0-main.pstats",
+          "bytes": 2646969,
+          "allocated_bytes": 2650112,
+          "mtime_ns": 1793082726818363811
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v4-r02/restore/completed-speed-round-logs/speed-three-inflight-r01-launcher.log",
+          "relative": "closed-round-log-archive-v4-r02/restore/completed-speed-round-logs/speed-three-inflight-r01-launcher.log",
+          "bytes": 2248993,
+          "allocated_bytes": 2252800,
+          "mtime_ns": 1793238942803375482
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v5-r01/restore/completed-speed-round-logs/speed-source-buffer-r02-launcher.log",
+          "relative": "closed-round-log-archive-v5-r01/restore/completed-speed-round-logs/speed-source-buffer-r02-launcher.log",
+          "bytes": 2230075,
+          "allocated_bytes": 2232320,
+          "mtime_ns": 1793242071898421049
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v4-r02/restore/completed-speed-round-logs/speed-three-inflight-r01.log",
+          "relative": "closed-round-log-archive-v4-r02/restore/completed-speed-round-logs/speed-three-inflight-r01.log",
+          "bytes": 2225451,
+          "allocated_bytes": 2228224,
+          "mtime_ns": 1793238938152204513
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v5-r01/restore/completed-speed-round-logs/speed-source-buffer-r01.log",
+          "relative": "closed-round-log-archive-v5-r01/restore/completed-speed-round-logs/speed-source-buffer-r01.log",
+          "bytes": 2225386,
+          "allocated_bytes": 2228224,
+          "mtime_ns": 1793242067168246984
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/matrix-unit-r02/test_complete_raw_engine_matri1/runtime.json",
+          "relative": "matrix-unit-r02/test_complete_raw_engine_matri1/runtime.json",
+          "bytes": 1798236,
+          "allocated_bytes": 1802240,
+          "mtime_ns": 1793087837319926714
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/matrix-unit-r02/test_complete_raw_engine_matri0/runtime.json",
+          "relative": "matrix-unit-r02/test_complete_raw_engine_matri0/runtime.json",
+          "bytes": 1798236,
+          "allocated_bytes": 1802240,
+          "mtime_ns": 1793087836233828828
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3907957-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3907957-139545268789760-0-main.pstats",
+          "bytes": 1545688,
+          "allocated_bytes": 1548288,
+          "mtime_ns": 1793082719138081466
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908965-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908965-139545268789760-0-main.pstats",
+          "bytes": 1446126,
+          "allocated_bytes": 1449984,
+          "mtime_ns": 1793082648518770806
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908967-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908967-139545268789760-0-main.pstats",
+          "bytes": 1444800,
+          "allocated_bytes": 1445888,
+          "mtime_ns": 1793082648503484772
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908966-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908966-139545268789760-0-main.pstats",
+          "bytes": 1443579,
+          "allocated_bytes": 1445888,
+          "mtime_ns": 1793082648499484625
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908971-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908971-139545268789760-0-main.pstats",
+          "bytes": 1443243,
+          "allocated_bytes": 1445888,
+          "mtime_ns": 1793082648529485727
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908968-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908968-139545268789760-0-main.pstats",
+          "bytes": 1442345,
+          "allocated_bytes": 1445888,
+          "mtime_ns": 1793082648517485287
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908970-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908970-139545268789760-0-main.pstats",
+          "bytes": 1441640,
+          "allocated_bytes": 1441792,
+          "mtime_ns": 1793082648507484919
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908974-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908974-139545268789760-0-main.pstats",
+          "bytes": 1441467,
+          "allocated_bytes": 1441792,
+          "mtime_ns": 1793082648492484367
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu/3908972-139545268789760-0-main.pstats",
+          "relative": "full-profile-p75-r03-cpu/3908972-139545268789760-0-main.pstats",
+          "bytes": 1438968,
+          "allocated_bytes": 1441792,
+          "mtime_ns": 1793082648515485213
+        },
+        {
+          "path": "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02/pytest/test_daily_shard_with_formal_p0/panel_win0930_1030/shards/date=2024-01-02.parquet",
+          "relative": "cache-arrays-baseline-r02/pytest/test_daily_shard_with_formal_p0/panel_win0930_1030/shards/date=2024-01-02.parquet",
+          "bytes": 1436367,
+          "allocated_bytes": 1437696,
+          "mtime_ns": 1793251710150050688
+        }
+      ],
+      "top_children": [
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-verification-20261029",
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-d-20261029-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-c-20261029-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/v6-formal-b-20261029-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-speed-final-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-speed-batch-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/cpp-boundary-p75-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/lifecycle-constant-r01-readback-body.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-lifecycle-constant-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v8-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v8-r01-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/lifecycle-constant-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/lifecycle-closeout-r01-core.py",
+        "/tmp/wangly-szse-z3-speed-20261027/lifecycle-closeout-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-readback-r03-core.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-readback-r03-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-column-array-text-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-speed-r03-core.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-speed-r03-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-chain-r03-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-speed-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v7-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v7-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/structural-text-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/whole-column-identity-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-arrays-baseline-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-array-recovery-r03-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-array-chain-r03-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-array-recovery-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-array-chain-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-f40-input-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-allocator-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/column-array-text-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v7-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v7-r01-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/structural-text-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/whole-column-identity-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-payload-arrays-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/f40-input-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/f40-input-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/f40-passive-input-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v6-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v6-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v6-r01-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-cache-alias-000001-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-payload-alias-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache_payload_alias_diagnostic_r02.py",
+        "/tmp/wangly-szse-z3-speed-20261027/cache-payload-alias-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-window-identity-trigger-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/window-identity-trigger-speed-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v5-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/window-identity-trigger-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/window-identity-trigger-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v5-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v5-r01-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/response-trigger-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/exactness-null-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/window-input-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-source-buffer-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/source-buffer-speed-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/source-buffer-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/source-buffer-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v4-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/execution-array-linux-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/source-backlog-linux-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v4-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v4-r02-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/source-execution-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/source-backlog-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v4-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v4-r01-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/execution-array-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/source-backlog-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/context-recovery-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/three-inflight-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-three-inflight-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/three-inflight-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/three-inflight-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v3-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v3-r02-controller.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-log-archive-v3-r02-payload.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-quote-project-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/quote-project-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/quote-project-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/quote-project-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-000001-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/gc-diagnostic-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-v2-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/gc-diagnostic-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-arrays-sparse-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/arrays-sparse-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/arrays-sparse-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/arrays-sparse-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-urgency-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/sparse-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/sparse-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/summary-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/summary-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/urgency-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/urgency-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-context-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/context-speed-r02-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/context-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/context-speed-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/closed-round-log-archive-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sequence-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/sequence-linux-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/sequence-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-queue-reuse-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/queue-reuse-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/queue-reuse-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-early-extract-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/early-extraction-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/early-extract-readback-r01-coordinator.py",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-columnar-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/columnar-replay-linux-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-text-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-000001-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-text-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-summary-pytest-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-z3-d-reference-panel.parquet",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-retention-inventory-r01.json",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-duplicate-audits-r01.json",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-single-300164-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/sz8-pytest-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/native-sz8-e5-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r09",
+        "/tmp/wangly-szse-z3-speed-20261027/shared-depth-registration-unit-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r08",
+        "/tmp/wangly-szse-z3-speed-20261027/publication-barrier-unit-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/.object-reference.lock",
+        "/tmp/wangly-szse-z3-speed-20261027/publication-barrier-unit-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/compensated-matrix-unit-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-sz1-sz7-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/stock-matrix-unit-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/unified-unit-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-matrix-memory-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/memory-matrix-unit-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/matrix-unit-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r03-cpu",
+        "/tmp/wangly-szse-z3-speed-20261027/full-profile-p75-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/profile-tools-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-cpu-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/profile-000001-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-inventory-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/inventory-probe",
+        "/tmp/wangly-szse-z3-speed-20261027/baseline-readback",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-baseline-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-d-r04",
+        "/tmp/wangly-szse-z3-speed-20261027/profile-000001-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/speed-baseline-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-gate-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-d-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-c-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-b-r03",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-gate-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-d-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-c-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-b-r02",
+        "/tmp/wangly-szse-z3-speed-20261027/metrics-readback",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-gate-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-d-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-c-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/z3-b-r01",
+        "/tmp/wangly-szse-z3-speed-20261027/numba",
+        "/tmp/wangly-szse-z3-speed-20261027/pycache"
+      ]
+    },
+    "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z": {
+      "files": 159,
+      "bytes": 449891295,
+      "largest": [
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r10.log",
+          "relative": "controller-r10.log",
+          "bytes": 71463429,
+          "allocated_bytes": 71471104,
+          "mtime_ns": 1793392931720655203
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r10.log",
+          "relative": "run-r10.log",
+          "bytes": 71463271,
+          "allocated_bytes": 71471104,
+          "mtime_ns": 1793392927305289008
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r11.log",
+          "relative": "controller-r11.log",
+          "bytes": 56596361,
+          "allocated_bytes": 56602624,
+          "mtime_ns": 1793437713721675387
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11.log",
+          "relative": "run-r11.log",
+          "bytes": 56596203,
+          "allocated_bytes": 56602624,
+          "mtime_ns": 1793437713159478687
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r12.log",
+          "relative": "controller-r12.log",
+          "bytes": 41807876,
+          "allocated_bytes": 41816064,
+          "mtime_ns": 1793494682028105692
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/production-r12-guard.log",
+          "relative": "production-r12-guard.log",
+          "bytes": 41807718,
+          "allocated_bytes": 41811968,
+          "mtime_ns": 1793494594978052941
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08.log",
+          "relative": "controller-r08.log",
+          "bytes": 32334287,
+          "allocated_bytes": 32342016,
+          "mtime_ns": 1793324376235741856
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r08.log",
+          "relative": "run-r08.log",
+          "bytes": 32333214,
+          "allocated_bytes": 32337920,
+          "mtime_ns": 1793324353708329257
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r07.log",
+          "relative": "controller-r07.log",
+          "bytes": 17296959,
+          "allocated_bytes": 17301504,
+          "mtime_ns": 1793303751314536856
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r07.log",
+          "relative": "run-r07.log",
+          "bytes": 17295886,
+          "allocated_bytes": 17301504,
+          "mtime_ns": 1793303747535325031
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r02.log",
+          "relative": "controller-r02.log",
+          "bytes": 2573620,
+          "allocated_bytes": 2580480,
+          "mtime_ns": 1793292266140482804
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r02.log",
+          "relative": "run-r02.log",
+          "bytes": 2572547,
+          "allocated_bytes": 2580480,
+          "mtime_ns": 1793292262201536426
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/bounded-r12-journal.jsonl",
+          "relative": "bounded-r12-journal.jsonl",
+          "bytes": 702838,
+          "allocated_bytes": 708608,
+          "mtime_ns": 1793494679669174270
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r04.log",
+          "relative": "memory-recovery-controller-r04.log",
+          "bytes": 379520,
+          "allocated_bytes": 385024,
+          "mtime_ns": 1793445677956430355
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r04-guard.log",
+          "relative": "memory-recovery-r04-guard.log",
+          "bytes": 379352,
+          "allocated_bytes": 385024,
+          "mtime_ns": 1793445675610251867
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r02.log",
+          "relative": "memory-recovery-controller-r02.log",
+          "bytes": 373627,
+          "allocated_bytes": 380928,
+          "mtime_ns": 1793443458176947132
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r02-guard.log",
+          "relative": "memory-recovery-r02-guard.log",
+          "bytes": 373459,
+          "allocated_bytes": 380928,
+          "mtime_ns": 1793443448541221559
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-controller-r01.log",
+          "relative": "source-recovery-controller-r01.log",
+          "bytes": 368390,
+          "allocated_bytes": 368640,
+          "mtime_ns": 1793328367363908729
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01-guard.log",
+          "relative": "source-recovery-r01-guard.log",
+          "bytes": 368231,
+          "allocated_bytes": 368640,
+          "mtime_ns": 1793328357914422575
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r02-original-result.json",
+          "relative": "source-recovery-r02-original-result.json",
+          "bytes": 317873,
+          "allocated_bytes": 319488,
+          "mtime_ns": 1793328491463366950
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01-original-result.json",
+          "relative": "source-recovery-r01-original-result.json",
+          "bytes": 316242,
+          "allocated_bytes": 319488,
+          "mtime_ns": 1793328172386496667
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+          "relative": "input-preflight-r08.json",
+          "bytes": 275857,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793303799948902021
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r07.json",
+          "relative": "input-preflight-r07.json",
+          "bytes": 275856,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793293617240584116
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r04.json",
+          "relative": "input-preflight-r04.json",
+          "bytes": 275778,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793293050010784371
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r06.json",
+          "relative": "input-preflight-r06.json",
+          "bytes": 275778,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793293378503918629
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r03.json",
+          "relative": "input-preflight-r03.json",
+          "bytes": 275719,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793292885081482544
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight.json",
+          "relative": "input-preflight.json",
+          "bytes": 275538,
+          "allocated_bytes": 278528,
+          "mtime_ns": 1793290776930757278
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r03.py",
+          "relative": "recover_corrected344_source_day-memory-r03.py",
+          "bytes": 34591,
+          "allocated_bytes": 36864,
+          "mtime_ns": 1793443906710603485
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r02.py",
+          "relative": "recover_corrected344_source_day-memory-r02.py",
+          "bytes": 30319,
+          "allocated_bytes": 32768,
+          "mtime_ns": 1793442409496821723
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r01.py",
+          "relative": "recover_corrected344_source_day-memory-r01.py",
+          "bytes": 28450,
+          "allocated_bytes": 28672,
+          "mtime_ns": 1793441487602676829
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress.json",
+          "relative": "progress.json",
+          "bytes": 21327,
+          "allocated_bytes": 24576,
+          "mtime_ns": 1793494679537459805
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-memory-recovery.json",
+          "relative": "progress-before-memory-recovery.json",
+          "bytes": 17649,
+          "allocated_bytes": 20480,
+          "mtime_ns": 1793439266792270674
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-r12.json",
+          "relative": "progress-before-r12.json",
+          "bytes": 17649,
+          "allocated_bytes": 20480,
+          "mtime_ns": 1793445805716524412
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/__pycache__/resume_corrected344_bounded-r02.cpython-314.pyc",
+          "relative": "__pycache__/resume_corrected344_bounded-r02.cpython-314.pyc",
+          "bytes": 17209,
+          "allocated_bytes": 20480,
+          "mtime_ns": 1793444548052356063
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r03.json",
+          "relative": "memory-recovery-r03.json",
+          "bytes": 16803,
+          "allocated_bytes": 20480,
+          "mtime_ns": 1793444515888805165
+        }
+      ],
+      "top_children": [
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r03.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r06.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r10.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r03.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r11.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r03-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-memory-recovery.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/summary-profile-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r08.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r02-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r01-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r12.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r08-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r05-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-launch-r01.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r02.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-launch-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r07.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r07.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-r09.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r03.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r12.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r06.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r07.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/resume_corrected344_bounded-r02.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-r12.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-launch-r03.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r07-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r04-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r07.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r06.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r06-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r07-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r05-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r08-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r07.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r06-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r03-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r01-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/__pycache__",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-controller-r01-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r05.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r08.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r02-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/guard-runtime",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r03-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r04-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r01-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r08.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r04-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-controller-r01.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/production-r12-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-r02.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r01-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/summary-profile.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility-r07.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r02-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-r10.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r09-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r04-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r10-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r10.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r11-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-launch-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r01.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r04-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r10-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r04-original-result.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r08.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r03.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r03-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r05.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-launch-r01.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/production-r12-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r09.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r02-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r12-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-controller-r02-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01-original-result.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r01.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-controller-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r05.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/resume_corrected344_bounded-r01.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-controller-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/bounded-r12-journal.jsonl",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-launch-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r02-exit.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r06-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-launch-r04.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r01-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r06.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r02-original-result.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r11.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/recover_corrected344_source_day-memory-r01.py",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r02.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r02-original-result.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r02-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight-r06.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/input-preflight.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r06.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/source-recovery-r01-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r03.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r03-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r01-guard.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-controller-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r08.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-recovery-r03-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch-r09.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r09-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/selected-execution-compatibility.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/memory-admission-r01.json",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare-r07-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r09.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/prepare.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r10.log",
+        "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/progress-before-r11.json"
+      ]
+    },
+    "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z": {
+      "files": 58,
+      "bytes": 238256497,
+      "largest": [
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r05.log",
+          "relative": "controller-production-r05.log",
+          "bytes": 113022950,
+          "allocated_bytes": 113029120,
+          "mtime_ns": 1792987415973085096
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r05.log",
+          "relative": "production-r05.log",
+          "bytes": 113022201,
+          "allocated_bytes": 113029120,
+          "mtime_ns": 1792987412699518844
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-resume-r02.log",
+          "relative": "controller-resume-r02.log",
+          "bytes": 2575549,
+          "allocated_bytes": 2580480,
+          "mtime_ns": 1792859680140077320
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-resume-r02.log",
+          "relative": "production-resume-r02.log",
+          "bytes": 2575383,
+          "allocated_bytes": 2580480,
+          "mtime_ns": 1792859678373159650
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r04.log",
+          "relative": "controller-production-r04.log",
+          "bytes": 2209693,
+          "allocated_bytes": 2215936,
+          "mtime_ns": 1792864581424827203
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r04.log",
+          "relative": "production-r04.log",
+          "bytes": 2208944,
+          "allocated_bytes": 2215936,
+          "mtime_ns": 1792864579773879733
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r03.log",
+          "relative": "controller-production-r03.log",
+          "bytes": 738087,
+          "allocated_bytes": 745472,
+          "mtime_ns": 1792861528753394063
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r03.log",
+          "relative": "production-r03.log",
+          "bytes": 737338,
+          "allocated_bytes": 745472,
+          "mtime_ns": 1792861526949520105
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller.log",
+          "relative": "controller.log",
+          "bytes": 369746,
+          "allocated_bytes": 376832,
+          "mtime_ns": 1792857419537462562
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production.log",
+          "relative": "production.log",
+          "bytes": 368997,
+          "allocated_bytes": 376832,
+          "mtime_ns": 1792857418287097293
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-f0bd98dfb2bb0e055b2166c7cd0f6859b450c230.json",
+          "relative": "input-preflight-f0bd98dfb2bb0e055b2166c7cd0f6859b450c230.json",
+          "bytes": 84539,
+          "allocated_bytes": 86016,
+          "mtime_ns": 1792860671867580001
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-ef49545f6f200d42c8b881ec03e6a0a92500bbeb.json",
+          "relative": "input-preflight-ef49545f6f200d42c8b881ec03e6a0a92500bbeb.json",
+          "bytes": 84539,
+          "allocated_bytes": 86016,
+          "mtime_ns": 1792862606526528233
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-5fe63b58b5b1652d4394b97fe504831686657f99.json",
+          "relative": "input-preflight-5fe63b58b5b1652d4394b97fe504831686657f99.json",
+          "bytes": 84539,
+          "allocated_bytes": 86016,
+          "mtime_ns": 1792867106474448583
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight.json",
+          "relative": "input-preflight.json",
+          "bytes": 84539,
+          "allocated_bytes": 86016,
+          "mtime_ns": 1792857015241663825
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/factor-computation-z0-final.json",
+          "relative": "factor-computation-z0-final.json",
+          "bytes": 30434,
+          "allocated_bytes": 32768,
+          "mtime_ns": 1792987785678336746
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/artifact-inventory-probe.log",
+          "relative": "artifact-inventory-probe.log",
+          "bytes": 12424,
+          "allocated_bytes": 16384,
+          "mtime_ns": 1792865384135470801
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/factor-computation-z0-stop.json",
+          "relative": "factor-computation-z0-stop.json",
+          "bytes": 12198,
+          "allocated_bytes": 12288,
+          "mtime_ns": 1792987412768521383
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-client-probe.log",
+          "relative": "inventory-client-probe.log",
+          "bytes": 8930,
+          "allocated_bytes": 12288,
+          "mtime_ns": 1792862204154460485
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/progress.json",
+          "relative": "progress.json",
+          "bytes": 7320,
+          "allocated_bytes": 8192,
+          "mtime_ns": 1792987378398006776
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-small-pages.log",
+          "relative": "inventory-small-pages.log",
+          "bytes": 5919,
+          "allocated_bytes": 8192,
+          "mtime_ns": 1792862353277951660
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-prefix-probe.log",
+          "relative": "inventory-prefix-probe.log",
+          "bytes": 2969,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792861793361331989
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/guard-runtime/trading-events/guard-corrected344-production-48471488.scope.jsonl",
+          "relative": "guard-runtime/trading-events/guard-corrected344-production-48471488.scope.jsonl",
+          "bytes": 1795,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792978500770656221
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/named-head-probe.log",
+          "relative": "named-head-probe.log",
+          "bytes": 992,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792866439520289571
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/storage-probe.log",
+          "relative": "storage-probe.log",
+          "bytes": 536,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792857538680512920
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/attempt-bootstrap.json",
+          "relative": "attempt-bootstrap.json",
+          "bytes": 484,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792866436037385882
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight.log",
+          "relative": "preflight.log",
+          "bytes": 429,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792857015241663825
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r05.log",
+          "relative": "preflight-production-r05.log",
+          "bytes": 429,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792867106474816501
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r04.log",
+          "relative": "preflight-production-r04.log",
+          "bytes": 429,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792862606526528233
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r03.log",
+          "relative": "preflight-production-r03.log",
+          "bytes": 429,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792860671868047592
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/continuation-check.log",
+          "relative": "continuation-check.log",
+          "bytes": 226,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792860663189728439
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/pagination-check.log",
+          "relative": "pagination-check.log",
+          "bytes": 226,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792862585379498336
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/resource-check.log",
+          "relative": "resource-check.log",
+          "bytes": 212,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792857008579070572
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/head-tests.log",
+          "relative": "head-tests.log",
+          "bytes": 210,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792867084373003717
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/continuation-check-guard.path",
+          "relative": "continuation-check-guard.path",
+          "bytes": 156,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792860664072601334
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/pagination-check-guard.path",
+          "relative": "pagination-check-guard.path",
+          "bytes": 156,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1792862589135619577
+        }
+      ],
+      "top_children": [
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller.pid",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-client-probe.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/storage-probe-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-f0bd98dfb2bb0e055b2166c7cd0f6859b450c230.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-small-pages.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-small-pages-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/resource-check-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-ef49545f6f200d42c8b881ec03e6a0a92500bbeb.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/continuation-check.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/factor-computation-z0-stop.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r05.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r05.pid",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r03-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight-5fe63b58b5b1652d4394b97fe504831686657f99.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r05-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/artifact-inventory-probe.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/head-tests.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-resume-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/guard-runtime",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r05.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/storage-probe.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/pagination-check.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/continuation-check-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-prefix-probe.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-resume-r02.pid",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r03.pid",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r05-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r04.pid",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r04-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-resume-r02-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/attempt-bootstrap.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/resource-check.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/head-tests-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/factor-computation-z0-final.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/artifact-inventory-probe-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r05.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r03-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-prefix-probe-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/named-head-probe.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-resume-r02.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/inventory-client-probe-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/input-preflight.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/named-head-probe-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/pagination-check-guard.path",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/progress.json",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r04.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/preflight-production-r03.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production.log",
+        "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r04.log"
+      ]
+    },
+    "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029": {
+      "files": 10,
+      "bytes": 71849688,
+      "largest": [
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/legacy-hot-plan.json",
+          "relative": "legacy-hot-plan.json",
+          "bytes": 50462047,
+          "allocated_bytes": 50466816,
+          "mtime_ns": 1793284443728765935
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/historical-cache-plan.json",
+          "relative": "historical-cache-plan.json",
+          "bytes": 17730755,
+          "allocated_bytes": 17731584,
+          "mtime_ns": 1793284895457064278
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/ide-plan.json",
+          "relative": "ide-plan.json",
+          "bytes": 3532975,
+          "allocated_bytes": 3534848,
+          "mtime_ns": 1793283574704494012
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/pytest-residue-plan.json",
+          "relative": "pytest-residue-plan.json",
+          "bytes": 81518,
+          "allocated_bytes": 81920,
+          "mtime_ns": 1793285250081106242
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/legacy-hot-receipt.json",
+          "relative": "legacy-hot-receipt.json",
+          "bytes": 24175,
+          "allocated_bytes": 24576,
+          "mtime_ns": 1793284831780230093
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/final-receipt.json",
+          "relative": "final-receipt.json",
+          "bytes": 8719,
+          "allocated_bytes": 12288,
+          "mtime_ns": 1793285385056594454
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/runtime-check.json",
+          "relative": "runtime-check.json",
+          "bytes": 3970,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1793285250631362389
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/historical-cache-receipt.json",
+          "relative": "historical-cache-receipt.json",
+          "bytes": 2412,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1793285022278888807
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/ide-receipt.json",
+          "relative": "ide-receipt.json",
+          "bytes": 1996,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1793283667013526708
+        },
+        {
+          "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/probe-plan.json",
+          "relative": "probe-plan.json",
+          "bytes": 1121,
+          "allocated_bytes": 4096,
+          "mtime_ns": 1793285116415592445
+        }
+      ],
+      "top_children": [
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/ide-plan.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/pytest-residue-plan.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/legacy-hot-receipt.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/final-receipt.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/historical-cache-plan.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/probe-plan.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/ide-receipt.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/runtime-check.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/historical-cache-receipt.json",
+        "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/legacy-hot-plan.json"
+      ]
+    }
+  }
+}

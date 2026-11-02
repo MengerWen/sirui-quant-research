@@ -1,0 +1,1130 @@
+{
+  "account": "wenjie",
+  "epoch": 1793609849.5603297,
+  "inventories": {
+    "outputs/sirui/sse-calibration-speed-20261025/": {
+      "complete": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.687457898631692,
+      "objects": 133,
+      "logical_bytes": 342742823,
+      "groups": {
+        "p75-r19/f40-facts.tar.zst": 192938420,
+        "p75-r19/supports.npz": 55383157,
+        "p75-r19/summary.json": 14507794,
+        "p75-r20/summary.json": 14507134,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-3.npz": 6345943,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-5.npz": 6210407,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-6.npz": 6097319,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-2.npz": 6009554,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-1.npz": 5927228,
+        "small-r01/f40-facts.tar.zst": 4927321,
+        "verified-equity-clock-cache/equity-2026-06-30-channel-4.npz": 3336128,
+        "2026-10-25-final-performance-evidence.json": 2006580,
+        "small-r01/summary.json": 1950327,
+        "p75-r12/retirement.json": 1872548,
+        "p75-r12/retirement-prepared.json": 1872397,
+        "p75-r17/retirement.json": 1855222,
+        "p75-r17/retirement-prepared.json": 1855071,
+        "p75-r15/retirement.json": 1853754,
+        "p75-r16/retirement.json": 1853604,
+        "p75-r15/retirement-prepared.json": 1853603,
+        "p75-r16/retirement-prepared.json": 1853453,
+        "p75-r13/retirement.json": 1851757,
+        "p75-r13/retirement-prepared.json": 1851606,
+        "small-r01/supports.npz": 1092402,
+        "p75-r11/retirement.json": 73083,
+        "p75-r10/retirement.json": 73073,
+        "p75-r11/retirement-prepared.json": 72984,
+        "p75-r10/retirement-prepared.json": 72974,
+        "p75-r09/retirement.json": 72870,
+        "p75-r07/retirement.json": 72860,
+        "p75-r08/retirement.json": 72813,
+        "p75-r06/retirement.json": 72784,
+        "p75-r09/retirement-prepared.json": 72771,
+        "p75-r07/retirement-prepared.json": 72761,
+        "p75-r08/retirement-prepared.json": 72714,
+        "p75-r04/retirement.json": 72702,
+        "p75-r03/retirement.json": 72699,
+        "p75-r05/retirement.json": 72693,
+        "p75-r06/retirement-prepared.json": 72685,
+        "p75-r04/retirement-prepared.json": 72603,
+        "p75-r03/retirement-prepared.json": 72600,
+        "p75-r05/retirement-prepared.json": 72594,
+        "p75-r01/retirement.json": 72499,
+        "p75-r02/retirement.json": 72494,
+        "p75-r01/retirement-prepared.json": 72400
+      },
+      "largest": [
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/f40-facts.tar.zst",
+          "bytes": 192938420,
+          "etag": "52853df81e82628ba8d6855d02759f2b",
+          "modified": "2026-10-25T03:10:03.399+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/supports.npz",
+          "bytes": 55383157,
+          "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+          "modified": "2026-10-25T03:09:59.115+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+          "bytes": 14507794,
+          "etag": "3d651a42a6237f6575e7b214624a9bf8",
+          "modified": "2026-10-25T03:10:16.675+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+          "bytes": 14507134,
+          "etag": "9c13bd2c0f0394e7ea16a004d443f142",
+          "modified": "2026-10-25T03:13:36.461+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-3.npz",
+          "bytes": 6345943,
+          "etag": "c01a6ab9b55001507be396e8185f41a4",
+          "modified": "2026-10-25T03:17:02.68+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-5.npz",
+          "bytes": 6210407,
+          "etag": "7b2633dca268e4e09dad8bf31c3a850f",
+          "modified": "2026-10-25T03:17:05.45+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-6.npz",
+          "bytes": 6097319,
+          "etag": "18485e57ab148a851595004717ae241d",
+          "modified": "2026-10-25T03:17:06.59+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-2.npz",
+          "bytes": 6009554,
+          "etag": "f2580d6a3de0b2b81458fade4fb2762e",
+          "modified": "2026-10-25T03:17:00.237+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-1.npz",
+          "bytes": 5927228,
+          "etag": "d846d4014c31ae17563558d6e005f967",
+          "modified": "2026-10-25T03:16:58.694+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/f40-facts.tar.zst",
+          "bytes": 4927321,
+          "etag": "bea3d73768b6c079778321862e1fcf08",
+          "modified": "2026-10-25T00:09:14.056+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-4.npz",
+          "bytes": 3336128,
+          "etag": "635e7f800b2cb15cc80281d96063ec51",
+          "modified": "2026-10-25T03:17:03.818+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/2026-10-25-final-performance-evidence.json",
+          "bytes": 2006580,
+          "etag": "66e371d9b1e522735cfbfbfdfa97db23",
+          "modified": "2026-10-25T03:20:16.696+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/summary.json",
+          "bytes": 1950327,
+          "etag": "8e4ddd76b335149c78a7fed54364f75e",
+          "modified": "2026-10-25T00:09:15.843+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/retirement.json",
+          "bytes": 1872548,
+          "etag": "3bf73a47399b5a5894c3b44828dc0093",
+          "modified": "2026-10-25T03:06:20.21+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/retirement-prepared.json",
+          "bytes": 1872397,
+          "etag": "0bd22de5fa6b641e62d781f2a9416de2",
+          "modified": "2026-10-25T03:05:25.136+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/retirement.json",
+          "bytes": 1855222,
+          "etag": "05e613575b876a71099a3f4a8056ed15",
+          "modified": "2026-10-25T03:06:25.83+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/retirement-prepared.json",
+          "bytes": 1855071,
+          "etag": "07745636262e27d7738c753333cf99ff",
+          "modified": "2026-10-25T03:05:39.508+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/retirement.json",
+          "bytes": 1853754,
+          "etag": "e8e903072ee59063124d5000e8b948e6",
+          "modified": "2026-10-25T03:06:23.816+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/retirement.json",
+          "bytes": 1853604,
+          "etag": "e00badcd3ce9a0f6848e2c7e0e689569",
+          "modified": "2026-10-25T03:06:25.008+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/retirement-prepared.json",
+          "bytes": 1853603,
+          "etag": "d68f6f1e0edc43c6640c304f28394dcf",
+          "modified": "2026-10-25T03:05:34.238+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/retirement-prepared.json",
+          "bytes": 1853453,
+          "etag": "deacdd57c0109b8d068ccb305663221b",
+          "modified": "2026-10-25T03:05:36.976+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/retirement.json",
+          "bytes": 1851757,
+          "etag": "222e478ffa2e0f672eb4dbc9adf87dc3",
+          "modified": "2026-10-25T03:06:22.069+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/retirement-prepared.json",
+          "bytes": 1851606,
+          "etag": "70ddde364d8e7390d9cdd89de21e1c1a",
+          "modified": "2026-10-25T03:05:29.729+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/supports.npz",
+          "bytes": 1092402,
+          "etag": "edfe0b0c06d0d9174ee1cb922f17db27",
+          "modified": "2026-10-25T00:09:12.85+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/retirement.json",
+          "bytes": 73083,
+          "etag": "a92297d4e28c6b213246e89499147c4c",
+          "modified": "2026-10-25T02:02:33.005+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/retirement.json",
+          "bytes": 73073,
+          "etag": "ba4734521da688b0e062d2af26d51c38",
+          "modified": "2026-10-25T02:02:31.279+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/retirement-prepared.json",
+          "bytes": 72984,
+          "etag": "8a59dce160e6ee735844ea379d742485",
+          "modified": "2026-10-25T02:00:00.451+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/retirement-prepared.json",
+          "bytes": 72974,
+          "etag": "232b85a079968e26a3e769cfe5b0c128",
+          "modified": "2026-10-25T01:59:59.561+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/retirement.json",
+          "bytes": 72870,
+          "etag": "1a8d255d40044ae6874e1ab10627e8fb",
+          "modified": "2026-10-25T02:02:30.437+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/retirement.json",
+          "bytes": 72860,
+          "etag": "22b65f1dff5f319f64d430fe1dca8779",
+          "modified": "2026-10-25T01:23:14.003+08:00"
+        }
+      ],
+      "rows": [
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/2026-10-25-final-performance-evidence.json",
+          "bytes": 2006580,
+          "etag": "66e371d9b1e522735cfbfbfdfa97db23",
+          "modified": "2026-10-25T03:20:16.696+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/2026-10-25-unused-work-cleanup-prepared.json",
+          "bytes": 29504,
+          "etag": "32314f21f2f086ccdc0b5c88f81823b4",
+          "modified": "2026-10-25T03:17:08.462+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/2026-10-25-unused-work-cleanup.json",
+          "bytes": 29627,
+          "etag": "8525b1853ff0821bf14483450d854cfb",
+          "modified": "2026-10-25T03:19:06.623+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r01/closeout.json",
+          "bytes": 23589,
+          "etag": "41851872c77c73c4c74bff037cad02a1",
+          "modified": "2026-10-25T00:14:36.317+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r01/complete-timing.json",
+          "bytes": 268,
+          "etag": "0a91c60235d33a046c4c075e8c2672ad",
+          "modified": "2026-10-25T00:14:46.28+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r01/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "24405c828e6c044b860bfad82e56ab59",
+          "modified": "2026-10-25T00:14:45.63+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r01/retirement-prepared.json",
+          "bytes": 72400,
+          "etag": "0a65c5151d5ae3bc62c5bd6724b353fd",
+          "modified": "2026-10-25T01:09:13.983+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r01/retirement.json",
+          "bytes": 72499,
+          "etag": "5c1b37831f83f38885af44995cde3c3f",
+          "modified": "2026-10-25T01:10:13.998+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r02/closeout.json",
+          "bytes": 23588,
+          "etag": "4bd86bb5fa7f206425f526a8c0677a52",
+          "modified": "2026-10-25T00:20:00.389+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r02/complete-timing.json",
+          "bytes": 267,
+          "etag": "1c56948ea02155f7ea805c715608cea4",
+          "modified": "2026-10-25T00:20:08.621+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r02/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "8d84fd4d478a0fb5d80ef928ed2ff15a",
+          "modified": "2026-10-25T00:20:08.429+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r02/retirement-prepared.json",
+          "bytes": 72395,
+          "etag": "343add40234f53e74a967d1e730a379c",
+          "modified": "2026-10-25T01:09:17.121+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r02/retirement.json",
+          "bytes": 72494,
+          "etag": "5f7e78ce52e625459c4cf474b606c3a3",
+          "modified": "2026-10-25T01:10:15.242+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r03/closeout.json",
+          "bytes": 23587,
+          "etag": "e0d3e1a143e1bf05feefee318bfdf91a",
+          "modified": "2026-10-25T00:30:29.695+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r03/complete-timing.json",
+          "bytes": 268,
+          "etag": "b4eeeb6db8c13cea59dba5c4c7e8b4c2",
+          "modified": "2026-10-25T00:30:39.963+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r03/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "008d380b651919e291d9b32106672352",
+          "modified": "2026-10-25T00:30:38.967+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r03/retirement-prepared.json",
+          "bytes": 72600,
+          "etag": "60a7e00e6f6a9cc38223b425985c6d18",
+          "modified": "2026-10-25T01:09:20.875+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r03/retirement.json",
+          "bytes": 72699,
+          "etag": "9529f82eed8d6d6a4a53526ec466e7fd",
+          "modified": "2026-10-25T01:10:16.256+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r04/closeout.json",
+          "bytes": 23589,
+          "etag": "4a6319f40571466b29e4ab290769df3f",
+          "modified": "2026-10-25T00:39:54.503+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r04/complete-timing.json",
+          "bytes": 268,
+          "etag": "fd1216d0d0938804a6225eb4d1e84575",
+          "modified": "2026-10-25T00:40:06.28+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r04/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "51499bc5eded63a98a1f36e646bb90e9",
+          "modified": "2026-10-25T00:40:04.896+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r04/retirement-prepared.json",
+          "bytes": 72603,
+          "etag": "b14d5a8bc626858c80e390946eaa43b3",
+          "modified": "2026-10-25T01:09:24.956+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r04/retirement.json",
+          "bytes": 72702,
+          "etag": "197fb376cd16a69db46af8fca53e93e2",
+          "modified": "2026-10-25T01:10:16.579+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r05/closeout.json",
+          "bytes": 23588,
+          "etag": "fd78435f38b5e3808ee8943b78daf661",
+          "modified": "2026-10-25T00:45:15.518+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r05/complete-timing.json",
+          "bytes": 267,
+          "etag": "0385510ba5bbdeb622a8d7089871ba88",
+          "modified": "2026-10-25T00:45:27.669+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r05/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "48cad9863dfe8287c9e0f4c1eb8e18a6",
+          "modified": "2026-10-25T00:45:26.848+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r05/retirement-prepared.json",
+          "bytes": 72594,
+          "etag": "a880fb13c872f28708496d57eeb3563a",
+          "modified": "2026-10-25T01:09:27.326+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r05/retirement.json",
+          "bytes": 72693,
+          "etag": "70b552c391de4ac5af9c3315ce4154b1",
+          "modified": "2026-10-25T01:10:16.869+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r06/closeout.json",
+          "bytes": 23588,
+          "etag": "2234bd1ae83690873d62138a6e20ecf3",
+          "modified": "2026-10-25T00:58:25.181+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r06/complete-timing.json",
+          "bytes": 268,
+          "etag": "c3744d406c6236ad9bc03303bb7d9bbf",
+          "modified": "2026-10-25T00:58:39.127+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r06/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "5764f524fb221d9b0add9be409ccbfcf",
+          "modified": "2026-10-25T00:58:34.209+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r06/retirement-prepared.json",
+          "bytes": 72685,
+          "etag": "134f4ae0d7d7d541f8eb8899cdd9340f",
+          "modified": "2026-10-25T01:59:55.607+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r06/retirement.json",
+          "bytes": 72784,
+          "etag": "a84e60116783515bf9c3f52412b274f4",
+          "modified": "2026-10-25T02:02:29.512+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/closeout.json",
+          "bytes": 23589,
+          "etag": "9055823b6a7b10ca0522726fc6c52ceb",
+          "modified": "2026-10-25T01:14:29.151+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/complete-timing.json",
+          "bytes": 267,
+          "etag": "048529835486ec9ea4e3e50df98bb61c",
+          "modified": "2026-10-25T01:14:38.717+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/persistent-restore.json",
+          "bytes": 23504,
+          "etag": "fb8765dc223a54c3795bf1916fee1552",
+          "modified": "2026-10-25T01:14:38.231+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/retirement-prepared.json",
+          "bytes": 72761,
+          "etag": "5dd6ddbe87a6386ff1635f60bc460d9f",
+          "modified": "2026-10-25T01:22:51.634+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r07/retirement.json",
+          "bytes": 72860,
+          "etag": "22b65f1dff5f319f64d430fe1dca8779",
+          "modified": "2026-10-25T01:23:14.003+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r08/closeout.json",
+          "bytes": 23683,
+          "etag": "8120b5a97e05626fd323568fa9d09cb2",
+          "modified": "2026-10-25T01:27:08.192+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r08/complete-timing.json",
+          "bytes": 267,
+          "etag": "2a4e734d6f8cc7b41987f6ba289ca14d",
+          "modified": "2026-10-25T01:27:18.629+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r08/persistent-restore.json",
+          "bytes": 23598,
+          "etag": "f784db6d59059252eecca18854c1851d",
+          "modified": "2026-10-25T01:27:18.026+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r08/retirement-prepared.json",
+          "bytes": 72714,
+          "etag": "62c645d1376913c6ea3f4f96fe0e624b",
+          "modified": "2026-10-25T01:59:57.273+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r08/retirement.json",
+          "bytes": 72813,
+          "etag": "bb4847a9fbfface5816f0d4b525b84eb",
+          "modified": "2026-10-25T02:02:29.948+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/closeout.json",
+          "bytes": 23683,
+          "etag": "99ec8c6f94a167cfe9a9e5a79eddea34",
+          "modified": "2026-10-25T01:34:48.347+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/complete-timing.json",
+          "bytes": 267,
+          "etag": "f33ecedbc9eaf57ac883ea54ceeb9ef9",
+          "modified": "2026-10-25T01:34:59.913+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/persistent-restore.json",
+          "bytes": 23598,
+          "etag": "c5bbb5a899a24765ac4a7b73bc0147f0",
+          "modified": "2026-10-25T01:36:19+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/retirement-prepared.json",
+          "bytes": 72771,
+          "etag": "e2e63fe20f4f44bce73b258041797fb8",
+          "modified": "2026-10-25T01:59:58.388+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r09/retirement.json",
+          "bytes": 72870,
+          "etag": "1a8d255d40044ae6874e1ab10627e8fb",
+          "modified": "2026-10-25T02:02:30.437+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/closeout.json",
+          "bytes": 23682,
+          "etag": "a76b8eca4bed9ca14a92cc2bdaab88aa",
+          "modified": "2026-10-25T01:39:53.628+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/complete-timing.json",
+          "bytes": 269,
+          "etag": "a3b3b2594e860d16bb6110a0bab67b5e",
+          "modified": "2026-10-25T01:40:04.249+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/persistent-restore.json",
+          "bytes": 23598,
+          "etag": "aa53b49fe14bba12c8ba04a2c6cfcc44",
+          "modified": "2026-10-25T01:40:03.722+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/retirement-prepared.json",
+          "bytes": 72974,
+          "etag": "232b85a079968e26a3e769cfe5b0c128",
+          "modified": "2026-10-25T01:59:59.561+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r10/retirement.json",
+          "bytes": 73073,
+          "etag": "ba4734521da688b0e062d2af26d51c38",
+          "modified": "2026-10-25T02:02:31.279+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/closeout.json",
+          "bytes": 23682,
+          "etag": "0d51890f03d6d921ed87f11bcb9bb501",
+          "modified": "2026-10-25T01:45:36.19+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/complete-timing.json",
+          "bytes": 269,
+          "etag": "65cede5b78b14b452130c8fcbe25cba1",
+          "modified": "2026-10-25T01:45:48.316+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/persistent-restore-serial.json",
+          "bytes": 23625,
+          "etag": "7525e99b9bd28c8ab3c902933a6f9516",
+          "modified": "2026-10-25T01:50:02.847+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/persistent-restore.json",
+          "bytes": 24230,
+          "etag": "6bd670c5f7077baf16de94cc4b1192c5",
+          "modified": "2026-10-25T01:50:07.052+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/retirement-prepared.json",
+          "bytes": 72984,
+          "etag": "8a59dce160e6ee735844ea379d742485",
+          "modified": "2026-10-25T02:00:00.451+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r11/retirement.json",
+          "bytes": 73083,
+          "etag": "a92297d4e28c6b213246e89499147c4c",
+          "modified": "2026-10-25T02:02:33.005+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/closeout.json",
+          "bytes": 23683,
+          "etag": "5512ee6e49c8088a242ed9d05f516420",
+          "modified": "2026-10-25T01:56:24.979+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/complete-timing.json",
+          "bytes": 269,
+          "etag": "47a48b80477e73c511804d28b85391a7",
+          "modified": "2026-10-25T01:56:28.294+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/persistent-restore.json",
+          "bytes": 24241,
+          "etag": "77bc132cc8bc0d7da0afaa5890f51763",
+          "modified": "2026-10-25T01:56:27.783+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/retirement-prepared.json",
+          "bytes": 1872397,
+          "etag": "0bd22de5fa6b641e62d781f2a9416de2",
+          "modified": "2026-10-25T03:05:25.136+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r12/retirement.json",
+          "bytes": 1872548,
+          "etag": "3bf73a47399b5a5894c3b44828dc0093",
+          "modified": "2026-10-25T03:06:20.21+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 61378,
+          "etag": "8c158c8d5d256ff39cefdc6f3140d00d",
+          "modified": "2026-10-25T02:06:29.965+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/cleanup/cleanup/2026-06-30.json",
+          "bytes": 146,
+          "etag": "2f8086c5360b6c1985630687ed987465",
+          "modified": "2026-10-25T02:06:30.396+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/closeout.json",
+          "bytes": 1522,
+          "etag": "87a289dc5109d0840eb66c9194923650",
+          "modified": "2026-10-25T02:06:30.68+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/complete-timing.json",
+          "bytes": 268,
+          "etag": "2750f2a097be88cf0a456ad39e7ed997",
+          "modified": "2026-10-25T02:06:53.539+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/persistent-restore.json",
+          "bytes": 2077,
+          "etag": "4276475027f86b634c58e5ded37b53d2",
+          "modified": "2026-10-25T02:06:46.667+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/retirement-prepared.json",
+          "bytes": 1851606,
+          "etag": "70ddde364d8e7390d9cdd89de21e1c1a",
+          "modified": "2026-10-25T03:05:29.729+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r13/retirement.json",
+          "bytes": 1851757,
+          "etag": "222e478ffa2e0f672eb4dbc9adf87dc3",
+          "modified": "2026-10-25T03:06:22.069+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 61377,
+          "etag": "a5211450497457b857d9d2053067500a",
+          "modified": "2026-10-25T02:17:30.653+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/cleanup/cleanup/2026-06-30.json",
+          "bytes": 145,
+          "etag": "26a640f48020676a46b801f9f58793d2",
+          "modified": "2026-10-25T02:17:31.234+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/closeout.json",
+          "bytes": 3261,
+          "etag": "4dc6c81726236eded9b97868f5878253",
+          "modified": "2026-10-25T02:17:31.819+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/complete-timing.json",
+          "bytes": 2678,
+          "etag": "c4013a422d488d94798f576acf57268d",
+          "modified": "2026-10-25T02:17:35.053+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/persistent-restore.json",
+          "bytes": 2079,
+          "etag": "f42d459c8476544f3fa062ab0870db3a",
+          "modified": "2026-10-25T02:17:34.88+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/retirement-prepared.json",
+          "bytes": 17547,
+          "etag": "7cfacb146599605ef7902d16c9071ce8",
+          "modified": "2026-10-25T03:14:48.21+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r14/retirement.json",
+          "bytes": 17698,
+          "etag": "6372fcb405f6bd6e8c2bb9194e6ebce7",
+          "modified": "2026-10-25T03:16:55.651+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 61377,
+          "etag": "ec731ba33f9f8e80f84675e8fbb2a8e4",
+          "modified": "2026-10-25T02:25:30.744+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/cleanup/cleanup/2026-06-30.json",
+          "bytes": 145,
+          "etag": "26a640f48020676a46b801f9f58793d2",
+          "modified": "2026-10-25T02:25:31.391+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/closeout.json",
+          "bytes": 3262,
+          "etag": "7f95b4bd52837c196d340c0582f84ee8",
+          "modified": "2026-10-25T02:25:31.976+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/complete-timing.json",
+          "bytes": 2676,
+          "etag": "1e219eacf0f4a30c27fbfa885258a429",
+          "modified": "2026-10-25T02:25:36.914+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/persistent-restore.json",
+          "bytes": 2077,
+          "etag": "34e2da84aa5ad9a28351ccd2a25cc808",
+          "modified": "2026-10-25T02:25:36.71+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/retirement-prepared.json",
+          "bytes": 1853603,
+          "etag": "d68f6f1e0edc43c6640c304f28394dcf",
+          "modified": "2026-10-25T03:05:34.238+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r15/retirement.json",
+          "bytes": 1853754,
+          "etag": "e8e903072ee59063124d5000e8b948e6",
+          "modified": "2026-10-25T03:06:23.816+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 61377,
+          "etag": "7c3298ab5a70d1901da488a493f98fa6",
+          "modified": "2026-10-25T02:47:57.525+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/cleanup/cleanup/2026-06-30.json",
+          "bytes": 145,
+          "etag": "26a640f48020676a46b801f9f58793d2",
+          "modified": "2026-10-25T02:47:57.898+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/closeout.json",
+          "bytes": 3263,
+          "etag": "a2c1c93d171d5a09b92a8a7a6f67c242",
+          "modified": "2026-10-25T02:48:00.833+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/complete-timing.json",
+          "bytes": 2675,
+          "etag": "6275b69e531bb1bd9d1c056a5da9ea8b",
+          "modified": "2026-10-25T02:48:12.649+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/persistent-restore.json",
+          "bytes": 2079,
+          "etag": "4358b25c82b7ab901d2fd48b53bc3263",
+          "modified": "2026-10-25T02:48:11.854+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/retirement-prepared.json",
+          "bytes": 1853453,
+          "etag": "deacdd57c0109b8d068ccb305663221b",
+          "modified": "2026-10-25T03:05:36.976+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r16/retirement.json",
+          "bytes": 1853604,
+          "etag": "e00badcd3ce9a0f6848e2c7e0e689569",
+          "modified": "2026-10-25T03:06:25.008+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 51600,
+          "etag": "9b02ed98ef9678d749a562009f8af842",
+          "modified": "2026-10-25T02:52:59.086+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/cleanup/cleanup/2026-06-30.json",
+          "bytes": 128,
+          "etag": "1b51bfa8b8b813091042c359a945eab4",
+          "modified": "2026-10-25T02:52:59.67+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/complete-timing.json",
+          "bytes": 4426,
+          "etag": "1949e0e1f126ebaff2d8ce7eae501e4f",
+          "modified": "2026-10-25T02:53:05.585+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/retirement-prepared.json",
+          "bytes": 1855071,
+          "etag": "07745636262e27d7738c753333cf99ff",
+          "modified": "2026-10-25T03:05:39.508+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r17/retirement.json",
+          "bytes": 1855222,
+          "etag": "05e613575b876a71099a3f4a8056ed15",
+          "modified": "2026-10-25T03:06:25.83+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r18/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 51600,
+          "etag": "ff0299385b9b7609239f537f31db1e64",
+          "modified": "2026-10-25T03:04:03.613+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r18/cleanup/cleanup/2026-06-30.json",
+          "bytes": 128,
+          "etag": "1b51bfa8b8b813091042c359a945eab4",
+          "modified": "2026-10-25T03:04:05.911+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r18/complete-timing.json",
+          "bytes": 4424,
+          "etag": "14db393eeb5006aa87a536b98c502616",
+          "modified": "2026-10-25T03:04:09.032+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r18/retirement-prepared.json",
+          "bytes": 19005,
+          "etag": "05b4ae1a9f087678eb23e4e4a090cb79",
+          "modified": "2026-10-25T03:14:50.003+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r18/retirement.json",
+          "bytes": 19156,
+          "etag": "4aa933ba1e8f715f7bc27b00eceaa0be",
+          "modified": "2026-10-25T03:16:56.172+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 51600,
+          "etag": "62998b0224cfb13fabb53f5cc939691e",
+          "modified": "2026-10-25T03:10:17.53+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/cleanup/cleanup/2026-06-30.json",
+          "bytes": 128,
+          "etag": "1b51bfa8b8b813091042c359a945eab4",
+          "modified": "2026-10-25T03:10:17.979+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/complete-timing.json",
+          "bytes": 4426,
+          "etag": "1c7b41e5fe8a55d06592377982695e2e",
+          "modified": "2026-10-25T03:10:21.721+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/f40-facts.tar.zst",
+          "bytes": 192938420,
+          "etag": "52853df81e82628ba8d6855d02759f2b",
+          "modified": "2026-10-25T03:10:03.399+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/summary.json",
+          "bytes": 14507794,
+          "etag": "3d651a42a6237f6575e7b214624a9bf8",
+          "modified": "2026-10-25T03:10:16.675+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r19/supports.npz",
+          "bytes": 55383157,
+          "etag": "7bc029e0b4ffc97596a102bddb5082d1",
+          "modified": "2026-10-25T03:09:59.115+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/cleanup/cleanup/2026-06-30-plan.json",
+          "bytes": 51600,
+          "etag": "efe6fce7e0c03d9f3c839ff0d8b48bac",
+          "modified": "2026-10-25T03:13:38.531+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/cleanup/cleanup/2026-06-30.json",
+          "bytes": 128,
+          "etag": "1b51bfa8b8b813091042c359a945eab4",
+          "modified": "2026-10-25T03:13:39.775+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/complete-timing.json",
+          "bytes": 4422,
+          "etag": "1e71a31b9b06c97ed2d0f296838f8074",
+          "modified": "2026-10-25T03:13:43.467+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/p75-r20/summary.json",
+          "bytes": 14507134,
+          "etag": "9c13bd2c0f0394e7ea16a004d443f142",
+          "modified": "2026-10-25T03:13:36.461+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/closeout.json",
+          "bytes": 23582,
+          "etag": "e26d729da666539c417106312858e9c4",
+          "modified": "2026-10-25T00:09:16.949+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/complete-timing.json",
+          "bytes": 266,
+          "etag": "bda8173953025059eeb8adeca6583994",
+          "modified": "2026-10-25T00:09:18.935+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/f40-facts.tar.zst",
+          "bytes": 4927321,
+          "etag": "bea3d73768b6c079778321862e1fcf08",
+          "modified": "2026-10-25T00:09:14.056+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/kernel-stage.json",
+          "bytes": 12191,
+          "etag": "4d88a5ac963e1cb2f28c465afce0b1e5",
+          "modified": "2026-10-25T00:06:25.524+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/persistent-restore.json",
+          "bytes": 23520,
+          "etag": "9e969e1d0480213c63a3c4fa340aa3b7",
+          "modified": "2026-10-25T00:09:18.601+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/structural-stage.json",
+          "bytes": 25619,
+          "etag": "34cfe129ffebb7c2b882b757fbe0c852",
+          "modified": "2026-10-25T00:07:43.399+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/summary.json",
+          "bytes": 1950327,
+          "etag": "8e4ddd76b335149c78a7fed54364f75e",
+          "modified": "2026-10-25T00:09:15.843+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/small-r01/supports.npz",
+          "bytes": 1092402,
+          "etag": "edfe0b0c06d0d9174ee1cb922f17db27",
+          "modified": "2026-10-25T00:09:12.85+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-1.npz",
+          "bytes": 5927228,
+          "etag": "d846d4014c31ae17563558d6e005f967",
+          "modified": "2026-10-25T03:16:58.694+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-1.npz.json",
+          "bytes": 1391,
+          "etag": "5324ca2566a698502a0ee764766c6140",
+          "modified": "2026-10-25T03:16:59.632+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-2.npz",
+          "bytes": 6009554,
+          "etag": "f2580d6a3de0b2b81458fade4fb2762e",
+          "modified": "2026-10-25T03:17:00.237+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-2.npz.json",
+          "bytes": 1391,
+          "etag": "2a432a9968873c66308cde0626a6b3e4",
+          "modified": "2026-10-25T03:17:00.464+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-3.npz",
+          "bytes": 6345943,
+          "etag": "c01a6ab9b55001507be396e8185f41a4",
+          "modified": "2026-10-25T03:17:02.68+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-3.npz.json",
+          "bytes": 1391,
+          "etag": "39c9012c90fd48a5519cca359836cbdf",
+          "modified": "2026-10-25T03:17:03.396+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-4.npz",
+          "bytes": 3336128,
+          "etag": "635e7f800b2cb15cc80281d96063ec51",
+          "modified": "2026-10-25T03:17:03.818+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-4.npz.json",
+          "bytes": 1389,
+          "etag": "fef82d688051be98b5fb6d991ed324f9",
+          "modified": "2026-10-25T03:17:04.534+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-5.npz",
+          "bytes": 6210407,
+          "etag": "7b2633dca268e4e09dad8bf31c3a850f",
+          "modified": "2026-10-25T03:17:05.45+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-5.npz.json",
+          "bytes": 1391,
+          "etag": "1b527d313199b2927d9ce9c8e6f72eea",
+          "modified": "2026-10-25T03:17:05.811+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-6.npz",
+          "bytes": 6097319,
+          "etag": "18485e57ab148a851595004717ae241d",
+          "modified": "2026-10-25T03:17:06.59+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/equity-2026-06-30-channel-6.npz.json",
+          "bytes": 1391,
+          "etag": "cd99633ff932fec756dcc3ab69e3a45d",
+          "modified": "2026-10-25T03:17:06.976+08:00"
+        },
+        {
+          "key": "outputs/sirui/sse-calibration-speed-20261025/verified-equity-clock-cache/manifest.json",
+          "bytes": 11204,
+          "etag": "747c15a871aede6f7d79af275a268130",
+          "modified": "2026-10-25T03:17:07.448+08:00"
+        }
+      ],
+      "errors": [],
+      "metadata_bytes": 47431,
+      "helper_reaped": true
+    },
+    "outputs/sirui/sse-h2-h3-speed-20261027/": {
+      "complete": false,
+      "exit_code": null,
+      "timed_out": true,
+      "wall_seconds": 22.024780940264463,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 0,
+      "helper_reaped": true
+    },
+    "outputs/sirui/sse-public340-calibration-20261026/": {
+      "complete": false,
+      "exit_code": null,
+      "timed_out": true,
+      "wall_seconds": 22.014089355245233,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 0,
+      "helper_reaped": true
+    },
+    "scratch/sirui/ml-causal-328-20260921-r01-train/": {
+      "complete": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.022183701395988464,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 275,
+      "helper_reaped": true
+    },
+    "scratch/sirui/ml-causal-328-20260921-r02-train/": {
+      "complete": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.01965816505253315,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 275,
+      "helper_reaped": true
+    },
+    "scratch/sirui/ml-causal-328-20260921-r03-test/": {
+      "complete": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.02192057855427265,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 274,
+      "helper_reaped": true
+    },
+    "scratch/sirui/ml-causal-328-20260921-r03-train/": {
+      "complete": true,
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.020081182941794395,
+      "objects": 0,
+      "logical_bytes": 0,
+      "groups": {},
+      "largest": [],
+      "rows": [],
+      "errors": [],
+      "metadata_bytes": 275,
+      "helper_reaped": true
+    }
+  }
+}

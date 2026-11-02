@@ -1,0 +1,111 @@
+{
+  "account": "wangly",
+  "observed_epoch": 1793610394.3420854,
+  "quota": {
+    "exit_code": 0,
+    "stdout": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6530492  10000000 10000000           68570       0       0        \n",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "s3_account_summary": {
+    "size": 289819207187,
+    "objects": 354370,
+    "quota": 500000000000,
+    "no_scan_watermark": true
+  },
+  "git_count_objects": {
+    "exit_code": 0,
+    "stdout": "count: 1127\nsize: 9220\nin-pack: 115821\npacks: 36\nsize-pack: 641672\nprune-packable: 304\ngarbage: 2\nsize-garbage: 5759\n",
+    "stderr": "warning: garbage found: .git/objects/pack/tmp_pack_x3ogw1\nwarning: garbage found: .git/objects/pack/tmp_pack_qoisrn\n"
+  },
+  "git_head": {
+    "exit_code": 0,
+    "stdout": "1cc495728e57c1d869c8f08683bb58945030c252\n",
+    "stderr": ""
+  },
+  "git_status": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "processes": [
+    {
+      "pid": 532229,
+      "comm": "code-645f29cc31",
+      "paths": [
+        "/home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c",
+        "/home/wangly/.vscode-server/cli"
+      ],
+      "cgroup": "0::/user.slice/user-1007.slice/session-15583.scope"
+    },
+    {
+      "pid": 1253405,
+      "comm": "python",
+      "paths": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/run_guarded_request.py",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/b3-bins63-warm-r01-request.json"
+      ],
+      "cgroup": "0::/user.slice/user-1007.slice/session-61384.scope"
+    },
+    {
+      "pid": 1253429,
+      "comm": "python",
+      "paths": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/run_guarded.py",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/b3-bins63-warm-r01-guard.path",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/b3-bins63-warm-r01-guard.log",
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/benchmark_szse344.py",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/benchmark-inputs/inputs.json",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins63-warm-r01",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins-r01",
+        "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock"
+      ],
+      "cgroup": "0::/user.slice/user-1007.slice/session-61384.scope"
+    },
+    {
+      "pid": 1253432,
+      "comm": "python",
+      "paths": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/_guard_sentinel.py",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/guard-runtime/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope-zlz26zm5/exit-code",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/guard-runtime/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope-zlz26zm5/ready",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/guard-runtime/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope-zlz26zm5/start",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/guard-runtime/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope-zlz26zm5/release",
+        "/home/wangly/.local/state/sirui/szse344-b-20261102-01a1901d/guard-runtime/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope-zlz26zm5/command-timing.json",
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/benchmark_szse344.py",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/benchmark-inputs/inputs.json",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins63-warm-r01",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins-r01",
+        "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock"
+      ],
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope"
+    },
+    {
+      "pid": 1253439,
+      "comm": "python",
+      "paths": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wangly/src/sirui-quant-research/scripts/benchmark_szse344.py",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/benchmark-inputs/inputs.json",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins63-warm-r01",
+        "/tmp/wangly-szse344-b-20261102-01a1901d/b3-bins-r01",
+        "/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock"
+      ],
+      "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/app.slice/guard-szse344-b3-bins63-warm-r01-de9f2d9a.scope"
+    },
+    {
+      "pid": 1253699,
+      "comm": "python3",
+      "paths": [],
+      "cgroup": "0::/user.slice/user-1007.slice/session-61385.scope"
+    }
+  ],
+  "business_stopped_or_restarted": false,
+  "objects_or_research_payloads_deleted": 0,
+  "server_audit_directories_created": 0,
+  "source_checkout_updated": false
+}

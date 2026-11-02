@@ -1,0 +1,191 @@
+{
+  "account": "wenjie",
+  "epoch": 1793610198.6659813,
+  "current_metadata": {
+    "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_capacity.json": {
+      "identity": {
+        "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/daily_capacity.json",
+        "bytes": 568,
+        "etag": "\"59ae479ac4278655f08dd3faaf94c18b\"",
+        "modified": "Fri, 30 Oct 2026 16:58:32 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "1eaeafdc4c3cb62aa2de6c9bbaf861bc0c125ce3106a3f71136248512dffc552",
+      "document": {
+        "system": {
+          "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6429500  10000000 10000000          126485       0       0        \n",
+          "available_bytes": 3656192000
+        },
+        "hot_bytes": 91761005,
+        "control_bytes": 27927860,
+        "kernel": {
+          "bytes": 3254296554,
+          "forecast_bytes": 3254296554.0,
+          "envelope_bytes": 5000000000
+        },
+        "structural": {
+          "bytes": 104953751138,
+          "forecast_bytes": 104953751138.0,
+          "envelope_bytes": 320000000000
+        }
+      }
+    },
+    "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/capacity.json": {
+      "identity": {
+        "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/capacity.json",
+        "bytes": 3749,
+        "etag": "\"2c1374a1efdf5745e79dc02e77ae5a64\"",
+        "modified": "Fri, 30 Oct 2026 16:59:00 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "f5edbb6e82bea5baaa9026e9a00e65daf87d33ce98468165fcfd995a40adea8a",
+      "document": {
+        "account": {
+          "name": "wenjie",
+          "size": 193683075936,
+          "objects": 224594,
+          "objectHistogram": {
+            "BETWEEN_1024B_AND_1_MB": 118887,
+            "BETWEEN_1024_B_AND_64_KB": 87268,
+            "BETWEEN_10_MB_AND_64_MB": 3438,
+            "BETWEEN_128_MB_AND_512_MB": 78,
+            "BETWEEN_1_MB_AND_10_MB": 15523,
+            "BETWEEN_256_KB_AND_512_KB": 5146,
+            "BETWEEN_512_KB_AND_1_MB": 7405,
+            "BETWEEN_64_KB_AND_256_KB": 19068,
+            "BETWEEN_64_MB_AND_128_MB": 251,
+            "GREATER_THAN_512_MB": 8,
+            "LESS_THAN_1024_B": 86409
+          },
+          "objectsVersionsHistogram": {
+            "BETWEEN_1000_AND_10000": 0,
+            "BETWEEN_100_AND_1000": 0,
+            "BETWEEN_10_AND_100": 0,
+            "BETWEEN_2_AND_10": 0,
+            "GREATER_THAN_10000": 0,
+            "SINGLE_VERSION": 0,
+            "UNVERSIONED": 224594
+          },
+          "details": {
+            "versioning": false,
+            "versioningSuspended": false,
+            "locking": false,
+            "replication": false,
+            "tags": null,
+            "quota": {
+              "quota": 644245094400,
+              "size": 0,
+              "rate": 0,
+              "requests": 0,
+              "quotatype": "hard"
+            }
+          },
+          "prefixUsage": {
+            ".cache": 0,
+            ".cache/": 0,
+            ".venvs": 5702372844,
+            ".venvs/": 0,
+            "bin": 66144008,
+            "bin/": 0,
+            "data/": 0,
+            "outputs": 187419441560,
+            "outputs/": 0,
+            "python-envs": 163568796,
+            "python-envs/": 0,
+            "scratch": 59134966,
+            "scratch/": 0,
+            "sirui-quant-research": 190880428,
+            "sirui-quant-research-a4f9d35": 32379764,
+            "sirui-quant-research-a4f9d35/": 0,
+            "sirui-quant-research-zero-pair": 29054485,
+            "sirui-quant-research-zero-pair/": 0,
+            "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+            "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+            "sirui-quant-research/": 0,
+            "tmp/": 0
+          },
+          "created": "2026-07-13T07:29:58.833312257Z",
+          "access": {
+            "read": true,
+            "write": true
+          }
+        },
+        "known_write_bytes": 183184564350,
+        "objects": 13870,
+        "envelope_bytes": 325000000000,
+        "inventory_method": "registered-object-head-v1",
+        "inventory_identity_sha256": "f5b61a35b3dcb814ae6c57ee4e5e0fbe40029e37347e5727951aba751b1a0c7f",
+        "conservative_peak_bytes": 576330507887,
+        "hard_quota_bytes": 644245094400,
+        "conservative_account_bytes": 362515072237,
+        "account_baseline_bytes": 179330507887,
+        "remaining_envelope_bytes": 141815435650,
+        "account_baseline_reference": {
+          "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/ACCOUNT_CAPACITY_BASELINE.json",
+          "sha256": "4fc7940902c977692171619c022dec16ddbba38b2a9ccabd0529ca7e9748f58f"
+        },
+        "system": {
+          "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6429500  10000000 10000000          126485       0       0        \n",
+          "available_bytes": 3656192000
+        },
+        "control_bytes": 27927860,
+        "hot_bytes": 91761005,
+        "control_limit_bytes": 314572800,
+        "required_system_free_bytes": 1989532364,
+        "completed": 601,
+        "kernel": {
+          "written_bytes": 3254720056,
+          "current_run_bytes": 3172231975,
+          "frozen_projection_bytes": 82488081,
+          "forecast_bytes": 3254720056.0,
+          "full_period_preview_bytes": 3254720056.0,
+          "forecast_coverage_dates": 601,
+          "envelope_bytes": 5000000000
+        },
+        "structural": {
+          "written_bytes": 180012332375,
+          "current_run_bytes": 180012332375,
+          "frozen_projection_bytes": 0,
+          "forecast_bytes": 180012332375.0,
+          "full_period_preview_bytes": 180012332375.0,
+          "forecast_coverage_dates": 601,
+          "envelope_bytes": 320000000000
+        },
+        "active_wall_seconds": 27.03533424064517,
+        "cpu_seconds": 6.979786765999961
+      }
+    },
+    "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json": {
+      "identity": {
+        "key": "outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/runtime_parameters.json",
+        "bytes": 1626530,
+        "etag": "\"03eb66d27dee08322d160b81d5ce7220\"",
+        "modified": "Fri, 30 Oct 2026 19:13:56 GMT",
+        "uid": "1005",
+        "mode": "33152"
+      },
+      "sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+      "document_fields_read_for_audit": {
+        "schema_version": "sse-public340-runtime-v1",
+        "scope_sha256": "4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666",
+        "execution_policy": "score_only_frozen_parameters_no_calibration",
+        "source_files": {
+          "kernel": {
+            "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_KERNEL_SCALE_BUNDLE.json",
+            "sha256": "6a115a2ef76f6ebd44c53bd539c1e985f70e9b7817cb7bc5d550f1e9369e1c72",
+            "bytes": 14382
+          },
+          "structural": {
+            "path": "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261029-17e9a303-01a1885a/FROZEN_STRUCTURAL_BUNDLE.json",
+            "sha256": "14fb892fe7468a2e98142ab9108cc3291ece4f407c5843774897a8ee96c39d2a",
+            "bytes": 1529025
+          }
+        },
+        "content_sha256": "572c48f632832539ed11ab99df51ca31bab39375d60e6830c83cd642ca543078"
+      },
+      "raw_parameter_payload_retained_locally": false
+    }
+  }
+}

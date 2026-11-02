@@ -1,0 +1,454 @@
+{
+  "account": "wangly",
+  "epoch": 1793609495.9541466,
+  "large_home_files": [
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/pack-fb5a0e94c88545b2485244b98fe9c8a530e50c5f.pack",
+      "bytes": 274745756,
+      "allocated_bytes": 274751488,
+      "uid": 1007,
+      "mtime_ns": 1793423684298370054
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/pack-55d09104050120263f8c09ae2e9e91e8a3fa7eae.pack",
+      "bytes": 266687771,
+      "allocated_bytes": 266694656,
+      "uid": 1007,
+      "mtime_ns": 1793286816178829560
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node_modules/@github/copilot-sdk-linux-x64/prebuilds/linux-x64/runtime.node",
+      "bytes": 146590168,
+      "allocated_bytes": 146591744,
+      "uid": 1007,
+      "mtime_ns": 1793034388000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node_modules/@github/copilot-sdk-linux-x64/prebuilds/linux-x64/runtime.node",
+      "bytes": 140467000,
+      "allocated_bytes": 140472320,
+      "uid": 1007,
+      "mtime_ns": 1792690335000000000
+    },
+    {
+      "path": "/home/wangly/.cursor-server/data/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions/2026.07.09-a3815c0/node",
+      "bytes": 129074464,
+      "allocated_bytes": 129081344,
+      "uid": 1007,
+      "mtime_ns": 1783639592000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node",
+      "bytes": 126879696,
+      "allocated_bytes": 126885888,
+      "uid": 1007,
+      "mtime_ns": 1792521603000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node",
+      "bytes": 126879696,
+      "allocated_bytes": 126881792,
+      "uid": 1007,
+      "mtime_ns": 1792521603000000000
+    },
+    {
+      "path": "/home/wangly/.cursor-server/bin/linux-x64/bf249e6efb5b097f23d7e21d7283429f0760b740/node",
+      "bytes": 124674920,
+      "allocated_bytes": 124682240,
+      "uid": 1007,
+      "mtime_ns": 1783894602000000000
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/controller-production-r05.log",
+      "bytes": 113022950,
+      "allocated_bytes": 113029120,
+      "uid": 1007,
+      "mtime_ns": 1792987415973085096
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-production-20261024T1547Z/production-r05.log",
+      "bytes": 113022201,
+      "allocated_bytes": 113029120,
+      "uid": 1007,
+      "mtime_ns": 1792987412699518844
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/extensions/copilot/node_modules/@github/copilot/sdk/prebuilds/linux-x64/runtime.node",
+      "bytes": 112290984,
+      "allocated_bytes": 112295936,
+      "uid": 1007,
+      "mtime_ns": 1792691136000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/extensions/copilot/node_modules/@github/copilot/sdk/prebuilds/linux-x64/runtime.node",
+      "bytes": 112290984,
+      "allocated_bytes": 112291840,
+      "uid": 1007,
+      "mtime_ns": 1793133107000000000
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r10.log",
+      "bytes": 71463429,
+      "allocated_bytes": 71471104,
+      "uid": 1007,
+      "mtime_ns": 1793392931720655203
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r10.log",
+      "bytes": 71463271,
+      "allocated_bytes": 71471104,
+      "uid": 1007,
+      "mtime_ns": 1793392927305289008
+    },
+    {
+      "path": "/home/wangly/.local/share/sirui-uv-bootstrap/bin/uv",
+      "bytes": 65794424,
+      "allocated_bytes": 65798144,
+      "uid": 1007,
+      "mtime_ns": 1788514355797414159
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r11.log",
+      "bytes": 56596361,
+      "allocated_bytes": 56602624,
+      "uid": 1007,
+      "mtime_ns": 1793437713721675387
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r11.log",
+      "bytes": 56596203,
+      "allocated_bytes": 56602624,
+      "uid": 1007,
+      "mtime_ns": 1793437713159478687
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/pyarrow/libarrow.so.2500",
+      "bytes": 55368256,
+      "allocated_bytes": 55369728,
+      "uid": 1007,
+      "mtime_ns": 1783997043621897485
+    },
+    {
+      "path": "/home/wangly/.cursor-server/bin/linux-x64/bf249e6efb5b097f23d7e21d7283429f0760b740/extensions/cursor-agent-exec/dist/node_modules/@anysphere/tree-chunk-napi/tree-chunk-napi.linux-x64-gnu.node",
+      "bytes": 51165552,
+      "allocated_bytes": 51171328,
+      "uid": 1007,
+      "mtime_ns": 1783894599000000000
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/legacy-hot-plan.json",
+      "bytes": 50462047,
+      "allocated_bytes": 50466816,
+      "uid": 1007,
+      "mtime_ns": 1793284443728765935
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r12.log",
+      "bytes": 41807876,
+      "allocated_bytes": 41816064,
+      "uid": 1007,
+      "mtime_ns": 1793494682028105692
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/production-r12-guard.log",
+      "bytes": 41807718,
+      "allocated_bytes": 41811968,
+      "uid": 1007,
+      "mtime_ns": 1793494594978052941
+    },
+    {
+      "path": "/home/wangly/.cursor/projects/home-wangly-hdd-store/agent-tools/4f178057-b976-4fea-8609-16559aaf2ca3.txt",
+      "bytes": 38536569,
+      "allocated_bytes": 38539264,
+      "uid": 1007,
+      "mtime_ns": 1783999304739652381
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/pack-7fb065e54f6fb6949c0319e953a13eb922d2e6e9.pack",
+      "bytes": 38325518,
+      "allocated_bytes": 38330368,
+      "uid": 1007,
+      "mtime_ns": 1793508606744913916
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/pack-45784af1045d72a7df4a4cfc06a1509df1190189.pack",
+      "bytes": 35384849,
+      "allocated_bytes": 35385344,
+      "uid": 1007,
+      "mtime_ns": 1793609000349969335
+    },
+    {
+      "path": "/home/wangly/.vscode-server/code-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c",
+      "bytes": 34919648,
+      "allocated_bytes": 34926592,
+      "uid": 1007,
+      "mtime_ns": 1788901358000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/code-2a59476c9bfcb90b3ddc372c36762471b7dfad1c",
+      "bytes": 34915552,
+      "allocated_bytes": 34922496,
+      "uid": 1007,
+      "mtime_ns": 1791275593000000000
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r08.log",
+      "bytes": 32334287,
+      "allocated_bytes": 32342016,
+      "uid": 1007,
+      "mtime_ns": 1793324376235741856
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r08.log",
+      "bytes": 32333214,
+      "allocated_bytes": 32337920,
+      "uid": 1007,
+      "mtime_ns": 1793324353708329257
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/pyarrow/libarrow_flight.so.2500",
+      "bytes": 30025232,
+      "allocated_bytes": 30027776,
+      "uid": 1007,
+      "mtime_ns": 1783997043753902167
+    },
+    {
+      "path": "/home/wangly/.cursor-server/data/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions/2026.07.09-a3815c0/file_service.linux-x64-gnu.node",
+      "bytes": 27223216,
+      "allocated_bytes": 27226112,
+      "uid": 1007,
+      "mtime_ns": 1783639588000000000
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/numpy.libs/libscipy_openblas64_-017048f4.so",
+      "bytes": 25128625,
+      "allocated_bytes": 25128960,
+      "uid": 1007,
+      "mtime_ns": 1783997044295921392
+    },
+    {
+      "path": "/home/wangly/.cursor-server/bin/linux-x64/bf249e6efb5b097f23d7e21d7283429f0760b740/extensions/cursor-retrieval/node_modules/@anysphere/file-service/file_service.linux-x64-gnu.node",
+      "bytes": 24472200,
+      "allocated_bytes": 24473600,
+      "uid": 1007,
+      "mtime_ns": 1783894590000000000
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/.git/objects/pack/pack-d12950d34c056fd42dad6f2bcae29033ef139e69.pack",
+      "bytes": 23957279,
+      "allocated_bytes": 23961600,
+      "uid": 1007,
+      "mtime_ns": 1793423684298370054
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-15-wangly-s3-inventory-cleanup-evidence/metadata.tar.gz",
+      "bytes": 21683366,
+      "allocated_bytes": 21684224,
+      "uid": 1007,
+      "mtime_ns": 1793286816940857300
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/extensions/copilot/dist/extension.js",
+      "bytes": 19755964,
+      "allocated_bytes": 19759104,
+      "uid": 1007,
+      "mtime_ns": 1792690817000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/extensions/copilot/dist/extension.js",
+      "bytes": 19713202,
+      "allocated_bytes": 19714048,
+      "uid": 1007,
+      "mtime_ns": 1793132802000000000
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/pyarrow/libarrow_compute.so.2500",
+      "bytes": 18557840,
+      "allocated_bytes": 18558976,
+      "uid": 1007,
+      "mtime_ns": 1783997043665899046
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029/historical-cache-plan.json",
+      "bytes": 17730755,
+      "allocated_bytes": 17731584,
+      "uid": 1007,
+      "mtime_ns": 1793284895457064278
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/controller-r07.log",
+      "bytes": 17296959,
+      "allocated_bytes": 17301504,
+      "uid": 1007,
+      "mtime_ns": 1793303751314536856
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/run-r07.log",
+      "bytes": 17295886,
+      "allocated_bytes": 17301504,
+      "uid": 1007,
+      "mtime_ns": 1793303747535325031
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7/server/node_modules/@vscode/vsce-sign/bin/vsce-sign",
+      "bytes": 17027531,
+      "allocated_bytes": 17031168,
+      "uid": 1007,
+      "mtime_ns": 1792690478000000000
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf/server/node_modules/@vscode/vsce-sign/bin/vsce-sign",
+      "bytes": 17027531,
+      "allocated_bytes": 17031168,
+      "uid": 1007,
+      "mtime_ns": 1793034475000000000
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/pyarrow/libparquet.so.2500",
+      "bytes": 12803744,
+      "allocated_bytes": 12804096,
+      "uid": 1007,
+      "mtime_ns": 1783997043818904473
+    },
+    {
+      "path": "/home/wangly/.cursor-server/bin/linux-x64/bf249e6efb5b097f23d7e21d7283429f0760b740/extensions/node_modules/esbuild-wasm/esbuild.wasm",
+      "bytes": 12216279,
+      "allocated_bytes": 12218368,
+      "uid": 1007,
+      "mtime_ns": 1783363619000000000
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-09/2026-09-11-server-storage-cleanup-evidence/wenjie-evidence.zip",
+      "bytes": 11666692,
+      "allocated_bytes": 11669504,
+      "uid": 1007,
+      "mtime_ns": 1793286816661847143
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-26-factor-computation-evidence/z1-r02-result.json",
+      "bytes": 11436920,
+      "allocated_bytes": 11440128,
+      "uid": 1007,
+      "mtime_ns": 1793286817296870260
+    },
+    {
+      "path": "/home/wangly/.local/state/sirui/storage-cleanup-20261030/runtime-release-plan.json",
+      "bytes": 10916847,
+      "allocated_bytes": 10919936,
+      "uid": 1007,
+      "mtime_ns": 1793290439948811310
+    },
+    {
+      "path": "/home/wangly/rql2_venv/lib/python3.14/site-packages/numpy/_core/_multiarray_umath.cpython-314-x86_64-linux-gnu.so",
+      "bytes": 10674137,
+      "allocated_bytes": 10674176,
+      "uid": 1007,
+      "mtime_ns": 1783997044163916710
+    },
+    {
+      "path": "/home/wangly/src/sirui-quant-research/reports/2026-10/2026-10-29-wangly-preproduction-cleanup-evidence/control-plans-and-receipts.tar.gz",
+      "bytes": 10666487,
+      "allocated_bytes": 10670080,
+      "uid": 1007,
+      "mtime_ns": 1793508607064925675
+    }
+  ],
+  "home_scan_errors": [],
+  "local_candidates": [
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf",
+      "stat": {
+        "uid": 1007,
+        "dev": 2178,
+        "mtime_ns": 1793222351042931141
+      },
+      "allocated": {
+        "output": "672096256\t/home/wangly/.vscode-server/cli/servers/Stable-2c33b50b16c472efe58357d1d2a8a5414bc23fbf\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c.staging-be1f5fb6-505b-4001-a699-21aa1154e636",
+      "stat": {
+        "uid": 1007,
+        "dev": 2178,
+        "mtime_ns": 1793324878545664058
+      },
+      "allocated": {
+        "output": "4096\t/home/wangly/.vscode-server/cli/servers/Stable-2a59476c9bfcb90b3ddc372c36762471b7dfad1c.staging-be1f5fb6-505b-4001-a699-21aa1154e636\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7",
+      "stat": {
+        "uid": 1007,
+        "dev": 2178,
+        "mtime_ns": 1792725944331932533
+      },
+      "allocated": {
+        "output": "672120832\t/home/wangly/.vscode-server/cli/servers/Stable-e646868227c3e3a9e3f24277c8c7220be42c0be7\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wangly/.vscode-server/cli/servers/.locks",
+      "stat": {
+        "uid": 1007,
+        "dev": 2178,
+        "mtime_ns": 1793222162951012574
+      },
+      "allocated": {
+        "output": "4096\t/home/wangly/.vscode-server/cli/servers/.locks\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wangly/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407",
+      "stat": {
+        "uid": 1007,
+        "dev": 2178,
+        "mtime_ns": 1789377369830637453
+      },
+      "allocated": {
+        "output": "2650112\t/home/wangly/.vscode-server/extensions/ms-ceintl.vscode-language-pack-zh-hans-1.131.2026090407\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      }
+    },
+    {
+      "path": "/home/wangly/rql2_venv",
+      "allocated": {
+        "output": "328466432\t/home/wangly/rql2_venv\n",
+        "error": "",
+        "exit_code": 0
+      },
+      "reference": {
+        "status": "no_references"
+      },
+      "pyvenv": "home = /usr/bin\ninclude-system-site-packages = false\nversion = 3.14.4\nexecutable = /usr/bin/python3.14\ncommand = /usr/bin/python3 -m venv /home/wangly/rql2_venv\n"
+    }
+  ],
+  "source_git": {
+    "status": ""
+  }
+}

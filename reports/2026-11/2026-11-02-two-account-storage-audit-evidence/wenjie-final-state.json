@@ -1,0 +1,421 @@
+{
+  "account": "wenjie",
+  "observed_epoch": 1793610394.2735565,
+  "quota": {
+    "exit_code": 0,
+    "stdout": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6724228  10000000 10000000          132016       0       0        \n",
+    "stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+  },
+  "s3_account_summary": {
+    "size": 218848659186,
+    "objects": 294793,
+    "quota": 644245094400,
+    "no_scan_watermark": true
+  },
+  "git_count_objects": {
+    "exit_code": 0,
+    "stdout": "count: 1610\nsize: 15384\nin-pack: 55711\npacks: 9\nsize-pack: 327710\nprune-packable: 176\ngarbage: 0\nsize-garbage: 0\n",
+    "stderr": ""
+  },
+  "git_head": {
+    "exit_code": 0,
+    "stdout": "444603a16cbd7ca73ebcbf6a066a650de2dd903c\n",
+    "stderr": ""
+  },
+  "git_status": {
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "processes": [
+    {
+      "pid": 77858,
+      "comm": "code-125df4672b",
+      "paths": [
+        "/home/wenjie/.vscode-server/code-125df4672b8a6a34975303c6b0baa124e560a4f7",
+        "/home/wenjie/.vscode-server/cli"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/session-268.scope"
+    },
+    {
+      "pid": 1171539,
+      "comm": "code-a5b5009513",
+      "paths": [
+        "/home/wenjie/.vscode-server/code-a5b500951314efd502d07465bd138dfbd714a960",
+        "/home/wenjie/.vscode-server/cli"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/session-151941.scope"
+    },
+    {
+      "pid": 1952731,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_guarded_request.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/A-r08-run.request.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/session-297507.scope"
+    },
+    {
+      "pid": 1952761,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_guarded.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/A-r08-run.guard.json",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/A-r08-run.business.log",
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/session-297507.scope"
+    },
+    {
+      "pid": 1952765,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/_guard_sentinel.py",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/exit-code",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/ready",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/start",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/release",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/command-timing.json",
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1952771,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1957939,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958206,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958209,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958212,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958213,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958214,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958215,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958216,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958217,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958218,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958219,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958220,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958221,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    },
+    {
+      "pid": 1958222,
+      "comm": "python",
+      "paths": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json"
+      ],
+      "cgroup": "0::/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope"
+    }
+  ],
+  "business_stopped_or_restarted": false,
+  "objects_or_research_payloads_deleted": 0,
+  "server_audit_directories_created": 0,
+  "source_checkout_updated": false
+}

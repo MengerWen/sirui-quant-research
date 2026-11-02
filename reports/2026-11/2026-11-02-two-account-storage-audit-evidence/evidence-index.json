@@ -1,0 +1,130 @@
+{
+  "scope": "local audit metadata files, not full server research objects",
+  "files": [
+    {
+      "name": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "name": "candidate-assessment.json",
+      "bytes": 68173,
+      "sha256": "682dbff9d2318789de593ad8ee2010310ec04b10390fca96adc478405fe3a1d1"
+    },
+    {
+      "name": "model-validation.json",
+      "bytes": 356,
+      "sha256": "f214d12ac1d272023913fa7be9f12995bd3e88af7c1d206b6d2778ab9f7f2f9b"
+    },
+    {
+      "name": "thread-retention-context.json",
+      "bytes": 3107,
+      "sha256": "f7e54b8e0a81c44fcae8cb6a02503315b01a9b7ef8451b6198e7097ae4a3a278"
+    },
+    {
+      "name": "wangly-control-discovery.json",
+      "bytes": 43821,
+      "sha256": "c90f017058551a0e6cd17c7a42cf922f27f505af7836b74d3e0c889774210e59"
+    },
+    {
+      "name": "wangly-details.json",
+      "bytes": 261505,
+      "sha256": "7dcd809d9114b5a3a0ce24295e61a16fb282f9d34d2ed1f2cc9ba663d79af386"
+    },
+    {
+      "name": "wangly-final-state.json",
+      "bytes": 5354,
+      "sha256": "21f785686bf3ab1d9e9861af7c0fd2b6c32705a061c62f02f85b8cba9481f220"
+    },
+    {
+      "name": "wangly-initial.json",
+      "bytes": 197028,
+      "sha256": "5fe1adfecb67473075c635a1ccf7d613d7b6598f1d8349c68f567a2e9dbbfc90"
+    },
+    {
+      "name": "wangly-invalid-packs.json",
+      "bytes": 1284,
+      "sha256": "983bc85ff12d1ea79e6a56b177c743cf3e3c737dd9eae657a1b8cf026c7980b4"
+    },
+    {
+      "name": "wangly-local-deep.json",
+      "bytes": 16019,
+      "sha256": "5ef0f98fb7ec34ec51d2e1169b249715e1d16ffc2c587471fb6f9e5c4f535ed4"
+    },
+    {
+      "name": "wangly-local-duplicates.json",
+      "bytes": 4238,
+      "sha256": "fd00a99766a9edd7ef108aaa1b523d73a8544a02d2215ac937d27929ff42c2fa"
+    },
+    {
+      "name": "wangly-native-inventories.json",
+      "bytes": 212225,
+      "sha256": "80213c987ecb4c2b605bdc86a31a439d6cf45ae7dd60a21d7e0216b691e6e02c"
+    },
+    {
+      "name": "wangly-retention-detail.json",
+      "bytes": 11300,
+      "sha256": "1bfb343cbff0e3d4b87679ad3bacd10739748686f7e2035d5b5bed6534131738"
+    },
+    {
+      "name": "wangly-task-discovery.json",
+      "bytes": 105114,
+      "sha256": "2353ad01de028eb9b74274b4601c41209ce07856bbabba2b42964f80c2c32f4c"
+    },
+    {
+      "name": "wangly-verified-retained-sources.json",
+      "bytes": 45433,
+      "sha256": "8d61b6809133b8edb56ab177c0d04ed9bad9579d36d51b623ed07b1b0e0fad6f"
+    },
+    {
+      "name": "wenjie-control-discovery.json",
+      "bytes": 198961,
+      "sha256": "58f4fe50b3c61900739220bb017595b645a284be3099849abc7cd6bfb7bc9814"
+    },
+    {
+      "name": "wenjie-details.json",
+      "bytes": 72925,
+      "sha256": "5d0446632e40d74db38673b1234e3080be0509fe116e1e4a49689a5e3cff2bcd"
+    },
+    {
+      "name": "wenjie-final-state.json",
+      "bytes": 28865,
+      "sha256": "c5ca0aa96560f53f4109d32492caa451744b88fc5a8371f2c094729e5a748b6a"
+    },
+    {
+      "name": "wenjie-initial.json",
+      "bytes": 83861,
+      "sha256": "389df5a3ce75d6630ede7164e2ee324d8b079beeb1c8462c21e9462125f60d81"
+    },
+    {
+      "name": "wenjie-local-deep.json",
+      "bytes": 19070,
+      "sha256": "a4571b0d224d190d7d7fcfc2f29584bb3c6ec797d8d93c44772c0b5ae2b1d420"
+    },
+    {
+      "name": "wenjie-local-duplicates.json",
+      "bytes": 36776,
+      "sha256": "dee9fd8d1fab7c768b097b3610e981bbed1d40d126e919431f69d077a9ffbcdc"
+    },
+    {
+      "name": "wenjie-native-inventories.json",
+      "bytes": 46241,
+      "sha256": "2993e34e5a95815617159210ca2e6890e6cba70235bd87096c23acda46951da3"
+    },
+    {
+      "name": "wenjie-retention-detail.json",
+      "bytes": 41537,
+      "sha256": "95ebab89af72246d7e5c1373de17778eddecc181cbbcd10a3e696236e04e2b37"
+    },
+    {
+      "name": "wenjie-task-discovery.json",
+      "bytes": 177065,
+      "sha256": "6486a0a7b381a6bad00eab6c045fd473e67ebd9b0f6c44679c8779316d7c0089"
+    },
+    {
+      "name": "wenjie-verified-retained-sources.json",
+      "bytes": 7775,
+      "sha256": "a6e4a9be58cca1b4b96d930d14d7c47fcdb352a6735ffdd6a7a223e4bdb98bca"
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "account": "wangly",
+  "epoch": 1793609807.8924243,
+  "roots": {
+    "/tmp/wangly-szse-z3-speed-20261027": {
+      "reference": {
+        "status": "no_references"
+      },
+      "duplicate_groups": [
+        {
+          "sha256": "1619b9ca2216e9922945ad73c9d2335dd330606f359f622b93ac426ea3d05eeb",
+          "files": [
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/f63_scale_comparison/bucket=000.parquet",
+              "bytes": 1217487,
+              "allocated_bytes": 1220608,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78290028,
+              "mtime_ns": 1793230385161536692
+            },
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/f63_scale_comparison/bucket=000.parquet",
+              "bytes": 1217487,
+              "allocated_bytes": 1220608,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78344037,
+              "mtime_ns": 1793231610388690447
+            }
+          ],
+          "copies": 2,
+          "distinct_inodes": 2,
+          "duplicate_logical_bytes": 1217487,
+          "duplicate_allocated_bytes": 1220608
+        },
+        {
+          "sha256": "53cdfc218d4f5fc96ee7f5b02fe74708426d070eb56fe655490de6d93599b53c",
+          "files": [
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/raw_consensus_orders/bucket=000.parquet",
+              "bytes": 3854525,
+              "allocated_bytes": 3858432,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78290024,
+              "mtime_ns": 1793230385135818107
+            },
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/raw_consensus_orders/bucket=000.parquet",
+              "bytes": 3854525,
+              "allocated_bytes": 3858432,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78344033,
+              "mtime_ns": 1793231610362770357
+            }
+          ],
+          "copies": 2,
+          "distinct_inodes": 2,
+          "duplicate_logical_bytes": 3854525,
+          "duplicate_allocated_bytes": 3858432
+        },
+        {
+          "sha256": "e76d76f416bab5d8598b1d01ba4768d58cc9cf8db564c69f3cdd61facb7382be",
+          "files": [
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/current-stock-profile-300164-r04/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/6676f552138e/response_template_winners/bucket=000.parquet",
+              "bytes": 12725603,
+              "allocated_bytes": 12726272,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78290020,
+              "mtime_ns": 1793230385067458535
+            },
+            {
+              "path": "/tmp/wangly-szse-z3-speed-20261027/stock-gc-observe-300164-r01/result/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-19/generations/e41636290ce0/response_template_winners/bucket=000.parquet",
+              "bytes": 12725603,
+              "allocated_bytes": 12726272,
+              "uid": 1007,
+              "device": 36,
+              "inode": 78344029,
+              "mtime_ns": 1793231610291527614
+            }
+          ],
+          "copies": 2,
+          "distinct_inodes": 2,
+          "duplicate_logical_bytes": 12725603,
+          "duplicate_allocated_bytes": 12726272
+        }
+      ],
+      "duplicate_logical_bytes": 17797615
+    },
+    "/home/wangly/.local/state/sirui/preproduction-cleanup-20261029": {
+      "reference": {
+        "status": "no_references"
+      },
+      "duplicate_groups": [],
+      "duplicate_logical_bytes": 0
+    }
+  }
+}

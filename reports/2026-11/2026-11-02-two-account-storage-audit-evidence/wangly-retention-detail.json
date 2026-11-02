@@ -1,0 +1,257 @@
+{
+  "account": "wangly",
+  "epoch": 1793610049.550434,
+  "s3_pages": {
+    "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/final-receipt.json",
+          "bytes": 8719,
+          "etag": "\"6a011fea9664db37fc24d3578bd95e90\"",
+          "modified": "2026-10-29T14:49:45.059Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/historical-cache-plan.json",
+          "bytes": 17730755,
+          "etag": "\"81ca7a9cb55ce6264ae5fa6cef9461b4\"",
+          "modified": "2026-10-29T14:41:35.908Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/historical-cache-receipt.json",
+          "bytes": 2412,
+          "etag": "\"5b809ea8116a36bb7cb29e0f2e9eeaf7\"",
+          "modified": "2026-10-29T14:43:42.281Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/historical-cleanup-cache.tar.gz",
+          "bytes": 40533289,
+          "etag": "\"dd6d746d9f96cf8b3bea9a4b45f6d4ac\"",
+          "modified": "2026-10-29T14:41:32.016Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/ide-plan.json",
+          "bytes": 3532975,
+          "etag": "\"aa3f9b1eb92bd53dc6d3e73ecf74ca04\"",
+          "modified": "2026-10-29T14:19:34.824Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/ide-receipt.json",
+          "bytes": 1996,
+          "etag": "\"74ced7be3a008a51bf61b259a6fd85c4\"",
+          "modified": "2026-10-29T14:21:07.022Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/legacy-hot-evidence.tar.gz",
+          "bytes": 75958500,
+          "etag": "\"8eb724f80201c61d94fba6afb4ece78c\"",
+          "modified": "2026-10-29T14:34:00.841Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/legacy-hot-plan.json",
+          "bytes": 50462047,
+          "etag": "\"69a6ed04341b896efd78f7803b0b2a1b\"",
+          "modified": "2026-10-29T14:34:04.460Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/legacy-hot-receipt.json",
+          "bytes": 24175,
+          "etag": "\"29ac55bd0ec49b61ec7cc043652158a4\"",
+          "modified": "2026-10-29T14:40:31.783Z"
+        },
+        {
+          "key": "outputs/sirui/system-disk-archive/2026-10-29/preproduction-cleanup/pytest-residue-plan.json",
+          "bytes": 81518,
+          "etag": "\"e4438809daed9d1e8b95c1857556599c\"",
+          "modified": "2026-10-29T14:47:30.090Z"
+        }
+      ],
+      "children": [],
+      "complete": true,
+      "next_token": null
+    },
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-24T15:50:18.043Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempt_registry.json",
+          "bytes": 441,
+          "etag": "\"a7c5db4192f406f7bc134b14874d3042\"",
+          "modified": "2026-10-24T18:38:31.293Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_progress.json",
+          "bytes": 5481,
+          "etag": "\"b11bfc02f02e732e31ea33f7d8bf45f2\"",
+          "modified": "2026-10-26T04:02:58.400Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/run_identity.json",
+          "bytes": 217955,
+          "etag": "\"c12a31a12de9bae9458914304e79b9ba\"",
+          "modified": "2026-10-24T15:59:43.408Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/attempts/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/cancel-buy24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/cancel-sell24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/day_receipts/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/depth24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/model328/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/old256/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/production_days/"
+      ],
+      "complete": true,
+      "next_token": null
+    },
+    "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/": {
+      "rows": [
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/",
+          "bytes": 0,
+          "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+          "modified": "2026-10-29T16:19:39.061Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempt_registry.json",
+          "bytes": 480,
+          "etag": "\"b00e3482abb43a8091e1e54bc89789fd\"",
+          "modified": "2026-10-29T19:56:44.815Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_pipeline.json",
+          "bytes": 740,
+          "etag": "\"fdb328d67d769b54bc5227d47d555b9d\"",
+          "modified": "2026-11-01T00:57:59.429Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_progress.json",
+          "bytes": 16524,
+          "etag": "\"08f8106fe17e97118f5a3065421e349a\"",
+          "modified": "2026-11-01T00:57:59.540Z"
+        },
+        {
+          "key": "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/run_identity.json",
+          "bytes": 235540,
+          "etag": "\"c4e9ff019726193247f6f9582b8aeb1b\"",
+          "modified": "2026-10-29T16:19:39.138Z"
+        }
+      ],
+      "children": [
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/attempts/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/cancel-buy24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/cancel-sell24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/day_receipts/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/depth24/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/model328/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/old256/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_audits/",
+        "outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/production_days/"
+      ],
+      "complete": true,
+      "next_token": null
+    }
+  },
+  "special": {
+    "production_hot": {
+      "path": "/tmp/wangly-corrected344-v3-production-20261029T160636Z",
+      "files": 20170,
+      "bytes": 564103310,
+      "largest": [
+        {
+          "relative": "cancel-directions/2026-01-08/production-r07/scheduler.progress.jsonl",
+          "bytes": 4053600
+        },
+        {
+          "relative": "cancel-directions/2026-01-09/production-r07/scheduler.progress.jsonl",
+          "bytes": 4052398
+        },
+        {
+          "relative": "cancel-directions/2024-07-31/production-r07/scheduler.progress.jsonl",
+          "bytes": 3968450
+        },
+        {
+          "relative": "depth24/scheduler/2026-01-08/production-r07/scheduler.progress.jsonl",
+          "bytes": 3966371
+        },
+        {
+          "relative": "depth24/scheduler/2026-01-09/production-r07/scheduler.progress.jsonl",
+          "bytes": 3965272
+        },
+        {
+          "relative": "depth24/scheduler/2024-07-31/production-r07/scheduler.progress.jsonl",
+          "bytes": 3882611
+        },
+        {
+          "relative": "cancel-directions/2026-01-09/production-r07/scheduler.jsonl",
+          "bytes": 1424028
+        },
+        {
+          "relative": "cancel-directions/2026-01-08/production-r07/scheduler.jsonl",
+          "bytes": 1424014
+        },
+        {
+          "relative": "cancel-directions/2024-07-31/production-r07/scheduler.jsonl",
+          "bytes": 1400592
+        },
+        {
+          "relative": "depth24/scheduler/2026-01-09/production-r07/scheduler.jsonl",
+          "bytes": 1395784
+        },
+        {
+          "relative": "depth24/scheduler/2026-01-08/production-r07/scheduler.jsonl",
+          "bytes": 1395695
+        },
+        {
+          "relative": "depth24/scheduler/2024-07-31/production-r07/scheduler.jsonl",
+          "bytes": 1372699
+        },
+        {
+          "relative": "numba/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/event_prestate_accel._compiled_replay_impl-1219.py314.1.nbc",
+          "bytes": 978695
+        },
+        {
+          "relative": "old256/days/2026-06-15/production-r07/manifest.json",
+          "bytes": 626480
+        },
+        {
+          "relative": "old256/days/2026-06-08/production-r07/manifest.json",
+          "bytes": 625212
+        },
+        {
+          "relative": "old256/days/2026-06-22/production-r07/manifest.json",
+          "bytes": 624736
+        },
+        {
+          "relative": "old256/days/2026-01-13/production-r07/manifest.json",
+          "bytes": 624016
+        },
+        {
+          "relative": "old256/days/2026-05-06/production-r07/manifest.json",
+          "bytes": 623380
+        },
+        {
+          "relative": "old256/days/2026-03-30/production-r07/manifest.json",
+          "bytes": 622672
+        },
+        {
+          "relative": "old256/days/2026-03-25/production-r07/manifest.json",
+          "bytes": 622616
+        }
+      ]
+    },
+    "corrected344-v3-production-20261029T160636Z": {
+      "logical_log_bytes": 446483153,
+      "log_files": 49
+    },
+    "corrected344-production-20261024T1547Z": {
+      "logical_log_bytes": 237863248,
+      "log_files": 24
+    }
+  }
+}
