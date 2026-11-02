@@ -121,3 +121,20 @@ def test_minute_window_restores_auction_only_and_absent_stocks(monkeypatch):
     minute,_=runner.fetch_day('2026-10-30','minute')
     pd.testing.assert_frame_equal(full,minute,check_exact=True)
     assert calls==[(('000001','000002','000004'),'09:34:00','09:35:00'),(('000001','000004'),'00:00:00','09:34:00')]
+
+
+def test_extra_batch_clock_requires_a_bounded_raw_clock_confirmation(monkeypatch,tmp_path):
+    import json
+    import run_factor_candidates_gap as runner
+    import algobench.audits.server_inputs as gateway
+    basis='xtp_data_time;receiver_unavailable';identity=basis+'|zt_batch'
+    monkeypatch.setattr(runner,'_CLOCK_OFFSETS',{});monkeypatch.setattr(runner,'_CLOCK_DAY_RULES',{})
+    monkeypatch.setattr(runner,'_PROGRESS_ROOT',tmp_path)
+    def query(sql,columns,budget,**kw):
+        assert "date = '2026-10-30'" in sql and "code >= '600001'" in sql and 'LIMIT 5' in sql
+        return pd.DataFrame([dict(code='600001',source_event_time='2026-10-30 09:25:01',source_time_basis=basis,run_id='zt_batch',raw_fields_json='NULL',decoded_json=json.dumps({'sdk':{'data_time':20261030092501000}}))])
+    monkeypatch.setattr(gateway,'bounded_snapshot_sql',query)
+    frame=pd.DataFrame(dict(code=['600001'],source_time_basis=[basis],run_id=['zt_batch']))
+    proof=runner.verify_page_clocks(frame,'2026-10-30')
+    assert proof[0]['offset_hours']==0 and runner._CLOCK_OFFSETS[identity]==0
+    assert runner.verify_page_clocks(frame,'2026-10-30')==[]

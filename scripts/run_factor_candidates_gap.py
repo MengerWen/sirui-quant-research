@@ -86,10 +86,38 @@ def event_time_gateway(day,rules=None):
 
 
 def input_contract(calendar):
+    from audit_factor_candidates_gap_coverage import clock_offset
     return dict(r01_manifest_sha256=R01_SHA,calendar_sha256=content_hash(calendar),
         reducer_sha256=hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest(),
         normalizer_sha256=hashlib.sha256(inspect.getsource(normalized_snapshots).encode()).hexdigest(),
-        clock_map_sha256=_CLOCK_MAP_SHA,projection=SNAPSHOT_SOURCE_COLUMNS)
+        clock_map_sha256=_CLOCK_MAP_SHA,projection=SNAPSHOT_SOURCE_COLUMNS,
+        batch_probe_sha256=hashlib.sha256(inspect.getsource(verify_page_clocks).encode()).hexdigest(),
+        raw_clock_parser_sha256=hashlib.sha256(inspect.getsource(clock_offset).encode()).hexdigest())
+
+
+def verify_page_clocks(frame,day):
+    """Verify an extra ingestion batch with a code-bounded raw-clock probe."""
+    from audit_factor_candidates_gap_coverage import clock_offset
+    from algobench.audits.server_inputs import Budget,bounded_snapshot_sql
+    probes=[]
+    for (basis,run_id),group in frame.groupby(['source_time_basis','run_id'],dropna=False,sort=False):
+        key=str(basis)+'|'+str(run_id)
+        if key in _CLOCK_OFFSETS:
+            _CLOCK_DAY_RULES.setdefault(day,{})[key]=_CLOCK_OFFSETS[key];continue
+        if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',str(run_id)):raise ValueError('unverified event clock identity '+key)
+        code=str(group.code.iloc[0]);cols=['code','source_event_time','source_time_basis','run_id','raw_fields_json','decoded_json']
+        sql=f"SELECT {','.join(cols)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{code}' AND code <= '{code}' AND source_time_basis = '{basis}' AND run_id = '{run_id}' LIMIT 5"
+        budget=Budget((_PROGRESS_ROOT or _ROOT)/('clock-budget-'+str(os.getpid())))
+        before_bytes=budget.value['XSHG']['bytes_read']
+        raw=bounded_snapshot_sql(sql,cols,budget,stage='snapshot-extra-batch-clock',day=day);samples=[];offsets=set()
+        for row in raw.to_dict('records'):
+            hours,event=clock_offset(row,day);offsets.add(hours)
+            row['payload_sha256']=hashlib.sha256((row.pop('raw_fields_json')+row.pop('decoded_json')).encode()).hexdigest()
+            row.update(raw_event_clock=event,offset_hours=hours);samples.append(row)
+        if len(offsets)!=1:raise ValueError('ambiguous/empty extra batch clock '+key)
+        hours=offsets.pop();_CLOCK_OFFSETS[key]=hours;_CLOCK_DAY_RULES.setdefault(day,{})[key]=hours
+        probes.append(dict(identity=key,offset_hours=hours,samples=samples,sql_sha256=hashlib.sha256(sql.encode()).hexdigest(),query_count=1,read_rows=len(raw),bytes_read=budget.value['XSHG']['bytes_read']-before_bytes))
+    return probes
 
 
 def fetch_window(day,codes,start,end,*,initial_width=128):
@@ -104,9 +132,11 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 spec=plan.code_range_spec('snapshot',selected);metrics=StreamMetrics()
                 frames=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
                 f=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=SNAPSHOT_SOURCE_COLUMNS)
+                clock_probes=verify_page_clocks(f,day)
                 reduced.append(last_snapshots(normalized_snapshots(f,_CLOCK_OFFSETS),day))
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
-                row=asdict(metrics);row['code_range']=spec.code_range;row['time_basis_counts']=f.source_time_basis.value_counts().to_dict();telemetry.append(row)
+                row=asdict(metrics);row['code_range']=spec.code_range;row['time_basis_counts']=f.source_time_basis.value_counts().to_dict();row['clock_probes']=clock_probes
+                row['clock_offsets_used']={basis+'|'+run:_CLOCK_OFFSETS[basis+'|'+run] for basis,run in f[['source_time_basis','run_id']].drop_duplicates().itertuples(index=False,name=None)};telemetry.append(row)
                 if _ROOT is not None:
                     durable_json((_PROGRESS_ROOT or _ROOT)/('query-progress-'+str(os.getpid())+'.json'),dict(date=day,start=start,end=end,pages=telemetry,
                         query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
