@@ -60,7 +60,8 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     baseline=dict(account='wenjie',runtime_sha256=digest,root=str(args.parent_output),quota_bytes=644245094400,
         baseline_account_bytes=350198229072,migration_peak_bytes=8589934592,content_sha256='parent')
     monkeypatch.setattr(entry,'capacity',lambda _:dict(parent_baseline=baseline,
-        carried_baseline_bytes=baseline['baseline_account_bytes']+60_000_000_000,parent_capacity={}))
+        carried_baseline_bytes=baseline['baseline_account_bytes']+60_000_000_000,
+        parent_capacity={'acceptance_sha256':args.expected_parent_acceptance_sha256,'observed_epoch':len(calls)}))
     monkeypatch.setattr(artifact_io,'publish_file',publish)
     monkeypatch.setattr(entry,'fetch_l1_day',fetch)
     monkeypatch.setattr(entry,'l2_readiness',lambda day,bars,**kwargs:dict(date=day))
@@ -83,7 +84,11 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
     assert result['identity']['fetched_at']
     assert frozen.read_bytes()==raw
     assert len(result['months']['2026-07']['artifacts'])==7
-    assert entry.prepare(args)==result and len(calls)==8
+    # 从保留的月断点恢复时，新的盘点观察时间不改变第一次固定的账户基数。
+    (output/'INPUTS_COMPLETE.json').unlink()
+    resumed=entry.prepare(args)
+    assert resumed['dates']==result['dates'] and len(calls)==8
+    assert entry.prepare(args)==resumed and len(calls)==8
     signed=Path(next(item['path'] for item in result['artifacts'] if item['path'].endswith('.parquet')))
     signed.write_text('changed')
     with pytest.raises(ValueError,match='signed input changed'):entry.prepare(args)
@@ -115,5 +120,12 @@ def test_capacity_carries_parent_recovery_bytes_and_rechecks_account_growth(tmp_
     value=entry.capacity(args)
     assert value['carried_baseline_bytes']==baseline['baseline_account_bytes']+71_000_000_000
     assert entry.capacity(args)['carried_baseline_bytes']==value['carried_baseline_bytes'] and len(calls)==1
+    args.campaign_output=tmp_path/'incremental'
+    fixed=dict(root=str(args.campaign_output),parent_baseline_sha256=baseline['content_sha256'],
+        baseline_account_bytes=value['carried_baseline_bytes']+1024**3)
+    fixed['content_sha256']=entry.content_hash(fixed)
+    monkeypatch.setattr(entry.production,'publication',lambda:SimpleNamespace(read_json=lambda path,**kwargs:
+        fixed if path==args.campaign_output/'ACCOUNT_CAPACITY_BASELINE.json' else baseline))
+    assert entry.capacity(args)['carried_baseline_bytes']==fixed['baseline_account_bytes']
     account['size']=baseline['quota_bytes']-1
     with pytest.raises(ValueError,match='容量准入'):entry.capacity(args)

@@ -58,6 +58,14 @@ def capacity(args):
     extra=footprint['retained_bytes']-footprint['reusable_signed_artifact_bytes']
     # 原成果包络之外仍保留的恢复材料，也进入固定基数，不能被新任务漏计。
     carried=parent['baseline_account_bytes']+60_000_000_000+extra
+    campaign=getattr(args,'campaign_output',None)
+    if campaign is not None:
+        fixed=production.publication().read_json(campaign/'ACCOUNT_CAPACITY_BASELINE.json',optional=True)
+        if fixed is not None:
+            if (fixed['content_sha256']!=content_hash({k:v for k,v in fixed.items() if k!='content_sha256'})
+                    or fixed['root']!=str(campaign) or fixed['parent_baseline_sha256']!=parent['content_sha256']):
+                raise ValueError('恢复时新增期固定容量来源改变')
+            carried=max(carried,fixed['baseline_account_bytes'])
     peak = max(account['size'], carried) + sum(
         parent[k] for k in ('additional_account_reserve_bytes','migration_peak_bytes','fault_reserve_bytes'))
     peak += 12_000_000_000 + 256*1024**2 + 1024**3
@@ -122,8 +130,12 @@ def prepare(args):
     baseline['content_sha256'] = content_hash(baseline)
     baseline_path = args.campaign_output/'ACCOUNT_CAPACITY_BASELINE.json'
     existing_baseline = pub.read_json(baseline_path,optional=True)
-    if existing_baseline is not None and existing_baseline != baseline:
-        raise ValueError('增量账户固定基数不能在恢复时重置')
+    if existing_baseline is not None:
+        fixed=lambda value:{k:v for k,v in value.items() if k not in ('content_sha256','parent_capacity')}
+        if (existing_baseline['content_sha256']!=content_hash({k:v for k,v in existing_baseline.items() if k!='content_sha256'})
+                or fixed(existing_baseline)!=fixed(baseline)
+                or existing_baseline['parent_capacity'].get('acceptance_sha256')!=args.expected_parent_acceptance_sha256):
+            raise ValueError('增量账户固定基数不能在恢复时重置')
     if existing_baseline is None:
         local = args.control/'ACCOUNT_CAPACITY_BASELINE.json'
         production.durable_json(local,baseline)
