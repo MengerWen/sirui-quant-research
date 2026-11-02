@@ -103,6 +103,7 @@ computed_forms_note: |-
   默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
   原报告已列形式：报告a：other 为类别编码及事件生效标志；类别不作截面排名、不计算行业相对值。
   报告b：other为多类别规则状态编码。 （P1a 审核修改，用户 2026-11-02 确认）
+  第6轮1c登记9个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
 overlap:
   nearest_existing: dm03_price_room；dm04_price_cap；dm05_lot_floor；f27_childseq_c；f109_taker_child_execution；f72_algo_aggressive
   nearest_family: FAM-VOL-LIMITROOM-001
@@ -167,3 +168,76 @@ review:
   comments: pass；2.3：A路线至少Q4，保留Q2/Q3及原生规则类别。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: reviewed
+variants:
+- variant_id: VAR-REGIME-RULESET-001-01
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的exchange，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的exchange
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-02
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的board，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的board
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-03
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的ST/风险警示状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的ST/风险警示状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-04
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的退市整理状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的退市整理状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-05
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的规则版本，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的当日生效规则版本
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-06
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的限幅类别，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的涨跌幅限制类别
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-07
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的minimum_order_size，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的minimum_order_size类别
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-08
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的quantity_step，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的quantity_step类别
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-RULESET-001-09
+  family_id: FAM-REGIME-RULESET-001
+  definition: 按证券和交易日读取09:35前已知且已生效的price_cage_class，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的price_cage_class
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。

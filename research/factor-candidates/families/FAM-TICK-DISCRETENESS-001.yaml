@@ -85,6 +85,7 @@ computed_forms_note: |-
   默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
   原报告已列形式：报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。
   报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
+  第6轮1c登记3个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。 价格倒数与100/前收只差常数，不另造重复列；09:35即时价格版留第2批，原逻辑未写逐日变化，不登记该形式。
 overlap:
   nearest_existing: f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity
   nearest_family: FAM-ACTIVITY-GRAIN-001；none
@@ -93,10 +94,7 @@ overlap:
     报告b：现有depth-match会受价格网格影响，但没有单独控制每个tick对应多少bp。
   measured_max_abs_corr: null
 cost: C0
-download_estimate: |-
-  报告a：无；整理官方规则并建立按证券和日期生效的最小报价单位映射，不新增分钟线。
-  报告b：无；若参考表无历史tick，需要建立规则版本表。
-  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+download_estimate: 无新增行情下载；1c复用Doris L1有效参考前收和本轮B4已核的0.01元常数，行业相对形式复用既定历史行业映射。
 sources:
 - type: official
   institution: 上海证券交易所
@@ -168,3 +166,32 @@ review:
   comments: pass；2.3、4.3：A路线至少Q4，主量100/有效参考前收，官方tick原文待B4。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: reviewed
+variants:
+- variant_id: VAR-TICK-DISCRETENESS-001-01
+  family_id: FAM-TICK-DISCRETENESS-001
+  definition: 100除以有效参考前收，单位bp/tick；用T−1未复权收盘，除权送转优先当日盘前已知有效参考前收，非正/缺失则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
+  - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: P1a审核4.3；Round6 B4沪深2023/2026规则第3.3.11。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-TICK-DISCRETENESS-001-02
+  family_id: FAM-TICK-DISCRETENESS-001
+  definition: 与相对一跳主量相同的有效参考前收，单位人民币元；不用后复权价格或当日收盘。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
+  - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-TICK-DISCRETENESS-001 computed_forms_note：名义价格、其倒数和相对一跳为同族尺度形式；1/参考价与主量仅相差常数，不另登记。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-TICK-DISCRETENESS-001-03
+  family_id: FAM-TICK-DISCRETENESS-001
+  definition: 相对tick主量相对历史申万一级行业剔除本股后的中位数，至少5个其他有效成员；先log的适用性待定P09，未定前不生产该变体。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
+  - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
+  - 行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: industry_relative
+  basis: 原computed_forms：industry_relative；P1a审核2.5及第3轮统一规则。；第6轮PLAN C和第3轮审核2.1通用规则。

@@ -91,6 +91,7 @@ computed_forms_note: |-
   默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
   原报告已列形式：报告a：other 为交易日年龄及正年龄的log1p形式；年龄窗口和变换均属同族，缺上市日不填0。
   报告b：other为上市第1-5日、6-20日等离散状态。 （P1a 审核修改，用户 2026-11-02 确认）
+  第6轮1c登记4个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
 overlap:
   nearest_existing: f54_algo_union_strength；f80_algo_short_volatility
   nearest_family: FAM-VOL-STATE-001；none
@@ -147,3 +148,38 @@ review:
   comments: pass；2.3：A路线至少Q4，保留Q3和上市阶段类别。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: reviewed
+variants:
+- variant_id: VAR-REGIME-LISTINGAGE-001-01
+  family_id: FAM-REGIME-LISTINGAGE-001
+  definition: 从原始上市日起数至T日的交易所交易日数，上市首日为1；用开盘前已知上市日及交易日历，不用数据库覆盖起点。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-LISTINGAGE-001 logic.observation第一句。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-LISTINGAGE-001-02
+  family_id: FAM-REGIME-LISTINGAGE-001
+  definition: 截至T−1可核实的实际有效交易日数量；全上市历史不足时缺失或未知，不把供应商有效行数当经济年龄。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-REGIME-LISTINGAGE-001 logic.observation：同时记录截至T−1可核实实际有效交易日数量。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-LISTINGAGE-001-03
+  family_id: FAM-REGIME-LISTINGAGE-001
+  definition: 对正的上市交易所交易日龄取log1p；输入及缺失条件沿上市交易所日龄，不补缺失为0。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: other
+  basis: 报告a FAM-REGIME-LISTINGAGE-001 computed_forms_note：交易日年龄及正年龄的log1p形式。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-REGIME-LISTINGAGE-001-04
+  family_id: FAM-REGIME-LISTINGAGE-001
+  definition: 保留原报告明确的第1–5日、第6–20日两个区间，其余已知年龄统一记其他，未知另记未知；日龄基准及T日计数按待定P03，未定前不生产。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告b FAM-REGIME-LISTAGE-002 observation：从上市日起有效交易日年龄，标记第1日至第5日、第6日至第20日等事前区间。；第6轮PLAN C和第3轮审核2.1通用规则。

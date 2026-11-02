@@ -151,6 +151,7 @@ computed_forms_note: |-
   原报告已列形式：报告a：other 为正的人民币流通市值取自然对数以及流通A股/总A股比例；分母非正或版本不明时缺失，不用今日收盘估值。
   报告b：形式依据见原报告及本轮前后对照。
   报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
+  第6轮1c登记9个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。 自由流通股本/市值/比例已登记，get_shares自由流通历史PIT保持to_check；原逻辑未写股本/市值逐日变化，不登记该形式。
 overlap:
   nearest_existing: f60_algo_opponent_thin；f85_algo_opponent_best_thickness；f95_algo_trade_count_impact_illiquidity
   nearest_family: FAM-ACTIVITY-CAPACITY-001；FAM-FLOAT-SIZE-001
@@ -208,3 +209,88 @@ review:
   comments: pass；2.3：A路线且至少Q4，b的B/无直接关系留note。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: reviewed
+variants:
+- variant_id: VAR-FLOAT-SUPPLY-001-01
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1未复权收盘价乘当时已知且生效的流通A股股数，取人民币市值自然对数；价格或股数非正/版本不明则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价
+  - T−1已知且已生效的circulation_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-02
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1已知且已生效的A股总股本，单位股；不是含B股等口径的总股本。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1已知且已生效的total_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-03
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1已知且已生效的流通A股股数，单位股。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1已知且已生效的circulation_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-04
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1流通A股股数除以同一版本A股总股本；分母非正或版本不明时缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1同一版本circulation_a和total_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: other
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-05
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1当时可知的free_circulation，单位股；必须先核get_shares历史定义及PIT，不能回填当前口径。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1当时可知free_circulation；get_shares历史PIT待核
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-06
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1未复权收盘价乘当时可知自由流通股本，取人民币市值自然对数；历史PIT未核前不能生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价
+  - T−1当时可知free_circulation；get_shares历史PIT待核
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: raw
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；报告b
+    FAM-FLOAT-SIZE-001：同时保留自由流通市值、对数尺度。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-07
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: T−1自由流通股本除以同日已生效流通A股股数；两个股本版本须可比、分母正，历史PIT未核前不能生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1当时可知free_circulation和circulation_a；两字段版本须可比
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: other
+  basis: 报告b FAM-FLOAT-FREEFRAC-002 observation：自由流通股本除以流通股本。；第6轮PLAN C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-08
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: 流通A股市值先取自然对数，再减历史申万一级同业剔除本股后的中位数；至少5个其他有效成员，否则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - T−1未复权收盘价与已生效circulation_a
+  - 行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: industry_relative
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；原computed_forms明确industry_relative。；第6轮PLAN
+    C和第3轮审核2.1通用规则。
+- variant_id: VAR-FLOAT-SUPPLY-001-09
+  family_id: FAM-FLOAT-SUPPLY-001
+  definition: 当前T因子主量来自T−1流通A股市值，先取log；历史基准为当前因子日前60个按各自事前口径构造的同口径因子观测，至少40有效值，用样本标准差；对数只取一次，标准差非正则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  inputs:
+  - 本次主量：T−1未复权收盘价和当时已生效circulation_a
+  - 本次因子日前60个逐日按当时截止构造的历史主量，至少40有效值
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  computed_form: ts_zscore_own_history
+  basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；原computed_forms明确ts_zscore_own_history。；第6轮PLAN
+    C和第3轮审核2.1通用规则。

@@ -1,0 +1,1237 @@
+{
+  "date": "2026-11-02",
+  "basis": [
+    "PLAN/2026-11-02-factor-candidates-round6.md#C",
+    "research/factor-candidates/reviews/2026-11-02-p1a-claude-review.md#5",
+    "research/factor-candidates/reviews/2026-10-31-round3-claude-review.md#2.1"
+  ],
+  "review_state": "变体登记待Claude审核；不作生产或预注册授权",
+  "counts": {
+    "families": 8,
+    "variants": 62,
+    "market": 33,
+    "categorical": 15,
+    "pending_variants": 21,
+    "pending_parameters": 9
+  },
+  "families": [
+    {
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "scope": "stock",
+      "count": 9,
+      "categorical": 0,
+      "pending": 0
+    },
+    {
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "scope": "stock",
+      "count": 3,
+      "categorical": 0,
+      "pending": 1
+    },
+    {
+      "family_id": "FAM-REGIME-RULESET-001",
+      "scope": "stock",
+      "count": 9,
+      "categorical": 9,
+      "pending": 0
+    },
+    {
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "scope": "stock",
+      "count": 4,
+      "categorical": 1,
+      "pending": 1
+    },
+    {
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "scope": "stock",
+      "count": 4,
+      "categorical": 2,
+      "pending": 0
+    },
+    {
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "scope": "market",
+      "count": 4,
+      "categorical": 3,
+      "pending": 2
+    },
+    {
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "scope": "market",
+      "count": 16,
+      "categorical": 0,
+      "pending": 8
+    },
+    {
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "scope": "market",
+      "count": 13,
+      "categorical": 0,
+      "pending": 9
+    }
+  ],
+  "variants": [
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-01",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1未复权收盘价乘当时已知且生效的流通A股股数，取人民币市值自然对数；价格或股数非正/版本不明则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价",
+        "T−1已知且已生效的circulation_a，单位股",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "流通A股市值对数",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-02",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1已知且已生效的A股总股本，单位股；不是含B股等口径的总股本。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1已知且已生效的total_a，单位股",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "A股总股本",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-03",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1已知且已生效的流通A股股数，单位股。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1已知且已生效的circulation_a，单位股",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "流通A股股数",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-04",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1流通A股股数除以同一版本A股总股本；分母非正或版本不明时缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1同一版本circulation_a和total_a，单位股",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "other",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "流通A股占总A股比例",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-05",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1当时可知的free_circulation，单位股；必须先核get_shares历史定义及PIT，不能回填当前口径。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1当时可知free_circulation；get_shares历史PIT待核",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "自由流通股本",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：RQ get_shares free_circulation历史定义和PIT尚未核清；不得用当前值回填历史。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-06",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1未复权收盘价乘当时可知自由流通股本，取人民币市值自然对数；历史PIT未核前不能生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价",
+        "T−1当时可知free_circulation；get_shares历史PIT待核",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；报告b FAM-FLOAT-SIZE-001：同时保留自由流通市值、对数尺度。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "自由流通市值对数",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：RQ get_shares free_circulation历史定义和PIT尚未核清；不得用当前值回填历史。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-07",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "T−1自由流通股本除以同日已生效流通A股股数；两个股本版本须可比、分母正，历史PIT未核前不能生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1当时可知free_circulation和circulation_a；两字段版本须可比",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "other",
+      "basis": "报告b FAM-FLOAT-FREEFRAC-002 observation：自由流通股本除以流通股本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "自由流通占流通股本比例",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：RQ get_shares free_circulation历史定义和PIT尚未核清；不得用当前值回填历史。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-08",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "流通A股市值先取自然对数，再减历史申万一级同业剔除本股后的中位数；至少5个其他有效成员，否则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价与已生效circulation_a",
+        "行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "industry_relative",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；原computed_forms明确industry_relative。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "流通市值行业相对",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。 行业月末映射沿第4轮已定规则。"
+    },
+    {
+      "variant_id": "VAR-FLOAT-SUPPLY-001-09",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "definition": "当前T因子主量来自T−1流通A股市值，先取log；历史基准为当前因子日前60个按各自事前口径构造的同口径因子观测，至少40有效值，用样本标准差；对数只取一次，标准差非正则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "本次主量：T−1未复权收盘价和当时已生效circulation_a",
+        "本次因子日前60个逐日按当时截止构造的历史主量，至少40有效值",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；原computed_forms明确ts_zscore_own_history。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "流通市值自身历史zscore",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1价格、常规股本和参考数据已有；股本字段单位、可知/生效版本及全历史覆盖仍须签收，族数据保持to_check。"
+    },
+    {
+      "variant_id": "VAR-TICK-DISCRETENESS-001-01",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "definition": "100除以有效参考前收，单位bp/tick；用T−1未复权收盘，除权送转优先当日盘前已知有效参考前收，非正/缺失则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收",
+        "沪深A股最小报价单位0.01元；官方条款与版本见本轮B4",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "P1a审核4.3；Round6 B4沪深2023/2026规则第3.3.11。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "参考前收相对一跳",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1前收/有效参考价已有；verified：B4官方0.01元常数。industry_relative另等P09，不能称全历史已验收。"
+    },
+    {
+      "variant_id": "VAR-TICK-DISCRETENESS-001-02",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "definition": "与相对一跳主量相同的有效参考前收，单位人民币元；不用后复权价格或当日收盘。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收",
+        "沪深A股最小报价单位0.01元；官方条款与版本见本轮B4",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-TICK-DISCRETENESS-001 computed_forms_note：名义价格、其倒数和相对一跳为同族尺度形式；1/参考价与主量仅相差常数，不另登记。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "名义参考前收",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：Doris L1前收/有效参考价已有；verified：B4官方0.01元常数。industry_relative另等P09，不能称全历史已验收。"
+    },
+    {
+      "variant_id": "VAR-TICK-DISCRETENESS-001-03",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "definition": "相对tick主量相对历史申万一级行业剔除本股后的中位数，至少5个其他有效成员；先log的适用性待定P09，未定前不生产该变体。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收",
+        "沪深A股最小报价单位0.01元；官方条款与版本见本轮B4",
+        "行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "industry_relative",
+      "basis": "原computed_forms：industry_relative；P1a审核2.5及第3轮统一规则。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "相对tick行业相对",
+      "scope": "stock",
+      "category": false,
+      "pending": [
+        "P09"
+      ],
+      "data_status": "per_inventory_1027：Doris L1前收/有效参考价已有；verified：B4官方0.01元常数。industry_relative另等P09，不能称全历史已验收。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-01",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的exchange，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的exchange",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "交易所",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "per_inventory_1027：证券交易所、板块和ST入口已有，历史逐期PIT仍需签收，族项to_check。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-02",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的board，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的board",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "板块",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "per_inventory_1027：证券交易所、板块和ST入口已有，历史逐期PIT仍需签收，族项to_check。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-03",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的ST/风险警示状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的ST/风险警示状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "ST或风险警示状态",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "per_inventory_1027：证券交易所、板块和ST入口已有，历史逐期PIT仍需签收，族项to_check。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-04",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的退市整理状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的退市整理状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "退市整理状态",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-05",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的规则版本，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的当日生效规则版本",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "当日生效规则版本",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-06",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的限幅类别，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的涨跌幅限制类别",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "涨跌幅限制类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-07",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的minimum_order_size，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的minimum_order_size类别",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "最小申报数量类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-08",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的quantity_step，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的quantity_step类别",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "数量步长类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-RULESET-001-09",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "definition": "按证券和交易日读取09:35前已知且已生效的price_cage_class，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知证券参考属性及已生效的price_cage_class",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "价格笼子类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：退市整理/限幅/规则版本/申报单位/价格笼子需完整历史证券日期映射，不能靠当前属性补历史。"
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-01",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "definition": "从原始上市日起数至T日的交易所交易日数，上市首日为1；用开盘前已知上市日及交易日历，不用数据库覆盖起点。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T日开盘前已知原始上市日及当时交易日历",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-LISTINGAGE-001 logic.observation第一句。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "上市交易所交易日龄",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：instruments上市日、交易日历入口已核；原始上市日全证券覆盖仍需签收。"
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-02",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "definition": "截至T−1可核实的实际有效交易日数量；全上市历史不足时缺失或未知，不把供应商有效行数当经济年龄。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T日开盘前已知原始上市日及当时交易日历",
+        "截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-LISTINGAGE-001 logic.observation：同时记录截至T−1可核实实际有效交易日数量。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "截至前日有效交易历史长度",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：上市日/日历入口已有，完整实际交易历史与退市覆盖尚未签收；阶段另等P03。"
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-03",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "definition": "对正的上市交易所交易日龄取log1p；输入及缺失条件沿上市交易所日龄，不补缺失为0。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "T日开盘前已知原始上市日及当时交易日历",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "other",
+      "basis": "报告a FAM-REGIME-LISTINGAGE-001 computed_forms_note：交易日年龄及正年龄的log1p形式。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "上市日龄log1p",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "per_inventory_1027：instruments上市日、交易日历入口已核；原始上市日全证券覆盖仍需签收。"
+    },
+    {
+      "variant_id": "VAR-REGIME-LISTINGAGE-001-04",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "definition": "保留原报告明确的第1–5日、第6–20日两个区间，其余已知年龄统一记其他，未知另记未知；日龄基准及T日计数按待定P03，未定前不生产。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "T日开盘前已知原始上市日及当时交易日历",
+        "截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告b FAM-REGIME-LISTAGE-002 observation：从上市日起有效交易日年龄，标记第1日至第5日、第6日至第20日等事前区间。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "上市阶段类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [
+        "P03"
+      ],
+      "data_status": "to_check：上市日/日历入口已有，完整实际交易历史与退市覆盖尚未签收；阶段另等P03。"
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-01",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "definition": "在T日09:35已确认可交易的股票上，记录最近复牌之前连续全天停牌的交易日数；从未停牌单独由类别标记，观察起点前历史未知则保留未知。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "截至T−1完整日的逐日停牌状态；不能以缺成交推断",
+        "T日09:35前可核的生效复牌通知或既有股票池已核可交易状态",
+        "当时已知交易日历和全上市历史状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-REOPEN-001 logic.observation：最近复牌之前连续全天停牌交易日数。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "最近复牌前停牌长度",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：截至T−1 is_suspended入口有单日样本；T日09:35前复牌可知状态、全历史完整性未签收。不得使用T日盘后全天标志。"
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-02",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "definition": "在T日09:35已确认可交易的股票上，从最近复牌日起到T日数有效交易日；前一交易日全天停牌且今日已确认交易时，今日记复牌第1日。不从T日事后全天停牌标志反推。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。",
+      "inputs": [
+        "截至T−1完整日的逐日停牌状态；不能以缺成交推断",
+        "T日09:35前可核的生效复牌通知或既有股票池已核可交易状态",
+        "当时已知交易日历和全上市历史状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-REOPEN-001 logic.observation：从复牌日起到T日有效交易日数，今日复牌记第1日。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "复牌有效交易日龄",
+      "scope": "stock",
+      "category": false,
+      "pending": [],
+      "data_status": "to_check：截至T−1 is_suspended入口有单日样本；T日09:35前复牌可知状态、全历史完整性未签收。不得使用T日盘后全天标志。"
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-03",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "definition": "区分已核从未停牌、曾停牌、观察起点前停牌历史未知；不把缺成交或缺数据当成真实停牌。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "截至T−1完整日的逐日停牌状态；不能以缺成交推断",
+        "T日09:35前可核的生效复牌通知或既有股票池已核可交易状态",
+        "当时已知交易日历和全上市历史状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-REGIME-REOPEN-001 observation：从未停牌单独标记无历史停牌，观察起点前不明记未知。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "历史停牌类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：截至T−1 is_suspended入口有单日样本；T日09:35前复牌可知状态、全历史完整性未签收。不得使用T日盘后全天标志。"
+    },
+    {
+      "variant_id": "VAR-REGIME-REOPEN-001-04",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "definition": "区分首个复牌交易日、第2至第5个复牌交易日、其他已知阶段、未有复牌事件及未知；阶段日龄沿复牌有效交易日龄。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。",
+      "inputs": [
+        "截至T−1完整日的逐日停牌状态；不能以缺成交推断",
+        "T日09:35前可核的生效复牌通知或既有股票池已核可交易状态",
+        "当时已知交易日历和全上市历史状态",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告b FAM-REGIME-RESUME-003 observation：T日是否首个复牌日，另保留复牌后第2至第5个交易日状态。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "复牌阶段类别",
+      "scope": "stock",
+      "category": true,
+      "pending": [],
+      "data_status": "to_check：截至T−1 is_suspended入口有单日样本；T日09:35前复牌可知状态、全历史完整性未签收。不得使用T日盘后全天标志。"
+    },
+    {
+      "variant_id": "VAR-FUT-EXPIRYCLOCK-001-01",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "definition": "开盘前冻结IH、IF、IC、IM最近仍可交易合约，记录从T日之后至最后交易日的交易日数，到期当日0。实际属性确认四品种日期一致时只输出共同值；若不一致，按未覆盖冲突停止交审，不擅自选一个品种代替。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前公布并冻结的IH/IF/IC/IM实际合约listed_date、last_trading_date和仍可交易状态",
+        "T日事前已知交易日历；四品种一致时复用共同时钟",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-EXPIRYCLOCK-001 observation：IH/IF/IC/IM取当日仍可交易、到期最近的实际合约；到期相同复用同一时钟，T日之后至最后交易日的交易日数，到期当日0。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "共同到期剩余交易日",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "米筐第10节实际合约信息/日线未下载，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-EXPIRYCLOCK-001-02",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "definition": "根据同一事前实际合约日期记录T日是否为最后交易日，不依据盘后成交改选。四品种同日共用一列。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前公布并冻结的IH/IF/IC/IM实际合约listed_date、last_trading_date和仍可交易状态",
+        "T日事前已知交易日历；四品种一致时复用共同时钟",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-EXPIRYCLOCK-001 observation：IH/IF/IC/IM取当日仍可交易、到期最近的实际合约；到期相同复用同一时钟，T日之后至最后交易日的交易日数，到期当日0。 同时记录是否最后交易日。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "到期日类别",
+      "scope": "market",
+      "category": true,
+      "pending": [],
+      "data_status": "合约信息待米筐第10节，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-EXPIRYCLOCK-001-03",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "definition": "事前判断T日是否在同一最近到期合约的交割周；周界及休市跨周处理待定P02，不自己补实现。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前公布并冻结的IH/IF/IC/IM实际合约listed_date、last_trading_date和仍可交易状态",
+        "T日事前已知交易日历；四品种一致时复用共同时钟",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告b FAM-FUTTERM-EXPIRY-001 observation：记录交割周。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "交割周类别",
+      "scope": "market",
+      "category": true,
+      "pending": [
+        "P02"
+      ],
+      "data_status": "合约信息/交易日历to_check；周界未定"
+    },
+    {
+      "variant_id": "VAR-FUT-EXPIRYCLOCK-001-04",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "definition": "按开盘前已公布合约属性判断T日是否处在事前固定切换窗口；窗口边界待定P01，不依据当日成交量选择，不借用其他族5日阈值。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前公布并冻结的IH/IF/IC/IM实际合约listed_date、last_trading_date和仍可交易状态",
+        "T日事前已知交易日历；四品种一致时复用共同时钟",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告b FAM-FUTTERM-EXPIRY-001 observation：事前固定的主力切换窗口。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "主力切换窗口类别",
+      "scope": "market",
+      "category": true,
+      "pending": [
+        "P01"
+      ],
+      "data_status": "合约属性/历史主力映射待取，窗口未定"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-01",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IH开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IH实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 logic.observation的减近增远较小值/旧总持仓；computed_forms_note：不同品种同族且不跨乘数直接加总。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH日线匹配移仓比例",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节全部挂牌合约日线及OI，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-02",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IH同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IH实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 observation：同时保留这对合约总持仓的净变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH合约对总持仓净变化",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节挂牌合约OI，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-03",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IH比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。变化算子待定P04，不对可为0的比例自定对数差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IH实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 computed_forms_note：前日变化固定本日同对实际合约重算两个观察期；原computed_forms明确逐日变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH迁移比例逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P04"
+      ],
+      "data_status": "同对OI至T−3，第10节待下载"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-04",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IH对日线匹配移仓比例使用当前因子日之前60个同口径观测，至少40有效、样本标准差；该量为含零比例，不把它改成log规模量。跨换月的历史合约配对口径待定P05。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IH实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-OIMIGRATION-001 computed_forms含ts_zscore_own_history；审核统一60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH迁移比例自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P05"
+      ],
+      "data_status": "挂牌OI历史未下载，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-05",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IF开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IF实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 logic.observation的减近增远较小值/旧总持仓；computed_forms_note：不同品种同族且不跨乘数直接加总。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF日线匹配移仓比例",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节全部挂牌合约日线及OI，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-06",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IF同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IF实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 observation：同时保留这对合约总持仓的净变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF合约对总持仓净变化",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节挂牌合约OI，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-07",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IF比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。变化算子待定P04，不对可为0的比例自定对数差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IF实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 computed_forms_note：前日变化固定本日同对实际合约重算两个观察期；原computed_forms明确逐日变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF迁移比例逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P04"
+      ],
+      "data_status": "同对OI至T−3，第10节待下载"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-08",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IF对日线匹配移仓比例使用当前因子日之前60个同口径观测，至少40有效、样本标准差；该量为含零比例，不把它改成log规模量。跨换月的历史合约配对口径待定P05。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IF实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-OIMIGRATION-001 computed_forms含ts_zscore_own_history；审核统一60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF迁移比例自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P05"
+      ],
+      "data_status": "挂牌OI历史未下载，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-09",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IC开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 logic.observation的减近增远较小值/旧总持仓；computed_forms_note：不同品种同族且不跨乘数直接加总。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC日线匹配移仓比例",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节全部挂牌合约日线及OI，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-10",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IC同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 observation：同时保留这对合约总持仓的净变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC合约对总持仓净变化",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节挂牌合约OI，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-11",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IC比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。变化算子待定P04，不对可为0的比例自定对数差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 computed_forms_note：前日变化固定本日同对实际合约重算两个观察期；原computed_forms明确逐日变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC迁移比例逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P04"
+      ],
+      "data_status": "同对OI至T−3，第10节待下载"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-12",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IC对日线匹配移仓比例使用当前因子日之前60个同口径观测，至少40有效、样本标准差；该量为含零比例，不把它改成log规模量。跨换月的历史合约配对口径待定P05。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-OIMIGRATION-001 computed_forms含ts_zscore_own_history；审核统一60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC迁移比例自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P05"
+      ],
+      "data_status": "挂牌OI历史未下载，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-13",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IM开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 logic.observation的减近增远较小值/旧总持仓；computed_forms_note：不同品种同族且不跨乘数直接加总。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM日线匹配移仓比例",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节全部挂牌合约日线及OI，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-14",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IM同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 observation：同时保留这对合约总持仓的净变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM合约对总持仓净变化",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节挂牌合约OI，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-15",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IM比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。变化算子待定P04，不对可为0的比例自定对数差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-OIMIGRATION-001 computed_forms_note：前日变化固定本日同对实际合约重算两个观察期；原computed_forms明确逐日变化。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM迁移比例逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P04"
+      ],
+      "data_status": "同对OI至T−3，第10节待下载"
+    },
+    {
+      "variant_id": "VAR-FUT-OIMIGRATION-001-16",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "definition": "IM对日线匹配移仓比例使用当前因子日之前60个同口径观测，至少40有效、样本标准差；该量为含零比例，不把它改成log规模量。跨换月的历史合约配对口径待定P05。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f",
+        "T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3",
+        "仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-OIMIGRATION-001 computed_forms含ts_zscore_own_history；审核统一60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM迁移比例自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P05"
+      ],
+      "data_status": "挂牌OI历史未下载，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-01",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IH主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IH最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH日末近远月对数价差",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节实际合约日线close/volume，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-02",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IH对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IH最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH期限价差逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P07"
+      ],
+      "data_status": "同对实际日线及成交量待第10节"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-03",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IH对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IH最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IH期限价差自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P08"
+      ],
+      "data_status": "挂牌合约历史日线待第10节，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-04",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IF主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IF最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF日末近远月对数价差",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节实际合约日线close/volume，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-05",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IF对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IF最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF期限价差逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P07"
+      ],
+      "data_status": "同对实际日线及成交量待第10节"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-06",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IF对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IF最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IF期限价差自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P08"
+      ],
+      "data_status": "挂牌合约历史日线待第10节，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-07",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IC主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC日末近远月对数价差",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节实际合约日线close/volume，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-08",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IC对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC期限价差逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P07"
+      ],
+      "data_status": "同对实际日线及成交量待第10节"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-09",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IC对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IC期限价差自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P08"
+      ],
+      "data_status": "挂牌合约历史日线待第10节，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-10",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IM主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 logic.observation：T−1两腿价格比自然对数乘一万，近月除远月。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM日末近远月对数价差",
+      "scope": "market",
+      "category": false,
+      "pending": [],
+      "data_status": "第10节实际合约日线close/volume，未下载to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-11",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IM对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。变化算子待定P07，未定前不生产。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "change_vs_prev_day",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 observation：前日变化对同一对实际合约比较T−1与T−2。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM期限价差逐日变化",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P07"
+      ],
+      "data_status": "同对实际日线及成交量待第10节"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-12",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "IM对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。跨换月的合约历史配对口径待定P08。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日",
+        "T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量",
+        "历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "原FAM-FUT-CURVESTATE-001 computed_forms含ts_zscore_own_history；审核60/40。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "IM期限价差自身历史zscore",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P08"
+      ],
+      "data_status": "挂牌合约历史日线待第10节，to_check"
+    },
+    {
+      "variant_id": "VAR-FUT-CURVESTATE-001-13",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "definition": "记录同一近远月对最后交易日的天数间隔；四品种一致时只输出一个共同值，若不一致按未覆盖冲突交审。天数口径为日历日还是交易日待定P06，不自行补算。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。 同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。",
+      "inputs": [
+        "T日开盘前冻结的IH/IF/IC/IM最近到期n与下一到期f实际合约及最后交易日",
+        "四品种同值时共用一列；天数口径待定P06",
+        "输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。"
+      ],
+      "computed_form": "raw",
+      "basis": "报告a FAM-FUT-CURVESTATE-001 logic.observation：另保留两合约最后交易日的天数间隔。；第6轮PLAN C和第3轮审核2.1通用规则。",
+      "label": "共同到期天数间隔",
+      "scope": "market",
+      "category": false,
+      "pending": [
+        "P06"
+      ],
+      "data_status": "第10节合约属性未下载，to_check"
+    }
+  ],
+  "pending_parameters": [
+    {
+      "id": "P01",
+      "family": "FAM-FUT-EXPIRYCLOCK-001",
+      "parameter": "主力切换窗口起止边界及提前多少交易日",
+      "basis": "报告b FAM-FUTTERM-EXPIRY-001 observation：事前固定的主力切换窗口",
+      "candidates": "原文未给；不挪用其他族的5日换月阈值"
+    },
+    {
+      "id": "P02",
+      "family": "FAM-FUT-EXPIRYCLOCK-001",
+      "parameter": "交割周的周界及休市跨周处理",
+      "basis": "报告b FAM-FUTTERM-EXPIRY-001 observation：交割周",
+      "candidates": "原文未给"
+    },
+    {
+      "id": "P03",
+      "family": "FAM-REGIME-LISTINGAGE-001",
+      "parameter": "分段使用交易所交易日龄还是实际有效交易日龄；T日如何计入",
+      "basis": "报告a区分上市交易日龄和截至T−1有效交易天数；b以有效交易日年龄分段",
+      "candidates": "原文只有第1–5、第6–20日边界；不补新的阶段边界"
+    },
+    {
+      "id": "P04",
+      "family": "FAM-FUT-OIMIGRATION-001",
+      "parameter": "迁移主量逐日变化的算子",
+      "basis": "报告a computed_forms_note：前日变化固定使用本日同一对合约重算两个观察期",
+      "candidates": "原文未给差分/比例/对数差；不对含零比例擅自取log"
+    },
+    {
+      "id": "P05",
+      "family": "FAM-FUT-OIMIGRATION-001",
+      "parameter": "历史zscore序列中合约配对跨换月的口径",
+      "basis": "同对合约要求明确用于逐日比较；自身历史标准化只写同口径观测",
+      "candidates": "原文未明确每日事前配对序列还是固定本日合约对重算历史"
+    },
+    {
+      "id": "P06",
+      "family": "FAM-FUT-CURVESTATE-001",
+      "parameter": "两合约到期天数间隔采用日历日还是交易日",
+      "basis": "报告a observation：另保留两合约最后交易日的天数间隔",
+      "candidates": "未明确；不把剩余交易日时钟的规则自动搬过来"
+    },
+    {
+      "id": "P07",
+      "family": "FAM-FUT-CURVESTATE-001",
+      "parameter": "期限价差逐日变化的算子",
+      "basis": "报告a observation：前日变化必须对同一对实际合约比较T−1和T−2",
+      "candidates": "原文未给差分/比例等算子"
+    },
+    {
+      "id": "P08",
+      "family": "FAM-FUT-CURVESTATE-001",
+      "parameter": "历史zscore序列跨换月合约配对口径",
+      "basis": "报告a computed_forms及同对合约逐日比较要求",
+      "candidates": "未明确；窗口长度/最少有效值已有60/40，不再列待定"
+    },
+    {
+      "id": "P09",
+      "family": "FAM-TICK-DISCRETENESS-001",
+      "parameter": "相对tick做industry_relative前是否属于须取log的正规模量",
+      "basis": "报告a给相对tick和industry_relative；已定规则举金额、笔数、粒度、波动等正规模量",
+      "candidates": "该正比例的适用归类未明写，登记形态但变换口径待审，不补造算子"
+    }
+  ],
+  "model_requirement": "15个类别变体按原生类别输入，必须另设模型预处理路径，不走现有逐日截面标准化；33个market变体也不做截面标准化，其中3个类别与类别清单重叠。数值market变体按定义做自身历史处理，不能为补列而机械添加zscore。当前模型代码/PLAN未修改。",
+  "dedup_and_scope": [
+    "cs_rank不独立登记，vs_prior_window不与同主量自身历史标准化重复登记。",
+    "FLOAT、TICK虽然旧computed_forms列change_vs_prev_day，逻辑没有逐日变化，未登记。",
+    "自由流通三个形式登记但保持to_check，须核get_shares历史定义与当时可知版本。",
+    "TICK的1/有效参考价与100/有效参考价仅差常数，不另登记重复列；即时09:35价格版留第2批。",
+    "EXPIRYCLOCK共同时钟/类别及CURVESTATE共同到期间隔不机械复制四份；实际属性若不同则停在该共同列交审核，不任选品种。",
+    "OIMIGRATION、CURVESTATE只登记a日线形式；b分钟版留第2批，C输入不依赖合约分钟线。"
+  ],
+  "data_scope": "Doris L1价格、常规股本、ST、真实限价已有入口，per_inventory不等于全历史签收；历史证券/规则映射、停复牌事前状态仍按逐变体表的to_check验收。期指日线/合约属性等米筐全期取数PLAN第10节，本轮没有下载。"
+}
