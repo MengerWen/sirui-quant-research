@@ -1,0 +1,1119 @@
+{
+  "schema": "szse344-b2-cost-proxy-v1",
+  "purpose": "timing_and_equivalence_only",
+  "inputs_sha256": "dad979653d16ef8d3c13976dd2637375f9a9f5ed22d4777102a46129b424908b",
+  "suite_sha256": "13d489b6a107cc749e87b0d8dec89c4695ee9ea1606ff160bcbbd8cae14c6b81",
+  "interpretation": "B2单折、16线程成本代理；不是正式调度验收，也不是已批准的B5规模",
+  "formula": {
+    "distance_axes_log_squared": {
+      "num_leaves": 1.0,
+      "max_bin": 1.0,
+      "min_data_in_leaf": 0.2,
+      "learning_rate": 0.5,
+      "feature_fraction": 1.0,
+      "bagging_fraction": 1.0
+    },
+    "rounds": "按实际纳入行数插值停止轮数×源学习率/目标学习率，再截到目标轮数上限",
+    "work": "按行数插值测得CPU秒/实际轮数/纳入行数，再乘目标行数与代理停止轮数",
+    "wall_scenarios": "代理CPU总量÷16；单模型16线程串行墙钟代理",
+    "histories": "按独立日历精确截取窗口并计数有效收盘标签；半衰期和目标变化暂复用同族成本"
+  },
+  "assumptions": [
+    "三个周期暂复用收盘标签的停止成本",
+    "R2–R5暂用R1成本，其他排序目标暂用LONG20成本",
+    "测速标签没有no_long/no_short执行过滤",
+    "单折停止不能证明完整OOF停止",
+    "第二段按每个入选方法、一个周期、54树全部到M10停止估计，尚未计S6减半",
+    "未测树采用最近实测树；没有统计置信区间或确定上界",
+    "正式的每模型1线程、16路advance及串行初始化还须B3校准"
+  ],
+  "leave_one_case_out": [
+    {
+      "id": "tree0-fold0",
+      "measured_cpu": 149.24087679299998,
+      "proxy_cpu": 130.59645638242196,
+      "relative_error": -0.12492837626810649
+    },
+    {
+      "id": "tree1-fold7",
+      "measured_cpu": 2661.673961101,
+      "proxy_cpu": 1881.6419481000048,
+      "relative_error": -0.293060692030941
+    },
+    {
+      "id": "tree2-fold14",
+      "measured_cpu": 691.829861401,
+      "proxy_cpu": 959.4668481440958,
+      "relative_error": 0.38685376517445147
+    },
+    {
+      "id": "tree3-fold0",
+      "measured_cpu": 4204.8779576940005,
+      "proxy_cpu": 1506.2420036021283,
+      "relative_error": -0.6417869867433281
+    },
+    {
+      "id": "tree4-fold7",
+      "measured_cpu": 15878.157657333,
+      "proxy_cpu": 19071.643702974437,
+      "relative_error": 0.2011244701406898
+    },
+    {
+      "id": "tree5-fold14",
+      "measured_cpu": 2578.4607983410024,
+      "proxy_cpu": 3916.6685687925115,
+      "relative_error": 0.5189948093500278
+    },
+    {
+      "id": "tree0-fold14",
+      "measured_cpu": 450.97385008100173,
+      "proxy_cpu": 515.3565009430271,
+      "relative_error": 0.14276360114995867
+    },
+    {
+      "id": "tree0-fold7",
+      "measured_cpu": 1050.4637308540005,
+      "proxy_cpu": 1037.3666492344116,
+      "relative_error": -0.012467904635737659
+    },
+    {
+      "id": "tree1-fold0",
+      "measured_cpu": 12470.731648892,
+      "proxy_cpu": 4956.021916819195,
+      "relative_error": -0.60258771847925
+    },
+    {
+      "id": "tree1-fold14",
+      "measured_cpu": 17114.065318656,
+      "proxy_cpu": 43063.755486284404,
+      "relative_error": 1.5162785512651227
+    },
+    {
+      "id": "tree2-fold0",
+      "measured_cpu": 277.84974752199923,
+      "proxy_cpu": 200.34538211535857,
+      "relative_error": -0.2789434437060416
+    },
+    {
+      "id": "tree2-fold7",
+      "measured_cpu": 3545.505211237003,
+      "proxy_cpu": 3814.3287405948877,
+      "relative_error": 0.0758209375932899
+    },
+    {
+      "id": "tree3-fold14",
+      "measured_cpu": 5201.333744684998,
+      "proxy_cpu": 14520.225542331333,
+      "relative_error": 1.7916350411409145
+    },
+    {
+      "id": "tree3-fold7",
+      "measured_cpu": 669.6350371320004,
+      "proxy_cpu": 627.2139827000017,
+      "relative_error": -0.06334951440666114
+    },
+    {
+      "id": "tree4-fold0",
+      "measured_cpu": 933.1144819710025,
+      "proxy_cpu": 397.70733049286446,
+      "relative_error": -0.5737850626294068
+    },
+    {
+      "id": "tree4-fold14",
+      "measured_cpu": 1373.3573712949947,
+      "proxy_cpu": 3222.2178316121817,
+      "relative_error": 1.346234053102887
+    },
+    {
+      "id": "tree5-fold0",
+      "measured_cpu": 1134.2188373379977,
+      "proxy_cpu": 746.6903970681279,
+      "relative_error": -0.34166990311975054
+    },
+    {
+      "id": "tree5-fold7",
+      "measured_cpu": 376.32838962000096,
+      "proxy_cpu": 622.9855427465565,
+      "relative_error": 0.6554306290195606
+    }
+  ],
+  "median_absolute_relative_error": 0.364261834147101,
+  "maximum_absolute_relative_error": 1.7916350411409145,
+  "stage1": [
+    {
+      "K": 1,
+      "tree_ids": [
+        "t330-0fbf3d0f8aa481b1"
+      ],
+      "candidate_fits": 5985,
+      "cpu_work_ideal16_hours": 43.62463551382977,
+      "serial16t_hours": 67.23116643182703
+    },
+    {
+      "K": 2,
+      "tree_ids": [
+        "t330-0fbf3d0f8aa481b1",
+        "probe-c2f673ca31693bd7a53f"
+      ],
+      "candidate_fits": 11970,
+      "cpu_work_ideal16_hours": 152.26713697862698,
+      "serial16t_hours": 203.25142335776795
+    },
+    {
+      "K": 3,
+      "tree_ids": [
+        "t330-0fbf3d0f8aa481b1",
+        "probe-c2f673ca31693bd7a53f",
+        "t330-bb1868a2e27efe57"
+      ],
+      "candidate_fits": 17955,
+      "cpu_work_ideal16_hours": 220.58220306901504,
+      "serial16t_hours": 284.45841440837677
+    },
+    {
+      "K": 4,
+      "tree_ids": [
+        "t330-0fbf3d0f8aa481b1",
+        "probe-c2f673ca31693bd7a53f",
+        "t330-bb1868a2e27efe57",
+        "t330-dc057b40c7e058c1"
+      ],
+      "candidate_fits": 23940,
+      "cpu_work_ideal16_hours": 391.722401032309,
+      "serial16t_hours": 494.0412123045285
+    }
+  ],
+  "stage2_per_method": [
+    {
+      "method_id": "R1-a0-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R1-a0-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R1-a0p5-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0p5-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0p5-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0p5-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0p5-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a0p5-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R1-a0p5-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R1-a1-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a1-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a1-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a1-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a1-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R1-a1-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R1-a1-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R2-a0-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R2-a0-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R2-a0p5-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0p5-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0p5-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0p5-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0p5-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a0p5-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R2-a0p5-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R2-a1-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a1-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a1-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a1-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a1-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R2-a1-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R2-a1-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R3-a0-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R3-a0-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R3-a0p5-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0p5-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0p5-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0p5-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0p5-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a0p5-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R3-a0p5-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R3-a1-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a1-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a1-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a1-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a1-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R3-a1-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R3-a1-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R4-a0-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R4-a0-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R4-a0p5-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0p5-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0p5-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0p5-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0p5-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a0p5-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R4-a0p5-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R4-a1-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a1-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a1-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a1-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a1-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R4-a1-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R4-a1-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R5-a0-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R5-a0-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R5-a0p5-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0p5-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0p5-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0p5-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0p5-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a0p5-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R5-a0p5-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "R5-a1-full_no_decay",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a1-full_hl20",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a1-full_hl60",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a1-full_hl120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a1-full_hl252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 11.883042416871668,
+      "serial16t_hours": 16.32277482306
+    },
+    {
+      "method_id": "R5-a1-rolling_120",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 5.929624348671766,
+      "serial16t_hours": 7.965634465374146
+    },
+    {
+      "method_id": "R5-a1-rolling_252",
+      "family": "regression",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 10.276360552102703,
+      "serial16t_hours": 14.024462161803864
+    },
+    {
+      "method_id": "LONG20-full_no_decay",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG20-full_hl20",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG20-full_hl60",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG20-full_hl120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG20-full_hl252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG20-rolling_120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 57.640378740172736,
+      "serial16t_hours": 60.45189749087352
+    },
+    {
+      "method_id": "LONG20-rolling_252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 85.96920945920701,
+      "serial16t_hours": 91.26095303698
+    },
+    {
+      "method_id": "SHORT20-full_no_decay",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT20-full_hl20",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT20-full_hl60",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT20-full_hl120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT20-full_hl252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT20-rolling_120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 57.640378740172736,
+      "serial16t_hours": 60.45189749087352
+    },
+    {
+      "method_id": "SHORT20-rolling_252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 85.96920945920701,
+      "serial16t_hours": 91.26095303698
+    },
+    {
+      "method_id": "LONG10-full_no_decay",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG10-full_hl20",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG10-full_hl60",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG10-full_hl120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG10-full_hl252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "LONG10-rolling_120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 57.640378740172736,
+      "serial16t_hours": 60.45189749087352
+    },
+    {
+      "method_id": "LONG10-rolling_252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 85.96920945920701,
+      "serial16t_hours": 91.26095303698
+    },
+    {
+      "method_id": "SHORT10-full_no_decay",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT10-full_hl20",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT10-full_hl60",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT10-full_hl120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT10-full_hl252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 89.777209232199,
+      "serial16t_hours": 95.84725470384298
+    },
+    {
+      "method_id": "SHORT10-rolling_120",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 57.640378740172736,
+      "serial16t_hours": 60.45189749087352
+    },
+    {
+      "method_id": "SHORT10-rolling_252",
+      "family": "ranking",
+      "trees": 54,
+      "cpu_work_ideal16_hours": 85.96920945920701,
+      "serial16t_hours": 91.26095303698
+    }
+  ]
+}
