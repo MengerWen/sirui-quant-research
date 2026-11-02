@@ -330,6 +330,48 @@ def audit_halts(workers):
     emit('halt_audit',passed=report['passed'],rows=report['rows'],different=report['different'],unknown=report['unknown'])
 
 
+def supplement_reference_day(task):
+    day,codes=task;receipt=HOT/'receipts'/('reference-supplement-'+day+'.json')
+    if receipt.exists():
+        row=json.loads(receipt.read_text())
+        if row['codes']!=codes or any(sha256(r['path'])!=r['sha256'] for r in row['artifacts'].values()):
+            raise ContractError('参考补查恢复内容不同')
+        return row
+    from algobench.anchors.l1_io import fetch_l1_day
+    tables={'daily_bar':('date','order_book_id','open','close','volume','high','low','limit_up','limit_down'),
+        'instrument_daily':('date','order_book_id','name','status','listed_date','de_listed_date')}
+    artifacts={};counts={};events=[]
+    for table,columns in tables.items():
+        frame=fetch_l1_day(table,day=day,exchange='XSHE',ranges=tuple((c,c) for c in codes),
+            columns=columns,telemetry=events.append)
+        if not frame.empty and (not frame['date'].eq(day).all()
+                or not frame['order_book_id'].str[:6].isin(codes).all()):
+            raise ContractError('参考补查日期或股票不同')
+        frame['code']=frame['order_book_id'].str[:6] if 'order_book_id' in frame else pd.Series(dtype=str)
+        path=HOT/'reference-supplements'/(table+'-'+day+'.parquet')
+        path.parent.mkdir(exist_ok=True);frame.to_parquet(path,index=False,compression='zstd')
+        artifacts[table]=publish_file(path,'reference-supplements/'+path.name);counts[table]=len(frame)
+    row=dict(date=day,codes=codes,artifacts=artifacts,rows=counts,telemetry=events,provider='DorisL1')
+    immutable_json(receipt,row);publish_file(receipt,'receipts/'+receipt.name)
+    return row
+
+
+def supplement_references(workers):
+    audit=json.loads((HOT/'halt-audit-v2.json').read_text());tasks=[]
+    for row in audit['days']:
+        if row.get('unknown_l1',0):
+            frame=pd.read_parquet(row['artifact']['path'])
+            tasks.append((row['date'],sorted(frame.loc[frame.halted_l1.isna(),'code'].tolist())))
+    rows=[]
+    with ProcessPoolExecutor(max_workers=min(2,workers),mp_context=mp.get_context('fork')) as pool:
+        for row in pool.map(supplement_reference_day,tasks,chunksize=1):
+            rows.append(row);emit('reference_supplement_day',date=row['date'],completed=len(rows),total=len(tasks),rows=row['rows'])
+    report=dict(days=rows,missing_stock_days=sum(len(r['codes']) for r in rows),
+        returned_rows={t:sum(r['rows'][t] for r in rows) for t in ('daily_bar','instrument_daily')})
+    immutable_json(HOT/'reference-supplements.json',report);publish_file(HOT/'reference-supplements.json','reference-supplements.json')
+    emit('reference_supplements',missing_stock_days=report['missing_stock_days'],returned_rows=report['returned_rows'])
+
+
 def reproduce_day(item):
     day,scores=item;bars=source('prior').frame('stocks/'+day+'.parquet')
     prices=build_exit_prices(bars,codes=scores['code'],exits=('09:45','close'))
@@ -376,7 +418,7 @@ def remaining_sources(workers):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase',choices=('features','names','reproduce','inspect-reference','halts-audit','remaining-sources'))
+    parser.add_argument('phase',choices=('features','names','reproduce','inspect-reference','halts-audit','remaining-sources','reference-supplements'))
     parser.add_argument('--workers',type=int,default=16)
     parser.add_argument('--revision',required=True)
     args=parser.parse_args()
@@ -391,7 +433,7 @@ def main():
         admitted=capacity();emit('admitted',projected_bytes=admitted['projected_bytes'])
         {'features':prepare_features,'names':prepare_names,'reproduce':reproduce,
             'inspect-reference':inspect_reference_fields,'halts-audit':audit_halts,
-            'remaining-sources':remaining_sources}[args.phase](args.workers)
+            'remaining-sources':remaining_sources,'reference-supplements':supplement_references}[args.phase](args.workers)
 
 
 if __name__=='__main__':main()

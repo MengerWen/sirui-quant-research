@@ -120,3 +120,19 @@ def test_halt_audit_records_missing_l1_and_minute_universe(tmp_path,monkeypatch)
     monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),sha256=prepare.sha256(path)))
     row=prepare.halt_audit_day(('2024-01-02',l1,feature))
     assert row['unknown_l1']==row['unknown']==row['different']==1
+
+
+def test_missing_reference_query_preserves_empty_source_without_filling_state(tmp_path,monkeypatch):
+    import algobench.anchors.l1_io as l1
+    (tmp_path/'receipts').mkdir();monkeypatch.setattr(prepare,'HOT',tmp_path)
+    calls=[]
+    def fetch(table,**kwargs):
+        calls.append(table)
+        assert kwargs['day']=='2024-01-25' and kwargs['ranges']==(('002776','002776'),)
+        return pd.DataFrame(columns=kwargs['columns'])
+    monkeypatch.setattr(l1,'fetch_l1_day',fetch)
+    monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),sha256=prepare.sha256(path)))
+    row=prepare.supplement_reference_day(('2024-01-25',['002776']))
+    assert row['rows']=={'daily_bar':0,'instrument_daily':0}
+    assert calls==['daily_bar','instrument_daily']
+    assert prepare.supplement_reference_day(('2024-01-25',['002776']))==row
