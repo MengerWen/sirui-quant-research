@@ -1,0 +1,588 @@
+{
+  "passed": true,
+  "command_wall_seconds": {
+    "baseline": 984.9243075549603,
+    "candidate": 842.451851606369,
+    "reduction_fraction": 0.1446532031504777,
+    "speedup": 1.1691164375470573
+  },
+  "cpu_seconds": {
+    "baseline": 10372.996559,
+    "candidate": 8883.797123
+  },
+  "stock_days_per_second": {
+    "baseline": 6.940634876775585,
+    "candidate": 8.11441032145073
+  },
+  "details": {
+    "baseline": {
+      "stock_days": 6836,
+      "input_rows": 40422442,
+      "statuses": {
+        "computed": 6823,
+        "no_evidence": 10,
+        "excluded": 3
+      },
+      "days": [
+        {
+          "date": "2024-02-22",
+          "input_rows": 7775208,
+          "dispatch": null
+        },
+        {
+          "date": "2024-10-29",
+          "input_rows": 15189853,
+          "dispatch": null
+        },
+        {
+          "date": "2026-03-12",
+          "input_rows": 17457381,
+          "dispatch": null
+        }
+      ],
+      "reclaim": {
+        "lifecycle_rows": 0,
+        "attempts": 0,
+        "reclaimed": 0,
+        "skipped": 0,
+        "seconds": 0
+      },
+      "shard_admission_reasons": {
+        "input_or_runtime_ineligible": 6819,
+        "not_reported": 13,
+        "admitted": 2,
+        "candidate_threshold": 2
+      },
+      "heavy_samples": [
+        {
+          "date": "2024-10-29",
+          "code": "600839",
+          "input_rows": 576444,
+          "wall_seconds": 231.85962994396687,
+          "cpu_seconds": 406.486892582,
+          "shard_admission": {
+            "enabled": true,
+            "estimated_pairs": 386409438,
+            "granted_shards": 4,
+            "input_rows": 576444,
+            "reason": "admitted",
+            "requested_shards": 4,
+            "status": "parallel",
+            "wait_seconds": 0.8109190929681063
+          },
+          "shards": {
+            "production_pair_admission": {
+              "enabled": true,
+              "estimated_pairs": 386409438,
+              "granted_shards": 4,
+              "input_rows": 576444,
+              "reason": "admitted",
+              "requested_shards": 4,
+              "status": "parallel",
+              "wait_seconds": 0.8109190929681063
+            },
+            "production_pair_cancel_cuts": [
+              0,
+              15652,
+              26135,
+              38980,
+              57718
+            ],
+            "production_pair_child_cpu_seconds": 196.859359568,
+            "production_pair_estimated_candidates": 386409438,
+            "production_pair_matching_seconds": 9.563787318766117,
+            "production_pair_memory_per_shard_bytes": 8646660000,
+            "production_pair_merge_seconds": 10.255977030843496,
+            "production_pair_requested_shards": 4,
+            "production_pair_reserved_bytes": 34586640000,
+            "production_pair_serial_bbo_specs": 0,
+            "production_pair_serial_seconds": 26.005459174513817,
+            "production_pair_shard_estimated_candidates": [
+              96604299,
+              96600481,
+              96602632,
+              96602026
+            ],
+            "production_pair_shard_records": [
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 48.972062731,
+                "index": 0,
+                "pid": 1005860,
+                "wall_seconds": 48.99866570904851
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 55.989983486999996,
+                "index": 1,
+                "pid": 1005861,
+                "wall_seconds": 56.070992371067405
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 42.181775323000004,
+                "index": 2,
+                "pid": 1005862,
+                "wall_seconds": 42.23465631343424
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 49.715538027,
+                "index": 3,
+                "pid": 1005863,
+                "wall_seconds": 49.83108450844884
+              }
+            ],
+            "production_pair_shards": 4,
+            "production_pair_wait_seconds": 29.405956534668803,
+            "production_pair_wall_seconds": 75.91500751115382
+          },
+          "worker_lifecycle": null
+        },
+        {
+          "date": "2026-03-12",
+          "code": "601868",
+          "input_rows": 670565,
+          "wall_seconds": 340.3541929349303,
+          "cpu_seconds": 621.957208071,
+          "shard_admission": {
+            "enabled": true,
+            "estimated_pairs": 431016961,
+            "granted_shards": 5,
+            "input_rows": 670565,
+            "reason": "admitted",
+            "requested_shards": 5,
+            "status": "parallel",
+            "wait_seconds": 0.5588941816240549
+          },
+          "shards": {
+            "production_pair_admission": {
+              "enabled": true,
+              "estimated_pairs": 431016961,
+              "granted_shards": 5,
+              "input_rows": 670565,
+              "reason": "admitted",
+              "requested_shards": 5,
+              "status": "parallel",
+              "wait_seconds": 0.5588941816240549
+            },
+            "production_pair_cancel_cuts": [
+              0,
+              8551,
+              17448,
+              26232,
+              35377,
+              50204
+            ],
+            "production_pair_child_cpu_seconds": 290.86768143300003,
+            "production_pair_estimated_candidates": 431016961,
+            "production_pair_matching_seconds": 39.03996106609702,
+            "production_pair_memory_per_shard_bytes": 10058475000,
+            "production_pair_merge_seconds": 36.841468919068575,
+            "production_pair_requested_shards": 5,
+            "production_pair_reserved_bytes": 50292375000,
+            "production_pair_serial_bbo_specs": 0,
+            "production_pair_serial_seconds": 48.4051559753716,
+            "production_pair_shard_estimated_candidates": [
+              86207871,
+              86204199,
+              86204139,
+              86198186,
+              86202566
+            ],
+            "production_pair_shard_records": [
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 65.782224103,
+                "index": 0,
+                "pid": 1056832,
+                "wall_seconds": 65.8023389801383
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 65.441476565,
+                "index": 1,
+                "pid": 1056833,
+                "wall_seconds": 65.48296193033457
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 61.475282899999996,
+                "index": 2,
+                "pid": 1056834,
+                "wall_seconds": 61.56214878335595
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 51.589920661,
+                "index": 3,
+                "pid": 1056835,
+                "wall_seconds": 51.60697449557483
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 46.578777204,
+                "index": 4,
+                "pid": 1056836,
+                "wall_seconds": 46.701657596975565
+              }
+            ],
+            "production_pair_shards": 5,
+            "production_pair_wait_seconds": 20.952655455097556,
+            "production_pair_wall_seconds": 146.21840061619878
+          },
+          "worker_lifecycle": null
+        }
+      ]
+    },
+    "candidate": {
+      "stock_days": 6836,
+      "input_rows": 40422442,
+      "statuses": {
+        "computed": 6823,
+        "no_evidence": 10,
+        "excluded": 3
+      },
+      "days": [
+        {
+          "date": "2024-02-22",
+          "input_rows": 7775208,
+          "dispatch": {
+            "completed_stock_frames_released": 2263,
+            "compute_seconds": 389.1449526268989,
+            "extraction_seconds": 56.439792059361935,
+            "max_busy_workers": 16,
+            "max_compute_tasks_in_flight": 18,
+            "priority_codes": [
+              "601138",
+              "603019",
+              "601136",
+              "603099",
+              "603083",
+              "603259",
+              "601012",
+              "600088",
+              "601127",
+              "601599",
+              "600355",
+              "603220",
+              "603178",
+              "601858",
+              "600449",
+              "600839"
+            ],
+            "raw_day_parent_retained_bytes_current": 0,
+            "raw_day_parent_retained_bytes_peak": 268435216,
+            "raw_parent_buffer_limit_bytes": 268435456,
+            "scheduler_initial_queue_fill_seconds": 56.4572786744684,
+            "scheduler_queue_fill_seconds": 5.469271786510944,
+            "submitted_stock_frames": 2263
+          }
+        },
+        {
+          "date": "2024-10-29",
+          "input_rows": 15189853,
+          "dispatch": {
+            "completed_stock_frames_released": 2257,
+            "compute_seconds": 382.89302833378315,
+            "extraction_seconds": 204.65220775455236,
+            "max_busy_workers": 15,
+            "max_compute_tasks_in_flight": 16,
+            "priority_codes": [
+              "600839",
+              "601727",
+              "601162",
+              "600171",
+              "600811",
+              "601012",
+              "600611",
+              "600198",
+              "600438",
+              "603887",
+              "601933",
+              "600520",
+              "600509",
+              "600203",
+              "603259",
+              "600745"
+            ],
+            "raw_day_parent_retained_bytes_current": 0,
+            "raw_day_parent_retained_bytes_peak": 268435392,
+            "raw_parent_buffer_limit_bytes": 268435456,
+            "scheduler_initial_queue_fill_seconds": 207.21490120142698,
+            "scheduler_queue_fill_seconds": 5.088299658149481,
+            "submitted_stock_frames": 2257
+          }
+        },
+        {
+          "date": "2026-03-12",
+          "input_rows": 17457381,
+          "dispatch": {
+            "completed_stock_frames_released": 2303,
+            "compute_seconds": 294.75762637518346,
+            "extraction_seconds": 233.32049716450274,
+            "max_busy_workers": 16,
+            "max_compute_tasks_in_flight": 18,
+            "priority_codes": [
+              "601868",
+              "601016",
+              "600759",
+              "600410",
+              "601669",
+              "600821",
+              "601179",
+              "600722",
+              "601789",
+              "600703",
+              "600487",
+              "600989",
+              "601778",
+              "603778",
+              "600089",
+              "601857"
+            ],
+            "raw_day_parent_retained_bytes_current": 0,
+            "raw_day_parent_retained_bytes_peak": 268435344,
+            "raw_parent_buffer_limit_bytes": 268435456,
+            "scheduler_initial_queue_fill_seconds": 233.34792332351208,
+            "scheduler_queue_fill_seconds": 4.563296148553491,
+            "submitted_stock_frames": 2303
+          }
+        }
+      ],
+      "reclaim": {
+        "lifecycle_rows": 6823,
+        "attempts": 6823,
+        "reclaimed": 137,
+        "skipped": 6686,
+        "seconds": 96.99547843262553
+      },
+      "shard_admission_reasons": {
+        "input_or_runtime_ineligible": 6819,
+        "not_reported": 13,
+        "admitted": 2,
+        "candidate_threshold": 2
+      },
+      "heavy_samples": [
+        {
+          "date": "2024-10-29",
+          "code": "600839",
+          "input_rows": 576444,
+          "wall_seconds": 265.81247936561704,
+          "cpu_seconds": 427.994925984,
+          "shard_admission": {
+            "enabled": true,
+            "estimated_pairs": 386409438,
+            "granted_shards": 4,
+            "heavy_queue_wait_seconds": 0.0001917034387588501,
+            "input_rows": 576444,
+            "reason": "admitted",
+            "requested_shards": 4,
+            "status": "parallel",
+            "wait_seconds": 1.6742846257984638
+          },
+          "shards": {
+            "production_pair_admission": {
+              "enabled": true,
+              "estimated_pairs": 386409438,
+              "granted_shards": 4,
+              "heavy_queue_wait_seconds": 0.0001917034387588501,
+              "input_rows": 576444,
+              "reason": "admitted",
+              "requested_shards": 4,
+              "status": "parallel",
+              "wait_seconds": 1.6742846257984638
+            },
+            "production_pair_cancel_cuts": [
+              0,
+              15652,
+              26135,
+              38980,
+              57718
+            ],
+            "production_pair_child_cpu_seconds": 178.234009624,
+            "production_pair_estimated_candidates": 386409438,
+            "production_pair_matching_seconds": 23.25587603636086,
+            "production_pair_memory_per_shard_bytes": 8646660000,
+            "production_pair_merge_seconds": 31.8869066555053,
+            "production_pair_requested_shards": 4,
+            "production_pair_reserved_bytes": 34586640000,
+            "production_pair_serial_bbo_specs": 0,
+            "production_pair_serial_seconds": 22.65282347612083,
+            "production_pair_shard_estimated_candidates": [
+              96604299,
+              96600481,
+              96602632,
+              96602026
+            ],
+            "production_pair_shard_records": [
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 43.682218511,
+                "index": 0,
+                "pid": 1185259,
+                "wall_seconds": 43.71988647244871
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 46.231953208,
+                "index": 1,
+                "pid": 1185350,
+                "wall_seconds": 46.24594685435295
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 44.277875296000005,
+                "index": 2,
+                "pid": 1185441,
+                "wall_seconds": 44.33508680574596
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 44.041962609,
+                "index": 3,
+                "pid": 1185528,
+                "wall_seconds": 44.071220895275474
+              }
+            ],
+            "production_pair_shards": 4,
+            "production_pair_wait_seconds": 23.311081424355507,
+            "production_pair_wall_seconds": 101.7799655534327
+          },
+          "worker_lifecycle": {
+            "allocator_reclaim_attempted": true,
+            "allocator_reclaimed": true,
+            "collected_objects": 3282,
+            "first_stock_for_date": true,
+            "first_stock_for_worker": false,
+            "malloc_trim_result": 1,
+            "pid": 1163719,
+            "reclaim_seconds": 1.215612718835473,
+            "reclaimed": true,
+            "resident_after_bytes": 1200189440,
+            "resident_before_bytes": 8245882880,
+            "stock_ordinal": 56
+          }
+        },
+        {
+          "date": "2026-03-12",
+          "code": "601868",
+          "input_rows": 670565,
+          "wall_seconds": 273.5929233916104,
+          "cpu_seconds": 434.532410602,
+          "shard_admission": {
+            "enabled": true,
+            "estimated_pairs": 431016961,
+            "granted_shards": 4,
+            "heavy_queue_wait_seconds": 0.00017538480460643768,
+            "input_rows": 670565,
+            "reason": "admitted",
+            "requested_shards": 4,
+            "status": "parallel",
+            "wait_seconds": 4.979995736852288
+          },
+          "shards": {
+            "production_pair_admission": {
+              "enabled": true,
+              "estimated_pairs": 431016961,
+              "granted_shards": 4,
+              "heavy_queue_wait_seconds": 0.00017538480460643768,
+              "input_rows": 670565,
+              "reason": "admitted",
+              "requested_shards": 4,
+              "status": "parallel",
+              "wait_seconds": 4.979995736852288
+            },
+            "production_pair_cancel_cuts": [
+              0,
+              10791,
+              21882,
+              32945,
+              50204
+            ],
+            "production_pair_child_cpu_seconds": 191.235015139,
+            "production_pair_estimated_candidates": 431016961,
+            "production_pair_matching_seconds": 14.038205849006772,
+            "production_pair_memory_per_shard_bytes": 10058475000,
+            "production_pair_merge_seconds": 12.077069655060768,
+            "production_pair_requested_shards": 4,
+            "production_pair_reserved_bytes": 40233900000,
+            "production_pair_serial_bbo_specs": 0,
+            "production_pair_serial_seconds": 20.993933964520693,
+            "production_pair_shard_estimated_candidates": [
+              107764113,
+              107747767,
+              107756705,
+              107748376
+            ],
+            "production_pair_shard_records": [
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 53.190716644000005,
+                "index": 0,
+                "pid": 1251423,
+                "wall_seconds": 53.24765587039292
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 52.49530184,
+                "index": 1,
+                "pid": 1251424,
+                "wall_seconds": 52.516166515648365
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 46.937156294,
+                "index": 2,
+                "pid": 1251425,
+                "wall_seconds": 46.9973933044821
+              },
+              {
+                "arrow_cpu_threads": 1,
+                "arrow_io_threads": 1,
+                "cpu_seconds": 38.611840361,
+                "index": 3,
+                "pid": 1251428,
+                "wall_seconds": 38.67619911395013
+              }
+            ],
+            "production_pair_shards": 4,
+            "production_pair_wait_seconds": 35.077798744663596,
+            "production_pair_wall_seconds": 82.91934856586158
+          },
+          "worker_lifecycle": {
+            "allocator_reclaim_attempted": true,
+            "allocator_reclaimed": true,
+            "collected_objects": 0,
+            "first_stock_for_date": true,
+            "first_stock_for_worker": true,
+            "malloc_trim_result": 1,
+            "pid": 1238685,
+            "reclaim_seconds": 1.5241218693554401,
+            "reclaimed": true,
+            "resident_after_bytes": 1414410240,
+            "resident_before_bytes": 7370375168,
+            "stock_ordinal": 1
+          }
+        }
+      ]
+    }
+  },
+  "measurement_limit": "single paired three-day real run, same 16-core quota and account SQL=3; database physical cache state was not controlled; not a full-period or ultra-stock requalification"
+}

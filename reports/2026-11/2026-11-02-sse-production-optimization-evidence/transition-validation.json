@@ -1,0 +1,263 @@
+{
+  "passed": true,
+  "revision": "444603a16cbd7ca73ebcbf6a066a650de2dd903c",
+  "compatibility": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+    "sha256": "b2f2086d23552d9724c38f91ccfd2b649805f51cfddab504eadeda4ac383e667"
+  },
+  "source_run_identity": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/factor-bank/run_identity.json",
+    "sha256": "4ad65a7d50eadce7811b6f968147a14f44a56edee072f9bda0c48a5e49a67748",
+    "revision": "293be7f8d177ab164fcff306a15c3ab111b41e81"
+  },
+  "source_preflight_preserved": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/handoff/source-preflight-A.json",
+    "sha256": "1b2828c10af81516bb187e80a72e397cd8877265eab93e677a829851d9933f64",
+    "bytes": 52206098
+  },
+  "source_preflight_still_unchanged": true,
+  "resource_change": {
+    "source_sha256": "1c8f70889627aa4295c834535c78e404e3632bcf4fd176fe7c1ea070f709bc4a",
+    "target_sha256": "b61e761309e2400c6a9afcedb5ca92061782842e43efa637c1785502916bfa5c",
+    "changed_paths": [
+      "bounded_pool_days",
+      "raw_parent_buffer_limit_bytes",
+      "production_pair_sharding.admission_wait_seconds",
+      "production_pair_sharding.max_shards",
+      "production_pair_sharding.serialize_heavy_stocks"
+    ]
+  },
+  "native_bbo_identity_verified": true,
+  "legacy_stock_checks": [
+    {
+      "stock": "2024-10-23/600839",
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839/stock_results/2024-10-23-600839.json",
+        "sha256": "aa0f33adacf6710666dd905294a302c53c9738939cb9c171c6cda063e5351795",
+        "bytes": 27788
+      },
+      "source_revision": "e9641f98c29d33c7ae46e77a8476a3ad6b7444fc",
+      "source_scoring_sha256": "46c42cad82a7a645e035fa8e4e05cabc623206b033a2487730d432792afee733",
+      "content_and_340_value_bytes_verified": true,
+      "input_recheck": "required at actual resume by accepted_stock_result; no L2 recomputed here"
+    },
+    {
+      "stock": "2026-02-04/601212",
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212/stock_results/2026-02-04-601212.json",
+        "sha256": "6cc25548de45c8c40bf0d52ff541538a7fe665065799f7269aea0769d1303332",
+        "bytes": 23004
+      },
+      "source_revision": "e9641f98c29d33c7ae46e77a8476a3ad6b7444fc",
+      "source_scoring_sha256": "46c42cad82a7a645e035fa8e4e05cabc623206b033a2487730d432792afee733",
+      "content_and_340_value_bytes_verified": true,
+      "input_recheck": "required at actual resume by accepted_stock_result; no L2 recomputed here"
+    },
+    {
+      "stock": "2025-07-16/600930",
+      "reference": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930/stock_results/2025-07-16-600930.json",
+        "sha256": "133521f752b4a042f84cc88ab616aeee7ff94210bed93e6e42496e218848d08f",
+        "bytes": 28110
+      },
+      "source_revision": "293be7f8d177ab164fcff306a15c3ab111b41e81",
+      "source_scoring_sha256": "46c42cad82a7a645e035fa8e4e05cabc623206b033a2487730d432792afee733",
+      "content_and_340_value_bytes_verified": true,
+      "input_recheck": "required at actual resume by accepted_stock_result; no L2 recomputed here"
+    }
+  ],
+  "pause_summary_sha256": "5ff3f8765d100ba6198f3ce097c10ba1840e2df59eb1a695d8e59e5e56cad719",
+  "accepted_count": 509,
+  "last_accepted": "2026-03-23",
+  "last_receipt_sha256": "88b895f542cfcbcd0bf89fdf30f10f84baf02b07d441b92c9a9049ea31d199e8",
+  "remaining_A": [
+    "2026-03-24",
+    "2026-03-25",
+    "2026-03-26",
+    "2026-03-27",
+    "2026-03-30",
+    "2026-03-31",
+    "2026-04-01",
+    "2026-04-02",
+    "2026-04-03",
+    "2026-04-07",
+    "2026-04-08",
+    "2026-04-09",
+    "2026-04-10",
+    "2026-04-13",
+    "2026-04-14",
+    "2026-04-15",
+    "2026-04-16",
+    "2026-04-17",
+    "2026-04-20",
+    "2026-04-22",
+    "2026-04-23",
+    "2026-04-24",
+    "2026-04-27",
+    "2026-04-28",
+    "2026-04-29",
+    "2026-04-30",
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08",
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-13",
+    "2026-05-14",
+    "2026-05-15",
+    "2026-05-18",
+    "2026-05-19",
+    "2026-05-21",
+    "2026-05-22",
+    "2026-05-25",
+    "2026-05-29",
+    "2026-06-01",
+    "2026-06-02",
+    "2026-06-05",
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-15",
+    "2026-06-16",
+    "2026-06-17",
+    "2026-06-18",
+    "2026-06-22",
+    "2026-06-24",
+    "2026-06-29"
+  ],
+  "remaining_B": [
+    "2024-10-23",
+    "2024-10-24",
+    "2024-10-30",
+    "2024-10-31",
+    "2024-11-01",
+    "2024-11-04",
+    "2024-11-07",
+    "2024-11-11",
+    "2024-11-26",
+    "2025-02-14",
+    "2025-07-17",
+    "2025-08-14",
+    "2025-08-28",
+    "2025-09-01",
+    "2025-09-19",
+    "2025-10-13",
+    "2026-01-07",
+    "2026-01-13",
+    "2026-01-16",
+    "2026-01-26",
+    "2026-01-27",
+    "2026-01-28",
+    "2026-01-29",
+    "2026-02-04",
+    "2026-02-10",
+    "2026-03-03",
+    "2026-04-21",
+    "2026-05-20",
+    "2026-05-26",
+    "2026-05-27",
+    "2026-05-28",
+    "2026-06-03",
+    "2026-06-04",
+    "2026-06-23",
+    "2026-06-25",
+    "2026-06-26",
+    "2026-06-30"
+  ],
+  "in_flight": [
+    {
+      "date": "2026-03-24",
+      "status": "stock_collection_interrupted_by_authorized_pause",
+      "accepted_sources": 0,
+      "total_sources": 4,
+      "durable_clock_verified": true,
+      "clock_files": [
+        {
+          "name": "clock.json",
+          "bytes": 250283,
+          "sha256": "f9a5d51bece9ead743b0f085b269d11557ae89f418996a71717ebe942daf856a",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/clock.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-1.npz",
+          "bytes": 5438527,
+          "sha256": "93d711c80d7cc3ea1f986b431cdbf8fe5a1b6328ac49de8123a8d0136bc92054",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-1.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-1.npz.json",
+          "bytes": 1390,
+          "sha256": "437387209d90ad37d23d94d2a1b54726309fab318e0c3d8f0d7300537cbb52bd",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-1.npz.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-2.npz",
+          "bytes": 5284924,
+          "sha256": "f2e5ab50cd860466abc390241d157b5ea332bf0428c80231828f404c904fce05",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-2.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-2.npz.json",
+          "bytes": 1391,
+          "sha256": "5ac5f9924348a3337d8e16578083f3a6f80f9310938b100fa1573c040ea7d69f",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-2.npz.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-3.npz",
+          "bytes": 5309517,
+          "sha256": "d1776f537c14e01a595e345c4ade35586ab80a70edf4e480cc691da514d7d7af",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-3.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-3.npz.json",
+          "bytes": 1390,
+          "sha256": "78216bfa3f1ce1077b6012413fcbc9c21b411fc55b6f39ed8df65961834bbf34",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-3.npz.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-4.npz",
+          "bytes": 3103136,
+          "sha256": "0802dc9eae4f63f5fb86eed2147ffba5f361d7d11f23fd712b0df6ded856e7bd",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-4.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-4.npz.json",
+          "bytes": 1390,
+          "sha256": "381886f7dab43b9e3ca1a46d5970a79ee62e57e769a9036734cdcb6ace331726",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-4.npz.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-5.npz",
+          "bytes": 5408580,
+          "sha256": "475769163ffbb62960c61557800c947e07984716a59e50335c284c861d8ee203",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-5.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-5.npz.json",
+          "bytes": 1389,
+          "sha256": "0a0108c3c35e94177592555430a46013327319eb7ea5fb760f6f04c4cb1f45c4",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-5.npz.json"
+        },
+        {
+          "name": "equity-2026-03-24-channel-6.npz",
+          "bytes": 5632388,
+          "sha256": "90dc51e5d899705326bae0928c1ca3bc6148dfbf0039896a4d95810420edfd54",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-6.npz"
+        },
+        {
+          "name": "equity-2026-03-24-channel-6.npz.json",
+          "bytes": 1391,
+          "sha256": "2da95966858fe4926a91fa2c47bd33a74b12ac0a53f7cfe6715e18e59dd5c75c",
+          "retained_source": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A/clocks/2026-03-24/equity-2026-03-24-channel-6.npz.json"
+        }
+      ],
+      "clock_proof_sha256": "f9a5d51bece9ead743b0f085b269d11557ae89f418996a71717ebe942daf856a",
+      "resume": "Reuse validated clock; unfinished stock results were in process memory and require scoring again"
+    }
+  ],
+  "do_not_resume": true,
+  "formal_run_started": false,
+  "formal_capacity_and_resume_input_checks": "new chat must recheck immediately before production"
+}

@@ -1,0 +1,57 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08",
+  "review_date": "2026-11-02",
+  "reason": "定向检查完成；保留测试日志与执行JSON，测试载荷无后续消费者",
+  "links": 0,
+  "other_process_references": 0,
+  "exclusive_file_open_passed": true,
+  "targets": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-continuation-green-r01",
+      "files": 29,
+      "bytes": 18611.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-continuation-green-r02",
+      "files": 29,
+      "bytes": 18613.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-continuation-green-r03",
+      "files": 29,
+      "bytes": 18611.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-pool-green-r01",
+      "files": 34,
+      "bytes": 3200142.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-pool-red-r01",
+      "files": 0,
+      "bytes": null
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-reclaim-green-r01",
+      "files": 33,
+      "bytes": 3199984.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-reclaim-green-r02",
+      "files": 33,
+      "bytes": 3199986.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-scheduler-green-r02",
+      "files": 47,
+      "bytes": 145713.0
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse-optimization-01a19b08\\pytest-scheduler-green-r03",
+      "files": 48,
+      "bytes": 145846.0
+    }
+  ],
+  "files": 282.0,
+  "bytes": 9947506.0
+}

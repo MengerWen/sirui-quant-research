@@ -1,0 +1,297 @@
+{
+  "passed": true,
+  "released_regular_files": 282,
+  "released_internal_test_links": 29,
+  "released_logical_bytes": 280727864,
+  "released_hot_logical_bytes": 228521766,
+  "released_control_duplicate_bytes": 52206098,
+  "hot_root_removed": true,
+  "retained_source_readback_after_removal": true,
+  "retained": {
+    "persistent_bytes": 366970567,
+    "persistent_objects": 350,
+    "hot_bytes": 0
+  },
+  "control_files": 112,
+  "control_logical_bytes": 7910042,
+  "full_original_and_benchmark_reference_check": "passed",
+  "unit_states": [
+    {
+      "Id": "guard-sse-opt-baseline-prepare-r01-d77dec1f.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-baseline-prepare-r01-d77dec1f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-baseline-prepare-r01-d77dec1f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-baseline-prepare-r01-d77dec1f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-baseline-prepare-r01-d77dec1f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-baseline-run-r01-bac5b323.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-baseline-run-r01-bac5b323.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-baseline-run-r01-bac5b323.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-baseline-run-r01-bac5b323.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-baseline-run-r01-bac5b323.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-candidate-prepare-r01-be4aa1a4.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-candidate-prepare-r01-be4aa1a4.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-candidate-prepare-r01-be4aa1a4.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-candidate-prepare-r01-be4aa1a4.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-candidate-prepare-r01-be4aa1a4.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-candidate-run-r01-0f063e18.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-candidate-run-r01-0f063e18.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-candidate-run-r01-0f063e18.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-candidate-run-r01-0f063e18.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-candidate-run-r01-0f063e18.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-unit-r01-9247579f.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-unit-r01-9247579f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-unit-r01-9247579f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-unit-r01-9247579f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-unit-r01-9247579f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-unit-r02-4e980a4f.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-unit-r02-4e980a4f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-unit-r02-4e980a4f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-unit-r02-4e980a4f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-unit-r02-4e980a4f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-comparison-r01-cd7f7214.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-comparison-r01-cd7f7214.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-comparison-r01-cd7f7214.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-comparison-r01-cd7f7214.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-comparison-r01-cd7f7214.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse-opt-comparison-r02-03670bd4.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-comparison-r02-03670bd4.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse-opt-comparison-r02-03670bd4.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-comparison-r02-03670bd4.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse-opt-comparison-r02-03670bd4.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "guard-sse601-a-production-r07-39308e8f.scope",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse601-a-production-r07-39308e8f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-freeze-guard-sse601-a-production-r07-39308e8f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse601-a-production-r07-39308e8f.timer",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    },
+    {
+      "Id": "trading-thaw-guard-sse601-a-production-r07-39308e8f.service",
+      "LoadState": "not-found",
+      "ActiveState": "inactive",
+      "SubState": "dead"
+    }
+  ],
+  "original_do_not_resume": true,
+  "original_pause_summary_sha256": "5ff3f8765d100ba6198f3ce097c10ba1840e2df59eb1a695d8e59e5e56cad719",
+  "original_scope_not_running": true,
+  "review_date": "2026-11-09",
+  "retained_purpose": "bounded outputs and proof samples for resumed production compatibility; original preflight byte preservation; validation and cleanup evidence",
+  "remaining_cleanup_failures": [],
+  "observed_epoch": 1793608314.116291
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "name": "comparison.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/comparison.json",
+    "bytes": 23522,
+    "sha256": "5d7e3b8c4a9b46e964efacd4eba43c2787bbb9215d6f34191d6ff9aa8e5390c9"
+  },
+  {
+    "name": "transition-validation.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/transition-validation.json",
+    "bytes": 10536,
+    "sha256": "f957dcf6782d73cfbd2a9d1ee4394b1d65533c413fbdca0acec06d34c64aada3"
+  },
+  {
+    "name": "execution-summary.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/execution-summary.json",
+    "bytes": 19692,
+    "sha256": "903356be6a8106ebea9b4fd7b8f58da533d0f5bb88b8afce02e13bfff8ada056"
+  },
+  {
+    "name": "handoff.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/handoff.json",
+    "bytes": 9193,
+    "sha256": "1159931851acee257db4907e77665533132d915a9479daa767e80e861a6cc2a2"
+  },
+  {
+    "name": "server-release.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/lifecycle/release.json",
+    "bytes": 8861,
+    "sha256": "0430eabe576fd0bf5bdb75780d606dbeeef5df3721bb62b6d01237872dd3a6c4"
+  },
+  {
+    "name": "server-release-plan.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/lifecycle/release-plan.json",
+    "bytes": 137439,
+    "sha256": "860d6b1bbd70eabab71a55f6d8cc97571a226f93cd831915b28a8d95c63d1c01"
+  },
+  {
+    "name": "linux-tests.log",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/unit-r02.log",
+    "bytes": 284,
+    "sha256": "2c6890f84f18ae4f458f5ff597fedc87a2818acedf2b9a1c349da88c4b9ef859"
+  },
+  {
+    "name": "comparison-r01.log",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison.log",
+    "bytes": 1315,
+    "sha256": "3c8e935edc39bf94ebc0a0423349b1146de23cfb47f5e6c93da239f48ed07c4e"
+  },
+  {
+    "name": "comparison-r02.log",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison-r02.log",
+    "bytes": 2301,
+    "sha256": "a869a0ce50e44fd2a5ce48fe973c8421ed688f885560e4d1c7848796e8216097"
+  },
+  {
+    "name": "comparison-r01-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-opt-comparison-r01_20261102T082354Z_940fc80b066d4d159a4d7860d496976b.json",
+    "bytes": 7656,
+    "sha256": "197d132fe127520fab621b9d9067565362ddef0d4fd6e3940f6d33e0226b390f"
+  },
+  {
+    "name": "comparison-r02-guard.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse-opt-comparison-r02_20261102T082519Z_a08988a7502b419e924129756f18afc9.json",
+    "bytes": 7642,
+    "sha256": "bd8882aa386ef78f324ee39a5ab58b884c0a1ec2d0abc3a2298dfcea7995860b"
+  },
+  {
+    "name": "compatibility-2024-02-22.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-02-22.json",
+    "bytes": 33873,
+    "sha256": "e982ea666c9bff36dcf8b3c4410dda9b2564c206f6799f386ed2f27582568e2c"
+  },
+  {
+    "name": "sample-baseline-2024-02-22.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/baseline-2024-02-22.json",
+    "bytes": 30579,
+    "sha256": "fc69514a2234c42dde452a8fac92bbb2074335b8c05f918a946a5115726d115f"
+  },
+  {
+    "name": "sample-candidate-2024-02-22.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/candidate-2024-02-22.json",
+    "bytes": 30697,
+    "sha256": "40073b4f5c02c2ab4b9878bde3ac32e02a35f2e02ff7a8cc96f887a0bb98461f"
+  },
+  {
+    "name": "compatibility-2024-10-29.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json",
+    "bytes": 33873,
+    "sha256": "b2f2086d23552d9724c38f91ccfd2b649805f51cfddab504eadeda4ac383e667"
+  },
+  {
+    "name": "sample-baseline-2024-10-29.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/baseline-2024-10-29.json",
+    "bytes": 30579,
+    "sha256": "892abcf4d727d3517b7aa38b513065e66d824154dd4b3d6877a4ea81473f3de6"
+  },
+  {
+    "name": "sample-candidate-2024-10-29.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/candidate-2024-10-29.json",
+    "bytes": 30697,
+    "sha256": "bb7611a03274f24d6c7d2515ca832cd51a601a627ad6360ce92f5f026f95013d"
+  },
+  {
+    "name": "compatibility-2026-03-12.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2026-03-12.json",
+    "bytes": 33873,
+    "sha256": "e2eb532302a782a8daf723b6461e00868044540c9886d942b67216d07c8426c8"
+  },
+  {
+    "name": "sample-baseline-2026-03-12.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/baseline-2026-03-12.json",
+    "bytes": 30579,
+    "sha256": "2b43d21ac32ed624e153e6e224be5971568cf03f4e139e339de064c44d61dc87"
+  },
+  {
+    "name": "sample-candidate-2026-03-12.json",
+    "source": "/home/wenjie/.local/state/sirui/sse-optimization-20261102-01a19b08/comparison/samples/candidate-2026-03-12.json",
+    "bytes": 30697,
+    "sha256": "882aa426b93e2cc20a318cad4652e020305ef980299bc67cda403b5795c5b8b2"
+  }
+]

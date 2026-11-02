@@ -1,0 +1,150 @@
+{
+  "versions": {
+    "szse": "08e9d370bcebf7db8e9e7faa1eac774b1402dab3",
+    "sse_baseline": "29f2edf9df501e431a01c1ec3874d72458730143",
+    "sse_candidate": "444603a16cbd7ca73ebcbf6a066a650de2dd903c"
+  },
+  "core_sources": [
+    {
+      "path": "因子/algobench/src/algobench/formal_engine.py",
+      "blobs": {
+        "szse": "f9194734e3958e7b7dd34db59f2ad0b07486a710",
+        "sse_baseline": "f9194734e3958e7b7dd34db59f2ad0b07486a710",
+        "sse_candidate": "f9194734e3958e7b7dd34db59f2ad0b07486a710"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_scorers.py",
+      "blobs": {
+        "szse": "a9f6e129b81e52cd30f6be0be02ee0f1fea1d5c1",
+        "sse_baseline": "a9f6e129b81e52cd30f6be0be02ee0f1fea1d5c1",
+        "sse_candidate": "a9f6e129b81e52cd30f6be0be02ee0f1fea1d5c1"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_stock_score_matrix.py",
+      "blobs": {
+        "szse": "864678ea0c909409f05c0feeba15f05842a54841",
+        "sse_baseline": "864678ea0c909409f05c0feeba15f05842a54841",
+        "sse_candidate": "864678ea0c909409f05c0feeba15f05842a54841"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pair_stream.py",
+      "blobs": {
+        "szse": "bc8790fe1f4884ad55e6cedf8f8c34eb5566dc52",
+        "sse_baseline": "bc8790fe1f4884ad55e6cedf8f8c34eb5566dc52",
+        "sse_candidate": "bc8790fe1f4884ad55e6cedf8f8c34eb5566dc52"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pair_reducers.py",
+      "blobs": {
+        "szse": "32fee549455bdf2ce77db846c558f1f1561d7a10",
+        "sse_baseline": "32fee549455bdf2ce77db846c558f1f1561d7a10",
+        "sse_candidate": "32fee549455bdf2ce77db846c558f1f1561d7a10"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pairing.py",
+      "blobs": {
+        "szse": "022169b87cea03b4ab43cb62dcd2956f3f867ed3",
+        "sse_baseline": "022169b87cea03b4ab43cb62dcd2956f3f867ed3",
+        "sse_candidate": "022169b87cea03b4ab43cb62dcd2956f3f867ed3"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_f40_candidates.py",
+      "blobs": {
+        "szse": "d38c5ce88a7ea088e69a5527fedd943e25aaefb2",
+        "sse_baseline": "d38c5ce88a7ea088e69a5527fedd943e25aaefb2",
+        "sse_candidate": "d38c5ce88a7ea088e69a5527fedd943e25aaefb2"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_f40_streaming.py",
+      "blobs": {
+        "szse": "6b5d23949ff8235af0e40adedfb415248c66ca00",
+        "sse_baseline": "6b5d23949ff8235af0e40adedfb415248c66ca00",
+        "sse_candidate": "6b5d23949ff8235af0e40adedfb415248c66ca00"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_f40_stages.py",
+      "blobs": {
+        "szse": "cc7bc07b9add8735cefdf981153e361a81e73669",
+        "sse_baseline": "cc7bc07b9add8735cefdf981153e361a81e73669",
+        "sse_candidate": "cc7bc07b9add8735cefdf981153e361a81e73669"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_bbo_matching.py",
+      "blobs": {
+        "szse": "71377ce980cebfc700c146e98b54c321e607f50b",
+        "sse_baseline": "71377ce980cebfc700c146e98b54c321e607f50b",
+        "sse_candidate": "71377ce980cebfc700c146e98b54c321e607f50b"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_bbo_range_index.py",
+      "blobs": {
+        "szse": "981f950df6218aa4335e1c43454144ccb31604f5",
+        "sse_baseline": "981f950df6218aa4335e1c43454144ccb31604f5",
+        "sse_candidate": "981f950df6218aa4335e1c43454144ccb31604f5"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_response_engine.py",
+      "blobs": {
+        "szse": "614f23d3a90172463c239514626729184f15c88a",
+        "sse_baseline": "614f23d3a90172463c239514626729184f15c88a",
+        "sse_candidate": "614f23d3a90172463c239514626729184f15c88a"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_response_batch_arrays.py",
+      "blobs": {
+        "szse": "584e3d55ad7c389f31a5d69acae5bc99da2879c4",
+        "sse_baseline": "584e3d55ad7c389f31a5d69acae5bc99da2879c4",
+        "sse_candidate": "584e3d55ad7c389f31a5d69acae5bc99da2879c4"
+      },
+      "identical": true
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_candidate_gates.py",
+      "blobs": {
+        "szse": "8ffef5c557a6a978f5d9ca0fd7c781680b2681bb",
+        "sse_baseline": "8ffef5c557a6a978f5d9ca0fd7c781680b2681bb",
+        "sse_candidate": "8ffef5c557a6a978f5d9ca0fd7c781680b2681bb"
+      },
+      "identical": true
+    }
+  ],
+  "all_identical": true,
+  "shared_optimizations": [
+    {
+      "revision": "9bad02dc",
+      "purpose": "SharedCompute父派发前重股许可"
+    },
+    {
+      "revision": "796effbb",
+      "purpose": "heavy_production_slot重股依次借核"
+    },
+    {
+      "revision": "8dc463f4",
+      "purpose": "DailyScheduler回填使用共享字节上限"
+    }
+  ]
+}

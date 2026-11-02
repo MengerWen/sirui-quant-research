@@ -1,0 +1,18 @@
+Running as unit: guard-sse-opt-comparison-r01-cd7f7214.scope; invocation ID: 34d5895f77994477867e09189a9484c1
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/compare_sse_production_runs.py", line 131, in <module>
+    main()
+    ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/compare_sse_production_runs.py", line 101, in main
+    panels.append(source_panel_frame(store,next(row for row in receipt['artifacts'] if row['role']=='panel')))
+                  ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_model328_sources.py", line 33, in source_panel_frame
+    with TemporaryDirectory(prefix="source-panel-", dir=store.hot_root) as temporary:
+         ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/tempfile.py", line 907, in __init__
+    self.name = mkdtemp(suffix, prefix, dir)
+                ~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/tempfile.py", line 381, in mkdtemp
+    _os.mkdir(file, 0o700)
+    ~~~~~~~~~^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/wenjie-sse-optimization-20261102-01a19b08/comparison/baseline/source-panel-ksk36rtc'
