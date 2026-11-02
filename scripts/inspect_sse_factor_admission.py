@@ -256,7 +256,7 @@ def inspect(args,preflight):
                     codes=preflight['members'][day]
                     phases=phase_statuses(production.read_day(pub,preflight['phases'][day],scratch=args.hot,**options),codes)
                     queries=[]
-                    rows,dispatch=production.collect_stock_rows(dict(preflight,stock_results={},tail_inventory=None),
+                    rows,dispatch=production.collect_stock_rows(dict(preflight,stock_results={},tail_inventory=None,admission_inventory=None),
                         shared,day,codes,phases,clock,queries,tail)
                     columns=('code','status','reason','input_rows','input_sha256','candidate_edges',
                         'f40_maximum_side_edges','f40_retained_candidates','f40_sides','events','orders')

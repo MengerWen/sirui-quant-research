@@ -432,6 +432,14 @@ def prepare(args):
             raise ValueError('增量新上市证券元数据与股票池不一致')
         value.update(incremental_inputs=dict(path=str(incremental),sha256=incremental_sha),
             phase_root=incremental_value['phase_root'],additional_stock_metadata=additional_stock_metadata)
+    admission=getattr(args,'admission_inventory',None)
+    if admission is not None:
+        from build_sse_admission_inventory import validate_inventory
+        document,digest=pub.read_json(admission,with_sha256=True)
+        all_members={day:entry['requested_codes'] for day,entry in catalog['days'].items()}
+        validate_inventory(document,dict(value,dates=sorted(all_members),members=all_members))
+        value['admission_inventory']=dict(path=str(admission),sha256=digest,
+            day_references={day:document['day_references'][day] for day in selected})
     compatibility=getattr(args,'execution_compatibility',None)
     if compatibility is not None:
         _,digest=pub.read_json(compatibility,with_sha256=True)
@@ -453,6 +461,11 @@ def load_preflight(args):
     if bool(value.get('formal_production'))!=bool(getattr(args,'formal_production',False)):
         raise ValueError('正式生产用途与 preflight 不一致')
     requested_clock=getattr(args,'clock_root',None)
+    admission=value.get('admission_inventory')
+    if str(getattr(args,'admission_inventory',None))!=str((admission or {}).get('path')):
+        raise ValueError('候选准入清单与预检不一致')
+    if admission and publication().readback_sha256(Path(admission['path']))!=admission['sha256']:
+        raise ValueError('候选准入清单原字节改变')
     if ((str(clock_root(args)) if requested_clock is not None else None)!=value.get('shared_clock_root')):
         raise ValueError('共享频道时钟目录与预检不一致')
     requested_native=getattr(args,'bbo_native_build',None)
@@ -506,6 +519,13 @@ def clock_root(args):
 def ensure_clock(args, preflight, day, shared=None):
     directory = clock_root(args)/day
     path = directory/'clock.json'
+    if not path.exists() and preflight.get('admission_inventory'):
+        from build_sse_admission_inventory import read_day
+        from inspect_sse_factor_admission import restore_clock
+        from types import SimpleNamespace
+        descriptor=read_day(preflight,day)
+        retained=Path(descriptor['clock']['path'])
+        restore_clock(SimpleNamespace(output=retained.parents[2],hot=directory.parent.parent),day,descriptor['clock'])
     if path.exists():
         proof = json.loads(path.read_text(encoding='utf-8'))
         if proof['date']!=day:raise ValueError('频道时钟日期不一致')
@@ -585,9 +605,13 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
     settings=resource_settings(resources)
     settings=replace(settings,streaming_priority_lookahead=settings.compute_queue_depth)
     priority=sorted(codes,key=lambda code:(-clock.get('stock_rows',{}).get(code,0),code))[:16]
+    from build_sse_admission_inventory import read_day as read_admission_day,validate_stock
+    descriptor=read_admission_day(preflight,day)
+    described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
     cached=[]
     def loader(plan, **kwargs):
         for item in read_stocks(day,codes,queries,priority_codes=priority):
+            if descriptor:validate_stock(item,phases[item.code],described[item.code])
             restored=accepted_stock_result(preflight,item,phases[item.code])
             if restored is not None:
                 cached.append(restored)
@@ -600,6 +624,7 @@ def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, ta
     def prepare(item):
         size=max(64*1024**2,item.input_rows*settings.streaming_memory_bytes_per_input_row)
         known=((preflight.get('tail_inventory') or {}).get('stocks') or {}).get(day+'/'+item.code)
+        if descriptor:known=described[item.code]
         if known:
             size=max(size,known.get('reserved_peak_bytes',0),
                 item.input_rows*settings.streaming_memory_bytes_per_input_row+
@@ -678,7 +703,11 @@ def stock_probe(args, preflight):
     records,queries = [],[]
     diagnostic = None
     items = read_stocks(day,sorted(args.code),queries)
+    from build_sse_admission_inventory import read_day as read_admission_day,validate_stock
+    descriptor=read_admission_day(preflight,day)
+    described={row['code']:row for row in descriptor['stocks']} if descriptor else {}
     for item in items:
+        if descriptor:validate_stock(item,phases[item.code],described[item.code])
         if not item.input_rows:
             raise ValueError('单股验收输入为空')
         lease = ledger.acquire(1,max(64*1024**2,item.input_rows*20000),label='probe-parent')
@@ -934,12 +963,33 @@ def capacity_inventory_dates(canonical):
     return set(canonical[:5]) | set(canonical[4::5])
 
 
+def preserve_execution_preflight(args,preflight):
+    if not preflight.get('incremental_inputs'):return None
+    import gzip
+    from algobench.durable_control import durable_bytes
+    raw=(args.control/'preflight.json').read_bytes()
+    if json.loads(raw)!=preflight:raise ValueError('执行预检原字节与已加载身份不一致')
+    digest=hashlib.sha256(raw).hexdigest()
+    relative=Path('execution-preflights')/(digest+'.json.gz')
+    path=args.control/relative
+    durable_bytes(path,gzip.compress(raw,mtime=0))
+    compressed=publish_file(path,args.output/relative,object_publication=publication(),prepare_parent=False)
+    reference=dict(path=str(args.output/relative),sha256=compressed,raw_sha256=digest,
+        content_sha256=preflight['content_sha256'],revision=preflight['revision'])
+    save(args,Path('execution-attempts')/(args.attempt+'.json'),dict(attempt=args.attempt,
+        dates=list(selected_dates(args)),preflight=reference))
+    return reference
+
+
 def run(args,preflight):
+    if preflight.get('incremental_inputs') and getattr(args,'formal_production',False) and not preflight.get('admission_inventory'):
+        raise ValueError('新增期正式生产须先完成全期候选准入')
     if args.workers != 16:
         raise ValueError('三日正式配置验收固定总 16 核')
     selected = list(selected_dates(args))
     if not set(selected) <= set(preflight['dates']):
         raise ValueError('运行日期超出 preflight')
+    preserve_execution_preflight(args,preflight)
     resources = preflight['resources']
     canonical=preflight['dates'] if getattr(args,'formal_production',False) else selected
     capacity_dates=capacity_inventory_dates(canonical)
@@ -1073,6 +1123,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--date',action='append')
     result.add_argument('--date-file',type=Path,help='已签收输入日历内的显式 ISO 日期 JSON 列表')
     result.add_argument('--incremental-inputs',type=Path,help='独立增量输入的INPUTS_COMPLETE.json')
+    result.add_argument('--admission-inventory',type=Path,help='完整候选描述符及尾部清单')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
     result.add_argument('--skip-date',action='append',help='已按失败规则登记的日缺口；日历身份仍完整保留')

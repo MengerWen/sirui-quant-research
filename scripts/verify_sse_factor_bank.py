@@ -58,8 +58,10 @@ def verify(args):
     absent=active.stdout.strip() not in ('active','activating','deactivating','reloading')
     identity=pub.read_json(args.bank/'run_identity.json')
     manifest=production.production_manifest()
-    days=identity['canonical_dates']
-    if (days!=preflight['dates'] or identity['runtime_sha256']!=production.RUNTIME_SHA
+    canonical=identity['canonical_dates']
+    days=json.loads(args.date_file.read_bytes()) if getattr(args,'date_file',None) else canonical
+    if (canonical!=preflight['dates'] or not set(days)<=set(canonical)
+            or identity['runtime_sha256']!=production.RUNTIME_SHA
             or identity['scope_sha256']!=manifest['scope_sha256']):
         raise ValueError('沪市批次规范日历、股票池或参数不一致')
     store=ReceiptStore(args.bank,args.hot/'bank',identity,manifest,publisher=pub)
@@ -111,6 +113,7 @@ def main():
     for name in ('control','hot','bank','preflight','guard-manifest','exit-record','output'):
         p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--publish',type=Path)
+    p.add_argument('--date-file',type=Path,help='显式资格日期；默认验收完整规范日历')
     args=p.parse_args()
     args.formal_production=True;args.attempt='bank-final-acceptance'
     verify(args)

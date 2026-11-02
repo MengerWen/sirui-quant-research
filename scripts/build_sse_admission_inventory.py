@@ -1,0 +1,112 @@
+"""完整回读沪市新增期描述符，封存逐日引用和实际尾部名单。"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import _bootstrap
+from algobench.durable_control import durable_json
+from algobench.artifact_io import publish_file
+import run_sse_public340_factor_production as production
+from inspect_sse_factor_admission import checked_descriptor,day_identity
+from assess_sse_factor_tail import is_tail
+
+SCHEMA='sse-factor-admission-inventory-v1'
+
+
+def validate_inventory(value,preflight):
+    days=preflight['dates']
+    if (value.get('schema_version')!=SCHEMA or value.get('dates')!=days
+            or value.get('stock_days')!=sum(map(len,preflight['members'].values()))
+            or value.get('runtime_sha256')!=preflight['runtime_sha256']
+            or value.get('scope_sha256')!=preflight['manifest']['scope_sha256']
+            or value.get('phase_catalog_sha256')!=preflight['phase_catalog_sha256']
+            or value.get('incremental_inputs')!=preflight.get('incremental_inputs')
+            or value.get('execution_revision')!=preflight['revision']
+            or value.get('content_sha256')!=production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+            or sorted(value.get('day_references',{}))!=days
+            or value.get('factor_production_accepted') is not False):
+        raise ValueError('全期候选准入清单与冻结输入不一致')
+    if type(value.get('threshold')) is not int or value['threshold']<=0:
+        raise ValueError('候选准入缺少已验收的尾部阈值')
+    for day,ref in value['day_references'].items():
+        if Path(ref['path']).name!=day+'.json.gz' or len(ref['sha256'])!=64:
+            raise ValueError('候选描述符日期引用不一致')
+    return value
+
+
+def read_day(preflight,day):
+    inventory=preflight.get('admission_inventory')
+    if inventory is None:return None
+    ref=inventory['day_references'][day]
+    value,digest=production.publication().read_json(Path(ref['path']),with_sha256=True)
+    if digest!=ref['sha256']:raise ValueError('股票日候选描述符原字节改变')
+    expected=day_identity(SimpleNamespace(expected_revision=preflight['revision']),preflight,day)
+    checked_descriptor(value,expected,preflight['members'][day])
+    return value
+
+
+def validate_stock(item,phase,row):
+    if (row['code']!=item.code or row['input_rows']!=item.input_rows
+            or item.input_rows and production.stock_input_identity(item,phase)!=row['input_sha256']):
+        raise ValueError('实际股票输入与完整候选描述符不一致：'+item.date+'/'+item.code)
+
+
+def build(args):
+    production.revision(args.expected_revision)
+    preflight=json.loads(args.preflight.read_bytes())
+    if (preflight['revision']!=args.expected_revision
+            or preflight['content_sha256']!=production.content_hash({k:v for k,v in preflight.items() if k!='content_sha256'})):
+        raise ValueError('候选清单需绑定当前完整预检')
+    pub=production.publication()
+    parent,digest=pub.read_json(args.parent_tail_inventory,with_sha256=True)
+    if digest!=args.expected_parent_sha256:raise ValueError('尾部阈值的已验收保留源改变')
+    threshold=parent['threshold']
+    if type(threshold) is not int or threshold<=0:raise ValueError('尾部阈值无效')
+    references={};tails=[];cost=[];maxima=[]
+    for day in preflight['dates']:
+        path=args.bank_output/'admission'/(day+'.json.gz')
+        value,digest=pub.read_json(path,with_sha256=True)
+        expected=day_identity(args,preflight,day)
+        checked_descriptor(value,expected,preflight['members'][day])
+        if pub.readback_sha256(Path(value['clock']['path']))!=value['clock']['sha256']:
+            raise ValueError('候选描述符的时钟保留源改变')
+        references[day]=dict(path=str(path),sha256=digest)
+        for row in value['stocks']:
+            if is_tail(row,threshold):
+                tails.append(dict(row,date=day,requires_bbo_side_partitions=True,
+                    f40_exclusive=40*row['f40_maximum_side_edges']+4*1024**3>60*1024**3))
+        maximum=max(value['stocks'],key=lambda row:row['candidate_edges'])
+        maxima.append(dict(date=day,code=maximum['code'],candidate_edges=maximum['candidate_edges'],
+            total_candidate_edges=sum(row['candidate_edges'] for row in value['stocks'])))
+        cost.append(dict(date=day,worker_cpu_seconds=value['worker_cpu_seconds'],
+            worker_wall_seconds=value['worker_wall_seconds']))
+    value=dict(schema_version=SCHEMA,dates=preflight['dates'],
+        stock_days=sum(map(len,preflight['members'].values())),execution_revision=args.expected_revision,
+        runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
+        phase_catalog_sha256=preflight['phase_catalog_sha256'],incremental_inputs=preflight.get('incremental_inputs'),
+        day_references=references,threshold=threshold,tails=tails,day_maxima=maxima,descriptor_cost=cost,
+        threshold_source=dict(path=str(args.parent_tail_inventory),sha256=args.expected_parent_sha256),
+        factor_production_accepted=False,parameters_reestimated=False)
+    value['content_sha256']=production.content_hash(value)
+    validate_inventory(value,preflight)
+    if args.output.exists():raise ValueError('候选清单须使用独立新路径')
+    durable_json(args.output,value)
+    publish_file(args.output,args.publish,object_publication=pub,prepare_parent=False)
+    print(json.dumps(dict(event='sse_admission_inventory',dates=len(value['dates']),
+        stock_days=value['stock_days'],tails=len(tails))),flush=True)
+    return value
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--expected-revision',required=True)
+    for name in ('preflight','bank-output','parent-tail-inventory','output','publish'):
+        p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--expected-parent-sha256',required=True)
+    build(p.parse_args())
+
+
+if __name__=='__main__':main()

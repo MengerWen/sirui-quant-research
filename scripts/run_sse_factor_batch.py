@@ -100,7 +100,7 @@ class StockPreparation:
         for root in self.result_roots:argv+=['--stock-result-root',str(root)]
         if getattr(args,'execution_compatibility',None) is not None:
             argv+=['--execution-compatibility',str(args.execution_compatibility)]
-        for name in ('incremental_inputs','clock_root'):
+        for name in ('incremental_inputs','clock_root','admission_inventory'):
             value=getattr(args,name,None)
             if value is not None:argv+=['--'+name.replace('_','-'),str(value)]
         if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-schedule.json')]
@@ -140,7 +140,7 @@ class StockPreparation:
             common=self.common(name,[day],checkpoint_root=checkpoint)
         self.guarded(name+'-ready',[sys.executable,'scripts/run_sse_public340_factor_production.py','prepare',*common])
         score=[sys.executable,'scripts/run_sse_public340_factor_production.py','stock',*common,
-            '--code',code,'--stock-mode','candidate','--save-stock-result']
+            '--code',code,'--stock-mode','compare' if row.get('require_paired_comparison') else 'candidate','--save-stock-result']
         if row.get('requires_bbo_side_partitions'):score+=['--stock-bbo-side-partitions']
         self.guarded(name+'-score',score)
         self.result_roots.append(root)
