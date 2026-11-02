@@ -114,6 +114,7 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+    第7轮B3：300308在2024-06-06、002594在2025-07-29随公告所列生效日改变自由流通股数，未见整段统一回填；但返回值没有可知日期及历史版本凭证，不能确认历史时点可知口径，保持to_check。VAR-FLOAT-SUPPLY-001-06、07不进本轮1c预注册，未删除；见reviews/2026-11-02-round7-checks.md。
 - source: 公司/RQData股本
   fields:
   - circulation_a
@@ -126,6 +127,7 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+    第7轮B3：300308在2024-06-06、002594在2025-07-29随公告所列生效日改变自由流通股数，未见整段统一回填；但返回值没有可知日期及历史版本凭证，不能确认历史时点可知口径，保持to_check。VAR-FLOAT-SUPPLY-001-06、07不进本轮1c预注册，未删除；见reviews/2026-11-02-round7-checks.md。
 - source: RQData/公司参考数据
   fields:
   - free_circulation
@@ -138,6 +140,7 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+    第7轮B3：300308在2024-06-06、002594在2025-07-29随公告所列生效日改变自由流通股数，未见整段统一回填；但返回值没有可知日期及历史版本凭证，不能确认历史时点可知口径，保持to_check。VAR-FLOAT-SUPPLY-001-06、07不进本轮1c预注册，未删除；见reviews/2026-11-02-round7-checks.md。
 computed_forms:
 - raw
 - cs_rank

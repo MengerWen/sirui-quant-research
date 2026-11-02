@@ -18,7 +18,7 @@
 | FAM-LIMIT-CAGE-003 | 价格笼子边界的机械拆单拥挤 | 有效申报价格范围边界上的申报集中 |
 | FAM-AUCCARRY-SILENT-001 | 竞价后静默期新增需求承接 | 9:25–9:30 新增委托（与交易规则不符，已否决） |
 
-TPLUSONE分钟数据按第6轮8股票日核对样本verified，保留边界现象与盘后固定价格交易的补入条件；CLOSE-CONCENTRATION分母为240根分钟线成交额之和。CLOSEAUC-RESID按沪3.3.18/深3.3.21注明申报当日有效，按沪3.7/深3.6注明另外提交的收盘定价申报及即时行情窗口；快照累计量对照240根分钟之和。PREV-CLOSE用有成交的14:58 close，否则14:57 close，引用两所交易时段和收盘价条款。B核对后再补样本结论。
+TPLUSONE分钟数据按第6轮8股票日核对样本verified，保留边界现象与盘后固定价格交易的补入条件；CLOSE-CONCENTRATION分母为240根分钟线成交额之和。CLOSEAUC-RESID按沪3.3.18/深3.3.21注明申报当日有效，按沪3.7/深3.6注明另外提交的收盘定价申报及即时行情窗口；快照累计量对照240根分钟之和。PREV-CLOSE用有成交的14:58 close，否则14:57 close，引用两所交易时段和收盘价条款。B2核对24股票日量差都为0，未验证盘后正差额归属，补入条件继续待核。
 
 自然语言用语的修改、逐族改前和改后完整对象见同名JSON changes；冻结1a/1b预注册不改。改名不推进状态：LIMIT-CAGE保持idea，已computed的旧族保持computed，其他reviewed保持。
 
@@ -74,7 +74,7 @@ TPLUSONE分钟数据按第6轮8股票日核对样本verified，保留边界现�
 
 ## B、C、D
 
-B核对、预注册/计算PLAN、1c-1运行与验收按各部分结果补入。尚未启动D，不算1c-2。
+B已完成：[核对报告](2026-11-02-round7-checks.md)及[凭证](2026-11-02-round7-checks.json)。17项2023/2026条款对照及受影响族见报告；24股票日数量差都为0，不能据此判断日线盘后覆盖或将差额自动作为盘后量；自由流通两事件有生效日阶跃，但可知日期/版本未证实，06/07不进本轮1c，数据保持to_check。C按29条（16/13）继续，D待C推送后执行。
 
 ## 验证与产物
 
@@ -83,3 +83,14 @@ B核对、预注册/计算PLAN、1c-1运行与验收按各部分结果补入。�
 ## 受阻事项
 
 逐项记录，未核清的输入保持to_check，不改已定规则。
+
+## 1c函数级复用评核
+
+| 已有入口 | 复用/扩展决定 | 合同和证据 |
+|---|---|---|
+| run_factor_candidates_batch1a::load_inputs/read_checked/reference_manifest | 直接复用1a签收输入与参考身份；原月片只有circulation_a、is_st，未保存instrument status/board/special_type或total_a，所需新增字段不能假定存在。 | Doris单日页、39个月片SHA、764交易日/81热身日、逐日PIT股票池；1a正式输入manifest及8项既有测试；本轮B2已回读2026-07月片24样本 |
+| run_factor_candidates_batch1a::lifecycle_grid/attach_industry/write_frame | 直接复用池规则、严格snapshot_date<D−1的行业合并和原子Parquet完整回读；新1c不改1a入口。 | 深市上市/退市区间端点含、沪市另需当日instrument成员；跨两市同业；1a签收601日两市名单和764日L1复核 |
+| factor_candidates_batch1a::industry_relative/_deletion_medians | 复用精确剔除本股中位数；1c按用户P1a2.5另要求至少5个其他有效成员，不能原样忽略最小成员数。 | 正规模量先log，未知行业/小行业传播缺失；原signed peer测试及已读函数实现 |
+| anchors/l1_io::sql_l1_day_page/read_l1_day_page/fetch_l1_day | 保留默认列和旧调用行为，必要时增加受白名单限制的可选投影，补total_a；不能复制网关或使用区间/JOIN/聚合SQL。 | 单日、代码范围、账户共享槽、百万行/64MiB/120s；已读完整取数函数、日线schema及1a 15280次查询实测 |
+| verify_factor_candidates_batch1a::inspect_panel/verify_formal_pool/audit_samples | 复用逐年市场缺失、同族相关、正式池身份思路；固定33条和stock_features调用不可直接用于1c，需窄适配及独立标量复算。 | 每族10股票日，离散精确，浮点1e-6/1e-8；T日未来字段扰动；1a330项比较与报告；当前1a代码保持不改 |
+| REGIME-REOPEN/LISTINGAGE数据准入 | D前先核新增L1字段、全上市历史完整性和T日09:35可交易状态；不得用T日全天volume或缺成交推定停牌/复牌，也不能把2023缓存起点当上市日。未满足的按本轮停止条件处理。 | 原始上市日起完整交易日历；is_suspended只可用于T−1及以前，T日须已核事前状态；现有族data均保留to_check，1a已知open可观测性缺口不能用于替代停牌证明 |
