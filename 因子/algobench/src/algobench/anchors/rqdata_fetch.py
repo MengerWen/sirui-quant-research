@@ -750,6 +750,7 @@ def normalize_index_components(
     *,
     index_code: str,
     index_label: str,
+    include_shanghai: bool = False,
 ) -> pd.DataFrame:
     rows: list[dict[str, object]] = []
     for date, value in payload.items():
@@ -761,7 +762,8 @@ def normalize_index_components(
             members = value if isinstance(value, Iterable) and not isinstance(value, (str, bytes)) else []
         for rq_code in members:
             code = _normalize_code(rq_code)
-            if str(rq_code).endswith(".XSHE") and code.startswith(("0", "3")):
+            if ((str(rq_code).endswith(".XSHE") and code.startswith(("0", "3")))
+                    or (include_shanghai and str(rq_code).endswith(".XSHG") and code.startswith("6"))):
                 rows.append(
                     {
                         "index_code": index_code,
@@ -1632,6 +1634,9 @@ def fetch_index_components(
     date_chunks: Sequence[tuple[str, str]],
     indexes: Mapping[str, str],
     force: bool,
+    include_shanghai: bool = False,
+    strict_cache: bool = False,
+    propagate_errors: tuple[type[Exception], ...] = (),
 ) -> None:
     if not indexes:
         indexes = {"hs300": "000300.XSHG", "zz500": "000905.XSHG", "zz1000": "000852.XSHG"}
@@ -1644,9 +1649,11 @@ def fetch_index_components(
                 payload = client.index_components(code, start_date=s, end_date=e, return_create_tm=True)
                 if not isinstance(payload, Mapping):
                     raise RQDataSchemaError(f"index_components expected mapping for range call, got {type(payload).__name__}")
-                return normalize_index_components(payload, index_code=code, index_label=lab)
+                return normalize_index_components(payload, index_code=code, index_label=lab,
+                                                  include_shanghai=include_shanghai)
 
-            manifest.run(dataset="index_components", batch_key=key, path=path, fetcher=fetch, force=force)
+            manifest.run(dataset="index_components", batch_key=key, path=path, fetcher=fetch, force=force,
+                         strict_cache=strict_cache, propagate_errors=propagate_errors)
 
 
 def build_index_component_events(

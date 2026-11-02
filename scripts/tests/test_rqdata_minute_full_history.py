@@ -169,3 +169,31 @@ def test_factor_pool_catalog_uses_native_signed_control_read(tmp_path, monkeypat
     assert result["missing_stock_days"] == 1
     assert calls == [(catalog, {"with_sha256": True})]
     assert full.read_json(root/"checks/K2-factor-pools.json")["catalogs"][0]["sha256"] == "a"*64
+
+
+def test_month_end_components_share_client_and_keep_both_markets(tmp_path):
+    root = tmp_path/"minutes"
+    dates = pd.date_range("2024-01-01", "2026-10-31", freq="BME").strftime("%Y-%m-%d").tolist()
+    full.signed_json(root/"calendar.json", dates)
+    full.publish(root, producer="wenjie", producer_host="test", git_revision="c"*40, run_id=root.name)
+    minute_files = {p.name: p.read_bytes() for p in root.iterdir()}
+    calls = []
+    class IndexClient:
+        user = SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9))
+        def get_trading_dates(self, start, end):
+            return pd.to_datetime(["2023-12-29"])
+        def index_components(self, code, **kwargs):
+            calls.append((code, kwargs))
+            count = 250 if code == "000905.XSHG" else 500
+            members = [f"{i:06d}.XSHE" for i in range(1, count+1)] + [f"{600000+i:06d}.XSHG" for i in range(count)]
+            return {kwargs["start_date"]: (members, "2023-01-01")}
+    args = SimpleNamespace(root=root, components_root=tmp_path/"components", revision="c"*40)
+    client = IndexClient()
+    full.monthly_components(args, client, lambda: None)
+    acceptance = full.signed_json(args.components_root/"acceptance.json")
+    assert acceptance["passed"] and acceptance["rows"] == 52500
+    assert len(calls) == 70 and all(c[1]["return_create_tm"] for c in calls)
+    assert full.signed_json(args.components_root/"identity.json")["dates"][0] == "2023-12-29"
+    full.monthly_components(args, client, lambda: None)
+    assert len(calls) == 70
+    assert minute_files == {p.name: p.read_bytes() for p in root.iterdir()}

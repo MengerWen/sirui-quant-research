@@ -24,7 +24,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "因子/algobench/src"))
 sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
-from algobench.anchors.rqdata_fetch import MINUTE_FIELDS, _atomic_write_parquet, _sha256_file, normalize_price_bars
+from algobench.anchors.rqdata_fetch import (MINUTE_FIELDS, BatchManifest, _atomic_write_parquet,
+    _sha256_file, fetch_index_components, normalize_price_bars)
 from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait, RQDataRequests,
     canonical_hash, daily_a_share_codes)
 from algobench.anchors.rqdata_network import (DownloadWindowClosed, SocketBudget,
@@ -407,6 +408,62 @@ def run_download(args, requests):
     return result
 
 
+def monthly_components(args, client, window):
+    """分钟线封存后，用原连接签收两个指数的完整沪深月末成分。"""
+    root = args.components_root
+    if not (args.root / "_SUCCESS").exists():
+        raise ValueError("minute publication required before index components")
+    if (root / "_SUCCESS").exists():
+        return verify(root, expected_producer="wenjie", expected_run_id=root.name)
+    requests = RQDataRequests(root, client=client, revision=args.revision, window_check=window,
+                              adaptive_quota_estimates=False)
+    calendar_path = root / "calendar.json"
+    if calendar_path.exists():
+        calendar = signed_json(calendar_path)
+    else:
+        raw = requests.request("get_trading_dates", lambda: client.get_trading_dates("2023-12-01", "2023-12-31"),
+            parameters=dict(start="2023-12-01", end="2023-12-31"), estimated_rows=31)
+        calendar = sorted({pd.Timestamp(d).date().isoformat() for d in raw} | set(signed_json(args.root/"calendar.json")))
+        signed_json(calendar_path, calendar)
+    months = pd.period_range("2023-12", "2026-10", freq="M").astype(str).tolist()
+    dates = [max(d for d in calendar if d[:7] == month) for month in months]
+    identity = dict(schema="rqdata-month-end-index-components-v1", dates=dates,
+        indexes={"zz500": "000905.XSHG", "zz1000": "000852.XSHG"},
+        markets=["XSHE", "XSHG"], minute_run_id=args.root.name,
+        minute_transfer_manifest_sha256=_sha256_file(args.root/"TRANSFER_MANIFEST.json"))
+    signed_json(root/"identity.json", identity)
+    batches = BatchManifest(root/"batch_manifest.jsonl")
+    class AuditedIndexClient:
+        def index_components(self, code, **kwargs):
+            return requests.request("index_components", lambda: client.index_components(code, **kwargs),
+                parameters=dict(index=code, **kwargs), estimated_rows=1500)
+    fetch_index_components(AuditedIndexClient(), manifest=batches, root=root,
+        date_chunks=[(day, day) for day in dates], indexes=identity["indexes"], force=False,
+        include_shanghai=True, strict_cache=True, propagate_errors=(QuotaWait, DownloadWindowClosed))
+    checks = []
+    for record in batches.records:
+        if record.status not in {"fetched", "cached"} or _sha256_file(record.path) != record.content_sha256:
+            raise ValueError("index components batch failed verification")
+        frame = pd.read_parquet(record.path)
+        code = frame.index_code.unique().tolist()
+        day = frame.date.unique().tolist()
+        expected = 500 if code == ["000905.XSHG"] else 1000 if code == ["000852.XSHG"] else 0
+        if len(day) != 1 or day[0] not in dates or len(frame) != expected or frame.duplicated(["index_code", "date", "code"]).any():
+            raise ValueError("index components month-end membership differs")
+        checks.append(dict(index=code[0], date=day[0], rows=len(frame), sha256=record.content_sha256))
+    if len(checks) != 70 or len({(c["index"], c["date"]) for c in checks}) != 70:
+        raise ValueError("index components month coverage differs")
+    signed_json(root/"acceptance.json", dict(passed=True, checks=checks, rows=sum(c["rows"] for c in checks)))
+    files = [dict(path=p.relative_to(root).as_posix(), bytes=p.stat().st_size, sha256=_sha256_file(p))
+             for p in sorted(root.rglob("*")) if p.is_file() and p.name != "manifest.json"]
+    if sum(f["bytes"] for f in files) > 64*1024**2:
+        raise ValueError("index components exceeded 64 MiB budget")
+    durable_json(root/"manifest.json", dict(**identity, revision=args.revision, complete=True,
+        files=files, retention_review="2026-12-31"))
+    return publish(root, producer="wenjie", producer_host="dataserver-1", git_revision=args.revision,
+                   run_id=root.name)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("phase", choices=("init", "discover", "pilot", "download", "seal"))
@@ -422,9 +479,14 @@ def main(argv=None):
     p.add_argument("--wait-for-quota", action="store_true")
     p.add_argument("--seal-on-complete", action="store_true")
     p.add_argument("--max-dates", type=int, default=16)
+    p.add_argument("--components-root", type=Path)
     a = p.parse_args(argv)
     if a.max_dates <= 0:
         p.error("max-dates must be positive")
+    if a.components_root:
+        if a.components_root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components"):
+            p.error("components output is outside the published namespace")
+        a.other_pending_bytes += 64*1024**2
     if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
         p.error("revision differs from executing checkout")
     if a.root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m") or a.root.name == PRIOR_RUN:
@@ -443,7 +505,8 @@ def main(argv=None):
                          run_id=a.root.name)
         emit("sealed", **result)
         return 0
-    if (a.root / "_SUCCESS").exists():
+    minute_sealed = (a.root / "_SUCCESS").exists()
+    if minute_sealed and not (a.phase == "download" and a.components_root):
         raise ValueError("sealed minute dataset is immutable")
     window = lambda: assert_download_window(now(), is_trading_day=is_trading_day)
     window()
@@ -455,7 +518,10 @@ def main(argv=None):
                                   adaptive_quota_estimates=False)
         durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
             at=now().isoformat(), revision=a.revision, pid=os.getpid()))
-        if a.phase == "init":
+        if minute_sealed:
+            verify(a.root, expected_producer="wenjie", expected_run_id=a.root.name)
+            result = read_json(a.root/"checks/completion.json")
+        elif a.phase == "init":
             window()
             result = dict(initialized=True, quota=dict(rq.user.get_quota()),
                           rqdatac_version=importlib.metadata.version("rqdatac"), interpreter=sys.executable)
@@ -478,9 +544,11 @@ def main(argv=None):
                     capacity_check(a)
                     durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
                         at=now().isoformat(), revision=a.revision, pid=os.getpid()))
-        if a.seal_on_complete and a.phase == "download" and result.get("K1_passed"):
+        if a.seal_on_complete and a.phase == "download" and result.get("K1_passed") and not minute_sealed:
             result["publication"] = publish(a.root, producer="wenjie", producer_host="dataserver-1",
                 git_revision=a.revision, run_id=a.root.name)
+        if a.components_root and (a.root/"_SUCCESS").exists():
+            result["components_publication"] = monthly_components(a, rq, window)
         emit("phase_complete", phase=a.phase, result=result)
         durable_json(a.control / f"{a.phase}-result.json", result)
         durable_json(a.control / "wait.json", dict(status="phase_complete", phase=a.phase,
