@@ -1,0 +1,372 @@
+{
+  "r09": {
+    "raw_guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/rq1m-full-download-r09_20261102T045048Z_1dc54bcee09547cc9b8c90509d26cab0.json",
+    "watchdog": {
+      "check_interval_seconds": 60.0,
+      "cpu_progress": {
+        "enabled": true,
+        "last_observed_delta_usec": 363463,
+        "marks": 2,
+        "min_delta_usec": 1000000,
+        "usage_baseline_usec": 13557037
+      },
+      "enabled": true,
+      "idle_seconds": 900.3268902394921,
+      "last_progress_source": "cgroup_cpu_usage",
+      "last_progress_ts": "2026-11-02T04:58:49.233685Z",
+      "paths": [
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl",
+        "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/wait.json"
+      ],
+      "termination_reason": "no_progress_watchdog",
+      "timeout_seconds": 900.0,
+      "trigger_ts": "2026-11-02T05:13:49.560567Z",
+      "triggered": true
+    },
+    "argv": [
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_minute_full_history.py",
+      "download",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+      "--prior-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+      "--revision",
+      "8c7fab8fd96c280ff26fa9957463d573db05be01",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "200000000000",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "16000000000",
+      "--factor-pool-catalog",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+      "--max-dates",
+      "16",
+      "--wait-for-quota",
+      "--seal-on-complete",
+      "--components-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+      "--reuse-minute-source",
+      "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+      "--reuse-minute-source-sha256",
+      "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986"
+    ],
+    "exit_code": 124,
+    "start_ts": "2026-11-02T04:50:48.300666Z",
+    "end_ts": "2026-11-02T05:13:50.037255Z",
+    "resource_usage": {
+      "average_effective_cores": 0.010017597664637471,
+      "cpu_system_seconds": 4.259199,
+      "cpu_throttled_seconds": 0.0009,
+      "cpu_usage_seconds": 13.835445,
+      "cpu_user_seconds": 9.576247,
+      "io_read_bytes": 4096,
+      "io_read_operations": 44819,
+      "io_write_bytes": 58420,
+      "io_write_operations": 710,
+      "memory_current_end_bytes": 627499008,
+      "memory_peak_bytes": 893272064,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1381.1140617914498
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    }
+  },
+  "last_running_sample": {
+    "at": "2026-11-02T13:13:37.368020+08:00",
+    "segment": "09",
+    "processes": [
+      {
+        "pid": 2753723,
+        "nice": 0,
+        "rss": 24670208,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 1.96,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 244170752,
+        "scope_peak_bytes": 881790976,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 50544640,
+          "file": 188059648,
+          "shmem": 47722496,
+          "kernel": 4853760
+        },
+        "connections": []
+      },
+      {
+        "pid": 2754024,
+        "nice": 0,
+        "rss": 18501632,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.02,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r09-e6a071a6.scope",
+        "scope_bytes": 627253248,
+        "scope_peak_bytes": 893272064,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 463794176,
+          "file": 160272384,
+          "shmem": 122880,
+          "kernel": 2768896
+        },
+        "connections": []
+      },
+      {
+        "pid": 2754150,
+        "nice": 19,
+        "rss": 535220224,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 13.76,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r09-e6a071a6.scope",
+        "scope_bytes": 627253248,
+        "scope_peak_bytes": 893272064,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 463794176,
+          "file": 160272384,
+          "shmem": 122880,
+          "kernel": 2768896
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "CLOSE_WAIT"
+          ]
+        ],
+        "open_data_files": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "at": "2026-11-02T12:55:49.172272+08:00",
+      "revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+      "pid": 2754150
+    },
+    "capacity": {
+      "task_bytes": 9183766414,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [],
+    "log_tail": [
+      "{\"event\": \"universe\", \"at\": \"2026-11-02T12:57:01.951826+08:00\", \"date\": \"2026-10-29\", \"codes\": 5223}",
+      "{\"event\": \"universe\", \"at\": \"2026-11-02T12:57:02.014670+08:00\", \"date\": \"2026-10-30\", \"codes\": 5223}"
+    ],
+    "sse_progress": {
+      "accepted_count": 163,
+      "last_date": "2026-02-02",
+      "updated_epoch": 1793596211.1304486
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "477271354857",
+      "user_usec": "462046663896",
+      "system_usec": "15224690960",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "434592",
+      "nr_throttled": "0",
+      "throttled_usec": "0",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    },
+    "sse_average_cores": 12.039735052256178
+  },
+  "tests": {
+    "sealing-cache-tests-r01": {
+      "started_at": "2026-11-02T04:57:10.773726+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "scripts/tests/test_read_cache.py",
+        "因子/algobench/tests/test_rqdata_minute_dataset.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/sealing-cache-tests-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 82900,
+      "exit_code": 0,
+      "wall_seconds": 44.39227849999952
+    },
+    "clock-policy-tests-r01": {
+      "started_at": "2026-11-02T05:05:27.358183+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "-k",
+        "download_policy_uses_measured_clock_correction",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/clock-policy-tests-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 69664,
+      "exit_code": 0,
+      "wall_seconds": 5.636150899999848
+    },
+    "history-watchdog-red-r01": {
+      "started_at": "2026-11-02T05:15:18.779549+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "-k",
+        "history_verification_registers_completed_dates_with_watchdog",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/history-watchdog-red-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 80672,
+      "exit_code": 1,
+      "wall_seconds": 6.825017799999841
+    },
+    "history-watchdog-green-r01": {
+      "started_at": "2026-11-02T05:15:37.319058+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "scripts/tests/test_read_cache.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/history-watchdog-green-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 29552,
+      "exit_code": 1,
+      "wall_seconds": 44.54917700000078
+    },
+    "history-watchdog-green-r02": {
+      "started_at": "2026-11-02T05:17:42.379516+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "-k",
+        "history_verification_registers_completed_dates_with_watchdog",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/history-watchdog-green-r02",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 73904,
+      "exit_code": 0,
+      "wall_seconds": 6.289619299999686
+    }
+  },
+  "clock_measurement": {
+    "local_before": "2026-11-02T05:04:32.655005+00:00",
+    "local_after": "2026-11-02T05:04:33.131606+00:00",
+    "server_time": "2026-11-02T05:05:51.128826453Z",
+    "server_ahead_seconds": 78.235521,
+    "roundtrip_seconds": 0.476601
+  }
+}
