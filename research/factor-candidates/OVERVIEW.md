@@ -411,7 +411,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-MARKET-ABSORB-001 | 开盘后共同价格压力的释放方向 | B | reviewed | predictor | market | C1 |
-| FAM-MARKET-GAP-001 | 市场隔夜共同重估方向 | A | reviewed | control | market | C0 |
+| FAM-MARKET-GAP-001 | 市场隔夜共同重估方向 | A | computed | control | market | C0 |
 
 ### DIM-MKT-CROWD · 市场拥挤下的信号近期有效性反馈
 
@@ -442,7 +442,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-GAP-REJECTION-001 | 开盘对隔夜定价的否决 | A | reviewed | predictor | stock | C2 |
-| FAM-GAP-STATE-001 | 机械调整后的个股隔夜重估 | A | reviewed | control | stock | C0 |
+| FAM-GAP-STATE-001 | 机械调整后的个股隔夜重估 | A | computed | control | stock | C0 |
 
 ### DIM-OWNERSHIP · 持有人集中与机构共同持有
 

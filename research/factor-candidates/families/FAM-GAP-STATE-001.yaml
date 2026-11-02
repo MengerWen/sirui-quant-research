@@ -105,7 +105,13 @@ review:
   verdict: pass
   comments: 按第2.2、2.3、2.5节落实定义、数据及规则用语；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
-status: reviewed
+- round: 5
+  reviewer: Codex
+  date: '2026-11-02'
+  verdict: pass
+  commit: 47103cbab15c68ceaa68b23aad4835a6e6d61940
+  comments: E 部分 3 个个股开盘跳空变体全期签收。按用户确认的 09:35 前已有成交规则判定有效性，764 日对照、独立复算和未来信息检查通过，改为 computed。
+status: computed
 variants:
 - variant_id: VAR-GAP-STATE-001-01
   family_id: FAM-GAP-STATE-001

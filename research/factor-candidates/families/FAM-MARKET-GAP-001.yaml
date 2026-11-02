@@ -154,7 +154,13 @@ review:
   comments: '通过
 
     主口径改用截面中位数，见 4.6'
-status: reviewed
+- round: 5
+  reviewer: Codex
+  date: '2026-11-02'
+  verdict: pass
+  commit: 47103cbab15c68ceaa68b23aad4835a6e6d61940
+  comments: E 部分 2 个市场开盘跳空变体全期签收。截面只纳入开盘有效股票，764 日覆盖、独立复算及逐日同值检查通过；04 复用 r01，改为 computed。
+status: computed
 variants:
 - variant_id: VAR-MARKET-GAP-001-01
   family_id: FAM-MARKET-GAP-001
