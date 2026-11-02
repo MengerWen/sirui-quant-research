@@ -15,3 +15,13 @@
 ## 当前状态
 
 参考数据进行中，33列计算尚未启动；完整数值验收未完成。
+
+## 计算实现的函数级复用决定
+
+`l1_io.fetch_l1_day`直接复用单日范围页及共享SQL/字节预算，读取instrument_daily、daily_bar、st_status、share_structure、adjustment_factor；按月阶段落盘，2个取数进程、每页4解析线程，无额外名额。`build_attention_universe`和`sse_reference.build_day`的上市/退市日包含、普通A股范围及ST/停牌只作注释的合同保持；二者分别限制市场或依赖固定参考布局，本批用一个两市适配函数执行同一上市区间合同，并在已有生产日期对照股票键。不会用T日高低收量筛掉股票。
+
+`signal_horizon.stock_daily_features`的交易日日历重排/shift顺序复用；它固定20个有效日且列集不足，本批依冻结定义用20/15、60/40和GRAIN的20/15，独立窄模块只消费离线L1。`l1_fetch.build_turnover_rate`的volume/circulation_a公式、非正分母缺失直接沿用；其代码校验限制XSHE，不能直接用于两市。历史可比收益采用当日已生效的daily_bar.prev_close参考，连乘形成3/5交易日可比收益，避免用全期最终复权锚回填。稀疏股本只向前as-of填充，无未来回填，左端无锚仍缺失并验收。
+
+行业相对复用`grouped_calibration_precheck._deletion_medians`的精确逐元素删除中位数；外层只按(date,industry)组织，保留有符号值，正规模量先log。新增适配是因为原`hierarchical_centers`还做跨日分层且过滤非正值，不能代替本批行业横截面。每股历史运算按股票块在16个单线程进程执行，跨股行业/market归约在父阶段独立完成，避免嵌套线程超额。
+
+冻结33列逐条来源、缺失、输入截止不变；新模块不调用正式因子引擎或模型。正确性验证使用独立原始窗口标量复算、未来字段扰动、逐列分年/市场缺失率及族内相关；已有格式/资源能力不算数值验收。既有实测仅用于复用取数/IO合同，本批端到端耗时和有效核从本次guard与阶段CPU日志记录，不做配置测速。
