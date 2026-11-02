@@ -1,0 +1,78 @@
+{
+  "execution_revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+  "A_signed_dates": 564,
+  "A_new_dates": 29,
+  "A_model_commit_count": 564,
+  "A_plan_sha256": "7ae7b2e8ddde997cbb5cce8af76848aa7c6893caef1e2830458e7a7e3ca14551",
+  "A_controller_exit_code": 0,
+  "A_new_cpu_seconds": 109155.945809,
+  "A_new_guard_wall_seconds": 11150.442285817116,
+  "A_max_memory_peak_bytes": 50563198976,
+  "B_initial_preflight": {
+    "path": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/B-r09/B/preflight.json",
+    "sha256": "2eb857ec73efac5b7f95269e7d9a5ad8e6481bf8e2d941a53c4b74f43601b993",
+    "dates": 37,
+    "stock_days": 84822,
+    "capacity": {
+      "baseline": {
+        "schema_version": "sse-factor-capacity-baseline-v1",
+        "account": "wenjie",
+        "root": "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5",
+        "quota_bytes": 644245094400,
+        "runtime_sha256": "36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9",
+        "baseline_account_bytes": 350198229072,
+        "baseline_observed_epoch": 1793466072.696265,
+        "baseline_source": "initial native accountinfo response in this chat before the first campaign object publication",
+        "other_active_tasks_observed": 0,
+        "additional_account_reserve_bytes": 110000000000,
+        "migration_peak_bytes": 8589934592,
+        "fault_reserve_bytes": 64000000000,
+        "units": "bytes",
+        "content_sha256": "48509a9751ff5287615a8440398e4b781e7939b2645bb9db13cd8562381f1877"
+      },
+      "retained_bytes": 22777249797,
+      "reusable_signed_artifact_bytes": 8795328334,
+      "remaining_envelope_bytes": 51204671666,
+      "conservative_peak_bytes": 606770085127,
+      "objects": 31558,
+      "admitted": true
+    }
+  },
+  "B_initial_guard": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/sse683-b-r09-initial-prepare_20261102T162746Z_c703faf4ce2945aab6ba31a0f36fa9e8.json",
+    "sha256": "2a86ca90fe1b6e11745755078f054979865986f50b5d4a7a346183a350ccaa0b",
+    "exit_code": 0,
+    "resource_usage": {
+      "average_effective_cores": 0.41364541861897824,
+      "cpu_system_seconds": 233.619275,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 548.671885,
+      "cpu_user_seconds": 315.05261,
+      "io_read_bytes": 19791872,
+      "io_read_operations": 12099940,
+      "io_write_bytes": 13699083,
+      "io_write_operations": 1537090,
+      "memory_current_end_bytes": 36786176,
+      "memory_peak_bytes": 307929088,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1326.4304650872946
+    },
+    "events": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "B_controller": {
+    "pid": 4087492,
+    "request_sha256": "552d9f84136d001c4b11c5b8ca8da3866564944e4be94fd7c9c01b54a0e47b9b",
+    "started_epoch": 1793638329.1160805,
+    "log": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/B-r09-controller.business.log"
+  },
+  "full_original_campaign_final_acceptance_pending": true,
+  "incremental_82_pending": true
+}
