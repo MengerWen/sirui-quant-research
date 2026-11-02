@@ -47,6 +47,7 @@ SOURCE_SPECS={
 }
 _collection=None
 _sources={}
+_suspensions=None
 L1_ROOT=Path('/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs')
 L1_MANIFEST_SHA='ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a'
 
@@ -253,7 +254,7 @@ def l1_halt_flags(frame):
 
 def halt_audit_day(task):
     day,l1,feature=task
-    receipt=HOT/'receipts'/('halts-'+day+'.json')
+    receipt=HOT/'receipts'/('halts-v2-'+day+'.json')
     if receipt.exists():
         row=json.loads(receipt.read_text())
         if (row['code_sha256']!=feature['code_sha256'] or row['l1_manifest_sha256']!=L1_MANIFEST_SHA
@@ -265,30 +266,47 @@ def halt_audit_day(task):
     l1=l1.loc[l1['code'].isin(codes)].copy()
     if l1['code'].duplicated().any():raise ContractError('L1本日因子池键重复')
     primary=l1_halt_flags(l1).reindex(codes).astype('boolean')
-    known={c[:6] for c in source('full').json('universes/'+day+'.json') if c.endswith('.XSHE')}
-    check=source('full').json('checks/XSHE/'+day+'/summary.json')
-    anomalies=source('full').frame('checks/XSHE/'+day+'/anomalies.parquet')
-    if not check['passed'] or check['incomplete_codes'] or check['overfull_codes']:
-        raise ContractError('原分钟检查未通过完整日验收')
-    flags=pd.Series(dtype=bool) if anomalies.empty else anomalies.set_index('code')['is_suspended']
+    if _suspensions is None:
+        known={c[:6] for c in source('full').json('universes/'+day+'.json') if c.endswith('.XSHE')}
+        check=source('full').json('checks/XSHE/'+day+'/summary.json')
+        anomalies=source('full').frame('checks/XSHE/'+day+'/anomalies.parquet')
+        if not check['passed'] or check['incomplete_codes'] or check['overfull_codes']:
+            raise ContractError('原分钟检查未通过完整日验收')
+        flags=pd.Series(dtype=bool) if anomalies.empty else anomalies.set_index('code')['is_suspended']
+        origins=dict(check_source=source('full').record('checks/XSHE/'+day+'/summary.json'),
+            anomaly_source=source('full').record('checks/XSHE/'+day+'/anomalies.parquet'))
+    else:
+        flags=_suspensions[day];known=set(flags.index)
+        origins=dict(comparison_source=source('suspension').identity)
     if not flags.isin([True,False]).all():raise ContractError('封存停牌检查含未知标记')
     secondary=pd.Series([bool(flags.get(c,False)) if c in known else pd.NA for c in codes],index=codes,dtype='boolean')
     comparison=pd.DataFrame(dict(date=day,code=codes.to_numpy(),halted_l1=pd.array(primary,dtype='boolean'),
         halted_sealed=pd.array(secondary,dtype='boolean'),in_minute_universe=[c in known for c in codes]))
     comparison['different']=(comparison['halted_sealed'].isna() | comparison['halted_l1'].isna()
         | comparison['halted_l1'].ne(comparison['halted_sealed']).fillna(True))
-    path=HOT/'halts'/(day+'.parquet');comparison.to_parquet(path,index=False,compression='zstd')
+    path=HOT/'halts-v2'/(day+'.parquet');path.parent.mkdir(exist_ok=True)
+    comparison.to_parquet(path,index=False,compression='zstd')
     row=dict(date=day,rows=len(comparison),different=int(comparison['different'].sum()),
         unknown=int(comparison['halted_sealed'].isna().sum()),unknown_l1=int(primary.isna().sum()),l1_halted=int(primary.sum()),
         code_sha256=feature['code_sha256'],l1_manifest_sha256=L1_MANIFEST_SHA,
-        artifact=publish_file(path,'halts/'+path.name),l1_source_month=day[:7],
-        check_source=source('full').record('checks/XSHE/'+day+'/summary.json'),
-        anomaly_source=source('full').record('checks/XSHE/'+day+'/anomalies.parquet'))
+        artifact=publish_file(path,'halts-v2/'+path.name),l1_source_month=day[:7],**origins)
     immutable_json(receipt,row)
     return row
 
 
 def audit_halts(workers):
+    global _suspensions
+    SOURCE_SPECS['suspension']=('factor-candidates-reference/fc-round8-suspensions-20261102-r01',
+        '5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce')
+    sealed=source('suspension')
+    frames=[sealed.frame(k,columns=['date','rq_code','is_suspended']) for k in sealed.files
+        if k.startswith('states/') and k.endswith('.parquet')]
+    comparison=pd.concat(frames,ignore_index=True)
+    comparison=comparison.loc[comparison.rq_code.str.endswith('.XSHE') & comparison.date.ge('2024-01-02')].copy()
+    comparison['code']=comparison.rq_code.str[:6]
+    if comparison.duplicated(['date','code']).any() or not comparison.is_suspended.isin([True,False]).all():
+        raise ContractError('封存停牌参考键或布尔值不合法')
+    _suspensions={d:f.set_index('code').is_suspended for d,f in comparison.groupby('date',sort=True)}
     prepared=json.loads((HOT/'features.json').read_text());by_day={r['date']:r for r in prepared['days']}
     publication=ObjectPublication.for_path(L1_ROOT)
     manifest,digest=publication.read_json(L1_ROOT/'manifest.json',with_sha256=True)
@@ -304,11 +322,11 @@ def audit_halts(workers):
                 rows.append(row);emit('halt_audit_day',date=row['date'],completed=len(rows),total=683,different=row['different'])
     rows.sort(key=lambda r:r['date'])
     report=dict(l1_manifest_sha256=digest,method='existing_l1_fetch.build_adjusted_daily.is_suspended',
-        comparison_source=source('full').identity,days=rows,rows=sum(r['rows'] for r in rows),
+        comparison_source=sealed.identity,days=rows,rows=sum(r['rows'] for r in rows),
         different=sum(r['different'] for r in rows),unknown=sum(r['unknown'] for r in rows),
         unknown_l1=sum(r.get('unknown_l1',0) for r in rows),
         passed=len(rows)==683 and not any(r['different'] for r in rows))
-    immutable_json(HOT/'halt-audit.json',report);publish_file(HOT/'halt-audit.json','halt-audit.json')
+    immutable_json(HOT/'halt-audit-v2.json',report);publish_file(HOT/'halt-audit-v2.json','halt-audit-v2.json')
     emit('halt_audit',passed=report['passed'],rows=report['rows'],different=report['different'],unknown=report['unknown'])
 
 
