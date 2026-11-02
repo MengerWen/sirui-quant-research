@@ -1,0 +1,240 @@
+{
+  "K4": {
+    "checked_dates": 683,
+    "rows": {
+      "indices": 983520,
+      "futures": 655680
+    },
+    "anomalies": []
+  },
+  "completion": {
+    "K1_passed": true,
+    "stopped_markets": [],
+    "K2": {
+      "status": "compared",
+      "compared_dates": 601,
+      "missing_stock_days": 3304
+    },
+    "K4_roll_counts": {
+      "IF": 34,
+      "IH": 34,
+      "IC": 34,
+      "IM": 34
+    },
+    "coverage_index_sha256": "3e5049016e780900f7b8650439a0835e2470126cc5fff96771640848639cf073"
+  },
+  "phase": {
+    "coverage_dates_observed": 683,
+    "coverage_last_date": "2026-10-30",
+    "K3": [
+      {
+        "date": "2025-10-09",
+        "same_keys": true,
+        "differences": {
+          "open": 0,
+          "high": 0,
+          "low": 0,
+          "close": 0,
+          "volume": 0,
+          "total_turnover": 0
+        }
+      },
+      {
+        "date": "2026-06-30",
+        "same_keys": true,
+        "differences": {
+          "open": 0,
+          "high": 0,
+          "low": 0,
+          "close": 0,
+          "volume": 0,
+          "total_turnover": 0
+        }
+      }
+    ],
+    "outputs": {
+      "coverage_index.json": true,
+      "checks/K2-factor-pools.json": true,
+      "checks/completion.json": true,
+      "manifest.json": false,
+      "TRANSFER_MANIFEST.json": false,
+      "_SUCCESS": false
+    }
+  },
+  "monitor": {
+    "at": "2026-11-02T16:23:39.229581+08:00",
+    "segment": "11",
+    "processes": [
+      {
+        "pid": 53929,
+        "nice": 0,
+        "rss": 24940544,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 11.940000000000001,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 822730752,
+        "scope_peak_bytes": 1215950848,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 15564800,
+          "file": 784302080,
+          "shmem": 505430016,
+          "kernel": 22601728
+        },
+        "connections": []
+      },
+      {
+        "pid": 53938,
+        "nice": 0,
+        "rss": 18513920,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 944394240,
+        "scope_peak_bytes": 1500160000,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 909144064,
+          "file": 25952256,
+          "shmem": 106496,
+          "kernel": 7852032
+        },
+        "connections": []
+      },
+      {
+        "pid": 53944,
+        "nice": 19,
+        "rss": 997416960,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 733.15,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 944394240,
+        "scope_peak_bytes": 1500160000,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 909144064,
+          "file": 25952256,
+          "shmem": 106496,
+          "kernel": 7852032
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "CLOSE_WAIT"
+          ]
+        ],
+        "open_data_files": [
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks/XSHG"
+        ]
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verified",
+      "at": "2026-11-02T14:23:09.518426+08:00",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "pid": 53944,
+      "verified_dates": 683,
+      "total_dates": 683,
+      "last_date": "2026-10-30",
+      "accepted_dates": 617,
+      "pending_dates": 66
+    },
+    "capacity": {
+      "task_bytes": 10520195213,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T16:02:11.431320+08:00",
+        "date": "2026-10-28",
+        "rss_bytes": 923750400,
+        "cgroup_current_bytes": 875528192,
+        "cgroup_stat": {
+          "anon": 835608576,
+          "file": 25665536,
+          "shmem": 69632,
+          "kernel": 6889472,
+          "slab": 4456328
+        }
+      },
+      {
+        "event": "stock_day",
+        "bytes": 9800013,
+        "at": "2026-11-02T16:02:55.568029+08:00",
+        "date": "2026-10-29",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2905,
+        "rows": 696480
+      },
+      {
+        "event": "stock_day",
+        "bytes": 8233007,
+        "at": "2026-11-02T16:03:28.956847+08:00",
+        "date": "2026-10-29",
+        "market": "XSHG",
+        "passed": true,
+        "expected_codes": 2318,
+        "rows": 555360
+      },
+      {
+        "event": "market_day",
+        "at": "2026-11-02T16:03:34.225899+08:00",
+        "date": "2026-10-29",
+        "passed": true
+      },
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T16:03:34.614762+08:00",
+        "date": "2026-10-29",
+        "rss_bytes": 925782016,
+        "cgroup_current_bytes": 877862912,
+        "cgroup_stat": {
+          "anon": 837640192,
+          "file": 25698304,
+          "shmem": 69632,
+          "kernel": 6938624,
+          "slab": 4502888
+        }
+      }
+    ],
+    "log_tail": [],
+    "stopped_markets": [],
+    "sse_progress": {
+      "accepted_count": 189,
+      "last_date": "2026-03-23",
+      "updated_epoch": 1793604550.8512938
+    },
+    "sse_processes": [],
+    "other_sse_processes": []
+  }
+}
