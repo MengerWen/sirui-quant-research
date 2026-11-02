@@ -14,12 +14,9 @@ logic:
 
     报告b（FAM-LIQCOMMON-MARKET-001）：
     多只股票同时出现价差变宽、对侧深度变薄，意味着流动性供给者的库存承载能力或风险承受能力共同下降。 同一笔剩余算法母单在这种环境下能够推动更大的价格位移，但在极端流动性危机时又更容易出现跳价和不稳定反转。
-  observation: |
-    报告a（FAM-LIQUIDITY-COMMON-001）：
-    每股在09:30至09:35之前的有效固定3秒快照上，计算双边前五档挂单金额的时间中位数。 与该股截至T−1最近20个有效交易日的相同窗口比较，当日深度低于自身历史10%分位记为供给收缩。 主量为此类股票数除以行情有效、非封板且历史至少10日的股票数。 相对买卖价差高于自身历史90%分位的股票比例可作为同族报价供给测量变体单独保留， 不把价差异常与深度异常手工做AND或相乘，交互由树学习；阈值不按收益调优。
-
-    报告b（FAM-LIQCOMMON-MARKET-001）：
-    对每只有效股票，把09:30–09:35的时间加权相对价差和前五档金额深度分别除以该股过去20个交易日同一开盘窗口的中位数； 再取全市场截面中位数。定义高值为“价差异常扩大且深度异常下降”的共同流动性收缩分数。
+  observation: 每股在09:30至09:35之前的有效固定3秒快照上，计算双边前五档挂单金额的时间中位数。 与该股截至T−1前20个交易日（至少15个有效日）的相同窗口比较，当日深度低于自身历史10%分位记为供给收缩。
+    主量为此类股票数除以行情有效、非封板且历史至少15个有效日的股票数。 相对买卖价差高于自身历史90%分位的股票比例可作为同族报价供给测量变体单独保留， 不把价差异常与深度异常手工做AND或相乘，交互由树学习；阈值不按收益调优。
+    （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |
     报告a（FAM-LIQUIDITY-COMMON-001）：
     推测为倒U形：收缩从很低升至中等时，同量算法净买入的价格推动增强； 收缩非常广泛时，执行中断及共同风险减仓增加，09:35算法信号的后续延续反而减弱。 价差变宽本身不能确定收益正负，本族解释相同算法方向下的条件强弱。
@@ -109,9 +106,10 @@ computed_forms:
 - other
 - change_vs_prev_day
 computed_forms_note: |-
-  报告a：other为相对自身历史阈值的跨股票异常覆盖比例；价差和深度先在各股内部比较， 不把不同名义价格股票的原始价差直接平均。vs_prior_window为相邻早盘子窗口同口径变化。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  变体候选，第3批登记：a价差高于自身历史90%分位的股票占比；b各股相对价差比、深度比的截面中位数。各自保留，不做AND、乘积或合成分数。主量历史20日/至少15有效日。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other为相对自身历史阈值的跨股票异常覆盖比例；价差和深度先在各股内部比较， 不把不同名义价格股票的原始价差直接平均。vs_prior_window为相邻早盘子窗口同口径变化。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f45_spread_wid_c、f118_withdraw_spread_widening、f73_algo_depth_consuming、f126_algo_shock_withdrawal；FAM-REF-SSE-DEPTH-001、FAM-REF-SZSE-DEPTH-001；f58_algo_spread_wide；f84_algo_same_best_thickness；f85_algo_opponent_best_thickness
   nearest_family: FAM-CROWD-WITHDRAWAL-001、FAM-RESPONSE-REFILL-001；FAM-CROWD-WITHDRAWAL-001
@@ -169,5 +167,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-LIQUIDITY-COMMON-001；报告b：FAM-LIQCOMMON-MARKET-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；3.3：不做合成分数；主量为深度低于历史10%分位占比，历史20日且至少15有效日，其他形式留候选。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

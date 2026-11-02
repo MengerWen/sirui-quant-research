@@ -6,7 +6,7 @@ a_question:
 - Q1
 - Q3
 - Q4
-role: control
+role: conditioner
 scope: market
 logic:
   mechanism: |
@@ -15,18 +15,9 @@ logic:
 
     报告b（FAM-FUTTERM-EXPIRY-001）：
     临近交割时，套保者和套利者必须决定平仓、移仓或让合约到期；同一笔期指成交因此更容易混入期限管理， 其与股票算法流的经济含义不同于普通交易日。
-  observation: |
-    报告a（FAM-FUT-EXPIRYCLOCK-001）：
-    对 IH、IF、IC、IM 分别取当日仍可交易、到期最近的实际合约；若四品种到期日完全一致，复用同一时钟值而不制造重复列。记录从 T 日之后至该合约最后交易日 的交易日数，到期当日为 0；同时记录是否为最后交易日。合约选择在开盘前冻结， 不随 09:35 后成交量改选。不使用“主力还有多少天到期”替代最近到期合约的任务时钟。
-
-    报告b（FAM-FUTTERM-EXPIRY-001）：
-    对当前用于期现因子的实际合约计算距最后交易日的剩余交易日数； 同时记录是否进入事前固定的主力切换窗口、交割周和交割日。
-  prediction: |
-    报告a（FAM-FUT-EXPIRYCLOCK-001）：
-    不预设日内收益或算法单信号强弱的正负方向。数值越小，距离强制处理到期头寸的窗口越近； 用于检查信号是否集中暴露于交割日前后的机械任务，而不能把所有到期日统一判为失效。
-
-    报告b（FAM-FUTTERM-EXPIRY-001）：
-    越接近交割/主力切换窗口，期现信号和由其伴生的股票算法流越容易受机械期限管理污染， 因而算法信号作为知情方向证据应减弱。
+  observation: 对 IH、IF、IC、IM 分别取当日仍可交易、到期最近的实际合约；若四品种到期日完全一致，复用同一时钟值而不制造重复列。记录从 T 日之后至该合约最后交易日 的交易日数，到期当日为 0；同时记录是否为最后交易日。合约选择在开盘前冻结，
+    不随 09:35 后成交量改选。不使用“主力还有多少天到期”替代最近到期合约的任务时钟。 （P1a 审核修改，用户 2026-11-02 确认）
+  prediction: 越接近交割/主力切换窗口，期现信号和由其伴生的股票算法流越容易受机械期限管理污染， 因而算法信号作为知情方向证据应减弱。 （P1a 审核修改，用户 2026-11-02 确认）
   horizon: |-
     报告a（FAM-FUT-EXPIRYCLOCK-001）：
     当日到收盘；交割结算参考窗口在下午，可能使影响更多出现在收盘标签，不能预设 10 分钟必有作用。
@@ -46,9 +37,11 @@ logic:
     报告b（FAM-FUTTERM-EXPIRY-001）：
     交割附近的期现成交、基差变化和股票算法流与普通日期在结构上完全无差别。
 direction:
-  target: none
-  sign: unknown
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-FUT-EXPIRYCLOCK-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FUTTERM-EXPIRY-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+  target: algo_signal_strength
+  sign: negative
+  note: |-
+    P1a审核2.2采用有方向的一方作为事后诊断。 报告a：不预设日内收益或算法单信号强弱的正负方向。数值越小，距离强制处理到期头寸的窗口越近； 用于检查信号是否集中暴露于交割日前后的机械任务，而不能把所有到期日统一判为失效。 报告b：越接近交割/主力切换窗口，期现信号和由其伴生的股票算法流越容易受机械期限管理污染， 因而算法信号作为知情方向证据应减弱。
+    ；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -87,13 +80,34 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：实际合约属性/日历有接口及单样本证据；各历史版本与到期规则映射待核，不能用主力合约剩余日替代。
+- source: 米筐期指全部挂牌合约日线；当月、下月合约1分钟线（米筐全期取数PLAN第10节，未下载）
+  fields:
+  - order_book_id
+  - open
+  - high
+  - low
+  - close
+  - volume
+  - total_turnover
+  - open_interest
+  - settlement
+  - listed_date
+  - last_trading_date
+  - contract_multiplier
+  frequency: 1d/reference；1m仅后续变体候选
+  history_from: 计划2023-12-01至米筐全期任务截止日，实际下载待该任务完成既定前置步骤
+  coverage: IF/IH/IC/IM各日全部挂牌实际合约日线；仍可交易且最后交易日最近的两合约分钟线
+  point_in_time: true
+  status: to_check
+  note: 本任务不下载；日线主量为1c，盘中迁移/期限形式留第2批。合约在开盘前选定，不用当天成交量选。 （P1a 审核修改，用户 2026-11-02 确认）
 computed_forms:
 - raw
 - other
 computed_forms_note: |-
-  报告a：other 为距最后交易日交易日数及到期日类别标志；不同品种为同族变体，不作截面排名。
-  报告b：other为交割周、切换窗口等离散状态。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  按族原文及审核登记第1c批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other 为距最后交易日交易日数及到期日类别标志；不同品种为同族变体，不作截面排名。
+  报告b：other为交割周、切换窗口等离散状态。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
   nearest_family: FAM-BASIS-IM-001
@@ -102,10 +116,8 @@ overlap:
     报告b：BASIS-IM处理基差水平；本族完全不使用基差，只标记期限管理的预定时钟。
   measured_max_abs_corr: null
 cost: C0
-download_estimate: |-
-  报告a：无需新增分钟行情；补齐研究期 IH、IF、IC、IM 全部实际合约的上市/最后交易日参考表， 属主力行情计划中已有属性的覆盖扩充，不把尚未完整下载写成已完成。
-  报告b：无。
-  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+download_estimate: 由米筐全期取数任务PLAN第10节补取：挂牌日线估10–20MB、当月/下月分钟估0.1–0.25GB；本轮不下载。主量成本C0，盘中变体候选另属C1。 （P1a 审核修改，用户 2026-11-02
+  确认）
 sources:
 - type: official
   institution: 中国金融期货交易所
@@ -135,5 +147,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-FUT-EXPIRYCLOCK-001；报告b：FAM-FUTTERM-EXPIRY-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.1、2.2：改conditioner并采用b的algo_signal_strength/negative，a不预设的理由留note。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

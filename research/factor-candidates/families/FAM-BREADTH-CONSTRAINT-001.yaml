@@ -14,12 +14,8 @@ logic:
 
     报告b（FAM-BREADTH-LIMITDIFF-002）：
     若很多股票在09:35前已经触及各自真实涨跌停边界，市场中相当一部分需求不能再通过普通连续价格调整表达， 订单会转成排队、撤单或转向替代股票，普通的“订单流→连续价格”映射因此失真。
-  observation: |
-    报告a（FAM-BREADTH-CONSTRAINT-001）：
-    对T−1已确定的沪深A股名单，在09:34:00至09:35:00之前的固定3秒网格， 计算“有效卖一价等于当日真实跌停价、卖一量为正、买侧无可成交报价”的股票数， 除以同一网格行情有效且当日存在价格下限的可交易股票数，再对网格取均值。 停牌、无涨跌幅限制、行情缺失不能记为未跌停；必须能区分真实空买侧与缺报。 同时保存有效股票数和网格覆盖率，覆盖不足时主量缺失。
-
-    报告b（FAM-BREADTH-LIMITDIFF-002）：
-    截止09:35，统计至少一次成交价或有效报价触及当日真实涨停价、跌停价的股票占有效股票数比例； 同时保留涨停触及率减跌停触及率，以及双边触板总比例。只用09:35之前已经发生的触板。
+  observation: 对T−1已确定的沪深A股名单，在09:34:00至09:35:00之前的固定3秒网格， 计算“有效卖一价等于当日真实跌停价、卖一量为正、买侧无可成交报价”的股票数， 除以同一网格行情有效且当日存在价格下限的可交易股票数，再对网格取均值。
+    停牌、无涨跌幅限制、行情缺失不能记为未跌停；必须能区分真实空买侧与缺报。 同时保存有效股票数和网格覆盖率，覆盖不足时主量缺失。 （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |
     报告a（FAM-BREADTH-CONSTRAINT-001）：
     推测：下限阻塞比例越高，未封板股票上同强度算法买入对应的后续同向收益越弱， 上午至收盘更容易被共同卖压覆盖；比例低时这种失效渠道较弱。 该方向针对算法买向信号的条件强度，不能推出卖向信号也等幅减弱。
@@ -47,7 +43,7 @@ logic:
 direction:
   target: algo_signal_strength
   sign: negative
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-BREADTH-CONSTRAINT-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"},{"report":"b","id":"FAM-BREADTH-LIMITDIFF-002","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+  note: 负向条件只针对算法买向信号：卖不掉的持仓约束传播削弱买向后续延续；涨停侧及双边触板形式不继承这个方向。 （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -122,9 +118,10 @@ computed_forms:
 - other
 - change_vs_prev_day
 computed_forms_note: |-
-  报告a：other为固定网格横截面阻塞比例及时间平均；vs_prior_window比较当日09:30–09:32与09:32–09:35同口径值。 上限阻塞、触板但未锁定比例是约束扩散的方向/状态变体，不另起族，也不继承主量负方向。 历史标准化只用截至T−1同窗口观测。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  变体候选，第3批登记：报告b FAM-BREADTH-LIMITDIFF-002的涨停触板率、跌停触板率、两者之差、双边合计；报告a的上限阻塞、触板未锁定及相邻早盘子窗口形式。分别登记，不与跌停阻塞主量相加相减。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other为固定网格横截面阻塞比例及时间平均；vs_prior_window比较当日09:30–09:32与09:32–09:35同口径值。 上限阻塞、触板但未锁定比例是约束扩散的方向/状态变体，不另起族，也不继承主量负方向。 历史标准化只用截至T−1同窗口观测。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f118_withdraw_spread_widening、f126_algo_shock_withdrawal；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001；f59_algo_queue_crowded；f60_algo_opponent_thin
   nearest_family: FAM-VOL-LIMITROOM-001、FAM-CROWD-WITHDRAWAL-001、FAM-MARKET-GAP-001；FAM-VOL-LIMITROOM-001
@@ -161,7 +158,8 @@ sources:
   doi: 10.1016/S1386-4181(03)00044-2
   market_sample_frequency: NYSE 1997极端行情、订单级/日内；非A股
   checked: failed
-  note: 核对范围：报告把PII式编号当作DOI，返回404；同名论文正确DOI为10.1016/j.finmar.2003.11.003，原报告保留
+  note: 核对范围：报告把PII式编号当作DOI，返回404；同名论文正确DOI为10.1016/j.finmar.2003.11.003，原报告保留 报告所写DOI编号有误；正确编号为10.1016/j.finmar.2003.11.003，出版社同名论文：https://www.sciencedirect.com/science/article/abs/pii/S1386418103000442；原报告不改。
+    （P1a 审核修改，用户 2026-11-02 确认）
 - type: official
   who: 上海证券交易所
   date: '2026-04-24'
@@ -175,5 +173,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-BREADTH-CONSTRAINT-001；报告b：FAM-BREADTH-LIMITDIFF-002；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；3.1：主量为a跌停阻塞占比，方向只针对买向；b触板各形式留第3批。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

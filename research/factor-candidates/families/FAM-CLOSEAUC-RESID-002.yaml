@@ -1,6 +1,6 @@
 family_id: FAM-CLOSEAUC-RESID-002
 dimension_id: DIM-HIST-TRDSIZE
-name: 前日收盘竞价未满足残余需求
+name: 前日收盘竞价最后可见残余 （P1a 审核修改，用户 2026-11-02 确认）
 route: A
 a_question:
 - Q1
@@ -9,20 +9,10 @@ a_question:
 role: predictor
 scope: stock
 logic:
-  mechanism: |
-    报告b（FAM-CLOSEAUC-RESID-002）：
-    收盘竞价若有大量买方或卖方需求未能在最终收盘价成交，部分任务可能被迫延后到下一交易日， 从而形成今天早盘的跨日母单；相比单纯收盘价格偏移，未满足量更直接描述“还有多少没做完”。
-
-
-    报告b（FAM-LIMIT-QUEUE-002）：
-    股票收在涨停或跌停时，价格已经不能继续表达剩余供需。 边界上的排队量因此比“是否封板”多一维信息：它量的是价格被截断之后还有多少需求没有通过成交释放。 这部分需求可能跨夜继续影响下一交易日。
-  observation: |
-    报告b（FAM-CLOSEAUC-RESID-002）：
-    在T-1收盘竞价完成后，取可以确认属于收盘竞价的最终未成交买卖残余量， 以买残余减卖残余形成带符号量，并除以该次收盘竞价最终匹配量或ADV。 若只能取得撮合前最后一帧而不能取得最终撮合后的真实残余，则必须把它标为“最后可见残余”而非最终残余。
-
-
-    报告b（FAM-LIMIT-QUEUE-002）：
-    T-1收盘时，涨停股票取涨停价买方排队股数，跌停股票取跌停价卖方排队股数， 统一编码为买正卖负；除以T-1 ADV、流通股本或该日成交量均作为同族尺度变体。 只有最终收盘队列状态可确认时使用。
+  mechanism: 收盘撮合后的可见买卖挂单可能反映未满足的需求，其中部分任务可能延后至下一交易日；公开快照只给最后可见残余，不能识别账户母单身份或保证它是最终未成交量。 （P1a 审核修改，用户 2026-11-02
+    确认）
+  observation: 主量为T−1 15:00撮合后快照上的最后可见残余：(bid_qty_1−ask_qty_1)÷收盘竞价成交量，买正卖负。取撮合后且最新价等于收盘价、累计成交量等于全天成交量、买卖价不交叉的最后可见快照；具体帧和字段按B3核对，不能确认时缺失。封涨停/跌停股票用同一字段表达对应边界队列，不另造族。分母非正或字段缺失时缺失。不称最终残余；订单生命周期重建的最终残余另留第4批C3候选。
+    （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |
     报告b（FAM-CLOSEAUC-RESID-002）：
     正的买方残余越大，下一交易日09:35后收益越偏正；卖方残余越大则越偏负， 尤其当今日算法方向与残余方向一致时。
@@ -43,13 +33,8 @@ logic:
 
     报告b（FAM-LIMIT-QUEUE-002）：
     Q1：受涨跌停截断而未成交的剩余需求； Q2：昨日价格空间已耗尽，今天重新获得价格空间后这批需求可重新推动价格。
-  falsifier: |
-    报告b（FAM-CLOSEAUC-RESID-002）：
-    能可靠重建最终残余后，其方向既不预测今日开盘算法方向，也不预测后续收益； 或所谓残余主要是撮合后正常挂单而非收盘竞价未成交需求。
-
-
-    报告b（FAM-LIMIT-QUEUE-002）：
-    经相同封板状态和前日成交量控制后，队列大小既不预测今日开盘需求，也不预测算法方向或后续价格。
+  falsifier: 在能确认撮合后可见盘口的样本中，可见残余方向既不对应次日开盘需求、算法方向或后续价格，或主要是撮合后普通报价而非跨日未满足需求，则该代理解释不获支持。 （P1a 审核修改，用户 2026-11-02
+    确认）
 direction:
   target: return
   sign: positive
@@ -57,39 +42,36 @@ direction:
 availability:
   decision_time: 09:35
   inputs:
-  - T-1 14:57–15:00收盘集合竞价订单/快照/成交全过程
-  - T-1最终收盘盘口或可验证限价队列
-  - T-1实际涨跌停价
-  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+  - T−1 15:00撮合后的最后可见官方快照、收盘竞价实际成交量和同日收盘价/全天成交量；只用前一日完成的数据。 （P1a 审核修改，用户 2026-11-02 确认）
 data:
-- source: 公司L2及收盘竞价数据
+- source: Doris l2.snapshot，官方快照
   fields:
-  - 委托
-  - 撤单
-  - 成交
-  - 快照
-  frequency: event/snapshot
-  coverage: stock
-  point_in_time: true
-  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
-  status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。 本轮只验证入口可读，最终竞价残余/收盘队列生命周期尚未确认。
-    报告b：附件只确认了开盘竞价快照字段语义；收盘竞价最终残余字段仍需单独核验。若不能区分最终残余与撮合后普通挂单，本族暂不实现。
-    本族核对：本轮两市收盘快照可读，深沪收盘成交已有单样本；不能把撮合后普通挂单/末帧当最终竞价残余，订单生命周期及最终封板队列继续to_check。
-- source: 公司L2快照
-  fields:
-  - bid/ask price
-  - bid/ask volume
+  - data_time
+  - last_price
+  - total_volume
+  - bid_price_1
+  - ask_price_1
+  - bid_qty_1
+  - ask_qty_1
   frequency: snapshot
-  coverage: stock
+  history_from: 2020-01-02（数据清单起点；收盘阶段历史合同未全验收）
+  coverage: 沪深A股；B3核对样本另记
   point_in_time: true
-  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
   status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。 本轮只验证入口可读，最终竞价残余/收盘队列生命周期尚未确认。
-    报告b：必须核验最后快照确实代表收盘后的最终队列；若最后帧时点语义不可靠则缺失。
-    本族核对：本轮两市收盘快照可读，深沪收盘成交已有单样本；不能把撮合后普通挂单/末帧当最终竞价残余，订单生命周期及最终封板队列继续to_check。
+  note: 已有两市15:00及以后快照入口证据，撮合后状态和最终帧需B3确认；只称最后可见。 （P1a 审核修改，用户 2026-11-02 确认）
+- source: Doris l2.trade及l1日线
+  fields:
+  - data_time
+  - qty
+  - price
+  - close
+  - volume
+  frequency: event/1d
+  history_from: L2清单2020-01-02；日线最早2000年；共同覆盖按实际核对
+  coverage: 沪深A股
+  point_in_time: true
+  status: per_inventory_1027
+  note: 收盘竞价成交量与收盘价/全天量仅用于分母和快照核对，非订单重建。 （P1a 审核修改，用户 2026-11-02 确认）
 computed_forms:
 - raw
 - ratio_to_adv
@@ -104,11 +86,8 @@ overlap:
     报告b：PREV-CLOSE测最终收盘价相对连续交易末价的价格压力；本族测未成交数量，是Q1而非价格偏移。
     报告b：f59是今天09:30–09:35算法事件附近的队列拥挤； PREV-LIMIT是昨天是否收板；本族是昨天价格被截断后的未成交排队数量。
   measured_max_abs_corr: null
-cost: C3
-download_estimate: |-
-  报告b：无；主要成本是验证和重建收盘竞价订单状态。
-  报告b：无；需核验收盘最终快照时点。
-  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+cost: C2
+download_estimate: 无需新下载；复用Doris有界快照和收盘成交，最终残余重建另属第4批。 （P1a 审核修改，用户 2026-11-02 确认）
 sources:
 - type: paper
   author: Li, Jiayi; Luo, Sumei; Zhou, Guangyou
@@ -140,8 +119,15 @@ sources:
   note: 报告b：FAM-CLOSEAUC-RESID-002；报告b：FAM-LIMIT-QUEUE-002；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
 computed_forms_note: |-
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
-review: []
-status: specified
+  变体候选，第3批登记：可见残余/ADV、流通股本以及封板子集（原FAM-LIMIT-QUEUE-002）的同族尺度；变体候选，第4批登记：按订单生命周期重建的最终残余，C3；主量为快照最后可见残余，C2。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告b：形式依据见原报告及本轮前后对照。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；3.5：改最后可见残余，买一量减卖一量除收盘竞价量，C2；最终残余重建留第4批。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

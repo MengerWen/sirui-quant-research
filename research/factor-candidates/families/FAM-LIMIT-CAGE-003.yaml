@@ -64,8 +64,9 @@ computed_forms:
 - ts_zscore_own_history
 - other
 computed_forms_note: |-
-  报告b：other为距动态有效申报边界的tick距离分布。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  变体候选，第4批登记：逐笔重建动态申报基准价及有效申报边界贴靠/距离分布；历史规则和前置盘口合同未完整，保持idea。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告b：other为距动态有效申报边界的tick距离分布。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f72_algo_aggressive；f73_algo_depth_consuming；dm03_price_room；dm04_price_cap
   nearest_family: FAM-VOL-LIMITROOM-001
@@ -106,5 +107,11 @@ sources:
   title: P1a原始提案
   note: 报告b：FAM-LIMIT-CAGE-003；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: revise
+  comments: 保持 idea；4.5：逐笔重建申报基准价放第4批，保持idea。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: idea

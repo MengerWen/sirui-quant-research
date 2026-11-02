@@ -5,7 +5,7 @@ route: A
 a_question:
 - Q3
 - Q4
-role: control
+role: conditioner
 scope: market
 logic:
   mechanism: |
@@ -14,18 +14,10 @@ logic:
 
     报告b（FAM-BREADTH-WEIGHTGAP-003）：
     指数或大市值股票与绝大多数股票方向严重背离时，单一指数不能代表目标股票面对的共同资金环境。 这种状态常对应大盘/小盘或权重/非权重的组合再平衡，算法拆单可能是风格篮子而不是单股信息。
-  observation: |
-    报告a（FAM-STYLE-ROTATION-001）：
-    截至T−1，在每个历史申万一级行业内按流通市值固定小盘与大盘各30%成员， 行业内至少10只有效股票，两端各取向下取整后的30%成员且各至少3只；排序并列以证券代码升序打破，名单和等权权重开盘前冻结。 计算两组从09:31标签首根分钟线open至最后共同可用分钟close的收益均值之差，再跨行业等权平均， 得到“小盘减大盘”开盘风格重估，单位bp；两组用共同有效行业集合并保存双侧覆盖率。 以截至T−1过去20日可比累计收益替代市值排序，构建“过去赢家减输家”，属于同一风格篮子机制的测量变体。 两者都不是标准Fama–French因子的原样复制。
-
-    报告b（FAM-BREADTH-WEIGHTGAP-003）：
-    计算09:30–09:35全A等权收益或上涨家数宽度，与同期按T-1流通市值加权收益之间的差； 主量取两者绝对裂口，另保留有符号裂口。
-  prediction: |
-    报告a（FAM-STYLE-ROTATION-001）：
-    主量高表示当日开盘小盘相对大盘较强，低或负表示大盘相对较强； 赢家减输家高表示近期赢家开盘相对较强。 不预设这种优势在09:35后延续还是反转，也不预设算法信号增强还是减弱。 若算法选股主要是风格押注，控制相应个股暴露及风格共同收益后，该部分表现差异应缩小。
-
-    报告b（FAM-BREADTH-WEIGHTGAP-003）：
-    裂口越大，单股算法单的独立信息解释越弱，算法信号整体应被降权；方向由模型结合个股风格暴露学习。
+  observation: 使用快照日期早于D−1的最近月末申万一级行业，在各行业内按流通市值固定小盘与大盘各30%成员， 行业内至少10只有效股票，两端各取向下取整后的30%成员且各至少3只；排序并列以证券代码升序打破，名单和等权权重开盘前冻结。
+    计算两组从09:31标签首根分钟线open至最后共同可用分钟close的收益均值之差，再跨行业等权平均， 得到“小盘减大盘”开盘风格重估，单位bp；两组用共同有效行业集合并保存双侧覆盖率。 以截至T−1过去20日可比累计收益替代市值排序，构建“过去赢家减输家”，属于同一风格篮子机制的测量变体。
+    两者都不是标准Fama–French因子的原样复制。 （P1a 审核修改，用户 2026-11-02 确认）
+  prediction: 裂口越大，单股算法单的独立信息解释越弱，算法信号整体应被降权；方向由模型结合个股风格暴露学习。 （P1a 审核修改，用户 2026-11-02 确认）
   horizon: |-
     报告a（FAM-STYLE-ROTATION-001）：
     控制10分钟、上午和到收盘的风格环境，不把月频风格溢价外推为分钟方向。
@@ -45,9 +37,11 @@ logic:
     报告b（FAM-BREADTH-WEIGHTGAP-003）：
     在加入个股市值和风格控制后，大裂口日与小裂口日的算法信号强弱没有差异。
 direction:
-  target: none
-  sign: unknown
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-STYLE-ROTATION-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-BREADTH-WEIGHTGAP-003","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+  target: algo_signal_strength
+  sign: negative
+  note: |-
+    P1a审核2.2采用有方向的一方作为事后诊断。 报告a：主量高表示当日开盘小盘相对大盘较强，低或负表示大盘相对较强； 赢家减输家高表示近期赢家开盘相对较强。 不预设这种优势在09:35后延续还是反转，也不预设算法信号增强还是减弱。 若算法选股主要是风格押注，控制相应个股暴露及风格共同收益后，该部分表现差异应缩小。 报告b：裂口越大，单股算法单的独立信息解释越弱，算法信号整体应被降权；方向由模型结合个股风格暴露学习。
+    ；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -117,9 +111,10 @@ computed_forms:
 - other
 - change_vs_prev_day
 computed_forms_note: |-
-  报告a：other为事前固定风格组合间开盘收益差。用截面分位数确定篮子不等于对最终market因子做cs_rank。 当天所有股票风格状态相同，个股市值与历史收益暴露分别复用FLOAT维度及FAM-PREV-PATH-001。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  变体候选，第2批登记：a近期赢家减输家；b等权收益减流通市值加权收益，有符号与绝对值各一。上涨家数宽度减收益的单位不同，按审核3.2不登记。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other为事前固定风格组合间开盘收益差。用截面分位数确定篮子不等于对最终market因子做cs_rank。 当天所有股票风格状态相同，个股市值与历史收益暴露分别复用FLOAT维度及FAM-PREV-PATH-001。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f92_algo_trade_direction_price_change_alignment、f54_algo_union_strength；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
   nearest_family: FAM-PREV-PATH-001、FAM-MARKET-ABSORB-001、FAM-CROWD-SYNC-001；FAM-MARKET-ABSORB-001
@@ -167,5 +162,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-STYLE-ROTATION-001；报告b：FAM-BREADTH-WEIGHTGAP-003；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.1、2.2、3.2：改conditioner/negative，主量行业内小盘减大盘；合单位的其他形式留第2批。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

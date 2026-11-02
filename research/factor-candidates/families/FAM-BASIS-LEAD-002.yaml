@@ -74,7 +74,9 @@ sources:
   url: ../sources/2026-10-31-round2-b.text.md
   note: 原报告族ID=FAM-BASIS-LEAD-002；文本起始行50。逻辑六段逐字转写；数据状态与逐列对照由Codex核对。报告a统一口径见原文开头，报告b设计边界见原文开头。内部来源标识不构成外部文献checked=yes。
   checked: 'no'
-computed_forms_note: 期货收益减对应现货指数收益
+computed_forms_note: |-
+  期货收益减对应现货指数收益
+  P1a 补充，变体候选：FAM-FUTLEAD-RESIDUAL-002；仅用T−1以前历史模型校准当日期现尚未吸收收益残差。 等该族下一次登记变体时处理，排在已冻结1a、1b之后；本轮不改既有variants或预注册。 （P1a 审核修改，用户 2026-11-02 确认）
 review:
 - round: 2
   reviewer: Claude

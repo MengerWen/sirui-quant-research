@@ -10,8 +10,8 @@ scope: market
 logic:
   mechanism: |
     当绝大多数股票同时向一个方向移动时，单股算法单更容易只是共同风险、指数篮子或系统性流动性需求的一个局部表现， 单票算法方向的独立信息含量下降。
-  observation: |
-    在T-1已确定的可交易A股集合中，以09:35前最后共同可用价格相对当日开盘价或有效昨收的收益符号分类， 计算(上涨股票数-下跌股票数)/有效股票数，并以绝对值作为“单边扩散度”；无成交股票不记为平盘。
+  observation: 在T-1已确定的可交易A股集合中，以09:35前最后共同可用价格相对当日开盘价（标为09:31首根分钟线的open）的收益符号分类， 计算(上涨股票数-下跌股票数)/有效股票数，并以绝对值作为“单边扩散度”；无成交股票不记为平盘。
+    （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |
     单边扩散度越高，个股算法单信号的独立解释越弱；接近0的均衡市场中，单股方向更容易代表个股或行业特异需求。
   horizon: 主要影响10分钟和上午，也可能持续到收盘。
@@ -38,7 +38,7 @@ data:
   frequency: 1m
   coverage: market
   point_in_time: true
-  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  history_from: 2024-01-02（米筐全期研究区间；未签收）
   status: to_check
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
@@ -69,7 +69,14 @@ sources:
   note: 报告b：FAM-BREADTH-ONESIDED-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
 computed_forms_note: |-
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
-review: []
-status: specified
+  变体候选，第2批登记：相对昨收的宽度；与MARKET-GAP重叠较多，计算后按0.95相关规则核对。主量只用相对开盘。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；3.7：主量相对开盘；相对昨收只作候选，删掉误写非主力合约的数据备注。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

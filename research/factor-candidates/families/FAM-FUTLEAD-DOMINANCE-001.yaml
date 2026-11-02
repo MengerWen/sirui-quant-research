@@ -10,8 +10,8 @@ scope: market
 logic:
   mechanism: |
     有些时期系统性信息主要先在期指完成价格发现，有些时期现货和期指接近同步。 当期指长期处于明显领先状态，09:30–09:35个股同向算法流更可能是对已在期货出现的信息进行篮子追随， 而不是股票端原创的私有信息。
-  observation: |
-    截至T-1，用过去若干交易日09:30–10:00的一分钟收益， 比较corr(futures_t, spot_{t+1})与corr(spot_t, futures_{t+1})， 或用固定VAR/回归计算“期货→现货”的增量解释力减“现货→期货”的增量解释力； 当日09:35不重新估计模型。
+  observation: 截至T-1，用过去20个交易日（至少15个有效日）09:30–10:00的一分钟收益， 比较corr(futures_t, spot_{t+1})与corr(spot_t, futures_{t+1})，
+    或用固定VAR/回归计算“期货→现货”的增量解释力减“现货→期货”的增量解释力； 当日09:35不重新估计模型。 （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |
     历史期货主导度越高，个股算法方向被解释为系统性追随流的概率越高， 因此算法单作为个股知情信号的强度降低。
   horizon: 主要影响10分钟和上午。
@@ -47,8 +47,9 @@ computed_forms:
 - change_vs_prev_day
 - other
 computed_forms_note: |-
-  报告b：other为固定滞后相关差或历史VAR方向性指标。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  按族原文及审核登记第2批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告b：other为固定滞后相关差或历史VAR方向性指标。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
   nearest_family: FAM-BASIS-LEAD-002
@@ -74,5 +75,11 @@ sources:
   title: P1a原始提案
   note: 报告b：FAM-FUTLEAD-DOMINANCE-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.5：历史估计20日且至少15有效日，采用已确认默认实现。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

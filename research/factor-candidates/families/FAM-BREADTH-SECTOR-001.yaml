@@ -4,19 +4,21 @@ name: 行业间开盘重估分化
 route: A
 a_question:
 - Q4
-role: control
+role: conditioner
 scope: market
 logic:
   mechanism: 推测：组合围绕行业风险整体增减仓，使同一天价格变化主要发生在行业之间； 若算法单选股偏向特定行业，未经控制的结果可能主要来自行业押注。
-  observation: 按T−1当时已公开且生效的申万一级成员，先计算每行业各股从09:31标签首根分钟线open 至最后共同可用分钟close的收益中位数；再计算各行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp。
-    主量是行业之间的开盘收益离散度，不混入单股在行业内的离散度。 每行业至少5只有效成员，固定共同终点；同一天所有股票使用同一个市场值。
+  observation: 按快照日期早于D−1的最近月末申万一级成员，先计算每行业各股从09:31标签首根分钟线open 至最后共同可用分钟close的收益中位数；再计算各行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp。
+    主量是行业之间的开盘收益离散度，不混入单股在行业内的离散度。 每行业至少5只有效成员，固定共同终点；同一天所有股票使用同一个市场值。 （P1a 审核修改，用户 2026-11-02 确认）
   prediction: 高值表示行业间重估分歧较大，行业选择暴露更重要；低值表示各行业开盘表现更接近。 不预设高值使收益或算法信号增强还是减弱； 若原有收益差由行业押注主导，控制行业共同收益后该部分差异应缩小。
   horizon: 对10分钟、11:29和收盘标签均作为开盘行业状态控制，不外推长期行业溢价。
   link_to_algo: Q4：检查算法单表观选择是否只是偏向当天强行业；本族不是单独买卖预测。
   falsifier: 如果高值时算法选股结果并无更大的行业收益贡献，或去除行业共同收益前后解释不变， 则“行业轮动混淆”解释不获支持；不能因此认定行业分类本身失效。
 direction:
-  target: none
+  target: algo_signal_strength
   sign: unknown
+  note: P1a审核2.2采用unknown；原报告未给可诊断方向。 报告a：高值表示行业间重估分歧较大，行业选择暴露更重要；低值表示各行业开盘表现更接近。 不预设高值使收益或算法信号增强还是减弱； 若原有收益差由行业押注主导，控制行业共同收益后该部分差异应缩小。；不把诊断方向作为入库或入模门槛。
+    （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -56,8 +58,9 @@ computed_forms:
 - ts_zscore_own_history
 - other
 computed_forms_note: |-
-  报告a：other为固定行业成员收益的双层中位数与横行业绝对偏差；market主量不做cs_rank或industry_relative。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  按族原文及审核登记第2批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other为固定行业成员收益的双层中位数与横行业绝对偏差；market主量不做cs_rank或industry_relative。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f92_algo_trade_direction_price_change_alignment；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
   nearest_family: FAM-MARKET-ABSORB-001、FAM-INDUSTRY-ALGOFLOW-001、FAM-VOL-STATE-001
@@ -80,5 +83,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-BREADTH-SECTOR-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.1、2.2：改conditioner，诊断目标为algo_signal_strength，未给方向则unknown。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

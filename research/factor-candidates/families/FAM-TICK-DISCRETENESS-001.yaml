@@ -14,12 +14,8 @@ logic:
 
     报告b（FAM-FLOAT-TICK-003）：
     相同一个价格跳动对2元股票和200元股票代表的bp完全不同。 低价股票的价格网格更粗，算法拆单、盘口深度匹配、涨跌停距离和短周期收益都会产生机械离散化。
-  observation: |
-    报告a（FAM-TICK-DISCRETENESS-001）：
-    以当日该证券实际适用的最小报价单位，除以 T−1 未复权收盘价并乘一万， 得到一跳占价格的基点数。价格缺失或非正时缺失；除权送转日优先使用开盘前已知的有效参考前收， 不能用后复权历史价格计算人民币报价单位。09:35 前即时价格版本属于同族变体。
-
-    报告b（FAM-FLOAT-TICK-003）：
-    当日适用的最小报价单位除以T-1收盘价，换算为bp/tick； 若历史规则导致tick不同，必须按当日规则读取而非统一硬编码。
+  observation: 沪深A股最小申报价格变动单位按审核4.3为0.01元，主量为100÷有效参考前收，单位bp/tick。使用T−1未复权收盘价，除权送转日优先用开盘前已知的有效参考前收；价格缺失或非正时缺失，不用后复权历史价格替代人民币报价单位。B4核对交易所原文与2024-01以来版本；09:35前即时价格版本仍是同族候选。
+    （P1a 审核修改，用户 2026-11-02 确认）
   prediction: |-
     报告a（FAM-TICK-DISCRETENESS-001）：
     不预设收益正负或算法信号更强/更弱。高值必然意味着一跳对应更多基点； 它可能提高抢价成本、增加同价排队，也可能增加单跳价格响应，方向彼此竞争。 本族只控制低价股和粗价格网格暴露。
@@ -47,7 +43,8 @@ logic:
 direction:
   target: none
   sign: unknown
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-TICK-DISCRETENESS-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FLOAT-TICK-003","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+  note: 控制类按A路线控制暴露。报告b的“B、无直接关系”是原报告用途表述；按用户确认的P1a审核2.3归入A/Q4，原有Q2、Q3保留。原方向说明：整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-TICK-DISCRETENESS-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FLOAT-TICK-003","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+    （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -68,9 +65,7 @@ data:
   coverage: stock
   point_in_time: true
   status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
-    本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。
+  note: 主量不建立单独tick规则版本表；0.01元及2024-01以来是否变化的官方原文由B4核对，未核前保持to_check。 （P1a 审核修改，用户 2026-11-02 确认）
 - source: 交易规则/公司证券参考表
   fields:
   - tick_size
@@ -89,9 +84,10 @@ computed_forms:
 - change_vs_prev_day
 - other
 computed_forms_note: |-
-  报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  按族原文及审核登记第1c批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity
   nearest_family: FAM-ACTIVITY-GRAIN-001；none
@@ -143,5 +139,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.3、4.3：A路线至少Q4，主量100/有效参考前收，官方tick原文待B4。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

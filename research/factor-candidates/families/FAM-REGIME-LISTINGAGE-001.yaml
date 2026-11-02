@@ -47,7 +47,8 @@ logic:
 direction:
   target: none
   sign: unknown
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-REGIME-LISTINGAGE-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-REGIME-LISTAGE-002","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+  note: 控制类按A路线控制暴露。报告b的“B、无直接关系”是原报告用途表述；按用户确认的P1a审核2.3归入A/Q4，原有Q2、Q3保留。原方向说明：整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-REGIME-LISTINGAGE-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-REGIME-LISTAGE-002","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+    （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -86,9 +87,10 @@ computed_forms:
 - raw
 - other
 computed_forms_note: |-
-  报告a：other 为交易日年龄及正年龄的log1p形式；年龄窗口和变换均属同族，缺上市日不填0。
-  报告b：other为上市第1-5日、6-20日等离散状态。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  按族原文及审核登记第1c批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other 为交易日年龄及正年龄的log1p形式；年龄窗口和变换均属同族，缺上市日不填0。
+  报告b：other为上市第1-5日、6-20日等离散状态。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f54_algo_union_strength；f80_algo_short_volatility
   nearest_family: FAM-VOL-STATE-001；none
@@ -137,5 +139,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-REGIME-LISTINGAGE-001；报告b：FAM-REGIME-LISTAGE-002；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.3：A路线至少Q4，保留Q3和上市阶段类别。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

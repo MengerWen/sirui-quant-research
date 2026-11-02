@@ -14,18 +14,10 @@ logic:
 
     报告b（FAM-CLOSEAUC-PART-001）：
     被动基金、基准跟踪组合和必须按收盘价完成任务的流动性需求会集中使用收盘竞价。 若某股T-1收盘竞价成交占全天异常高，T-1收盘附近的价格和成交更可能包含基准执行需求， 今天早盘出现算法流时，应警惕它是跨日组合调仓或对昨日收盘需求的修正，而不是新公司信息。
-  observation: |
-    报告a（FAM-CLOSE-CONCENTRATION-001）：
-    主量为T-1经交易阶段核对的收盘集合竞价实际单边成交额，除以T-1同一股票竞价交易日成交额；分母包含开盘竞价、连续竞价和收盘竞价，排除可辨认的盘后固定价格/大宗交易。另记录其相对T-21至T-2同口径比例中位数的差值，至少15个有效历史日。收盘竞价成交必须包含15:00撮合但稍后发布的有效记录，不把14:57—15:00指示价当成交；无成交且来源完整可确认时为0，缺记录或阶段不能对齐时缺失。
-
-    报告b（FAM-CLOSEAUC-PART-001）：
-    T-1 14:57–15:00最终收盘竞价成交额除以T-1全天成交额， 并与该股过去20个有效交易日同口径占比比较；族内保留 “收盘竞价成交额/ADV20”和“带T-1收盘竞价价格偏移方向的有符号参与度”变体。
-  prediction: |
-    报告a（FAM-CLOSE-CONCENTRATION-001）：
-    高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。
-
-    报告b（FAM-CLOSEAUC-PART-001）：
-    异常参与度越高，今天算法单的知情解释越弱，因此对算法信号做负向条件； 昨日方向是否在今天延续由已有FAM-PREV-CLOSE和今日算法方向交给树模型学习。
+  observation: 主量为T−1标为15:00的1分钟线total_turnover，除以T−1全天240根1分钟线total_turnover合计。标为15:00的线是否仅含收盘竞价撮合、首根09:31是否含开盘竞价，先按B2对照逐笔成交；不把指示价或盘口量当成交额，不重复加开盘竞价。无收盘成交且完整数据能确认时为0；全天成交额非正、分钟缺失或阶段不能对齐时缺失。历史相对形式和ADV分母留作第2批变体候选；需要逐笔精确交易阶段时留第4批。
+    （P1a 审核修改，用户 2026-11-02 确认）
+  prediction: 高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。
+    （P1a 审核修改，用户 2026-11-02 确认）
   horizon: |-
     报告a（FAM-CLOSE-CONCENTRATION-001）：
     控制09:35至09:45、11:29和收盘三个标签上的执行时点/投资者构成暴露；不主张只有数日以上才出现的收益渠道。
@@ -47,34 +39,24 @@ logic:
 direction:
   target: none
   sign: unknown
-  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-CLOSE-CONCENTRATION-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-CLOSEAUC-PART-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+  note: |-
+    P1a审核2.2采用unknown；原报告未给可诊断方向。 报告a：高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。 报告b：异常参与度越高，今天算法单的知情解释越弱，因此对算法信号做负向条件； 昨日方向是否在今天延续由已有FAM-PREV-CLOSE和今日算法方向交给树模型学习。
+    ；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）
 availability:
   decision_time: 09:35
   inputs:
-  - T-1及T-21至T-2的收盘集合竞价实际成交记录，最晚T-1收盘后已完成
-  - T-1及所需历史日期的竞价交易日成交额，最晚T-1收盘
-  - 各历史日期已生效的交易阶段规则及股票交易状态
-  - T-1 14:57–15:00收盘竞价成交
-  - T-1全天成交额
-  - 截至T-1的历史同口径收盘竞价数据
-  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+  - T−1标为15:00的分钟成交额及同日全部分钟成交额；历史形式的基准仅用T−2及以前已完成同口径数据；交易阶段与股票交易状态按当时版本。 （P1a 审核修改，用户 2026-11-02 确认）
 data:
-- source: Doris l2.trade及公司日线
+- source: RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01
   fields:
-  - 成交时间
-  - 成交价
-  - 单边成交股数
-  - 唯一成交键
-  - 日成交额
-  - 交易日
-  frequency: 逐笔聚合为日度
-  history_from: 2020-01-02（L2清单起点；收盘阶段全历史口径仍须验收）
-  coverage: 沪深A股
+  - volume
+  - total_turnover
+  frequency: 1m
+  history_from: 2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记
+  coverage: 沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收
   point_in_time: true
-  status: per_inventory_1027
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
-    本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。
+  status: to_check
+  note: 只读服务器已有分钟线，不新下载。B2比较每市场2股×2日的09:31及15:00两端，未得到结论前不标verified。 （P1a 审核修改，用户 2026-11-02 确认）
 - source: 公司交易状态、交易日历与按日期维护的交易所规则
   fields:
   - 交易阶段
@@ -88,31 +70,6 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。
-- source: 公司L2成交
-  fields:
-  - time
-  - price
-  - volume
-  - amount
-  frequency: event
-  coverage: stock
-  point_in_time: true
-  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
-  status: per_inventory_1027
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
-    本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。
-- source: 公司日线
-  fields:
-  - amount
-  frequency: daily
-  coverage: stock
-  point_in_time: true
-  history_from: 2020-01-02（L2清单起点；收盘阶段全历史口径仍须验收）
-  status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
-    本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。
 computed_forms:
 - raw
 - ratio_to_adv
@@ -122,9 +79,10 @@ computed_forms:
 - ts_zscore_own_history
 - other
 computed_forms_note: |-
-  报告a：other指“收盘实际竞价成交额/该日竞价交易总成交额”。ratio_to_adv为同一末拍成交额除以截至T-2过去20个有效日的日均成交额，属于同族变体；vs_prior_window为主比例减过去20个有效日主比例中位数。历史标准化基准排除T-1本观测，不能把未认证收盘快照当必需输入。
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+  变体候选，第2批登记：收盘竞价额/ADV20、带末拍价格偏移方向的参与度、主占比相对历史的形式；变体候选，第4批登记：全天逐笔聚合版。主量仅为T−1标为15:00线的成交额/全天分钟线成交额。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告a：other指“收盘实际竞价成交额/该日竞价交易总成交额”。ratio_to_adv为同一末拍成交额除以截至T-2过去20个有效日的日均成交额，属于同族变体；vs_prior_window为主比例减过去20个有效日主比例中位数。历史标准化基准排除T-1本观测，不能把未认证收盘快照当必需输入。
+  报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 overlap:
   nearest_existing: f91_algo_trade_price_concentration、f54_algo_union_strength
   nearest_family: FAM-PREV-CLOSE-001、FAM-ACTIVITY-ATTENTION-001、FAM-ACTIVITY-GRAIN-001；FAM-ACTIVITY-GRAIN-001
@@ -132,11 +90,8 @@ overlap:
     报告a：旧列是当日开盘算法成交价格集中/算法识别强度。本族是前日成交在收盘竞价时点的集中，新增“执行时点暴露”；不是FAM-PREV-CLOSE的末拍价格偏移，不是全日异常换手，也不是平均单笔成交规模。只用末拍总额而不控制全天活跃度时会混入ACTIVITY暴露，因此主量采用日内占比并保留已有活跃度控制。
     报告b：ACTIVITY-GRAIN测全日平均每笔成交金额；本族只测收盘集合竞价占全天交易的异常份额。 与FAM-PREV-CLOSE-001也不同：后者是价格偏移，本族是成交参与集中度。
   measured_max_abs_corr: null
-cost: C2
-download_estimate: |-
-  报告a：无（公司前日收盘逐笔已列入清单；须补验收收盘阶段的完整记录和日成交额是否含盘后成交，不能假定已核单日等于全历史就绪）
-  报告b：无。
-  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+cost: C1
+download_estimate: 复用米筐全期分钟线，不新增下载；逐笔版留第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）
 sources:
 - id: CUSHING-MADHAVAN-2000
   type: paper
@@ -189,5 +144,11 @@ sources:
   title: P1a原始提案
   note: 报告a：FAM-CLOSE-CONCENTRATION-001；报告b：FAM-CLOSEAUC-PART-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
-review: []
-status: specified
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  comments: pass；2.2、4.1：control/none/unknown；主量为15:00分钟成交额占全天，C1，逐笔留候选。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
+status: reviewed

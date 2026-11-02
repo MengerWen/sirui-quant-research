@@ -1,7 +1,7 @@
 family_id: FAM-STYLE-EXPOSURE-001
 dimension_id: DIM-STYLE-STATE
 name: 事前风险模型风格暴露
-route: B
+route: A
 role: control
 scope: stock
 logic:
@@ -17,7 +17,8 @@ logic:
 direction:
   target: none
   sign: unknown
-  note: 控制变量不预设风格收益方向。
+  note: 控制类按A路线控制暴露。报告b的“B、无直接关系”是原报告用途表述；按用户确认的P1a审核2.3归入A/Q4，原有Q2、Q3保留。原方向说明：控制变量不预设风格收益方向。 （P1a 审核修改，用户 2026-11-02
+    确认）
 availability:
   decision_time: 09:35
   inputs:
@@ -63,7 +64,16 @@ sources:
   note: 报告b：FAM-STYLE-EXPOSURE-001；原件和文本副本身份见sources/INDEX.md，原件未改。
   checked: 'yes'
 computed_forms_note: |-
-  报告b：具体形式见该报告六段逻辑，未登记变体。
-  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
-review: []
+  保持idea，风险模型历史暴露PIT没有证据，暂不下载；规模、动量复用FLOAT-SUPPLY和PREV-PATH。价值、成长的PIT财务定义应另立基本面族，本轮不新增。
+  默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+  原报告已列形式：报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
+review:
+- round: p1a
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: revise
+  comments: 保持 idea；2.3、4.4：改A/Q4，风险暴露历史PIT未有证据，保持idea，暂不下载。 （P1a 审核修改，用户 2026-11-02 确认）
+  commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: idea
+a_question:
+- Q4
