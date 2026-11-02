@@ -18,3 +18,5 @@
 本机任务目录D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d，64MiB/3000文件，测试载荷验收后释放、回执供审核。临时检出按PLAN的/tmp/<账户>-fc-round8-01a1901d，各1GiB包络，tmpfs计账户内存；guard控制2MiB，stderr/成功日志有界。B新年片和manifest128MiB、C数值256MiB、停牌及scope元数据各64MiB/副本，重试64MiB；两个账户新旧/迁移/临时并存按各自峰值核对，不复制r01行情。C恢复所需状态唯一源wenjie/published，wangly/imported带_IMPORT_VERIFIED；新数值在wangly/factor-candidates/batch1c独立RUN_ID。每阶段签收后释放无消费者热副本和检出；审核用数值/状态/回执保留，2026-11-03复查。
 
 启动前分别读取原生桶摘要/硬配额、系统盘quota并保留1GiB、/tmp类型和同账户任务待写预算；摘要滞后保守计未知增量，故障余量单列。wangly纯计算scope最多16核/100GiB、native1；wenjie小下载scope最多1核/8GiB、nice19/ionice3，在父级16核/128GiB硬限内与现有任务合计核对，不修改其他scope。剩余正式计算<30分钟，记录全程，不做速度门或4/8/16多档测速。
+
+C实现只消费is_suspended布尔列及历史日序。reopen_features用连续停牌段和最近已观察复牌事件的向量计算；scalar_prefix另以逐日前缀和逐段回溯复算，不调用生产函数。起点已早于上市日的全上市历史才允许“无历史停牌”；起点前未知不填0，左截停牌段的长度保留null，已观察复牌日龄可得。T日全天停牌只作用户授权的不给值掩码，不声称盘后标志在09:35可知。以当前布尔值为假判定候选可交易日是本轮离线样本选择，未验收实盘状态到达。状态覆盖与BatchManifest逐256证券签收；scope和状态根不包含运行中guard日志，封存后不再写入。

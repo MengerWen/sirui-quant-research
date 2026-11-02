@@ -19,3 +19,38 @@ def test_field_inspection_is_single_security_and_single_day():
     assert sql.startswith('SELECT * ') and "\x60date\x60 = '2025-09-05'" in sql
     for kwargs in [dict(lower='000710',upper='000711'),dict(lower='000711',upper='000711',columns=('order_book_id','date'))]:
         with pytest.raises(ValueError):sql_l1_day_page('instrument_daily',day='2025-09-05',inspect_all=True,**kwargs)
+
+
+from algobench.factor_candidates_round8 import reopen_features,REOPEN
+import numpy as np
+
+def test_reopen_episodes_and_today_mask_keep_unknown_origin_separate():
+    f=pd.DataFrame({'is_suspended':[False,True,True,False,False,False,False,False,True,False]})
+    a=reopen_features(f,origin_complete=False)
+    assert a.iloc[0].tolist()[2:]==['未知','未知']
+    assert a.iloc[3].tolist()==[2.,1.,'有历史停牌','首个复牌交易日']
+    assert a.iloc[7].tolist()==[2.,5.,'有历史停牌','复牌第2–5个交易日']
+    assert a.iloc[9].tolist()==[1.,1.,'有历史停牌','首个复牌交易日']
+    assert a.iloc[8,:2].isna().all() and a.iloc[8,2:].tolist()==['缺失','缺失']
+    changed=f.copy();changed.loc[4:,'is_suspended']=True;changed['volume']=1e12
+    pd.testing.assert_frame_equal(a.iloc[:4],reopen_features(changed,origin_complete=False).iloc[:4])
+
+def test_left_censored_stop_has_known_resume_age_and_unknown_duration():
+    f=pd.DataFrame({'is_suspended':[True,True,False]})
+    incomplete=reopen_features(f,origin_complete=False).iloc[-1]
+    assert np.isnan(incomplete.iloc[0]) and incomplete.iloc[1]==1
+    assert reopen_features(f,origin_complete=True).iloc[-1,0]==2
+    no_stop=reopen_features(pd.DataFrame({'is_suspended':[False]*4}),origin_complete=True)
+    assert no_stop[REOPEN[:2]].isna().all().all()
+    assert no_stop[REOPEN[2]].eq('无历史停牌').all() and no_stop[REOPEN[3]].eq('无复牌事件').all()
+    with pytest.raises(ValueError):reopen_features(pd.DataFrame({'is_suspended':[False,None]}),origin_complete=False)
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from fetch_factor_candidates_round8_suspensions import validate_states
+
+def test_state_signoff_requires_every_active_cell_without_inventing_false():
+    scope=dict(calendar=['2024-01-02','2024-01-03','2024-01-04'],instruments={'000001':dict(listed_date='2024-01-03',de_listed_date='2024-01-04')})
+    frame=pd.DataFrame(dict(code=['000001']*3,date=scope['calendar'],is_suspended=[None,True,False]))
+    assert validate_states(frame,scope,['000001']).is_suspended.tolist()==[True,False]
+    with pytest.raises(ValueError):validate_states(frame.iloc[:2],scope,['000001'])
+    with pytest.raises(ValueError):validate_states(pd.concat([frame,frame.iloc[[1]]]),scope,['000001'])
