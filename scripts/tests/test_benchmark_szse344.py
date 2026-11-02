@@ -134,3 +134,27 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
     assert result['cache']['hits']>0
     assert (output/'first/model.txt').is_file() and (output/'second/model.txt').is_file()
     assert bench.compare_runs(output/'first',output/'first')['passed']
+
+
+def test_suite_resumes_only_complete_bound_cases(tmp_path,monkeypatch):
+    cases=[dict(id='complete',candidate={'seed':1},fold=0),dict(id='pending',candidate={'seed':1},fold=7)]
+    monkeypatch.setattr(bench,'load_contract',lambda:None)
+    monkeypatch.setattr(bench,'representative_cases',lambda contract:cases)
+    previous=tmp_path/'previous'/'complete';previous.mkdir(parents=True)
+    (previous/'model.txt').write_bytes(b'model')
+    (previous/'predictions.npz').write_bytes(b'predictions')
+    row=dict(case=cases[0],purpose=bench.PURPOSE,threads=16,
+        model_sha256=bench.sha256(previous/'model.txt'),prediction_sha256=bench.sha256(previous/'predictions.npz'))
+    (previous/'result.json').write_text(json.dumps(row))
+    calls=[]
+    def fit(inputs,case,output,**kwargs):
+        calls.append(case['id'])
+        return dict(case=case)
+    monkeypatch.setattr(bench,'fit_case',fit)
+    bench.suite(tmp_path/'inputs.json',tmp_path/'new',completed_root=previous.parent)
+    assert calls==['pending']
+    summary=json.loads((tmp_path/'new'/'summary.json').read_text())
+    assert summary['completed']==2 and len(summary['reused'])==1
+    (previous/'model.txt').write_bytes(b'corrupt')
+    with pytest.raises(bench.ContractError,match='载荷'):
+        bench.suite(tmp_path/'inputs.json',tmp_path/'corrupt',completed_root=previous.parent)

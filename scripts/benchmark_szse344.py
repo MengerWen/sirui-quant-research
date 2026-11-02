@@ -299,7 +299,7 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
     return result
 
 
-def suite(inputs,output,seconds=7200):
+def suite(inputs,output,seconds=7200,completed_root=None):
     output=Path(output)
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
@@ -307,13 +307,25 @@ def suite(inputs,output,seconds=7200):
     immutable_json(output/'cases.json',dict(purpose=PURPOSE,cases=cases))
     started=time.perf_counter()
     rows=[]
+    reused=[]
     for case in cases:
+        previous=Path(completed_root)/case['id'] if completed_root else None
+        if previous is not None and (previous/'result.json').exists():
+            row=json.loads((previous/'result.json').read_text())
+            if (row['case']!=case or row['purpose']!=PURPOSE or row['threads']!=16
+                    or row.get('selector','reference')!='reference'
+                    or sha256(previous/'model.txt')!=row['model_sha256']
+                    or sha256(previous/'predictions.npz')!=row['prediction_sha256']):
+                raise ContractError('已完成测速单元的身份或载荷不同')
+            rows.append(row)
+            reused.append(dict(case=case['id'],root=str(previous),result_sha256=sha256(previous/'result.json')))
+            continue
         remaining=seconds-(time.perf_counter()-started)
         if remaining<5:
             break
         rows.append(fit_case(inputs,case,output/case['id'],threads=16,seconds=min(1800,remaining)))
     immutable_json(output/'summary.json',dict(purpose=PURPOSE,completed=len(rows),planned=len(cases),
-        wall_seconds=time.perf_counter()-started,results=rows))
+        wall_seconds=time.perf_counter()-started,results=rows,reused=reused))
 
 
 def topology(inputs,output,rounds=100):
@@ -485,13 +497,14 @@ def main():
     p.add_argument('--threads',type=int,default=16)
     p.add_argument('--rounds',type=int)
     p.add_argument('--baseline',type=Path)
+    p.add_argument('--completed-root',type=Path)
     p.add_argument('--workers',type=int,default=16)
     p.add_argument('--cache-days',type=int,default=8)
     p.add_argument('--folds',default='0,7,14')
     p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
     if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
-    elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200))
+    elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200),a.completed_root)
     elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
     elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
     elif a.phase=='cohort':
