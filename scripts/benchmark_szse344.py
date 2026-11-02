@@ -11,6 +11,7 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import time
+import math
 
 import _bootstrap
 import numpy as np
@@ -19,7 +20,7 @@ import pandas as pd
 from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.open5m_330_candidates import build_formal_candidates
 from algobench.ml.open5m_330_runtime import DayBlock
-from algobench.ml.open5m_330_evaluation import select_quantile_group
+from algobench.ml.open5m_330_evaluation import select_quantile_group, QuantileGroup
 from algobench.ml.szse344_contract import load_contract, checkpoints, immutable_json
 from algobench.ml.szse344_data import preprocess_features
 from algobench.ml.szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
@@ -28,6 +29,20 @@ from algobench.ml.szse344_search import tree_catalog
 
 COLLECTION_SHA = '3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6'
 PURPOSE = 'timing_and_equivalence_only'
+
+
+def partition_selector(scores, *, quantile, tail):
+    """有限截面上只求门槛次序统计量，保留门槛全部并列。"""
+    score=np.asarray(scores,dtype=np.float64)
+    if score.ndim!=1 or not score.size or not 0<quantile<1 or tail not in ('top','bottom'):
+        raise ContractError('分位选择参数无效')
+    if not np.isfinite(score).all():
+        return select_quantile_group(score,quantile=quantile,tail=tail)
+    depth=math.ceil(quantile*score.size)
+    oriented=-score if tail=='top' else score
+    cutoff=np.partition(oriented,depth-1)[depth-1]
+    members=oriented<=cutoff
+    return QuantileGroup(members,depth,int(members.sum())-depth)
 
 
 def digest(values):
@@ -183,7 +198,7 @@ class TimeLimit(Exception):
     pass
 
 
-def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800):
+def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selector='reference'):
     """单折成本诊断；停止指标与正式路径相同，OOF范围明确记录为本折。"""
     import pyarrow as pa
     pa.set_cpu_count(1)
@@ -191,6 +206,10 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800):
     output=Path(output)
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
+    from algobench.ml import szse344_evaluation as evaluation
+    if selector not in ('reference','partition'):
+        raise ContractError('未知测速选择器')
+    evaluation.select_quantile_group=partition_selector if selector=='partition' else select_quantile_group
     data=Inputs(inputs_path)
     fold=contract.folds(data.doc['dates'])[case['fold']]
     c=case['candidate']
@@ -240,7 +259,7 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800):
             np.savez(output/'predictions.npz',**{str(i):s for i,s in enumerate(scores)})
             timing['write']=time.perf_counter()-t
             path.close()
-    result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,
+    result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,selector=selector,
         status=status,stop_scope='single_validation_fold',rounds=len(round_seconds),timing=dict(timing),
         curve=curve,model=metadata,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         train_days=len(train),train_rows=sum(b.size for b in train),validation_days=len(validation),
@@ -334,13 +353,14 @@ def main():
     p.add_argument('--case-id')
     p.add_argument('--threads',type=int,default=16)
     p.add_argument('--rounds',type=int)
+    p.add_argument('--selector',choices=('reference','partition'),default='reference')
     a=p.parse_args()
     if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
     elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200))
     elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
     else:
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
-        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800))
+        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)
 
 
 if __name__=='__main__':

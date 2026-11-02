@@ -62,3 +62,15 @@ def test_equivalence_checks_model_and_relative_prediction_error(tmp_path):
     assert report['passed'] and not report['raw_model_identical']
     assert not bench.compare_runs(first,run('drift',8,.1*(1+1e-8)))['passed']
     assert not bench.compare_runs(first,run('tree',8,.1,tree='split_feature=3'))['passed']
+
+
+@pytest.mark.parametrize('tail',['top','bottom'])
+@pytest.mark.parametrize('q',[.01,.05,.1,.2,.999])
+def test_partition_preserves_rank_boundary_and_all_ties(tail,q):
+    rng=np.random.default_rng(43)
+    for score in (rng.normal(size=3001),rng.integers(-3,4,size=3001).astype(float),
+            np.zeros(3),np.array([-0.,0.,1.,-1.]),np.array([1.,np.inf,np.nan])):
+        a=bench.select_quantile_group(score,quantile=q,tail=tail)
+        b=bench.partition_selector(score,quantile=q,tail=tail)
+        np.testing.assert_array_equal(a.members,b.members)
+        assert (a.boundary_size,a.tie_inclusions)==(b.boundary_size,b.tie_inclusions)
