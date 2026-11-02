@@ -1,0 +1,102 @@
+"""复用已验收分钟来源，补齐报告需要的四个价格时点并签收标签。"""
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path
+import subprocess
+import time
+from zoneinfo import ZoneInfo
+
+from szse683_atlas_prices import (CONTRACT, HORIZONS, sha, write_json, minute_sources,
+    read_marks, fetch_marks, price_labels, save_day, accepted_day, _atomic_write_parquet)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--full-root', type=Path, required=True)
+    p.add_argument('--prior-root', type=Path, required=True)
+    p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--day', action='append', help='明确单日资格范围；省略时处理完整683日')
+    p.add_argument('--pilot-fetch', action='store_true', help='从已有日期实取两只股票并对照四个时点')
+    a = p.parse_args()
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    all_days = json.loads((a.full_root / 'dates.json').read_text())
+    if len(all_days) != 683 or all_days != sorted(set(all_days)):
+        raise ValueError('分钟数据日历不是完整683日')
+    universes = json.loads((a.full_root / 'daily_universes.json').read_text())
+    sources, inventories = minute_sources([a.prior_root, a.full_root])
+    days = a.day or all_days
+    if len(set(days)) != len(days) or not set(days) <= set(all_days):
+        raise ValueError('请求日期不在已登记日历或重复')
+    a.output.mkdir(parents=True, exist_ok=True)
+    revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    request = dict(contract=CONTRACT, dates=all_days, inventories=inventories,
+        calendar_sha256=sha((a.full_root / 'dates.json').read_bytes()),
+        universes_sha256=sha((a.full_root / 'daily_universes.json').read_bytes()))
+    binding = a.output / 'identity.json'
+    if binding.exists() and json.loads(binding.read_text()) != request:
+        raise ValueError('已有任务输入或合同改变')
+    write_json(binding, request)
+    from algobench.anchors.rqdata_network import SocketBudget, assert_download_window, session_rate_applies, load_paced_client
+    from algobench.anchors.rqdata_minute_dataset import RQDataRequests
+    from sirui_trading_window import is_trading_day
+    now = lambda: datetime.now(ZoneInfo('Asia/Shanghai'))
+    budget = SocketBudget(window=lambda: assert_download_window(now(), is_trading_day=is_trading_day),
+        throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
+    client = None
+    requester = None
+    def api():
+        nonlocal client, requester
+        if client is None:
+            client = load_paced_client(budget)
+            requester = RQDataRequests(a.output, client=client, revision=revision,
+                window_check=budget.window, adaptive_quota_estimates=False)
+        return client, requester
+    if a.pilot_fetch:
+        import numpy as np
+        import pandas as pd
+        day = days[0]
+        original, evidence = read_marks(sources[day], day)
+        codes = sorted(original.rq_code.unique())[:2]
+        fresh = fetch_marks(*api(), day, codes)
+        expected = price_labels(original.loc[original.rq_code.isin(codes)], day)
+        actual = price_labels(fresh, day)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        _atomic_write_parquet(fresh, a.output / 'pilot-marks.parquet', compression='zstd')
+        write_json(a.output / 'pilot.json', dict(passed=True, date=day, codes=codes,
+            price_rows=len(fresh), sources=evidence, network=budget.snapshot(), code_revision=revision))
+        return
+    started = time.monotonic()
+    rows = []
+    for day in days:
+        previous = accepted_day(a.output, day)
+        if previous:
+            rows.append(previous)
+            continue
+        if day in sources:
+            bars, evidence = read_marks(sources[day], day)
+        else:
+            codes = [c for c in universes[day] if c.endswith('.XSHE')]
+            bars = fetch_marks(*api(), day, codes)
+            path = a.output / 'fetched-marks' / f'{day}.parquet'
+            path.parent.mkdir(exist_ok=True)
+            _atomic_write_parquet(bars, path, compression='zstd')
+            raw = path.read_bytes()
+            evidence = [dict(path=str(path), sha256=sha(raw), bytes=len(raw), rows=len(bars),
+                source='RQData', requested_clocks=['09:36', '09:46', '11:30', '15:00'])]
+        codes = [c.split('.')[0] for c in universes[day] if c.endswith('.XSHE')]
+        labels = price_labels(bars, day, codes=codes)
+        if any(labels[f'ret_{h}'].notna().sum() < 1000 for h in HORIZONS):
+            raise ValueError('有效收益标签不足1000只：' + day)
+        rows.append(save_day(a.output, day, labels, evidence))
+        print(json.dumps(dict(event='label_day', date=day, completed=len(rows), total=len(days),
+            valid=rows[-1]['valid_labels'], elapsed_seconds=time.monotonic() - started)), flush=True)
+    write_json(a.output / 'labels.json', dict(schema='szse683-atlas-labels-v1',
+        complete=days == all_days, contract=CONTRACT, dates=days, days=rows,
+        code_revision=revision, network=budget.snapshot()))
+
+
+if __name__ == '__main__':
+    main()
