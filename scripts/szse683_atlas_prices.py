@@ -131,7 +131,7 @@ def complete_minute_sources(sources, full_root, universes):
     return result
 
 
-def fetch_marks(client, requester, day, codes):
+def fetch_marks(client, requester, day, codes, *, source_sink=None):
     """单日串行读取，至多4096只；只保留四个已登记价格时点。"""
     pieces = []
     for start in range(0, len(codes), PRICE_BATCH_NAMES):
@@ -141,11 +141,13 @@ def fetch_marks(client, requester, day, codes):
         parameters = dict(order_book_ids=batch, start_date=day, end_date=day,
             frequency='1m', fields=list(MINUTE_FIELDS), adjust_type='none', skip_suspended=True)
         raw = requester.request('get_price', lambda: client.get_price(**parameters),
-            parameters=parameters, estimated_rows=len(batch)*240)
+            parameters={**parameters,'codes':batch}, estimated_rows=len(batch)*240)
         frame = normalize_price_bars(raw, frequency='1m')
         if not frame.empty:
             if not frame['date'].eq(day).all() or not frame['rq_code'].isin(batch).all():
                 raise ValueError('价格响应超出单日或股票范围')
+            if source_sink is not None:
+                source_sink(batch, frame)
             stamp = pd.to_datetime(frame['timestamp'])
             minutes = stamp.dt.hour*60 + stamp.dt.minute
             marks = [int(c[:2])*60 + int(c[3:]) for c in CLOCKS]

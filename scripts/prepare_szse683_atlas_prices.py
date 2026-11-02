@@ -22,6 +22,7 @@ def main():
     p.add_argument('--pilot-names', type=int, default=2)
     p.add_argument('--reuse-latest-source', action='store_true', help='读取后续签收的分钟分片，不增加API请求')
     p.add_argument('--existing-only', action='store_true', help='仅签收目前已有来源的日期，输出未完成标签清单')
+    p.add_argument('--minute-source-output',type=Path,help='保留所请求日的完整分钟源，供统一全历史任务只读复用')
     a = p.parse_args()
     import pyarrow as pa
     pa.set_cpu_count(1)
@@ -65,11 +66,30 @@ def main():
         throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
     client = None
     requester = None
+    source_manifest = None
+    if a.minute_source_output:
+        from algobench.anchors.rqdata_fetch import BatchManifest
+        source_manifest=BatchManifest(a.minute_source_output/'batch_manifest.jsonl')
+        import importlib.metadata
+        source_identity=dict(schema='szse683-atlas-minute-source-v1',frequency='1m',adjust_type='none',skip_suspended=True,
+            fields=['open','high','low','close','volume','total_turnover'],rqdatac_version=importlib.metadata.version('rqdatac'),
+            producer_code_revision=revision,dates=[d for d in all_days if d not in sources and not (a.output/'receipts'/f'{d}.json').exists()],
+            request_universes_sha256=request['universes_sha256'])
+        identity_path=a.minute_source_output/'identity.json'
+        if identity_path.exists():
+            original=json.loads(identity_path.read_text())
+            if any(original[k]!=source_identity[k] for k in source_identity if k not in ('dates','producer_code_revision')):
+                raise ValueError('完整分钟暂存源身份改变')
+            source_identity=original
+        else:write_json(identity_path,source_identity)
+        for row in source_manifest.records:
+            if row.status in ('fetched','cached','reused') and row.date_min==row.date_max:
+                sources.setdefault(row.date_min,[dict(path=row.path,sha256=row.content_sha256,rows=row.rows)])
     def api():
         nonlocal client, requester
         if client is None:
             client = load_paced_client(budget)
-            requester = RQDataRequests(a.output, client=client, revision=revision,
+            requester = RQDataRequests(a.minute_source_output or a.output, client=client, revision=revision,
                 window_check=budget.window, adaptive_quota_estimates=False)
         return client, requester
     if a.pilot_fetch:
@@ -117,12 +137,35 @@ def main():
             progress(previous)
             continue
         codes = [c for c in universes[day] if c.endswith('.XSHE')]
-        bars = fetch_marks(*api(), day, codes)
+        full_source=[]
+        def retain_source(batch, frame):
+            from algobench.anchors.rqdata_fetch import _code_date_batch_key
+            from algobench.signal_horizon import audit_minute_bars
+            if batch!=codes:raise ValueError('完整分钟源要求单日股票池在一个有界批次中')
+            audit,_=audit_minute_bars(frame,expected_codes=[c.split('.')[0] for c in codes],alignment='end')
+            if not audit['passed_units'] or audit['off_grid_bars'] or audit['overfull_codes']:
+                raise ValueError('完整分钟源价格单位或分钟键网格验收失败')
+            item=source_manifest.run(dataset='minute_price',batch_key=_code_date_batch_key('minute_price',codes,day,day),
+                path=a.minute_source_output/'stocks'/f'{day}.parquet',fetcher=lambda:frame,force=False,compression='zstd',strict_cache=True)
+            if item.status=='failed' or item.duplicate_primary_keys or item.abnormal_values or item.date_min!=day or item.date_max!=day:
+                raise ValueError('完整分钟源未通过日期、唯一键或数值检查')
+            from cleanup_s3_retired_trials import client as native_client
+            native=native_client('wenjie')
+            object_key=Path(item.path).relative_to('/home/wenjie/hdd-store').as_posix()
+            with native.request('GET','/wenjie/'+object_key) as response:native_raw=response.read(64*1024**2+1)
+            if len(native_raw)>64*1024**2 or sha(native_raw)!=item.content_sha256:
+                raise ValueError('完整分钟源原生回读SHA不符')
+            write_json(a.minute_source_output/'checks'/f'{day}.json',dict(passed=True,native_verified=True,
+                content_sha256=item.content_sha256,requested_codes=codes,audit=audit,code_revision=revision))
+            full_source.append(dict(path=item.path,sha256=item.content_sha256,rows=item.rows,source='RQData',requested_codes=codes))
+            if sum(Path(r.path).stat().st_size for r in source_manifest.records)>1.5*1024**3:
+                raise ValueError('完整分钟暂存源超过1.5GiB')
+        bars = fetch_marks(*api(), day, codes,source_sink=retain_source if source_manifest else None)
         path = a.output / 'fetched-marks' / f'{day}.parquet'
         path.parent.mkdir(exist_ok=True)
         _atomic_write_parquet(bars, path, compression='zstd')
         raw = path.read_bytes()
-        evidence = [dict(path=str(path), sha256=sha(raw), bytes=len(raw), rows=len(bars),
+        evidence = full_source or [dict(path=str(path), sha256=sha(raw), bytes=len(raw), rows=len(bars),
             source='RQData', requested_clocks=['09:36', '09:46', '11:30', '15:00'])]
         labels = price_labels(bars, day, codes=[c.split('.')[0] for c in codes])
         if any(labels[f'ret_{h}'].notna().sum() < 1000 for h in HORIZONS):
@@ -132,6 +175,13 @@ def main():
     write_json(a.output / 'labels.json', dict(schema='szse683-atlas-labels-v1',
         complete=days == all_days, contract=CONTRACT, dates=days, days=rows,
         code_revision=revision, network=budget.snapshot()))
+    if source_manifest is not None:
+        write_json(a.minute_source_output/'manifest.json',dict(schema='szse683-atlas-minute-source-v1',
+            complete=set(source_identity['dates'])<={r.date_min for r in source_manifest.records if r.status!='failed'},
+            identity=source_identity,records=[__import__('dataclasses').asdict(r) for r in source_manifest.records],
+            requests_sha256=sha((a.minute_source_output/'requests.jsonl').read_bytes()) if (a.minute_source_output/'requests.jsonl').exists() else None,
+            batch_manifest_sha256=sha(source_manifest.path.read_bytes()) if source_manifest.path.exists() else None,
+            network=budget.snapshot(),executed_code_revision=revision))
 
 
 if __name__ == '__main__':

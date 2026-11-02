@@ -68,3 +68,21 @@ def test_partial_full_history_day_waits_for_all_parts(tmp_path):
     b=dict(path=str(tmp_path/'stocks/XSHE/001'/f'{day}.parquet'))
     assert complete_minute_sources({day:[a]},tmp_path,universes)=={}
     assert complete_minute_sources({day:[a,b]},tmp_path,universes)=={day:[a,b]}
+
+
+def test_complete_minute_source_retained_before_mark_selection():
+    full=bars()
+    extra=full.iloc[[0]].copy();extra['timestamp']=pd.Timestamp('2026-10-30 10:01')
+    full=pd.concat([full,extra],ignore_index=True)
+    captured=[]
+    class Client:
+        def get_price(self,**kwargs):
+            return full.rename(columns={'rq_code':'order_book_id','timestamp':'datetime'})
+    class Requests:
+        def request(self,method,fn,**kwargs):
+            assert kwargs['parameters']['codes']==['000001.XSHE','000002.XSHE']
+            return fn()
+    selected=fetch_marks(Client(),Requests(),'2026-10-30',['000001.XSHE','000002.XSHE'],
+        source_sink=lambda codes,frame:captured.append(frame.copy()))
+    assert len(captured)==1 and len(captured[0])==9 and len(selected)==8
+    assert pd.Timestamp('2026-10-30 10:01') in set(captured[0].timestamp)
