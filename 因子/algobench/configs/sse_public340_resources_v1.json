@@ -13,14 +13,15 @@
   },
   "production_pair_sharding": {
     "enabled": true,
-    "max_shards": 15,
+    "max_shards": 4,
     "minimum_input_rows": 250000,
     "minimum_candidate_pairs": 100000000,
     "target_pairs_per_shard": 100000000,
     "memory_mib_per_shard": 3072,
     "memory_bytes_per_input_row": 15000,
     "memory_reserve_mib": 10240,
-    "admission_wait_seconds": 3,
+    "admission_wait_seconds": 60,
+    "serialize_heavy_stocks": true,
     "bbo_side_partition_minimum_pairs": 1000000000
   },
   "scheduler": {
@@ -54,5 +55,6 @@
   "share_depth_replay": true,
   "streaming_day_bucket_bytes": 536870912,
   "record_worker_cpu": true,
-  "source_unsigned_backlog_days": 4
+  "source_unsigned_backlog_days": 4,
+  "raw_parent_buffer_limit_bytes": 268435456
 }

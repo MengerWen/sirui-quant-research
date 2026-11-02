@@ -659,6 +659,54 @@ def test_streaming_memory_admission_rejects_oversized_stock_before_submission():
             compute_executor=executor, failure_path=None, progress_path=None)
 
 
+def test_streaming_custom_estimate_preserves_tail_reservation_before_submission():
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(4,64),compute_workers=1,
+        streaming_memory_budget_bytes=10,streaming_memory_bytes_per_input_row=1),
+        streaming_memory_estimator=lambda item:12)
+    scheduler.streaming_loader=lambda plan,**kwargs:iter([RawCodeFrames(date=plan.date,code='000001',
+        order=pd.DataFrame({'seq':[1]}),trade=pd.DataFrame(),cancel=pd.DataFrame())])
+    scheduler.register('test',_Consumer('test'))
+    with ThreadPoolExecutor(max_workers=1) as pool, pytest.raises(ValueError,match='compute bytes 12'):
+        scheduler._consume_code_stream(QueryPlan.create('2024-01-02',['000001']),
+            compute_executor=pool,failure_path=None,progress_path=None)
+
+
+def test_streaming_input_adapter_cannot_replace_original_rows():
+    scheduler=DailyScheduler(SchedulerSettings(quota=ResourceQuota(4,64),compute_workers=1),
+        streaming_input_factory=lambda raw:CodeDayInput(date=raw.date,code=raw.code,
+            order=raw.order.copy(),trade=raw.trade,cancel=raw.cancel))
+    scheduler.streaming_loader=lambda plan,**kwargs:iter([RawCodeFrames(date=plan.date,code='000001',
+        order=pd.DataFrame({'seq':[1]}),trade=pd.DataFrame(),cancel=pd.DataFrame())])
+    scheduler.register('test',_Consumer('test'))
+    with ThreadPoolExecutor(max_workers=1) as pool, pytest.raises(ValueError,match='original frames'):
+        scheduler._consume_code_stream(QueryPlan.create('2024-01-02',['000001']),
+            compute_executor=pool,failure_path=None,progress_path=None)
+
+
+def test_streaming_parent_buffer_applies_backpressure_while_worker_is_busy():
+    fifth, sixth=threading.Event(),threading.Event()
+    def loader(plan,**kwargs):
+        for i in range(1,9):
+            if i==5:fifth.set()
+            if i==6:sixth.set()
+            yield RawCodeFrames(date=plan.date,code=f'{i:06}',order=pd.DataFrame({'seq':[1,2]}),
+                trade=pd.DataFrame(),cancel=pd.DataFrame())
+    def consume(item):
+        if item.code=='000001':
+            assert fifth.wait(3)
+            assert not sixth.is_set()
+        return ConsumerOutput()
+    scheduler=DailyScheduler(SchedulerSettings(quota=ResourceQuota(4,64),compute_workers=1,
+        compute_queue_depth=1),streaming_loader=loader,streaming_buffer_limit_bytes=64)
+    scheduler.register('test',consume)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        result=scheduler._consume_code_stream(QueryPlan.create('2024-01-02',[f'{i:06}' for i in range(1,9)]),
+            compute_executor=pool,failure_path=None,progress_path=None)
+    assert len(result.consume.records)==8
+    assert result.consume.raw_day_parent_retained_bytes_peak<=64
+    assert result.consume.raw_day_parent_retained_bytes_current==0
+
+
 def test_streaming_memory_admission_rejects_materialized_plan():
     scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(cpu_cores=16, memory_gib=64),
         streaming_memory_budget_bytes=10, streaming_memory_bytes_per_input_row=1))

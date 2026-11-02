@@ -1,4 +1,5 @@
 import importlib.util
+import sys
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,55 @@ import pytest
 PATH = Path(__file__).resolve().parents[1] / 'run_sse_public340_factor_production.py'
 spec = importlib.util.spec_from_file_location('sse_production_test_entry',PATH)
 entry = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = entry
 spec.loader.exec_module(entry)
+
+
+def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock(monkeypatch):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    import pandas as pd
+    from snapshot.query_plan import RawCodeFrames
+    from snapshot.day_pipeline import SharedCompute
+    first_finished, light_started = threading.Event(), threading.Event()
+    observed, originals = [], {}
+    def loader(day, codes, queries, **kwargs):
+        for code, count in [('600001',7),('600002',6),('600003',3)]:
+            raw = RawCodeFrames(date=day,code=code,order=pd.DataFrame({'seq':range(count)}),
+                trade=pd.DataFrame(),cancel=pd.DataFrame())
+            originals[code] = raw.order
+            yield raw
+    def score(item, phase):
+        assert item.order is originals[item.code]
+        assert phase == item.code
+        if item.code == '600001':
+            observed.append(light_started.wait(3))
+            first_finished.set()
+        elif item.code == '600002':
+            assert first_finished.is_set()
+        else:
+            light_started.set()
+        return dict(code=item.code,status='computed')
+    monkeypatch.setattr(entry,'read_stocks',loader)
+    monkeypatch.setattr(entry,'observed_score_stock',score)
+    monkeypatch.setattr(entry,'accepted_stock_result',lambda *a:None)
+    resources=dict(schema_version='szse-model328-resources-v1',cpu_cores=16,memory_gib=100,
+        date_slots=1,hot_derived_limit_bytes=8*1024**3,shared_compute_budget=True,
+        production_pair_sharding=dict(enabled=True,serialize_heavy_stocks=True,minimum_input_rows=6),
+        scheduler=dict(extract_workers=1,compute_workers=16,compute_queue_depth=16,
+            parser_threads_per_stream=4,streaming_memory_budget_bytes=80*1024**3,
+            streaming_memory_bytes_per_input_row=1024**3))
+    codes=['600001','600002','600003']
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        shared=SharedCompute(pool,workers=8,memory_bytes=80*1024**3,large_task_bytes=6*1024**3)
+        rows, measured=entry.collect_stock_rows(dict(resources=resources),shared,'2026-03-12',codes,
+            {code:code for code in codes},{'stock_rows':{}},[],lambda:None)
+    assert observed == [True]
+    assert sorted(row['code'] for row in rows)==codes
+    assert measured['submitted_stock_frames']==3
+    assert shared.snapshot()['peak_large_tasks']==1
+    assert shared.snapshot()['active_tasks']==shared.snapshot()['reserved_bytes']==0
 
 
 def test_worker_observation_preserves_result_and_failure_context(tmp_path,monkeypatch):
@@ -43,7 +92,7 @@ from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(sys.argv[1]).parent))
 spec=importlib.util.spec_from_file_location('observed_entry',sys.argv[1])
-module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
 module._WORKER_TRACE=Path(sys.argv[2])
 module.score_stock=lambda *a,**k:os._exit(17)
 module.observed_score_stock(SimpleNamespace(date='2024-12-13',code='600000',input_rows=3),None)

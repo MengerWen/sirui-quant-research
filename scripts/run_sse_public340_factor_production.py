@@ -5,7 +5,7 @@ import argparse
 import faulthandler
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import partial
 import hashlib
@@ -41,6 +41,7 @@ from algobench.sse_phase import phase_statuses
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code
 from snapshot.day_pipeline import SharedCompute
 from snapshot.resource_ledger import ResourceLedger
+from snapshot.scheduler import CodeDayInput, ConsumerOutput, DailyScheduler
 from factor_computation_sse_phases import OUTPUT as PHASE_ROOT, read_day
 from cleanup_s3_retired_trials import client
 from cleanup_wangly_s3 import StorageError
@@ -471,9 +472,72 @@ def ensure_clock(args, preflight, day, shared=None):
 
 
 def read_stocks(day, codes, telemetry, *, priority_codes=()):
-    plan = QueryPlan.for_research(day,codes,tables=tuple(FIELDS),columns_by_table=FIELDS,
-        data_time_upper_bound=day+' 09:35:00',range_priority_codes=priority_codes)
+    plan = stock_plan(day,codes,priority_codes=priority_codes)
     return iter_raw_day_by_code(plan,arrow_threads=4,telemetry_sink=lambda row:telemetry.append(asdict(row)))
+
+
+def stock_plan(day, codes, *, priority_codes=()):
+    return QueryPlan.for_research(day,codes,tables=tuple(FIELDS),columns_by_table=FIELDS,
+        data_time_upper_bound=day+' 09:35:00',range_priority_codes=priority_codes)
+
+
+@dataclass(frozen=True)
+class ProductionStockInput(CodeDayInput):
+    phase: object = None
+    compute_bytes: int = 0
+
+
+def consume_production_stock(item):
+    return ConsumerOutput(payload=observed_score_stock(item,item.phase))
+
+
+def collect_stock_rows(preflight, shared, day, codes, phases, clock, queries, tail):
+    """共享深市堆回填、大任务许可和有界逐股消费，不改变沪市评分输入。"""
+    from algobench.formal_model328_sources import resource_settings
+    resources=preflight['resources']
+    settings=resource_settings(resources)
+    settings=replace(settings,streaming_priority_lookahead=settings.compute_queue_depth)
+    priority=sorted(codes,key=lambda code:(-clock.get('stock_rows',{}).get(code,0),code))[:16]
+    cached=[]
+    def loader(plan, **kwargs):
+        for item in read_stocks(day,codes,queries,priority_codes=priority):
+            restored=accepted_stock_result(preflight,item,phases[item.code])
+            if restored is not None:
+                cached.append(restored)
+            elif not item.input_rows:
+                cached.append(dict(date=day,code=item.code,input_rows=0,values=np.full(340,np.nan),
+                    status='excluded' if phases[item.code].excluded else 'no_evidence',
+                    wall_seconds=0.,cpu_seconds=0.,audit=None))
+            else:
+                yield item
+    def prepare(item):
+        size=max(64*1024**2,item.input_rows*settings.streaming_memory_bytes_per_input_row)
+        known=((preflight.get('tail_inventory') or {}).get('stocks') or {}).get(day+'/'+item.code)
+        if known:
+            size=max(size,known.get('reserved_peak_bytes',0),
+                item.input_rows*settings.streaming_memory_bytes_per_input_row+
+                40*known.get('f40_maximum_side_edges',0)+4*1024**3)
+        return ProductionStockInput(date=item.date,code=item.code,order=item.order,trade=item.trade,
+            cancel=item.cancel,channel_closure_evidence=getattr(item,'channel_closure_evidence',None),
+            phase=phases[item.code],compute_bytes=size)
+    scheduler=DailyScheduler(settings,streaming_loader=loader,shared_compute=shared,
+        streaming_input_factory=prepare,streaming_memory_estimator=lambda item:item.compute_bytes,
+        streaming_buffer_limit_bytes=resources.get('raw_parent_buffer_limit_bytes',256*1024**2))
+    scheduler.register('public340',consume_production_stock)
+    result=scheduler._consume_code_stream(stock_plan(day,codes,priority_codes=priority),
+        compute_executor=shared,admission=shared,on_tail=tail,failure_path=None,progress_path=None)
+    records=result.consume.records
+    failed=[row for row in records if row.status!='done']
+    if failed:
+        raise RuntimeError('沪市股票日计算失败：'+str([(row.code,row.status,row.error) for row in failed]))
+    rows=cached+[row.payload for row in records]
+    measured={key:getattr(result.consume,key) for key in (
+        'submitted_stock_frames','completed_stock_frames_released','max_compute_tasks_in_flight',
+        'max_busy_workers','raw_day_parent_retained_bytes_peak','raw_day_parent_retained_bytes_current',
+        'scheduler_queue_fill_seconds','scheduler_initial_queue_fill_seconds')}
+    measured.update(extraction_seconds=result.extraction_seconds,compute_seconds=result.compute_seconds,
+        priority_codes=priority,raw_parent_buffer_limit_bytes=scheduler.streaming_buffer_limit_bytes)
+    return rows,measured
 
 
 def accepted_stock_reference(args,preflight,day,code):
@@ -664,31 +728,8 @@ def collect_day(args, preflight, store, shared, day, tail):
     clock = ensure_clock(args,preflight,day,shared)
     codes = preflight['members'][day]
     phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot),codes)
-    tasks,queries,cached = [],[],[]
-    with shared.extraction(4):
-        priority = sorted(codes,key=lambda code:(-clock.get('stock_rows',{}).get(code,0),code))[:16]
-        for item in read_stocks(day,codes,queries,priority_codes=priority):
-            restored=accepted_stock_result(preflight,item,phases[item.code])
-            if restored is not None:
-                cached.append(restored)
-                continue
-            size = max(64*1024**2,item.input_rows*20000)
-            known=((preflight.get('tail_inventory') or {}).get('stocks') or {}).get(day+'/'+item.code)
-            if known:
-                size=max(size,known.get('reserved_peak_bytes',0),
-                    item.input_rows*20000+40*known.get('f40_maximum_side_edges',0)+4*1024**3)
-            while True:
-                future = shared.try_submit(size,observed_score_stock,item,phases[item.code])
-                if future is not None:
-                    tasks.append((item.code,future))
-                    break
-                shared.wait_change()
-    tail()
-    rows=list(cached)
-    for code,task in tasks:
-        try:rows.append(task.result())
-        except Exception as error:
-            raise RuntimeError(f'沪市股票日计算失败：{day}/{code}') from error
+    queries=[]
+    rows,dispatch=collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail)
     rows.sort(key=lambda row:row['code'])
     if [row['code'] for row in rows] != codes:
         raise ValueError('沪市股票日消费覆盖不完整')
@@ -703,7 +744,7 @@ def collect_day(args, preflight, store, shared, day, tail):
     measured = dict(queries=queries,worker_cpu_seconds=sum(row['cpu_seconds'] for row in rows),
         worker_wall_seconds=sum(row['wall_seconds'] for row in rows),resources=shared.snapshot(),
         clock=clock['measurement'],clock_cpu_seconds=clock.get('coordinator_cpu_seconds'),
-        input_rows=sum(row['input_rows'] for row in rows),priority_codes=priority)
+        input_rows=sum(row['input_rows'] for row in rows),priority_codes=dispatch['priority_codes'],dispatch=dispatch)
     source_resources = {**preflight['resources'],'scheduler':{**preflight['resources']['scheduler'],'derived_publication_workers':1}}
     with shared.publication(1):
         for source in SOURCES:
@@ -784,7 +825,11 @@ def run(args,preflight):
                 resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                 resources.get('f40_cache_roots',()),
                 resources.get('worker_reclaim_threshold_mib',1536)*1024**2)) as executor:
-        shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
+        shards=resources['production_pair_sharding']
+        large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
+            if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
+        shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger,
+            large_task_bytes=large_bytes)
         pipeline.admission = shared
         def capture_failure(day,error,stage):
             with failure_lock:

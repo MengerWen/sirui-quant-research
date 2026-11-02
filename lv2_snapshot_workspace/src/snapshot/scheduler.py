@@ -752,6 +752,9 @@ class DailyScheduler:
         shared_compute=None,
         streaming_tail=None,
         extraction_context=None,
+        streaming_input_factory=None,
+        streaming_memory_estimator=None,
+        streaming_buffer_limit_bytes=0,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -769,6 +772,11 @@ class DailyScheduler:
         self.shared_compute = shared_compute
         self.streaming_tail = streaming_tail
         self.extraction_context = extraction_context
+        self.streaming_input_factory = streaming_input_factory
+        self.streaming_memory_estimator = streaming_memory_estimator
+        if type(streaming_buffer_limit_bytes) is not int or streaming_buffer_limit_bytes < 0:
+            raise ValueError('streaming parent buffer limit must be nonnegative bytes')
+        self.streaming_buffer_limit_bytes = streaming_buffer_limit_bytes
         self.day_pipeline_observation = None
         self._consumers: list[RegisteredConsumer] = []
 
@@ -1577,6 +1585,7 @@ class DailyScheduler:
             raise RuntimeError("streaming daily loader is not configured")
         outcomes: list[TaskRecord] = []
         pending: dict[Future[Any], CodeTaskMetadata] = {}
+        pending_sizes: dict[Future[Any], int] = {}
         buffered: list[
             tuple[int, str, int, int, CodeDayInput]
         ] = []
@@ -1610,6 +1619,7 @@ class DailyScheduler:
         def finish_future(future: Future[Any]) -> None:
             nonlocal completed
             metadata = pending.pop(future)
+            pending_sizes.pop(future)
             completed += 1
             try:
                 worker_outcome = future.result()
@@ -1657,6 +1667,13 @@ class DailyScheduler:
                 if future.done():
                     finish_future(future)
 
+        def estimate_bytes(item):
+            size = (self.streaming_memory_estimator(item) if self.streaming_memory_estimator is not None
+                else item.input_rows*self.settings.streaming_memory_bytes_per_input_row)
+            if type(size) is not int or size < 0:
+                raise ValueError('stock memory estimate must be nonnegative integer bytes')
+            return size
+
         def fill_pending() -> None:
             nonlocal first_compute_started
             nonlocal initial_fill_seconds
@@ -1674,17 +1691,16 @@ class DailyScheduler:
                 admission_budget = getattr(admission, 'dispatch_memory_bytes', 0)
                 if admission_budget:
                     budget = min(budget, admission_budget) if budget else admission_budget
-                row_bytes = self.settings.streaming_memory_bytes_per_input_row
-                reserved = sum(item.input_rows for item in pending.values()) * row_bytes
-                largest_pending = max((item.input_rows for item in pending.values()), default=0) * row_bytes
-                backfill_ceiling = min(budget, budget - buffered[0][-1].input_rows * row_bytes + largest_pending)
+                reserved = sum(pending_sizes.values())
+                largest_pending = max(pending_sizes.values(), default=0)
+                backfill_ceiling = min(budget, budget - estimate_bytes(buffered[0][-1]) + largest_pending)
                 # Reserve queued as well as running work. A smaller ready stock
                 # can backfill only if releasing the largest pending reservation
                 # would still admit the head stock; light arrivals cannot keep
                 # the head waiting behind a perpetually full memory budget.
                 while buffered:
                     entry = heapq.heappop(buffered)
-                    estimate = entry[-1].input_rows * row_bytes
+                    estimate = estimate_bytes(entry[-1])
                     if budget and estimate > budget:
                         raise ValueError(
                             f"stock {entry[-1].code} estimated compute bytes {estimate} "
@@ -1715,7 +1731,7 @@ class DailyScheduler:
                 if first_compute_started is None:
                     first_compute_started = submit_started
                 submitted_at = time.time()
-                submit = (lambda fn, *args:admission.try_submit(item.input_rows * row_bytes, fn, *args)
+                submit = (lambda fn, *args:admission.try_submit(estimate_bytes(item), fn, *args)
                           if admission is not None else compute_executor.submit(fn, *args))
                 future = submit(
                     _run_code_consumers,
@@ -1736,6 +1752,7 @@ class DailyScheduler:
                     input_rows=item.input_rows,
                     parent_prepare_and_submit=parent_seconds,
                 )
+                pending_sizes[future] = estimate_bytes(item)
                 submitted += 1
                 max_observed = max(max_observed, len(pending))
                 payload_peak = max(payload_peak, len(pending))
@@ -1784,7 +1801,7 @@ class DailyScheduler:
                 )
                 retained_seconds += time.perf_counter() - measure_started
                 retained_frames += 3
-                item = CodeDayInput(
+                item = self.streaming_input_factory(raw) if self.streaming_input_factory is not None else CodeDayInput(
                     date=raw.date,
                     code=raw.code,
                     order=raw.order,
@@ -1792,6 +1809,22 @@ class DailyScheduler:
                     cancel=raw.cancel,
                     channel_closure_evidence=getattr(raw, 'channel_closure_evidence', None),
                 )
+                if (not isinstance(item, CodeDayInput) or item.date != raw.date or item.code != raw.code
+                        or any(getattr(item,name) is not getattr(raw,name) for name in ('order','trade','cancel'))):
+                    raise ValueError('streaming input adapter must preserve stock keys and original frames')
+                limit = self.streaming_buffer_limit_bytes
+                if limit and retained > limit:
+                    raise ValueError(f'stock {item.code} raw parent bytes {retained} exceed buffer limit {limit}')
+                while limit and buffered and retained_current+retained > limit:
+                    harvest_ready()
+                    fill_pending()
+                    if buffered and retained_current+retained > limit:
+                        if admission is not None:
+                            admission.wait_change()
+                        elif pending:
+                            finish_future(next(as_completed(tuple(pending))))
+                        else:
+                            raise RuntimeError('bounded parent buffer cannot dispatch its waiting input')
                 ordinal += 1
                 heapq.heappush(
                     buffered,
