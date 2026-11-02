@@ -1,0 +1,20 @@
+{
+  "Task": "01a19b6a-1740-7280-b882-62c2817f331f",
+  "ManifestSHA256": "99eb16d6f4dd36e9392b02c68d6c90c7f7966b4aaa9bf28ae26a142a723ef52d",
+  "RemovedFiles": 2319,
+  "RemovedDirectories": 1846,
+  "ReleasedLogicalBytes": 86142050,
+  "PhysicalBlocksMeasured": false,
+  "Failures": [],
+  "RemainingTargets": [],
+  "RetainedTaskFiles": 1814,
+  "RetainedTaskBytes": 33599866.0,
+  "RetainedSourceCommit": "9e2415b9de6d2354d7d36f8b840af5a9643025db",
+  "Retained": [
+    "原始成功和失败日志及退出收据",
+    "逐文件SHA释放清单",
+    "原601日恢复仍需的text-fix-runtime隔离检出"
+  ],
+  "Recheck": "2026-11-09",
+  "VerifiedAt": "2026-11-02T23:45:50.5241878+08:00"
+}

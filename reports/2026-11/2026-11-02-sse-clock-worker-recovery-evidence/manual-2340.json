@@ -1,0 +1,331 @@
+{
+  "observed_epoch": 1793634031.2201562,
+  "observed_beijing": "2026-11-02T23:40:31.220266+08:00",
+  "controller": {
+    "status": "running",
+    "active_request": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/resume-20261102-01a19b6a/a-r09-p06-run.request.json",
+    "accepted_dates": [
+      "2026-05-06",
+      "2026-05-07",
+      "2026-05-08",
+      "2026-05-11",
+      "2026-05-12",
+      "2026-05-13",
+      "2026-05-14",
+      "2026-05-15",
+      "2026-05-18",
+      "2026-05-19",
+      "2026-05-21",
+      "2026-05-22",
+      "2026-05-25",
+      "2026-05-29",
+      "2026-06-01",
+      "2026-06-02",
+      "2026-06-05",
+      "2026-06-08",
+      "2026-06-09",
+      "2026-06-10"
+    ],
+    "plan_sha256": "7ae7b2e8ddde997cbb5cce8af76848aa7c6893caef1e2830458e7a7e3ca14551",
+    "updated_epoch": 1793633348.895469
+  },
+  "new_signed_dates": [
+    "2026-05-06",
+    "2026-05-07",
+    "2026-05-08",
+    "2026-05-11",
+    "2026-05-12",
+    "2026-05-13",
+    "2026-05-14",
+    "2026-05-15",
+    "2026-05-18",
+    "2026-05-19",
+    "2026-05-21",
+    "2026-05-22",
+    "2026-05-25",
+    "2026-05-29",
+    "2026-06-01",
+    "2026-06-02",
+    "2026-06-05",
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12"
+  ],
+  "original_signed_days": 557,
+  "target_signed_days": 557,
+  "target_days": 683,
+  "pending_original": 44,
+  "pending_incremental": 82,
+  "finished_requests": [
+    {
+      "part": 1,
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "error": null,
+        "request_sha256": "1d9aff5575fe33012540a92b71fa86e8966e1389e1b192e5860397dedc5886e8",
+        "utc": "2026-11-02T13:40:29.713523+00:00"
+      },
+      "scope_unit": "guard-sse683-a-r09-p01-run-618fad54.scope",
+      "start_ts": "2026-11-02T13:19:23.534610Z",
+      "end_ts": "2026-11-02T13:40:29.208629Z",
+      "resource_usage": {
+        "average_effective_cores": 11.605894122321489,
+        "cpu_system_seconds": 507.74374,
+        "cpu_throttled_seconds": 12.060851,
+        "cpu_usage_seconds": 14674.150212,
+        "cpu_user_seconds": 14166.406473,
+        "io_read_bytes": 71974912,
+        "io_read_operations": 4668061,
+        "io_write_bytes": 302245909,
+        "io_write_operations": 5878498,
+        "memory_current_end_bytes": 60293120,
+        "memory_peak_bytes": 48974512128,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1264.370504964143
+      },
+      "peak_bytes": 48974512128,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334"
+    },
+    {
+      "part": 2,
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "error": null,
+        "request_sha256": "7c2d8f5a4294a4c08c8b4240e9f5458af2b067b52817ffa7882076bf0c0f85c3",
+        "utc": "2026-11-02T14:06:33.169267+00:00"
+      },
+      "scope_unit": "guard-sse683-a-r09-p02-run-72207e6f.scope",
+      "start_ts": "2026-11-02T13:40:32.097265Z",
+      "end_ts": "2026-11-02T14:06:32.880857Z",
+      "resource_usage": {
+        "average_effective_cores": 9.63823299765574,
+        "cpu_system_seconds": 559.607468,
+        "cpu_throttled_seconds": 2.36271,
+        "cpu_usage_seconds": 15031.275061,
+        "cpu_user_seconds": 14471.667593,
+        "io_read_bytes": 53010432,
+        "io_read_operations": 5189558,
+        "io_write_bytes": 302524435,
+        "io_write_operations": 5937422,
+        "memory_current_end_bytes": 51515392,
+        "memory_peak_bytes": 50563198976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1559.546761803329
+      },
+      "peak_bytes": 50563198976,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334"
+    },
+    {
+      "part": 3,
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "error": null,
+        "request_sha256": "a13ce28eb834d370d9b8c624da722c2f60c29451743114d905a81d003c00e585",
+        "utc": "2026-11-02T14:36:07.909557+00:00"
+      },
+      "scope_unit": "guard-sse683-a-r09-p03-run-72adbdf9.scope",
+      "start_ts": "2026-11-02T14:06:35.386075Z",
+      "end_ts": "2026-11-02T14:36:07.305554Z",
+      "resource_usage": {
+        "average_effective_cores": 8.167790115710897,
+        "cpu_system_seconds": 489.500772,
+        "cpu_throttled_seconds": 14.595992,
+        "cpu_usage_seconds": 14462.665163,
+        "cpu_user_seconds": 13973.164391,
+        "io_read_bytes": 35708928,
+        "io_read_operations": 4828819,
+        "io_write_bytes": 302843925,
+        "io_write_operations": 5706263,
+        "memory_current_end_bytes": 44032000,
+        "memory_peak_bytes": 45047848960,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1770.6950053945184
+      },
+      "peak_bytes": 45047848960,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334"
+    },
+    {
+      "part": 4,
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "error": null,
+        "request_sha256": "62071a0c8535cbe6738a2ca9d37b72cb32e2b50ba35e1c15c475a22b374c4758",
+        "utc": "2026-11-02T15:02:31.924164+00:00"
+      },
+      "scope_unit": "guard-sse683-a-r09-p04-run-e0fe1119.scope",
+      "start_ts": "2026-11-02T14:36:10.062123Z",
+      "end_ts": "2026-11-02T15:02:31.669537Z",
+      "resource_usage": {
+        "average_effective_cores": 9.32778419382051,
+        "cpu_system_seconds": 526.382192,
+        "cpu_throttled_seconds": 2.929327,
+        "cpu_usage_seconds": 14743.407094,
+        "cpu_user_seconds": 14217.024902,
+        "io_read_bytes": 39813120,
+        "io_read_operations": 5024082,
+        "io_write_bytes": 303368213,
+        "io_write_operations": 5781999,
+        "memory_current_end_bytes": 42684416,
+        "memory_peak_bytes": 45761167360,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1580.5905012004077
+      },
+      "peak_bytes": 45761167360,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334"
+    },
+    {
+      "part": 5,
+      "exit": {
+        "exit_codes": [
+          0
+        ],
+        "error": null,
+        "request_sha256": "988d1e35c531846dc96495bcd7ebd127fe174f92bf20eaf13bb2d722ab6d8a3b",
+        "utc": "2026-11-02T15:29:06.534464+00:00"
+      },
+      "scope_unit": "guard-sse683-a-r09-p05-run-7cbf2c18.scope",
+      "start_ts": "2026-11-02T15:02:34.142239Z",
+      "end_ts": "2026-11-02T15:29:06.051491Z",
+      "resource_usage": {
+        "average_effective_cores": 9.23331816814371,
+        "cpu_system_seconds": 484.256724,
+        "cpu_throttled_seconds": 14.294854,
+        "cpu_usage_seconds": 14689.999471,
+        "cpu_user_seconds": 14205.742747,
+        "io_read_bytes": 45342720,
+        "io_read_operations": 4600248,
+        "io_write_bytes": 303794193,
+        "io_write_operations": 5794200,
+        "memory_current_end_bytes": 42455040,
+        "memory_peak_bytes": 47953342464,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 1590.977285033092
+      },
+      "peak_bytes": 47953342464,
+      "events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "revision": "a70ccd0e6d475a487e6b62e0424a9ac09629a334"
+    }
+  ],
+  "source_progress": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r09/progress.json",
+  "scopes": [
+    {
+      "unit": "guard-sse683-a-r09-p06-run-376985b7.scope",
+      "ActiveState": "active",
+      "FreezerState": "running",
+      "ControlGroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r09-p06-run-376985b7.scope",
+      "cpu.stat": "usage_usec 7677686475\nuser_usec 7418129321\nsystem_usec 259557154\nnice_usec 0\ncore_sched.force_idle_usec 0\nnr_periods 6788\nnr_throttled 489\nthrottled_usec 6544907\nnr_bursts 0\nburst_usec 0",
+      "memory.current": "4192894976",
+      "memory.peak": "46434971648",
+      "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+      "memory.swap.current": "0"
+    }
+  ],
+  "active_worker_stage_counts": {
+    "clock_completed": 12
+  },
+  "capacity_latest_completed": {
+    "persistent_bytes": 22292494583,
+    "persistent_objects": 31057,
+    "hot_bytes": 339633314,
+    "complete": true,
+    "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+    "attempt": "A-r09-p05",
+    "pages": 311,
+    "observed_epoch": 1793633342.9233098,
+    "scan_wall_seconds": 338.56702568382025,
+    "observation_age_seconds": 687.9303522109985
+  },
+  "capacity_projection": {
+    "upper_bound_bytes": 606748887833,
+    "quota_bytes": 644245094400,
+    "verified_signed_credit_floor_bytes": 8331770414,
+    "native_account_summary_bytes": 226571300230
+  },
+  "account_memory": {
+    "memory.current": "6967418880",
+    "memory.events": "low 0\nhigh 23024143\nmax 352510\noom 424\noom_kill 27\noom_group_kill 0\nsock_throttled 0",
+    "memory.swap.current": "0"
+  },
+  "system_quota": {
+    "raw": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6788780  10000000 10000000          133159       0       0        \n",
+    "available_bytes": 3288289280
+  },
+  "failure_records": [],
+  "controller_failure": null,
+  "production_scope_cpu_seconds": 81279.18347599999,
+  "interval": {
+    "wall_seconds": 1640.1405198574066,
+    "new_signed_days": 6,
+    "cpu_seconds": 14752.762574999986,
+    "effective_cores": 8.994816234576405
+  },
+  "account_memory_events_delta": {
+    "low": 0,
+    "high": 0,
+    "max": 0,
+    "oom": 0,
+    "oom_kill": 0,
+    "oom_group_kill": 0,
+    "sock_throttled": 0
+  },
+  "controller_process": {
+    "pid": 1290421,
+    "alive": true,
+    "created_epoch": 1793625561.92
+  },
+  "status": "running_bounded_A"
+}
