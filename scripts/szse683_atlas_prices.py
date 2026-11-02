@@ -67,13 +67,18 @@ def price_labels(bars, day, *, codes=None):
         *[f'price_{h}' for h in HORIZONS], *[f'ret_{h}' for h in HORIZONS]]]
 
 
-def minute_sources(roots):
+def minute_sources(roots, *, frozen_inventories=None):
     """以原有批次清单的内容SHA绑定来源，不从文件名猜测完成状态。"""
     by_path = {}
     inventories = []
     for root in map(Path, roots):
         path = root / 'batch_manifest.jsonl'
         raw = path.read_bytes()
+        if frozen_inventories is not None:
+            frozen, = [r for r in frozen_inventories if r['path'] == str(path)]
+            raw = raw[:frozen['bytes']]
+            if sha(raw) != frozen['sha256']:
+                raise ValueError('冻结分钟清单的原始字节改变')
         inventories.append(dict(path=str(path), sha256=sha(raw), bytes=len(raw)))
         for line in raw.splitlines():
             row = json.loads(line)

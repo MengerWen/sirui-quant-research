@@ -1,5 +1,6 @@
 """复用已验收分钟来源，补齐报告需要的四个价格时点并签收标签。"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 import json
 from pathlib import Path
@@ -26,7 +27,9 @@ def main():
     if len(all_days) != 683 or all_days != sorted(set(all_days)):
         raise ValueError('分钟数据日历不是完整683日')
     universes = json.loads((a.full_root / 'daily_universes.json').read_text())
-    sources, inventories = minute_sources([a.prior_root, a.full_root])
+    binding = a.output / 'identity.json'
+    frozen = json.loads(binding.read_text())['inventories'] if binding.exists() else None
+    sources, inventories = minute_sources([a.prior_root, a.full_root], frozen_inventories=frozen)
     days = a.day or all_days
     if len(set(days)) != len(days) or not set(days) <= set(all_days):
         raise ValueError('请求日期不在已登记日历或重复')
@@ -35,7 +38,6 @@ def main():
     request = dict(contract=CONTRACT, dates=all_days, inventories=inventories,
         calendar_sha256=sha((a.full_root / 'dates.json').read_bytes()),
         universes_sha256=sha((a.full_root / 'daily_universes.json').read_bytes()))
-    binding = a.output / 'identity.json'
     if binding.exists() and json.loads(binding.read_text()) != request:
         raise ValueError('已有任务输入或合同改变')
     write_json(binding, request)
@@ -69,30 +71,45 @@ def main():
             price_rows=len(fresh), sources=evidence, network=budget.snapshot(), code_revision=revision))
         return
     started = time.monotonic()
-    rows = []
-    for day in days:
+    def existing_day(day):
         previous = accepted_day(a.output, day)
         if previous:
-            rows.append(previous)
-            continue
-        if day in sources:
-            bars, evidence = read_marks(sources[day], day)
-        else:
-            codes = [c for c in universes[day] if c.endswith('.XSHE')]
-            bars = fetch_marks(*api(), day, codes)
-            path = a.output / 'fetched-marks' / f'{day}.parquet'
-            path.parent.mkdir(exist_ok=True)
-            _atomic_write_parquet(bars, path, compression='zstd')
-            raw = path.read_bytes()
-            evidence = [dict(path=str(path), sha256=sha(raw), bytes=len(raw), rows=len(bars),
-                source='RQData', requested_clocks=['09:36', '09:46', '11:30', '15:00'])]
+            return previous
+        bars, evidence = read_marks(sources[day], day)
         codes = [c.split('.')[0] for c in universes[day] if c.endswith('.XSHE')]
         labels = price_labels(bars, day, codes=codes)
         if any(labels[f'ret_{h}'].notna().sum() < 1000 for h in HORIZONS):
             raise ValueError('有效收益标签不足1000只：' + day)
-        rows.append(save_day(a.output, day, labels, evidence))
-        print(json.dumps(dict(event='label_day', date=day, completed=len(rows), total=len(days),
+        return save_day(a.output, day, labels, evidence)
+    rows = []
+    def progress(row):
+        rows.append(row)
+        print(json.dumps(dict(event='label_day', date=row['date'], completed=len(rows), total=len(days),
             valid=rows[-1]['valid_labels'], elapsed_seconds=time.monotonic() - started)), flush=True)
+    # Source reads are independent and bounded; vendor requests below stay serial.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for future in as_completed([pool.submit(existing_day, d) for d in days if d in sources]):
+            progress(future.result())
+    for day in days:
+        if day in sources:
+            continue
+        previous = accepted_day(a.output, day)
+        if previous:
+            progress(previous)
+            continue
+        codes = [c for c in universes[day] if c.endswith('.XSHE')]
+        bars = fetch_marks(*api(), day, codes)
+        path = a.output / 'fetched-marks' / f'{day}.parquet'
+        path.parent.mkdir(exist_ok=True)
+        _atomic_write_parquet(bars, path, compression='zstd')
+        raw = path.read_bytes()
+        evidence = [dict(path=str(path), sha256=sha(raw), bytes=len(raw), rows=len(bars),
+            source='RQData', requested_clocks=['09:36', '09:46', '11:30', '15:00'])]
+        labels = price_labels(bars, day, codes=[c.split('.')[0] for c in codes])
+        if any(labels[f'ret_{h}'].notna().sum() < 1000 for h in HORIZONS):
+            raise ValueError('有效收益标签不足1000只：' + day)
+        progress(save_day(a.output, day, labels, evidence))
+    rows.sort(key=lambda r: r['date'])
     write_json(a.output / 'labels.json', dict(schema='szse683-atlas-labels-v1',
         complete=days == all_days, contract=CONTRACT, dates=days, days=rows,
         code_revision=revision, network=budget.snapshot()))

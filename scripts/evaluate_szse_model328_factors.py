@@ -46,8 +46,8 @@ def write_json(path, value):
     path.write_text(json.dumps(json_safe(value), ensure_ascii=False, separators=(',', ':'), allow_nan=False), encoding='utf-8')
 
 
-def metadata(manifest):
-    _, old = factor_metadata()
+def metadata(manifest, *, registry_path=None, expected_count=328):
+    _, old = factor_metadata(**({'registry_path': registry_path, 'expected_count': None} if registry_path else {}))
     by_id = {r['factor_id']: r for r in old}
     output = []
     for f in manifest['features']:
@@ -71,8 +71,8 @@ def metadata(manifest):
                        denominator='all_valid_deduplicated_new_orders', domain=[0., 1.])
         output.append({**row, **f, 'factor_id': f['model_column'],
                        'projection': f['direction'], 'definition_key': key})
-    assert len(output) == len({r['factor_id'] for r in output}) == 328
-    assert len({(r['definition_key'], r['projection']) for r in output}) == 328
+    assert len(output) == len({r['factor_id'] for r in output}) == expected_count
+    assert len({(r['definition_key'], r['projection']) for r in output}) == expected_count
     return output
 
 
@@ -226,7 +226,9 @@ def factor_worker(j):
                 winsorized_mean=means[3], tail_contribution=means[4], positive_fraction=means[5]))
         diagnostics.append(rows)
     x = np.array(np.load(STATE['scratch'] / 'matrix.npy', mmap_mode='r')[:, j])
-    y = np.load(STATE['scratch'] / 'labels.npy', mmap_mode='r')
+    y = np.load(STATE.get('label_path', STATE['scratch'] / 'labels.npy'), mmap_mode='r')
+    if 'row_mask' in STATE:
+        x, y = x[STATE['row_mask']], y[STATE['row_mask']]
     finite = x[np.isfinite(x)]
     pair = np.isfinite(x) & np.isfinite(y)
     xx, yy = x[pair], np.array(y[pair])

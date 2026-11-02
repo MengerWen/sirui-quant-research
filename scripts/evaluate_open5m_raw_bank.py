@@ -37,7 +37,7 @@ WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_202
 SIGNED_PURPOSES = {"p24_cancel_impact_signed_250ms", "p34_maker_minus_taker", "p35_refill_minus_withdrawal"}
 
 
-def factor_metadata(registry_path=REGISTRY):
+def factor_metadata(registry_path=REGISTRY, *, expected_count=284):
     registry = load_count_proxy_registry(registry_path)
     raw = yaml.safe_load(Path(registry_path).read_text(encoding="utf-8"))["count_proxy_registry"]
     signed_contexts = {row["id"] for section in ("contexts", "window_states")
@@ -50,8 +50,8 @@ def factor_metadata(registry_path=REGISTRY):
         rows.append({**dict(item), "domain": [-1., 1.] if signed else [0., 1.],
             "domain_source": "registry signed context/state metadata and fixed purpose formulas",
             "bin_count": 100, "overflow_policy": "separate_counts_no_clipping"})
-    if len(rows) != 284:
-        raise ValueError("raw-bank evaluation requires 284 declared formal columns")
+    if expected_count is not None and len(rows) != expected_count:
+        raise ValueError(f"raw-bank evaluation requires {expected_count} declared formal columns")
     return registry, rows
 
 
