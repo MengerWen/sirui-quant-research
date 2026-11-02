@@ -13,6 +13,14 @@ import prepare_szse344_model_inputs as prepare
 from algobench.ml.szse344_inputs import write_input_document,PreparedInputs
 
 
+def test_signed_metadata_validates_producer_envelope():
+    from algobench.anchors.rqdata_minute_dataset import canonical_hash
+    value={'passed':True,'incomplete_codes':0}
+    assert prepare.unwrap(dict(value=value,sha256=canonical_hash(value)))==value
+    assert prepare.unwrap({'value':['2024-01-02']})==['2024-01-02']
+    with pytest.raises(prepare.ContractError,match='校验和'):prepare.unwrap(dict(value=value,sha256='changed'))
+
+
 def test_feature_receipt_preserves_values_and_rejects_source_or_payload_changes(tmp_path,monkeypatch):
     for n in ('features','receipts'):(tmp_path/n).mkdir()
     monkeypatch.setattr(prepare,'HOT',tmp_path)

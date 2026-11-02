@@ -67,6 +67,10 @@ def read_frame(record,*,columns=None):
 
 
 def unwrap(value):
+    if isinstance(value,dict) and set(value)=={'value','sha256'}:
+        from algobench.anchors.rqdata_minute_dataset import canonical_hash
+        if canonical_hash(value['value'])!=value['sha256']:raise ContractError('封存元数据校验和不同')
+        return value['value']
     return value['value'] if isinstance(value,dict) and set(value)=={'value'} else value
 
 
