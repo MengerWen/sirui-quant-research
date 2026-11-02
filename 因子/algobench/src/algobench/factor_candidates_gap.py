@@ -1,6 +1,10 @@
 """Event-time opening availability and the five authorized gap variants."""
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing as mp
+import time
+
 
 import numpy as np
 import pandas as pd
@@ -13,6 +17,15 @@ TIME_BASES=('OFFICIAL_MDDATE_MDTIME','SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIME
     'DISK_SZ_ORIGTIME_MILLISECONDS','DISK_SSE_BUSINESS_DATETIME_SECONDS','xtp_data_time;receiver_unavailable')
 GAP_COLUMNS=['VAR-GAP-STATE-001-01','VAR-GAP-STATE-001-02','VAR-GAP-STATE-001-03']
 MARKET_COLUMNS=['VAR-MARKET-GAP-001-01','VAR-MARKET-GAP-001-02']
+_HISTORY_PANEL=None
+
+
+def _history_chunk(groups):
+    values,dates,calendar=_HISTORY_PANEL;started=time.process_time();out=[]
+    for positions in groups:
+        part=pd.Series(values[positions],index=dates[positions]).reindex(calendar)
+        out.append((positions,history_z(part).reindex(dates[positions]).to_numpy()))
+    return out,time.process_time()-started
 
 
 def normalized_snapshots(frame,clock_offsets):
@@ -54,19 +67,32 @@ def opening_table(pool,last):
     return f.sort_values('code').reset_index(drop=True)
 
 
-def calculate_gaps(frame,calendar):
+def calculate_gaps(frame,calendar,workers=1):
     """Only gap features; no other stock-factor computation is reachable here."""
-    f=frame.copy()
+    global _HISTORY_PANEL
+    if not 1<=workers<=16:raise ValueError('gap workers must be between 1 and 16')
+    started=time.perf_counter();cpu=time.process_time();f=frame.copy()
     f[GAP_COLUMNS[0]]=((positive(f.l1_open)/positive(f.prev_close)-1)*10000).where(f.open_valid)
     f[GAP_COLUMNS[1]]=industry_relative(f,f[GAP_COLUMNS[0]])
     z=pd.Series(np.nan,index=f.index)
-    for _,positions in f.groupby('code',sort=False).indices.items():
-        part=f.iloc[positions].set_index('date')[GAP_COLUMNS[0]].reindex(calendar)
-        z.iloc[positions]=history_z(part).reindex(f.iloc[positions].date).to_numpy()
+    groups=list(f.groupby('code',sort=False).indices.values());history_started=time.perf_counter()
+    _HISTORY_PANEL=(f[GAP_COLUMNS[0]].to_numpy(),f.date.to_numpy(),calendar)
+    chunks=[groups[i::workers*4] for i in range(min(len(groups),workers*4))];worker_cpu=0.
+    try:
+        if workers>1:
+            with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as executor:results=list(executor.map(_history_chunk,chunks))
+        else:results=[_history_chunk(groups)]
+        for rows,seconds in results:
+            worker_cpu+=seconds
+            for positions,values in rows:z.iloc[positions]=values
+    finally:_HISTORY_PANEL=None
+    history_wall=time.perf_counter()-history_started
     f[GAP_COLUMNS[2]]=z
     market=f.groupby('date',sort=True)[GAP_COLUMNS[0]].median().reindex(calendar).to_frame(MARKET_COLUMNS[0])
     market[MARKET_COLUMNS[1]]=history_z(market[MARKET_COLUMNS[0]])
     usable=f.open_valid & f[GAP_COLUMNS[0]].notna()
     coverage=f.assign(valid=usable).groupby('date').agg(pool_size=('code','size'),valid_stocks=('valid','sum'))
     coverage['valid_fraction']=coverage.valid_stocks/coverage.pool_size
+    f.attrs.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu+(worker_cpu if workers>1 else 0),workers=workers,
+        history_worker_cpu_seconds=worker_cpu,history_wall_seconds=history_wall,history_effective_cores=worker_cpu/history_wall)
     return f,market.reset_index(),coverage.reset_index()

@@ -273,6 +273,16 @@ def schema(args):
     emit('schema',required=SNAPSHOT_COLUMNS,missing=sorted(missing))
 
 
+def initialize_clocks(root):
+    global _CLOCK_OFFSETS,_CLOCK_DAY_RULES,_CLOCK_MAP_SHA
+    cp=root/'coverage/clock-map.json';cm=json.loads(cp.read_text());assert cm['complete']
+    _CLOCK_MAP_SHA=base._sha256_file(cp);_CLOCK_OFFSETS=dict(cm['rules']);_CLOCK_DAY_RULES={}
+    for row in cm['probes']:
+        rules=_CLOCK_DAY_RULES.setdefault(row['date'],{})
+        for sample in row['samples']:
+            key=sample['source_time_basis']+'|'+sample['run_id'];rules[key]=_CLOCK_OFFSETS[key]
+
+
 def main():
     global _PROGRESS_ROOT,_CLOCK_OFFSETS,_CLOCK_DAY_RULES,_CLOCK_MAP_SHA
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check','method-check']);p.add_argument('--root',type=Path,required=True)
@@ -283,12 +293,7 @@ def main():
     _PROGRESS_ROOT=args.control
     if _PROGRESS_ROOT is not None:_PROGRESS_ROOT.mkdir(parents=True,exist_ok=True)
     if args.stage!='schema':
-        cp=args.root/'coverage/clock-map.json';cm=json.loads(cp.read_text());assert cm['complete']
-        _CLOCK_MAP_SHA=base._sha256_file(cp);_CLOCK_OFFSETS=cm['rules']
-        for row in cm['probes']:
-            rules=_CLOCK_DAY_RULES.setdefault(row['date'],{})
-            for sample in row['samples']:
-                key=sample['source_time_basis']+'|'+sample['run_id'];rules[key]=_CLOCK_OFFSETS[key]
+        initialize_clocks(args.root)
     dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check,'method-check':method_check})[args.stage](args)
 
 
