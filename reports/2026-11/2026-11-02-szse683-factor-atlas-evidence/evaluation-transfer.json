@@ -1,0 +1,14 @@
+{
+  "archive": "D:\\MG\\_TaskRuntime\\sirui\\szse683-atlas-20261101\\evaluation-final.zip",
+  "bytes": 554410369,
+  "sha256": "cc2bfd3f484974b4c96af164ef36bd6d264e6e3033e49aeb5020da4930a47dba",
+  "export_schema": "szse683-atlas-normalized-export-v1",
+  "normalized_bundles": 1032,
+  "lossless_segment_restore_verified_by_builder": true,
+  "transport_limit_kbit": 4882,
+  "openssh_limit_multiplier": 1024,
+  "source": "https://github.com/openssh/openssh-portable/blob/master/scp.c#L517-L524",
+  "export_files": 1045,
+  "export_content_bytes": 553567683,
+  "source_native_objects_verified": 3109
+}
