@@ -85,7 +85,7 @@ r02：`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a
 
 ## E追加授权的覆盖核验（2026-11-02）
 
-5列验收入口的函数级复用：r01冻结输入与全部数值SHA核对、Parquet写入回读、参考签收、严格早于D−1的行业映射均复用run_factor_candidates_batch1a；数值只调用factor_candidates_gap.calculate_gaps的3个个股和2个市场公式，不调用其余28列的计算。history_z和industry_relative继续使用原公共实现；历史序列按股票分为64个任务、fork16个worker，记录实际CPU/墙钟/核利用率。独立复算复用D验收的finite_stat，其余只补开盘有效性、剔除自身的同业中位数与5列专用选择逻辑；D的全因子scalar_oracle不直接适用open_valid。未来信息核对覆盖全股票日的6个盘后日线字段，并对10个实测末帧附加09:35及以后状态；集合竞价样本另查有界09:24:55–09:25:15快照，核对累计成交未再增长。未说明的价差保留为阻塞，其他验收和诊断继续完成，不把诊断值标为签收。
+5列验收入口的函数级复用：r01冻结输入与全部数值SHA核对、Parquet写入回读、参考签收、严格早于D−1的行业映射均复用run_factor_candidates_batch1a；数值只调用factor_candidates_gap.calculate_gaps的3个个股和2个市场公式，不调用其余28列的计算。history_z和industry_relative继续使用原公共实现；历史序列按股票分为64个任务、fork16个worker，记录实际CPU/墙钟/核利用率。独立复算复用D验收的finite_stat，其余只补开盘有效性、剔除自身的同业中位数与5列专用选择逻辑；D的全因子scalar_oracle不直接适用open_valid。未来信息核对覆盖全股票日的6个盘后日线字段，并对10个实测末帧附加09:35及以后状态；集合竞价样本从全日历实测末帧选择，另查单股09:25–09:30快照，核对连续竞价前后累计成交量未再增长及开盘价一致。未说明的价差保留为阻塞，其他验收和诊断继续完成，不把诊断值标为签收。
 
 覆盖普查实际完成1528条单日小查询：两市各764天都有记录，无需空区间确认。10-30的深市原始timeStamp=20261030080018000，source_event_time=16:00:18；沪市原始timeStamp=84509，receiveTimestamp日期为20261030，source_event_time=16:45:09。两种vendor来源均比原始事件钟多8小时；06-30的OFFICIAL_MDDATE_MDTIME无需偏移。按追加授权走时间字段修正，不查询trade，不运行不适用的混源等价检查。
 

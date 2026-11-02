@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 import pytest
-from verify_factor_candidates_gap import opening_audit,scalar_checks,scalar_z,missing_and_correlations,causal_inputs
+from verify_factor_candidates_gap import opening_audit,scalar_checks,scalar_z,missing_and_correlations,causal_inputs,auction_sample
 from algobench.factor_candidates_gap import calculate_gaps
 
 
@@ -43,3 +43,16 @@ def test_future_perturbation_panel_contains_actual_signed_daily_values(monkeypat
     panel=causal_inputs(pool,tmp_path)
     assert panel.loc[0,['close','high','low','l1_volume','total_turnover','num_trades']].tolist()==[10.,11.,9.,100.,1000.,5.]
     assert pd.isna(panel.loc[1,'l1_volume']) and not panel.loc[1,'open_valid']
+
+
+def test_auction_only_sample_uses_unchanged_cumulative_volume_before_continuous_trading(monkeypatch,tmp_path):
+    import argparse
+    import verify_factor_candidates_gap as verify
+    monkeypatch.setattr(verify.acquire,'initialize_clocks',lambda root:None)
+    def fetch(day,codes,start,end,**kw):
+        assert (start,end)==('09:25:00','09:30:00') and codes==['000001']
+        return pd.DataFrame(dict(code=codes,snapshot_volume=[100.],snapshot_num_trades=[3.],snapshot_open=[10.])),dict(query_count=1)
+    monkeypatch.setattr(verify.acquire,'fetch_window',fetch)
+    frame=pd.DataFrame(dict(date=['2026-10-30'],code=['000001'],open_valid=[True],snapshot_volume=[100.],snapshot_num_trades=[8.],snapshot_open=[10.],l1_volume=[100.]))
+    key,proof=auction_sample(frame,argparse.Namespace(root=tmp_path,control=tmp_path))
+    assert key==('2026-10-30','000001') and proof['whole_day_auction']

@@ -100,18 +100,20 @@ def selector_checks(frame,samples):
 
 def auction_sample(frame,args):
     acquire.initialize_clocks(args.root);acquire._ROOT=args.root;acquire._PROGRESS_ROOT=args.control
-    evidence=[]
-    for day in ['2026-10-30','2026-06-30']:
-        pool=frame.loc[frame.date.eq(day)]
-        last,stats=acquire.fetch_window(day,sorted(pool.code),'09:24:55','09:25:15',initial_width=512)
-        merged=pool.merge(last[['code','snapshot_volume','snapshot_num_trades','snapshot_open']],on='code',suffixes=('_0935','_auction'),how='inner')
-        same=merged.loc[merged.open_valid & merged.snapshot_volume_auction.gt(0)&merged.snapshot_volume_auction.eq(merged.snapshot_volume_0935)&merged.snapshot_num_trades_auction.eq(merged.snapshot_num_trades_0935)]
-        daily_only=same.loc[same.l1_volume.eq(same.snapshot_volume_auction)]
-        if len(daily_only):same=daily_only
-        evidence.append(dict(date=day,stats=stats,candidates=len(same),whole_day_auction_candidates=len(daily_only)))
-        if len(same):
-            row=same.iloc[0]
-            return (day,row.code),dict(selected=records(same.iloc[:1])[0],queries=evidence,proof='positive auction cumulative volume/count equals the final pre-09:35 state')
+    candidates=frame.loc[frame.open_valid&frame.snapshot_volume.gt(0)].copy()
+    candidates['whole_day']=candidates.l1_volume.eq(candidates.snapshot_volume)
+    candidates=candidates.sort_values(['whole_day','snapshot_num_trades','date','code'],ascending=[False,True,True,True],na_position='last').head(64)
+    evidence=dict(queries=[],window=['09:25:00','09:30:00'],purpose='acceptance sample selection only; daily volume does not gate features')
+    for row in candidates.itertuples(index=False):
+        last,stats=acquire.fetch_window(row.date,[row.code],'09:25:00','09:30:00',initial_width=1)
+        evidence['queries'].append(dict(date=row.date,code=row.code,stats=stats,auction_state=records(last)))
+        if len(last) and last.snapshot_volume.iloc[0]>0 and last.snapshot_volume.iloc[0]==row.snapshot_volume and np.isclose(last.snapshot_open.iloc[0],row.snapshot_open,rtol=0,atol=1e-9):
+            evidence.update(selected=records(frame.loc[frame.date.eq(row.date)&frame.code.eq(row.code)])[0],
+                whole_day_auction=bool(row.whole_day),proof='positive pre-09:30 cumulative volume equals the final pre-09:35 volume; opening prices agree')
+            durable_json(args.root/'auction-sample.json',evidence)
+            return (row.date,row.code),evidence
+        if len(evidence['queries'])%16==0:durable_json(args.root/'auction-sample.json',evidence)
+    durable_json(args.root/'auction-sample.json',evidence)
     raise ValueError('auction-only acceptance sample not established')
 
 
