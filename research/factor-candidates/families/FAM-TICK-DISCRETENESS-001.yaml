@@ -54,29 +54,26 @@ availability:
   - T-1收盘价
   - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
 data:
-- source: Doris 日线、分红送转/除权参考；最小报价单位由当时有效交易所规则派生，证券日期映射待建立
+- source: Doris l1.daily_bar及当时已知公司行动参考
   fields:
   - close
-  - 有效参考前收
-  - minimum_tick
-  - 规则生效日期
+  - prev_close
+  - 当日有效参考前收
   frequency: 1d/reference
-  history_from: 日线与规则共同可得期；拟覆盖2024-01-02起
-  coverage: stock
+  history_from: 日线最早2000年；拟研究2024-01-02起；公司行动参考覆盖以实际签收为准
+  coverage: 沪深A股
   point_in_time: true
-  status: to_check
-  note: 主量不建立单独tick规则版本表；0.01元及2024-01以来是否变化的官方原文由B4核对，未核前保持to_check。 （P1a 审核修改，用户 2026-11-02 确认）
-- source: 交易规则/公司证券参考表
+  status: per_inventory_1027
+  note: B4不查询数据库；只删除主量不需要的tick版本映射依赖。前收、除权参考及其PIT仍按现有L1合同验收。 （P1a 审核修改，用户 2026-11-02 确认）
+- source: 沪深交易所交易规则：2023及2026修订版第3.3.11条
   fields:
-  - tick_size
+  - A股申报价格最小变动单位=0.01元人民币
   frequency: reference
-  coverage: stock
+  history_from: 2024-01起适用2023版；2026-07-06起适用2026版，两版该数值相同
+  coverage: 沪深A股通用申报价格单位
   point_in_time: true
-  history_from: 日线与规则共同可得期；拟覆盖2024-01-02起
-  status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
-    本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。
+  status: verified
+  note: Round6 B4按官方原文核对，主量100/有效参考前收；不新建tick规则版本表。详见round6-checks的4个官方原文链接。 （P1a 审核修改，用户 2026-11-02 确认）
 computed_forms:
 - raw
 - cs_rank
@@ -138,6 +135,30 @@ sources:
   date: '2026-11-02'
   title: P1a原始提案
   note: 报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+- type: official
+  institution: 上海证券交易所
+  title: 上海证券交易所交易规则（2023年修订）
+  url: https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx
+  note: 第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）
+  checked: 'yes'
+- type: official
+  institution: 上海证券交易所
+  title: 上海证券交易所交易规则（2026年修订）
+  url: https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/10816482/files/e3a3b98e36894edca77841837936e006.docx
+  note: 第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）
+  checked: 'yes'
+- type: official
+  institution: 深圳证券交易所
+  title: 深圳证券交易所交易规则（2023年修订）
+  url: https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020230217564423808793.pdf
+  note: 第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）
+  checked: 'yes'
+- type: official
+  institution: 深圳证券交易所
+  title: 深圳证券交易所交易规则（2026年修订）
+  url: https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf
+  note: 第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）
   checked: 'yes'
 review:
 - round: p1a

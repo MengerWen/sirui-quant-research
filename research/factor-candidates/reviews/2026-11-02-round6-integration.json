@@ -2065,7 +2065,7 @@
             "coverage": "沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收",
             "point_in_time": true,
             "status": "to_check",
-            "note": "只读服务器已有分钟线，不新下载。B2比较每市场2股×2日的09:31及15:00两端，未得到结论前不标verified。 （P1a 审核修改，用户 2026-11-02 确认）"
+            "note": "Round6 B2核对样本为2026-06-29/30的000001、000002、600000、600519：首根09:31成交量有7/8例不符合两种待验归属公式，分钟成本分布合同未签收。保持分钟主定义/C1，不退回逐笔；不改09:35研究截止，等待审核。 （P1a 审核修改，用户 2026-11-02 确认）"
           },
           {
             "source": "公司复权因子、分红送转与交易日历",
@@ -2417,10 +2417,10 @@
             ],
             "frequency": "1m",
             "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
-            "coverage": "沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收",
+            "coverage": "沪深A股；本轮签收范围仅2026-06-29/30 × 000001、000002、600000、600519的核对样本",
             "point_in_time": true,
-            "status": "to_check",
-            "note": "只读服务器已有分钟线，不新下载。B2比较每市场2股×2日的09:31及15:00两端，未得到结论前不标verified。 （P1a 审核修改，用户 2026-11-02 确认）"
+            "status": "verified",
+            "note": "Round6 B2：核对样本15:00量8/8等于收盘竞价量；分钟额与逐笔额差最大0.76元，支持供应商分钟额占全天分钟额的主量，不宣称逐笔精确等价。14:58有5例成交、14:59均零，09:31归属仍未签收，不扩大为TPLUSONE成本分布或全历史验收。 （P1a 审核修改，用户 2026-11-02 确认）"
           },
           {
             "source": "公司交易状态、交易日历与按日期维护的交易所规则",
@@ -3019,31 +3019,30 @@
         },
         "data": [
           {
-            "source": "Doris 日线、分红送转/除权参考；最小报价单位由当时有效交易所规则派生，证券日期映射待建立",
+            "source": "Doris l1.daily_bar及当时已知公司行动参考",
             "fields": [
               "close",
-              "有效参考前收",
-              "minimum_tick",
-              "规则生效日期"
+              "prev_close",
+              "当日有效参考前收"
             ],
             "frequency": "1d/reference",
-            "history_from": "日线与规则共同可得期；拟覆盖2024-01-02起",
-            "coverage": "stock",
+            "history_from": "日线最早2000年；拟研究2024-01-02起；公司行动参考覆盖以实际签收为准",
+            "coverage": "沪深A股",
             "point_in_time": true,
-            "status": "to_check",
-            "note": "主量不建立单独tick规则版本表；0.01元及2024-01以来是否变化的官方原文由B4核对，未核前保持to_check。 （P1a 审核修改，用户 2026-11-02 确认）"
+            "status": "per_inventory_1027",
+            "note": "B4不查询数据库；只删除主量不需要的tick版本映射依赖。前收、除权参考及其PIT仍按现有L1合同验收。 （P1a 审核修改，用户 2026-11-02 确认）"
           },
           {
-            "source": "交易规则/公司证券参考表",
+            "source": "沪深交易所交易规则：2023及2026修订版第3.3.11条",
             "fields": [
-              "tick_size"
+              "A股申报价格最小变动单位=0.01元人民币"
             ],
             "frequency": "reference",
-            "coverage": "stock",
+            "history_from": "2024-01起适用2023版；2026-07-06起适用2026版，两版该数值相同",
+            "coverage": "沪深A股通用申报价格单位",
             "point_in_time": true,
-            "history_from": "日线与规则共同可得期；拟覆盖2024-01-02起",
-            "status": "to_check",
-            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。"
+            "status": "verified",
+            "note": "Round6 B4按官方原文核对，主量100/有效参考前收；不新建tick规则版本表。详见round6-checks的4个官方原文链接。 （P1a 审核修改，用户 2026-11-02 确认）"
           }
         ],
         "computed_forms": [
@@ -3101,6 +3100,38 @@
             "date": "2026-11-02",
             "title": "P1a原始提案",
             "note": "报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2023年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/10816482/files/e3a3b98e36894edca77841837936e006.docx",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "深圳证券交易所",
+            "title": "深圳证券交易所交易规则（2023年修订）",
+            "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020230217564423808793.pdf",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "深圳证券交易所",
+            "title": "深圳证券交易所交易规则（2026年修订）",
+            "url": "https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
             "checked": "yes"
           }
         ],
@@ -4951,7 +4982,7 @@
         "scope": "stock",
         "logic": {
           "mechanism": "收盘撮合后的可见买卖挂单可能反映未满足的需求，其中部分任务可能延后至下一交易日；公开快照只给最后可见残余，不能识别账户母单身份或保证它是最终未成交量。 （P1a 审核修改，用户 2026-11-02 确认）",
-          "observation": "主量为T−1 15:00撮合后快照上的最后可见残余：(bid_qty_1−ask_qty_1)÷收盘竞价成交量，买正卖负。取撮合后且最新价等于收盘价、累计成交量等于全天成交量、买卖价不交叉的最后可见快照；具体帧和字段按B3核对，不能确认时缺失。封涨停/跌停股票用同一字段表达对应边界队列，不另造族。分母非正或字段缺失时缺失。不称最终残余；订单生命周期重建的最终残余另留第4批C3候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "observation": "主量为T−1 15:00撮合后快照上的最后可见残余：(bid_qty_1−ask_qty_1)÷收盘竞价成交量，买正卖负。在[15:00:00,15:05:00)核对窗口内，取最新价按人民币整数分钱等于收盘价、累计成交量等于全天成交量、买卖价不交叉（允许一侧无报价）的最后可见快照；不能确认时缺失。封涨停/跌停股票用同一字段表达边界队列，不另造族。分母非正或字段缺失时缺失。不称最终残余；订单生命周期重建另留第4批C3候选。 （P1a 审核修改，用户 2026-11-02 确认）",
           "prediction": "报告b（FAM-CLOSEAUC-RESID-002）：\n正的买方残余越大，下一交易日09:35后收益越偏正；卖方残余越大则越偏负， 尤其当今日算法方向与残余方向一致时。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\n前日涨停买队列越大，今天后续收益越偏正；跌停卖队列越大，今天后续收益越偏负。 如果今日算法方向与昨日队列相同，Q1解释进一步增强。\n",
           "horizon": "报告b（FAM-CLOSEAUC-RESID-002）：\n10分钟到上午；大型跨日执行可延续至收盘。\n\n报告b（FAM-LIMIT-QUEUE-002）：\n开盘10分钟最直接，也可能持续到上午。",
           "link_to_algo": "报告b（FAM-CLOSEAUC-RESID-002）：\nQ1：直接代理昨日未完成、今天可能续做的需求；Q3：跨日续做更像执行任务， 但是否知情仍需结合今日价格留存和公告信息。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\nQ1：受涨跌停截断而未成交的剩余需求； Q2：昨日价格空间已耗尽，今天重新获得价格空间后这批需求可重新推动价格。\n",
@@ -4982,10 +5013,10 @@
             ],
             "frequency": "snapshot",
             "history_from": "2020-01-02（数据清单起点；收盘阶段历史合同未全验收）",
-            "coverage": "沪深A股；B3核对样本另记",
+            "coverage": "核对样本：2023-12-29深市000001、000016；2026-06-25沪市600000、600180；仅所列最后可见末帧",
             "point_in_time": true,
-            "status": "to_check",
-            "note": "已有两市15:00及以后快照入口证据，撮合后状态和最终帧需B3确认；只称最后可见。 （P1a 审核修改，用户 2026-11-02 确认）"
+            "status": "verified",
+            "note": "Round6 B3已核对所列末帧：最新价按整数分钱等于日线收盘，累计成交量等于日量，盘口不交叉或一侧无报价；000016涨停买队列12,445,500股，600180跌停卖队列9,546,384股。最新可见时刻分别15:04:27/15:04:30/15:04:58/15:04:32；不是最终竞价剩余量或完整历史签收。 （P1a 审核修改，用户 2026-11-02 确认）"
           },
           {
             "source": "Doris l2.trade及l1日线",
@@ -5505,9 +5536,1247 @@
       "id": "FAM-PREV-LIMIT-001",
       "field": "computed_forms_note",
       "after": "\nP1a 补充，变体候选：FAM-LIMIT-BREAK-001；前日触及真实涨跌停但收盘未封住，以及触后距离、打开时刻/次数的历史状态。 等该族下一次登记变体时处理，排在已冻结1a、1b之后；本轮不改既有variants或预注册。 （P1a 审核修改，用户 2026-11-02 确认）"
+    },
+    {
+      "stage": "B",
+      "id": "FAM-TPLUSONE-GAINMASS-001",
+      "before": {
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "dimension_id": "DIM-TPLUSONE-INVENTORY",
+        "name": "昨日成交成本的获利兑现压力代理",
+        "route": "A",
+        "a_question": [
+          "Q2",
+          "Q4"
+        ],
+        "role": "predictor",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n推测：前一日新买入的股份今天取得出售资格。如果部分持有人以昨日买入成本为参照、倾向先实现盈利，那么昨天成交成本落在今日价格以下且浮盈较大的股份，会构成今日算法买单的潜在对手方供给。该假说依赖出售意愿，T+1规则本身不保证持有人卖出。\n\n报告b（FAM-T1-PROFITINV-001）：\nT-1买入者到T日才首次获得卖出权。若大量T-1成交对应的买入成本低于T日09:35现价， 这批新近获得卖出资格的库存处于浮盈状态，更容易向买方算法母单提供弹性供给； 若主要处于浮亏，则即时获利了结动机较弱。\n",
+          "observation": "用T−1全天1分钟线的volume及均价（total_turnover÷volume）近似昨日成交成本分布，每日240个分钟价位，成交量为0的分钟不形成成本权重。只用T日09:35前已知且已生效的公司行动同时调整昨日价格及股数。以T日已完成分钟线取得的最后有效价格为当前价，最晚标为09:35，保留原定义事件时刻早于09:35:00且距截止不超过60秒的新鲜度；无有效当前价格时缺失。对各分钟成本价计算max(当前价÷成本价−1,0)，按该分钟单边成交股数加权后除以T−1总成交股数。它是昨日公开成交分布的正浮盈代理，不是账户真实剩余持仓或卖出意愿；缺完整分钟、公司行动或正分母时缺失。分钟线是否包含开收盘竞价以B2核对为准，不重复加入竞价成交。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "在昨日总换手、隔夜跳空、当前价格位置和开盘算法方向可比时，主量越高，潜在获利兑现意愿越强，09:35后收益越低；同样的算法净买入更难持续推升价格。主量低只表示此条获利兑现机制弱，不等于必然上涨；亏损持有人可能止损，不预设其必然惜售。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "horizon": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n预计主要在09:35至11:29释放；10分钟可能先体现，至收盘可继续兑现；不凭此预测数日后的收益。\n\n报告b（FAM-T1-PROFITINV-001）：\n上午最强，若库存释放缓慢可延续到收盘。",
+          "link_to_algo": "报告a（FAM-TPLUSONE-GAINMASS-001）：\nQ2：在相同算法买入需求下，昨日新取得出售资格的持有人若有较高获利兑现意愿，则新增对侧供给减小买单的后续价格推动。本量独立入模，不与算法分数预先相乘。该方向对买方延续尤其直接，不能据此把所有算法买卖两侧的强弱都写成同一符号。\n\n报告b（FAM-T1-PROFITINV-001）：\nQ2：改变剩余买方母单能推多远；Q4：大量新释放的盈利库存是买方算法信号容易被供给吸收的状态。\n",
+          "falsifier": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n在昨日收益/总换手、隔夜跳空及当前价位可比的样本中，高值股票09:35后没有更强的卖出供给，或新增卖出供给没有对应更低的后续收益，则“正浮盈通过解锁后的卖出意愿形成阻力”这条链条不成立。若关联全部发生在09:35前、之后不再发生，则它也不适用于本研究的持有窗口。\n\n报告b（FAM-T1-PROFITINV-001）：\n在相同T-1换手和T-1收益下，按成交成本分布估计的浮盈库存完全不改变早盘卖出流量、 买方算法冲击或后续收益。\n"
+        },
+        "direction": {
+          "target": "return",
+          "sign": "negative",
+          "note": "P1a审核2.2采用有方向的一方作为事后诊断。 报告a：在昨日总换手、隔夜跳空、当前价格位置和开盘算法方向可比时，主量越高，潜在获利兑现意愿越强，09:35后收益越低；同样的算法净买入更难持续推升价格。主量低只表示此条获利兑现机制弱，不等于必然上涨；亏损持有人可能止损，不预设其必然惜售。 报告b：浮盈可卖库存代理越高，买方算法单面对的潜在卖方供给越多，后续买入信号越弱； 对卖方算法流则相反方向的库存作用由模型交互学习。\n；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1全天已完成1分钟线volume、total_turnover；T日最晚标为09:35且满足原60秒新鲜度的已完成分钟价格；当时已知且生效的公司行动，全部事件时刻早于09:35:00。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+            "fields": [
+              "volume",
+              "total_turnover",
+              "close"
+            ],
+            "frequency": "1m",
+            "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+            "coverage": "沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "只读服务器已有分钟线，不新下载。B2比较每市场2股×2日的09:31及15:00两端，未得到结论前不标verified。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "公司复权因子、分红送转与交易日历",
+            "fields": [
+              "生效日",
+              "截至决策已知的价格及股数调整项",
+              "交易日"
+            ],
+            "frequency": "日度或事件",
+            "history_from": "参考表起点未认证",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+          },
+          {
+            "source": "公司股本",
+            "fields": [
+              "流通股本"
+            ],
+            "frequency": "reference/daily",
+            "coverage": "stock",
+            "point_in_time": true,
+            "history_from": "2020-01-02（清单起点，不等于全历史已签收）",
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n报告b：无账户持仓、买入者身份和真实可售库存；该族明确定位为库存成本分布代理。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "cs_rank",
+          "industry_relative",
+          "ts_zscore_own_history",
+          "ratio_to_float_cap"
+        ],
+        "overlap": {
+          "nearest_existing": "f92_algo_trade_direction_price_change_alignment、f110_taker_buy_pressure、f111_taker_sell_pressure；f111_taker_sell_pressure；f133_directional_taker_net",
+          "nearest_family": "FAM-ACTIVITY-ATTENTION-001、FAM-GAP-STATE-001、FAM-PREV-PATH-001；FAM-ACTIVITY-ATTENTION-001",
+          "note": "报告a：旧列量当日算法事件与成交方向，不记录昨日成本分布。已有族分别记录昨日总活跃度、隔夜跳空及历史价格路径。本族新增的是昨日每个价位的成交量及正浮盈分布；不能把它退化为“昨日收益乘换手”或“当前价减昨日VWAP”，否则分布信息消失且更接近已有族的交互。\n报告b：ACTIVITY-ATTENTION只看T-1总换手异常；本族使用T-1成交价格分布相对今日09:35价格， 识别“今天刚变成可卖且已经盈利”的库存子集，因此不是换手率换分母。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C1",
+        "download_estimate": "主量复用既有米筐全期分钟线，无新增下载；全天逐笔只作第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "id": "SSE-2026",
+            "type": "rule",
+            "author": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "2026-07-06生效；交收前不得卖出及回转交易例外为制度背景，历史样本必须使用当时版本。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "id": "ODEAN-1998",
+            "type": "paper",
+            "author": "Terrance Odean",
+            "year": 1998,
+            "title": "Are Investors Reluctant to Realize Their Losses?",
+            "venue": "The Journal of Finance, 53(5), 1775-1798",
+            "doi": "10.1111/0022-1082.00072",
+            "url": "https://faculty.haas.berkeley.edu/odean/papers/disposition/disposit.pdf",
+            "note": "美国折扣券商10000账户，1987—1993年账户交易记录、按账户-股票-日聚合；支持获利实现倾向的行为背景，不是中国T+1或09:35后收益的实证。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "hypothesis",
+            "note": "将昨日公开成交成本分布映射为A股09:35后获利卖压及负向收益，是推测。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "paper",
+            "author": "Qiao, Kenan; Dam, Lammertjan",
+            "year": 2020,
+            "title": "The overnight return puzzle and the ‘T+1’ trading rule in Chinese stock markets",
+            "journal": "Journal of Financial Markets 50",
+            "doi": "10.1016/j.finmar.2020.100534",
+            "market_sample_frequency": "中国A股，日频隔夜收益",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Guo, Ming; Li, Zhan; Tu, Zhiyong",
+            "year": 2012,
+            "title": "A unique ‘T+1 trading rule’ in China: Theory and evidence",
+            "journal": "Journal of Banking & Finance 36(2):575-583",
+            "doi": "10.1016/j.jbankfin.2011.09.002",
+            "market_sample_frequency": "中国B股制度变化；日频/制度证据",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Huang, Jing-Zhi; Huang, Zhijian; Li, Zhuo; Wen, Fenghua",
+            "year": 2026,
+            "title": "Selling at the Opening: The ‘T+1’ Rule, Short-term Speculation, and Stock Returns",
+            "journal": "Journal of Empirical Finance, article 101784, in press",
+            "doi": "10.1016/j.jempfin.2026.101784",
+            "market_sample_frequency": "中国股票；以次日开盘作为短线投机者首次卖出机会",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "inference",
+            "note": "用T-1逐笔成交价格分布恢复‘新库存成本分布’仍只是代理，因为无法识别买卖账户和原有底仓。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-TPLUSONE-GAINMASS-001；报告b：FAM-T1-PROFITINV-001；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "computed_forms_note": "变体候选，第2批登记：b获利成交量占总量/流通股本，浮盈幅度权重等同族形式；变体候选，第4批登记：全天逐笔成本分布精细版，需要更细价位时再核，不作为分钟线主量依赖。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：形式依据见原报告及本轮前后对照。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.2、4.1：predictor/return/negative；用分钟量和均价近似昨日成本分布，C1，逐笔留候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "after": {
+        "family_id": "FAM-TPLUSONE-GAINMASS-001",
+        "dimension_id": "DIM-TPLUSONE-INVENTORY",
+        "name": "昨日成交成本的获利兑现压力代理",
+        "route": "A",
+        "a_question": [
+          "Q2",
+          "Q4"
+        ],
+        "role": "predictor",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n推测：前一日新买入的股份今天取得出售资格。如果部分持有人以昨日买入成本为参照、倾向先实现盈利，那么昨天成交成本落在今日价格以下且浮盈较大的股份，会构成今日算法买单的潜在对手方供给。该假说依赖出售意愿，T+1规则本身不保证持有人卖出。\n\n报告b（FAM-T1-PROFITINV-001）：\nT-1买入者到T日才首次获得卖出权。若大量T-1成交对应的买入成本低于T日09:35现价， 这批新近获得卖出资格的库存处于浮盈状态，更容易向买方算法母单提供弹性供给； 若主要处于浮亏，则即时获利了结动机较弱。\n",
+          "observation": "用T−1全天1分钟线的volume及均价（total_turnover÷volume）近似昨日成交成本分布，每日240个分钟价位，成交量为0的分钟不形成成本权重。只用T日09:35前已知且已生效的公司行动同时调整昨日价格及股数。以T日已完成分钟线取得的最后有效价格为当前价，最晚标为09:35，保留原定义事件时刻早于09:35:00且距截止不超过60秒的新鲜度；无有效当前价格时缺失。对各分钟成本价计算max(当前价÷成本价−1,0)，按该分钟单边成交股数加权后除以T−1总成交股数。它是昨日公开成交分布的正浮盈代理，不是账户真实剩余持仓或卖出意愿；缺完整分钟、公司行动或正分母时缺失。分钟线是否包含开收盘竞价以B2核对为准，不重复加入竞价成交。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "在昨日总换手、隔夜跳空、当前价格位置和开盘算法方向可比时，主量越高，潜在获利兑现意愿越强，09:35后收益越低；同样的算法净买入更难持续推升价格。主量低只表示此条获利兑现机制弱，不等于必然上涨；亏损持有人可能止损，不预设其必然惜售。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "horizon": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n预计主要在09:35至11:29释放；10分钟可能先体现，至收盘可继续兑现；不凭此预测数日后的收益。\n\n报告b（FAM-T1-PROFITINV-001）：\n上午最强，若库存释放缓慢可延续到收盘。",
+          "link_to_algo": "报告a（FAM-TPLUSONE-GAINMASS-001）：\nQ2：在相同算法买入需求下，昨日新取得出售资格的持有人若有较高获利兑现意愿，则新增对侧供给减小买单的后续价格推动。本量独立入模，不与算法分数预先相乘。该方向对买方延续尤其直接，不能据此把所有算法买卖两侧的强弱都写成同一符号。\n\n报告b（FAM-T1-PROFITINV-001）：\nQ2：改变剩余买方母单能推多远；Q4：大量新释放的盈利库存是买方算法信号容易被供给吸收的状态。\n",
+          "falsifier": "报告a（FAM-TPLUSONE-GAINMASS-001）：\n在昨日收益/总换手、隔夜跳空及当前价位可比的样本中，高值股票09:35后没有更强的卖出供给，或新增卖出供给没有对应更低的后续收益，则“正浮盈通过解锁后的卖出意愿形成阻力”这条链条不成立。若关联全部发生在09:35前、之后不再发生，则它也不适用于本研究的持有窗口。\n\n报告b（FAM-T1-PROFITINV-001）：\n在相同T-1换手和T-1收益下，按成交成本分布估计的浮盈库存完全不改变早盘卖出流量、 买方算法冲击或后续收益。\n"
+        },
+        "direction": {
+          "target": "return",
+          "sign": "negative",
+          "note": "P1a审核2.2采用有方向的一方作为事后诊断。 报告a：在昨日总换手、隔夜跳空、当前价格位置和开盘算法方向可比时，主量越高，潜在获利兑现意愿越强，09:35后收益越低；同样的算法净买入更难持续推升价格。主量低只表示此条获利兑现机制弱，不等于必然上涨；亏损持有人可能止损，不预设其必然惜售。 报告b：浮盈可卖库存代理越高，买方算法单面对的潜在卖方供给越多，后续买入信号越弱； 对卖方算法流则相反方向的库存作用由模型交互学习。\n；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1全天已完成1分钟线volume、total_turnover；T日最晚标为09:35且满足原60秒新鲜度的已完成分钟价格；当时已知且生效的公司行动，全部事件时刻早于09:35:00。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+            "fields": [
+              "volume",
+              "total_turnover",
+              "close"
+            ],
+            "frequency": "1m",
+            "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+            "coverage": "沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "Round6 B2核对样本为2026-06-29/30的000001、000002、600000、600519：首根09:31成交量有7/8例不符合两种待验归属公式，分钟成本分布合同未签收。保持分钟主定义/C1，不退回逐笔；不改09:35研究截止，等待审核。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "公司复权因子、分红送转与交易日历",
+            "fields": [
+              "生效日",
+              "截至决策已知的价格及股数调整项",
+              "交易日"
+            ],
+            "frequency": "日度或事件",
+            "history_from": "参考表起点未认证",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+          },
+          {
+            "source": "公司股本",
+            "fields": [
+              "流通股本"
+            ],
+            "frequency": "reference/daily",
+            "coverage": "stock",
+            "point_in_time": true,
+            "history_from": "2020-01-02（清单起点，不等于全历史已签收）",
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n报告b：无账户持仓、买入者身份和真实可售库存；该族明确定位为库存成本分布代理。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "cs_rank",
+          "industry_relative",
+          "ts_zscore_own_history",
+          "ratio_to_float_cap"
+        ],
+        "overlap": {
+          "nearest_existing": "f92_algo_trade_direction_price_change_alignment、f110_taker_buy_pressure、f111_taker_sell_pressure；f111_taker_sell_pressure；f133_directional_taker_net",
+          "nearest_family": "FAM-ACTIVITY-ATTENTION-001、FAM-GAP-STATE-001、FAM-PREV-PATH-001；FAM-ACTIVITY-ATTENTION-001",
+          "note": "报告a：旧列量当日算法事件与成交方向，不记录昨日成本分布。已有族分别记录昨日总活跃度、隔夜跳空及历史价格路径。本族新增的是昨日每个价位的成交量及正浮盈分布；不能把它退化为“昨日收益乘换手”或“当前价减昨日VWAP”，否则分布信息消失且更接近已有族的交互。\n报告b：ACTIVITY-ATTENTION只看T-1总换手异常；本族使用T-1成交价格分布相对今日09:35价格， 识别“今天刚变成可卖且已经盈利”的库存子集，因此不是换手率换分母。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C1",
+        "download_estimate": "主量复用既有米筐全期分钟线，无新增下载；全天逐笔只作第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "id": "SSE-2026",
+            "type": "rule",
+            "author": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "2026-07-06生效；交收前不得卖出及回转交易例外为制度背景，历史样本必须使用当时版本。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "id": "ODEAN-1998",
+            "type": "paper",
+            "author": "Terrance Odean",
+            "year": 1998,
+            "title": "Are Investors Reluctant to Realize Their Losses?",
+            "venue": "The Journal of Finance, 53(5), 1775-1798",
+            "doi": "10.1111/0022-1082.00072",
+            "url": "https://faculty.haas.berkeley.edu/odean/papers/disposition/disposit.pdf",
+            "note": "美国折扣券商10000账户，1987—1993年账户交易记录、按账户-股票-日聚合；支持获利实现倾向的行为背景，不是中国T+1或09:35后收益的实证。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "hypothesis",
+            "note": "将昨日公开成交成本分布映射为A股09:35后获利卖压及负向收益，是推测。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "paper",
+            "author": "Qiao, Kenan; Dam, Lammertjan",
+            "year": 2020,
+            "title": "The overnight return puzzle and the ‘T+1’ trading rule in Chinese stock markets",
+            "journal": "Journal of Financial Markets 50",
+            "doi": "10.1016/j.finmar.2020.100534",
+            "market_sample_frequency": "中国A股，日频隔夜收益",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Guo, Ming; Li, Zhan; Tu, Zhiyong",
+            "year": 2012,
+            "title": "A unique ‘T+1 trading rule’ in China: Theory and evidence",
+            "journal": "Journal of Banking & Finance 36(2):575-583",
+            "doi": "10.1016/j.jbankfin.2011.09.002",
+            "market_sample_frequency": "中国B股制度变化；日频/制度证据",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Huang, Jing-Zhi; Huang, Zhijian; Li, Zhuo; Wen, Fenghua",
+            "year": 2026,
+            "title": "Selling at the Opening: The ‘T+1’ Rule, Short-term Speculation, and Stock Returns",
+            "journal": "Journal of Empirical Finance, article 101784, in press",
+            "doi": "10.1016/j.jempfin.2026.101784",
+            "market_sample_frequency": "中国股票；以次日开盘作为短线投机者首次卖出机会",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "inference",
+            "note": "用T-1逐笔成交价格分布恢复‘新库存成本分布’仍只是代理，因为无法识别买卖账户和原有底仓。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-TPLUSONE-GAINMASS-001；报告b：FAM-T1-PROFITINV-001；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "computed_forms_note": "变体候选，第2批登记：b获利成交量占总量/流通股本，浮盈幅度权重等同族形式；变体候选，第4批登记：全天逐笔成本分布精细版，需要更细价位时再核，不作为分钟线主量依赖。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：形式依据见原报告及本轮前后对照。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.2、4.1：predictor/return/negative；用分钟量和均价近似昨日成本分布，C1，逐笔留候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "summary": "to_check：8例有7例09:31量既不等于连续第一分钟、也不等于竞价加连续第一分钟。保持分钟主定义/C1及reviewed，不改README或回退逐笔，不签收成本分布口径，差异交审核。"
+    },
+    {
+      "stage": "B",
+      "id": "FAM-CLOSE-CONCENTRATION-001",
+      "before": {
+        "family_id": "FAM-CLOSE-CONCENTRATION-001",
+        "dimension_id": "DIM-HIST-TRDSIZE",
+        "name": "收盘竞价成交集中度暴露",
+        "route": "A",
+        "a_question": [
+          "Q3",
+          "Q4"
+        ],
+        "role": "control",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n推测：以收盘价为执行或业绩基准的交易者更愿意把需求集中到末拍；该类证券的算法痕迹可能更多来自定时执行和基准对齐，而非全天持续的方向性信息。控制这种暴露，可检查算法单信号是否只在一类收盘交易高度集中的股票上成立。异常收盘量也可能来自信息交易，本量不识别投资者身份。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n被动基金、基准跟踪组合和必须按收盘价完成任务的流动性需求会集中使用收盘竞价。 若某股T-1收盘竞价成交占全天异常高，T-1收盘附近的价格和成交更可能包含基准执行需求， 今天早盘出现算法流时，应警惕它是跨日组合调仓或对昨日收盘需求的修正，而不是新公司信息。\n",
+          "observation": "主量为T−1标为15:00的1分钟线total_turnover，除以T−1全天240根1分钟线total_turnover合计。标为15:00的线是否仅含收盘竞价撮合、首根09:31是否含开盘竞价，先按B2对照逐笔成交；不把指示价或盘口量当成交额，不重复加开盘竞价。无收盘成交且完整数据能确认时为0；全天成交额非正、分钟缺失或阶段不能对齐时缺失。历史相对形式和ADV分母留作第2批变体候选；需要逐笔精确交易阶段时留第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "horizon": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n控制09:35至09:45、11:29和收盘三个标签上的执行时点/投资者构成暴露；不主张只有数日以上才出现的收益渠道。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n上午到收盘。",
+          "link_to_algo": "报告a（FAM-CLOSE-CONCENTRATION-001）：\nQ4：用于辨别算法信号跨“收盘成交集中”与“连续交易分散”两类执行环境的可迁移性；若算法痕迹对收盘基准执行的偏好有暴露，这种差异不能误称为母单知情程度。独立于已有前日末拍价格偏移入模，由树模型判断量、价及今日算法方向的组合。\n\n报告b（FAM-CLOSEAUC-PART-001）：\nQ3：识别可能的基准/流动性执行；Q4：标记前一日收盘形成机制异常的股票。\n",
+          "falsifier": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n若控制同等全天成交额后，本量并不对应更强的收盘成交集中性，说明阶段归属或分母定义有误；若不同集中度状态下算法信号的条件关系没有变化，则其作为Q4执行环境控制的解释力不足。即使本量与收益相关，也不能据此验证“被动基金身份”这个未被观测的解释。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n在控制T-1全天换手、T-1收益和收盘价格偏移后，收盘竞价参与占比对今日算法流的留存和反转没有任何区别。\n"
+        },
+        "direction": {
+          "target": "none",
+          "sign": "unknown",
+          "note": "P1a审核2.2采用unknown；原报告未给可诊断方向。 报告a：高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。 报告b：异常参与度越高，今天算法单的知情解释越弱，因此对算法信号做负向条件； 昨日方向是否在今天延续由已有FAM-PREV-CLOSE和今日算法方向交给树模型学习。\n；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1标为15:00的分钟成交额及同日全部分钟成交额；历史形式的基准仅用T−2及以前已完成同口径数据；交易阶段与股票交易状态按当时版本。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+            "fields": [
+              "volume",
+              "total_turnover"
+            ],
+            "frequency": "1m",
+            "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+            "coverage": "沪深A股；含退市/停牌语义按数据集合同，完整历史未在本轮验收",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "只读服务器已有分钟线，不新下载。B2比较每市场2股×2日的09:31及15:00两端，未得到结论前不标verified。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "公司交易状态、交易日历与按日期维护的交易所规则",
+            "fields": [
+              "交易阶段",
+              "停牌状态",
+              "规则生效日期"
+            ],
+            "frequency": "日度或事件",
+            "history_from": "参考表起点未认证",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "ratio_to_adv",
+          "cs_rank",
+          "industry_relative",
+          "vs_prior_window",
+          "ts_zscore_own_history",
+          "other"
+        ],
+        "computed_forms_note": "变体候选，第2批登记：收盘竞价额/ADV20、带末拍价格偏移方向的参与度、主占比相对历史的形式；变体候选，第4批登记：全天逐笔聚合版。主量仅为T−1标为15:00线的成交额/全天分钟线成交额。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：other指“收盘实际竞价成交额/该日竞价交易总成交额”。ratio_to_adv为同一末拍成交额除以截至T-2过去20个有效日的日均成交额，属于同族变体；vs_prior_window为主比例减过去20个有效日主比例中位数。历史标准化基准排除T-1本观测，不能把未认证收盘快照当必需输入。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "overlap": {
+          "nearest_existing": "f91_algo_trade_price_concentration、f54_algo_union_strength",
+          "nearest_family": "FAM-PREV-CLOSE-001、FAM-ACTIVITY-ATTENTION-001、FAM-ACTIVITY-GRAIN-001；FAM-ACTIVITY-GRAIN-001",
+          "note": "报告a：旧列是当日开盘算法成交价格集中/算法识别强度。本族是前日成交在收盘竞价时点的集中，新增“执行时点暴露”；不是FAM-PREV-CLOSE的末拍价格偏移，不是全日异常换手，也不是平均单笔成交规模。只用末拍总额而不控制全天活跃度时会混入ACTIVITY暴露，因此主量采用日内占比并保留已有活跃度控制。\n报告b：ACTIVITY-GRAIN测全日平均每笔成交金额；本族只测收盘集合竞价占全天交易的异常份额。 与FAM-PREV-CLOSE-001也不同：后者是价格偏移，本族是成交参与集中度。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C1",
+        "download_estimate": "复用米筐全期分钟线，不新增下载；逐笔版留第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "id": "CUSHING-MADHAVAN-2000",
+            "type": "paper",
+            "author": "David Cushing and Ananth Madhavan",
+            "year": 2000,
+            "title": "Stock returns and trading at the close",
+            "venue": "Journal of Financial Markets, 3(1), 45-67",
+            "doi": "10.1016/S1386-4181(99)00012-9",
+            "url": "https://www.sciencedirect.com/science/article/pii/S1386418199000129",
+            "note": "美国Russell 1000股票，1997—1998年逐笔成交和MOC失衡公告（摘要与数据节起止月份不一致，精确月份不确定）；只支持末盘交易可含共同流动性需求的机制背景，不把美股反转结论搬作本族A股日内方向。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "id": "SSE-2026",
+            "type": "rule",
+            "author": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "各日期收盘集合竞价、盘后固定价格交易须按当时有效条款分开；制度只规定阶段，不识别交易者身份。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "hypothesis",
+            "note": "收盘成交集中度作为次日算法识别环境/执行偏好的控制用途，是推测。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "paper",
+            "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+            "year": 2021,
+            "title": "Call auction, continuous trading and closing price formation",
+            "journal": "Quantitative Finance 21(6):1037-1065",
+            "doi": "10.1080/14697688.2020.1849782",
+            "market_sample_frequency": "沪深A股2017-2019，分钟/日内；上海2018年收盘竞价改革自然实验",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Kandel, Eugene; Rindi, Barbara; Bosetti, Luisella",
+            "year": 2012,
+            "title": "The effect of a closing call auction on market quality and trading strategies",
+            "journal": "Journal of Financial Intermediation 21(1):23-49",
+            "doi": "10.1016/j.jfi.2011.03.002",
+            "market_sample_frequency": "意大利/巴黎；日内，非A股",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-CLOSE-CONCENTRATION-001；报告b：FAM-CLOSEAUC-PART-001；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.2、4.1：control/none/unknown；主量为15:00分钟成交额占全天，C1，逐笔留候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "after": {
+        "family_id": "FAM-CLOSE-CONCENTRATION-001",
+        "dimension_id": "DIM-HIST-TRDSIZE",
+        "name": "收盘竞价成交集中度暴露",
+        "route": "A",
+        "a_question": [
+          "Q3",
+          "Q4"
+        ],
+        "role": "control",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n推测：以收盘价为执行或业绩基准的交易者更愿意把需求集中到末拍；该类证券的算法痕迹可能更多来自定时执行和基准对齐，而非全天持续的方向性信息。控制这种暴露，可检查算法单信号是否只在一类收盘交易高度集中的股票上成立。异常收盘量也可能来自信息交易，本量不识别投资者身份。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n被动基金、基准跟踪组合和必须按收盘价完成任务的流动性需求会集中使用收盘竞价。 若某股T-1收盘竞价成交占全天异常高，T-1收盘附近的价格和成交更可能包含基准执行需求， 今天早盘出现算法流时，应警惕它是跨日组合调仓或对昨日收盘需求的修正，而不是新公司信息。\n",
+          "observation": "主量为T−1标为15:00的1分钟线total_turnover，除以T−1全天240根1分钟线total_turnover合计。标为15:00的线是否仅含收盘竞价撮合、首根09:31是否含开盘竞价，先按B2对照逐笔成交；不把指示价或盘口量当成交额，不重复加开盘竞价。无收盘成交且完整数据能确认时为0；全天成交额非正、分钟缺失或阶段不能对齐时缺失。历史相对形式和ADV分母留作第2批变体候选；需要逐笔精确交易阶段时留第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "horizon": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n控制09:35至09:45、11:29和收盘三个标签上的执行时点/投资者构成暴露；不主张只有数日以上才出现的收益渠道。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n上午到收盘。",
+          "link_to_algo": "报告a（FAM-CLOSE-CONCENTRATION-001）：\nQ4：用于辨别算法信号跨“收盘成交集中”与“连续交易分散”两类执行环境的可迁移性；若算法痕迹对收盘基准执行的偏好有暴露，这种差异不能误称为母单知情程度。独立于已有前日末拍价格偏移入模，由树模型判断量、价及今日算法方向的组合。\n\n报告b（FAM-CLOSEAUC-PART-001）：\nQ3：识别可能的基准/流动性执行；Q4：标记前一日收盘形成机制异常的股票。\n",
+          "falsifier": "报告a（FAM-CLOSE-CONCENTRATION-001）：\n若控制同等全天成交额后，本量并不对应更强的收盘成交集中性，说明阶段归属或分母定义有误；若不同集中度状态下算法信号的条件关系没有变化，则其作为Q4执行环境控制的解释力不足。即使本量与收益相关，也不能据此验证“被动基金身份”这个未被观测的解释。\n\n报告b（FAM-CLOSEAUC-PART-001）：\n在控制T-1全天换手、T-1收益和收盘价格偏移后，收盘竞价参与占比对今日算法流的留存和反转没有任何区别。\n"
+        },
+        "direction": {
+          "target": "none",
+          "sign": "unknown",
+          "note": "P1a审核2.2采用unknown；原报告未给可诊断方向。 报告a：高值明确表示更强的末拍成交集中暴露，低值表示更多交易分布在连续交易阶段；不预设高值必然看涨、看跌或让算法信号增强。仅有无方向的匹配总量，无法区分买卖失衡、一次性完成与跨日继续执行，因此本族作为控制项，不赋予收益方向。 报告b：异常参与度越高，今天算法单的知情解释越弱，因此对算法信号做负向条件； 昨日方向是否在今天延续由已有FAM-PREV-CLOSE和今日算法方向交给树模型学习。\n；不把诊断方向作为入库或入模门槛。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1标为15:00的分钟成交额及同日全部分钟成交额；历史形式的基准仅用T−2及以前已完成同口径数据；交易阶段与股票交易状态按当时版本。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+            "fields": [
+              "volume",
+              "total_turnover"
+            ],
+            "frequency": "1m",
+            "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+            "coverage": "沪深A股；本轮签收范围仅2026-06-29/30 × 000001、000002、600000、600519的核对样本",
+            "point_in_time": true,
+            "status": "verified",
+            "note": "Round6 B2：核对样本15:00量8/8等于收盘竞价量；分钟额与逐笔额差最大0.76元，支持供应商分钟额占全天分钟额的主量，不宣称逐笔精确等价。14:58有5例成交、14:59均零，09:31归属仍未签收，不扩大为TPLUSONE成本分布或全历史验收。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "公司交易状态、交易日历与按日期维护的交易所规则",
+            "fields": [
+              "交易阶段",
+              "停牌状态",
+              "规则生效日期"
+            ],
+            "frequency": "日度或事件",
+            "history_from": "参考表起点未认证",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "ratio_to_adv",
+          "cs_rank",
+          "industry_relative",
+          "vs_prior_window",
+          "ts_zscore_own_history",
+          "other"
+        ],
+        "computed_forms_note": "变体候选，第2批登记：收盘竞价额/ADV20、带末拍价格偏移方向的参与度、主占比相对历史的形式；变体候选，第4批登记：全天逐笔聚合版。主量仅为T−1标为15:00线的成交额/全天分钟线成交额。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：other指“收盘实际竞价成交额/该日竞价交易总成交额”。ratio_to_adv为同一末拍成交额除以截至T-2过去20个有效日的日均成交额，属于同族变体；vs_prior_window为主比例减过去20个有效日主比例中位数。历史标准化基准排除T-1本观测，不能把未认证收盘快照当必需输入。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "overlap": {
+          "nearest_existing": "f91_algo_trade_price_concentration、f54_algo_union_strength",
+          "nearest_family": "FAM-PREV-CLOSE-001、FAM-ACTIVITY-ATTENTION-001、FAM-ACTIVITY-GRAIN-001；FAM-ACTIVITY-GRAIN-001",
+          "note": "报告a：旧列是当日开盘算法成交价格集中/算法识别强度。本族是前日成交在收盘竞价时点的集中，新增“执行时点暴露”；不是FAM-PREV-CLOSE的末拍价格偏移，不是全日异常换手，也不是平均单笔成交规模。只用末拍总额而不控制全天活跃度时会混入ACTIVITY暴露，因此主量采用日内占比并保留已有活跃度控制。\n报告b：ACTIVITY-GRAIN测全日平均每笔成交金额；本族只测收盘集合竞价占全天交易的异常份额。 与FAM-PREV-CLOSE-001也不同：后者是价格偏移，本族是成交参与集中度。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C1",
+        "download_estimate": "复用米筐全期分钟线，不新增下载；逐笔版留第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "id": "CUSHING-MADHAVAN-2000",
+            "type": "paper",
+            "author": "David Cushing and Ananth Madhavan",
+            "year": 2000,
+            "title": "Stock returns and trading at the close",
+            "venue": "Journal of Financial Markets, 3(1), 45-67",
+            "doi": "10.1016/S1386-4181(99)00012-9",
+            "url": "https://www.sciencedirect.com/science/article/pii/S1386418199000129",
+            "note": "美国Russell 1000股票，1997—1998年逐笔成交和MOC失衡公告（摘要与数据节起止月份不一致，精确月份不确定）；只支持末盘交易可含共同流动性需求的机制背景，不把美股反转结论搬作本族A股日内方向。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "id": "SSE-2026",
+            "type": "rule",
+            "author": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "各日期收盘集合竞价、盘后固定价格交易须按当时有效条款分开；制度只规定阶段，不识别交易者身份。\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "hypothesis",
+            "note": "收盘成交集中度作为次日算法识别环境/执行偏好的控制用途，是推测。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "paper",
+            "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+            "year": 2021,
+            "title": "Call auction, continuous trading and closing price formation",
+            "journal": "Quantitative Finance 21(6):1037-1065",
+            "doi": "10.1080/14697688.2020.1849782",
+            "market_sample_frequency": "沪深A股2017-2019，分钟/日内；上海2018年收盘竞价改革自然实验",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "paper",
+            "author": "Kandel, Eugene; Rindi, Barbara; Bosetti, Luisella",
+            "year": 2012,
+            "title": "The effect of a closing call auction on market quality and trading strategies",
+            "journal": "Journal of Financial Intermediation 21(1):23-49",
+            "doi": "10.1016/j.jfi.2011.03.002",
+            "market_sample_frequency": "意大利/巴黎；日内，非A股",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-CLOSE-CONCENTRATION-001；报告b：FAM-CLOSEAUC-PART-001；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.2、4.1：control/none/unknown；主量为15:00分钟成交额占全天，C1，逐笔留候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "summary": "verified仅核对样本：15:00量8/8与收盘撮合相等，金额最大差0.76元，支持以供应商分钟额构造CLOSE-CONCENTRATION；不声称逐笔金额精确相等。14:58有5例非零，14:59均零，原预期并非全部成立。"
+    },
+    {
+      "stage": "B",
+      "id": "FAM-CLOSEAUC-RESID-002",
+      "before": {
+        "family_id": "FAM-CLOSEAUC-RESID-002",
+        "dimension_id": "DIM-HIST-TRDSIZE",
+        "name": "前日收盘竞价最后可见残余 （P1a 审核修改，用户 2026-11-02 确认）",
+        "route": "A",
+        "a_question": [
+          "Q1",
+          "Q2",
+          "Q3"
+        ],
+        "role": "predictor",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "收盘撮合后的可见买卖挂单可能反映未满足的需求，其中部分任务可能延后至下一交易日；公开快照只给最后可见残余，不能识别账户母单身份或保证它是最终未成交量。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "observation": "主量为T−1 15:00撮合后快照上的最后可见残余：(bid_qty_1−ask_qty_1)÷收盘竞价成交量，买正卖负。取撮合后且最新价等于收盘价、累计成交量等于全天成交量、买卖价不交叉的最后可见快照；具体帧和字段按B3核对，不能确认时缺失。封涨停/跌停股票用同一字段表达对应边界队列，不另造族。分母非正或字段缺失时缺失。不称最终残余；订单生命周期重建的最终残余另留第4批C3候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "报告b（FAM-CLOSEAUC-RESID-002）：\n正的买方残余越大，下一交易日09:35后收益越偏正；卖方残余越大则越偏负， 尤其当今日算法方向与残余方向一致时。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\n前日涨停买队列越大，今天后续收益越偏正；跌停卖队列越大，今天后续收益越偏负。 如果今日算法方向与昨日队列相同，Q1解释进一步增强。\n",
+          "horizon": "报告b（FAM-CLOSEAUC-RESID-002）：\n10分钟到上午；大型跨日执行可延续至收盘。\n\n报告b（FAM-LIMIT-QUEUE-002）：\n开盘10分钟最直接，也可能持续到上午。",
+          "link_to_algo": "报告b（FAM-CLOSEAUC-RESID-002）：\nQ1：直接代理昨日未完成、今天可能续做的需求；Q3：跨日续做更像执行任务， 但是否知情仍需结合今日价格留存和公告信息。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\nQ1：受涨跌停截断而未成交的剩余需求； Q2：昨日价格空间已耗尽，今天重新获得价格空间后这批需求可重新推动价格。\n",
+          "falsifier": "在能确认撮合后可见盘口的样本中，可见残余方向既不对应次日开盘需求、算法方向或后续价格，或主要是撮合后普通报价而非跨日未满足需求，则该代理解释不获支持。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "direction": {
+          "target": "return",
+          "sign": "positive",
+          "note": "整合元数据沿用报告b；各报告的方向和用途保留如下，交审核，不以方向拆族：[{\"report\":\"b\",\"id\":\"FAM-CLOSEAUC-RESID-002\",\"route\":\"A\",\"role\":\"predictor\",\"target\":\"return\",\"sign\":\"positive\"},{\"report\":\"b\",\"id\":\"FAM-LIMIT-QUEUE-002\",\"route\":\"A\",\"role\":\"predictor\",\"target\":\"return\",\"sign\":\"positive\"}]"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1 15:00撮合后的最后可见官方快照、收盘竞价实际成交量和同日收盘价/全天成交量；只用前一日完成的数据。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "Doris l2.snapshot，官方快照",
+            "fields": [
+              "data_time",
+              "last_price",
+              "total_volume",
+              "bid_price_1",
+              "ask_price_1",
+              "bid_qty_1",
+              "ask_qty_1"
+            ],
+            "frequency": "snapshot",
+            "history_from": "2020-01-02（数据清单起点；收盘阶段历史合同未全验收）",
+            "coverage": "沪深A股；B3核对样本另记",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "已有两市15:00及以后快照入口证据，撮合后状态和最终帧需B3确认；只称最后可见。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "Doris l2.trade及l1日线",
+            "fields": [
+              "data_time",
+              "qty",
+              "price",
+              "close",
+              "volume"
+            ],
+            "frequency": "event/1d",
+            "history_from": "L2清单2020-01-02；日线最早2000年；共同覆盖按实际核对",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "per_inventory_1027",
+            "note": "收盘竞价成交量与收盘价/全天量仅用于分母和快照核对，非订单重建。 （P1a 审核修改，用户 2026-11-02 确认）"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "ratio_to_adv",
+          "ratio_to_float_cap",
+          "cs_rank",
+          "industry_relative",
+          "ts_zscore_own_history"
+        ],
+        "overlap": {
+          "nearest_existing": "f59_algo_queue_crowded",
+          "nearest_family": "FAM-PREV-CLOSE-001；FAM-PREV-LIMIT-001",
+          "note": "报告b：PREV-CLOSE测最终收盘价相对连续交易末价的价格压力；本族测未成交数量，是Q1而非价格偏移。\n报告b：f59是今天09:30–09:35算法事件附近的队列拥挤； PREV-LIMIT是昨天是否收板；本族是昨天价格被截断后的未成交排队数量。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C2",
+        "download_estimate": "无需新下载；复用Doris有界快照和收盘成交，最终残余重建另属第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "type": "paper",
+            "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+            "year": 2021,
+            "title": "Call auction, continuous trading and closing price formation",
+            "journal": "Quantitative Finance",
+            "doi": "10.1080/14697688.2020.1849782",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "inference",
+            "note": "收盘未成交残余跨日续做是执行逻辑推测，未找到账户级A股直接验证。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "checked": "no",
+            "note": "核对范围：未抽查或访问受限；不得作为唯一入库依据"
+          },
+          {
+            "type": "inference",
+            "note": "封板队列作为跨夜未满足需求代理符合限价机制，但其可持续性需本地数据证伪。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告b：FAM-CLOSEAUC-RESID-002；报告b：FAM-LIMIT-QUEUE-002；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "computed_forms_note": "变体候选，第3批登记：可见残余/ADV、流通股本以及封板子集（原FAM-LIMIT-QUEUE-002）的同族尺度；变体候选，第4批登记：按订单生命周期重建的最终残余，C3；主量为快照最后可见残余，C2。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告b：形式依据见原报告及本轮前后对照。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；3.5：改最后可见残余，买一量减卖一量除收盘竞价量，C2；最终残余重建留第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "after": {
+        "family_id": "FAM-CLOSEAUC-RESID-002",
+        "dimension_id": "DIM-HIST-TRDSIZE",
+        "name": "前日收盘竞价最后可见残余 （P1a 审核修改，用户 2026-11-02 确认）",
+        "route": "A",
+        "a_question": [
+          "Q1",
+          "Q2",
+          "Q3"
+        ],
+        "role": "predictor",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "收盘撮合后的可见买卖挂单可能反映未满足的需求，其中部分任务可能延后至下一交易日；公开快照只给最后可见残余，不能识别账户母单身份或保证它是最终未成交量。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "observation": "主量为T−1 15:00撮合后快照上的最后可见残余：(bid_qty_1−ask_qty_1)÷收盘竞价成交量，买正卖负。在[15:00:00,15:05:00)核对窗口内，取最新价按人民币整数分钱等于收盘价、累计成交量等于全天成交量、买卖价不交叉（允许一侧无报价）的最后可见快照；不能确认时缺失。封涨停/跌停股票用同一字段表达边界队列，不另造族。分母非正或字段缺失时缺失。不称最终残余；订单生命周期重建另留第4批C3候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "报告b（FAM-CLOSEAUC-RESID-002）：\n正的买方残余越大，下一交易日09:35后收益越偏正；卖方残余越大则越偏负， 尤其当今日算法方向与残余方向一致时。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\n前日涨停买队列越大，今天后续收益越偏正；跌停卖队列越大，今天后续收益越偏负。 如果今日算法方向与昨日队列相同，Q1解释进一步增强。\n",
+          "horizon": "报告b（FAM-CLOSEAUC-RESID-002）：\n10分钟到上午；大型跨日执行可延续至收盘。\n\n报告b（FAM-LIMIT-QUEUE-002）：\n开盘10分钟最直接，也可能持续到上午。",
+          "link_to_algo": "报告b（FAM-CLOSEAUC-RESID-002）：\nQ1：直接代理昨日未完成、今天可能续做的需求；Q3：跨日续做更像执行任务， 但是否知情仍需结合今日价格留存和公告信息。\n\n\n报告b（FAM-LIMIT-QUEUE-002）：\nQ1：受涨跌停截断而未成交的剩余需求； Q2：昨日价格空间已耗尽，今天重新获得价格空间后这批需求可重新推动价格。\n",
+          "falsifier": "在能确认撮合后可见盘口的样本中，可见残余方向既不对应次日开盘需求、算法方向或后续价格，或主要是撮合后普通报价而非跨日未满足需求，则该代理解释不获支持。 （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "direction": {
+          "target": "return",
+          "sign": "positive",
+          "note": "整合元数据沿用报告b；各报告的方向和用途保留如下，交审核，不以方向拆族：[{\"report\":\"b\",\"id\":\"FAM-CLOSEAUC-RESID-002\",\"route\":\"A\",\"role\":\"predictor\",\"target\":\"return\",\"sign\":\"positive\"},{\"report\":\"b\",\"id\":\"FAM-LIMIT-QUEUE-002\",\"route\":\"A\",\"role\":\"predictor\",\"target\":\"return\",\"sign\":\"positive\"}]"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1 15:00撮合后的最后可见官方快照、收盘竞价实际成交量和同日收盘价/全天成交量；只用前一日完成的数据。 （P1a 审核修改，用户 2026-11-02 确认）"
+          ]
+        },
+        "data": [
+          {
+            "source": "Doris l2.snapshot，官方快照",
+            "fields": [
+              "data_time",
+              "last_price",
+              "total_volume",
+              "bid_price_1",
+              "ask_price_1",
+              "bid_qty_1",
+              "ask_qty_1"
+            ],
+            "frequency": "snapshot",
+            "history_from": "2020-01-02（数据清单起点；收盘阶段历史合同未全验收）",
+            "coverage": "核对样本：2023-12-29深市000001、000016；2026-06-25沪市600000、600180；仅所列最后可见末帧",
+            "point_in_time": true,
+            "status": "verified",
+            "note": "Round6 B3已核对所列末帧：最新价按整数分钱等于日线收盘，累计成交量等于日量，盘口不交叉或一侧无报价；000016涨停买队列12,445,500股，600180跌停卖队列9,546,384股。最新可见时刻分别15:04:27/15:04:30/15:04:58/15:04:32；不是最终竞价剩余量或完整历史签收。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "Doris l2.trade及l1日线",
+            "fields": [
+              "data_time",
+              "qty",
+              "price",
+              "close",
+              "volume"
+            ],
+            "frequency": "event/1d",
+            "history_from": "L2清单2020-01-02；日线最早2000年；共同覆盖按实际核对",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "per_inventory_1027",
+            "note": "收盘竞价成交量与收盘价/全天量仅用于分母和快照核对，非订单重建。 （P1a 审核修改，用户 2026-11-02 确认）"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "ratio_to_adv",
+          "ratio_to_float_cap",
+          "cs_rank",
+          "industry_relative",
+          "ts_zscore_own_history"
+        ],
+        "overlap": {
+          "nearest_existing": "f59_algo_queue_crowded",
+          "nearest_family": "FAM-PREV-CLOSE-001；FAM-PREV-LIMIT-001",
+          "note": "报告b：PREV-CLOSE测最终收盘价相对连续交易末价的价格压力；本族测未成交数量，是Q1而非价格偏移。\n报告b：f59是今天09:30–09:35算法事件附近的队列拥挤； PREV-LIMIT是昨天是否收板；本族是昨天价格被截断后的未成交排队数量。\n",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C2",
+        "download_estimate": "无需新下载；复用Doris有界快照和收盘成交，最终残余重建另属第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "sources": [
+          {
+            "type": "paper",
+            "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+            "year": 2021,
+            "title": "Call auction, continuous trading and closing price formation",
+            "journal": "Quantitative Finance",
+            "doi": "10.1080/14697688.2020.1849782",
+            "checked": "yes",
+            "note": "核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+          },
+          {
+            "type": "inference",
+            "note": "收盘未成交残余跨日续做是执行逻辑推测，未找到账户级A股直接验证。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "checked": "no",
+            "note": "核对范围：未抽查或访问受限；不得作为唯一入库依据"
+          },
+          {
+            "type": "inference",
+            "note": "封板队列作为跨夜未满足需求代理符合限价机制，但其可持续性需本地数据证伪。\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告b：FAM-CLOSEAUC-RESID-002；报告b：FAM-LIMIT-QUEUE-002；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "computed_forms_note": "变体候选，第3批登记：可见残余/ADV、流通股本以及封板子集（原FAM-LIMIT-QUEUE-002）的同族尺度；变体候选，第4批登记：按订单生命周期重建的最终残余，C3；主量为快照最后可见残余，C2。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告b：形式依据见原报告及本轮前后对照。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；3.5：改最后可见残余，买一量减卖一量除收盘竞价量，C2；最终残余重建留第4批。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "summary": "4个指定末帧价格（整数分钱）、全天累计量及盘口均匹配；[15:00,15:05)内取满足三条件的最后可见帧，字段为买一量减卖一量，分母另取收盘竞价成交量。只称可见，不称最终未成交残余。"
+    },
+    {
+      "stage": "B",
+      "id": "FAM-TICK-DISCRETENESS-001",
+      "before": {
+        "family_id": "FAM-TICK-DISCRETENESS-001",
+        "dimension_id": "DIM-FLOAT-CAPACITY",
+        "name": "相对最小报价单位",
+        "route": "A",
+        "a_question": [
+          "Q2",
+          "Q4"
+        ],
+        "role": "control",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-TICK-DISCRETENESS-001）：\n最小报价单位使价格和价差离散化。相同一档价格改善在低名义价格股票上占更多基点， 排队、改价与一跳响应也会具有不同经济意义；算法识别可能因此包含价格单位暴露。\n\n报告b（FAM-FLOAT-TICK-003）：\n相同一个价格跳动对2元股票和200元股票代表的bp完全不同。 低价股票的价格网格更粗，算法拆单、盘口深度匹配、涨跌停距离和短周期收益都会产生机械离散化。\n",
+          "observation": "沪深A股最小申报价格变动单位按审核4.3为0.01元，主量为100÷有效参考前收，单位bp/tick。使用T−1未复权收盘价，除权送转日优先用开盘前已知的有效参考前收；价格缺失或非正时缺失，不用后复权历史价格替代人民币报价单位。B4核对交易所原文与2024-01以来版本；09:35前即时价格版本仍是同族候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "报告a（FAM-TICK-DISCRETENESS-001）：\n不预设收益正负或算法信号更强/更弱。高值必然意味着一跳对应更多基点； 它可能提高抢价成本、增加同价排队，也可能增加单跳价格响应，方向彼此竞争。 本族只控制低价股和粗价格网格暴露。\n\n报告b（FAM-FLOAT-TICK-003）：\n不预设收益方向；高bp/tick用于控制价格离散化和低价股暴露。",
+          "horizon": "报告a（FAM-TICK-DISCRETENESS-001）：\n在开盘后 10 分钟内即影响报价行为，结构约束持续至收盘。\n\n报告b（FAM-FLOAT-TICK-003）：\n10分钟到收盘均是微观结构控制。",
+          "link_to_algo": "报告a（FAM-TICK-DISCRETENESS-001）：\nQ2：把已发生和未来可能的价格变动换回真实最小价格单位的环境。Q4：排除算法识别只是更易识别某类名义价格股票。\n\n报告b（FAM-FLOAT-TICK-003）：\n无直接关系；防止算法形态和价格响应只是由粗价格网格机械造成。",
+          "falsifier": "报告a（FAM-TICK-DISCRETENESS-001）：\n在相同成交容量、波动和盘口状态下，相对一跳大小不对应队列集中、改价行为或算法识别基准频率的差异， 则它解释算法痕迹差异的机制不获支持；不能仅靠收益不显著判定该控制量无效。\n\n报告b（FAM-FLOAT-TICK-003）：\n在相同价格水平下实际最小价格变动与规则tick不一致，或算法因子完全对tick尺度不敏感。\n"
+        },
+        "direction": {
+          "target": "none",
+          "sign": "unknown",
+          "note": "控制类按A路线控制暴露。报告b的“B、无直接关系”是原报告用途表述；按用户确认的P1a审核2.3归入A/Q4，原有Q2、Q3保留。原方向说明：整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{\"report\":\"a\",\"id\":\"FAM-TICK-DISCRETENESS-001\",\"route\":\"A\",\"role\":\"control\",\"target\":\"none\",\"sign\":\"unknown\"},{\"report\":\"b\",\"id\":\"FAM-FLOAT-TICK-003\",\"route\":\"B\",\"role\":\"control\",\"target\":\"none\",\"sign\":\"unknown\",\"note\":\"控制变量。\"}] （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1 未复权收盘价或当日盘前已知除权参考前收",
+            "当日开盘前已公布且已生效的最小报价单位",
+            "证券当日最小报价单位",
+            "T-1收盘价",
+            "统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。"
+          ]
+        },
+        "data": [
+          {
+            "source": "Doris 日线、分红送转/除权参考；最小报价单位由当时有效交易所规则派生，证券日期映射待建立",
+            "fields": [
+              "close",
+              "有效参考前收",
+              "minimum_tick",
+              "规则生效日期"
+            ],
+            "frequency": "1d/reference",
+            "history_from": "日线与规则共同可得期；拟覆盖2024-01-02起",
+            "coverage": "stock",
+            "point_in_time": true,
+            "status": "to_check",
+            "note": "主量不建立单独tick规则版本表；0.01元及2024-01以来是否变化的官方原文由B4核对，未核前保持to_check。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "交易规则/公司证券参考表",
+            "fields": [
+              "tick_size"
+            ],
+            "frequency": "reference",
+            "coverage": "stock",
+            "point_in_time": true,
+            "history_from": "日线与规则共同可得期；拟覆盖2024-01-02起",
+            "status": "to_check",
+            "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "cs_rank",
+          "industry_relative",
+          "change_vs_prev_day",
+          "other"
+        ],
+        "computed_forms_note": "按族原文及审核登记第1c批形式；不机械展开窗口、分母与标准化的笛卡尔积。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "overlap": {
+          "nearest_existing": "f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity",
+          "nearest_family": "FAM-ACTIVITY-GRAIN-001；none",
+          "note": "报告a：旧列观察实际价差、成交价集中或数量整手匹配，旧族观察人民币/成交笔的粒度； 本族观察法定价格网格的相对大小，并非实际价差换分母。数量最小单位属于交易制度族，不混为价格tick。\n报告b：现有depth-match会受价格网格影响，但没有单独控制每个tick对应多少bp。",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C0",
+        "download_estimate": "报告a：无；整理官方规则并建立按证券和日期生效的最小报价单位映射，不新增分钟线。\n报告b：无；若参考表无历史tick，需要建立规则版本表。\n本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。",
+        "sources": [
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "第3.3.11条给出A股人民币最小报价单位；历史日期应读取当时版本\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "paper",
+            "authors": "Lawrence E. Harris",
+            "year": 1994,
+            "title": "Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes",
+            "venue": "The Review of Financial Studies 7(1), 149–178",
+            "doi": "10.1093/rfs/7.1.149",
+            "note": "美国NYSE/AMEX普通股，1989年第一、第二季度的两个不重叠样本，ISSM逐笔报价；只支持tick影响价差与报价规模的机制，不外推A股09:35后的收益方向\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "inference",
+            "note": "推测：相对tick作为现有算法识别的价格单位控制\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "link": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "A股最小报价单位规则；历史实现仍需按日期核对\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          }
+        ],
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.3、4.3：A路线至少Q4，主量100/有效参考前收，官方tick原文待B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "after": {
+        "family_id": "FAM-TICK-DISCRETENESS-001",
+        "dimension_id": "DIM-FLOAT-CAPACITY",
+        "name": "相对最小报价单位",
+        "route": "A",
+        "a_question": [
+          "Q2",
+          "Q4"
+        ],
+        "role": "control",
+        "scope": "stock",
+        "logic": {
+          "mechanism": "报告a（FAM-TICK-DISCRETENESS-001）：\n最小报价单位使价格和价差离散化。相同一档价格改善在低名义价格股票上占更多基点， 排队、改价与一跳响应也会具有不同经济意义；算法识别可能因此包含价格单位暴露。\n\n报告b（FAM-FLOAT-TICK-003）：\n相同一个价格跳动对2元股票和200元股票代表的bp完全不同。 低价股票的价格网格更粗，算法拆单、盘口深度匹配、涨跌停距离和短周期收益都会产生机械离散化。\n",
+          "observation": "沪深A股最小申报价格变动单位按审核4.3为0.01元，主量为100÷有效参考前收，单位bp/tick。使用T−1未复权收盘价，除权送转日优先用开盘前已知的有效参考前收；价格缺失或非正时缺失，不用后复权历史价格替代人民币报价单位。B4核对交易所原文与2024-01以来版本；09:35前即时价格版本仍是同族候选。 （P1a 审核修改，用户 2026-11-02 确认）",
+          "prediction": "报告a（FAM-TICK-DISCRETENESS-001）：\n不预设收益正负或算法信号更强/更弱。高值必然意味着一跳对应更多基点； 它可能提高抢价成本、增加同价排队，也可能增加单跳价格响应，方向彼此竞争。 本族只控制低价股和粗价格网格暴露。\n\n报告b（FAM-FLOAT-TICK-003）：\n不预设收益方向；高bp/tick用于控制价格离散化和低价股暴露。",
+          "horizon": "报告a（FAM-TICK-DISCRETENESS-001）：\n在开盘后 10 分钟内即影响报价行为，结构约束持续至收盘。\n\n报告b（FAM-FLOAT-TICK-003）：\n10分钟到收盘均是微观结构控制。",
+          "link_to_algo": "报告a（FAM-TICK-DISCRETENESS-001）：\nQ2：把已发生和未来可能的价格变动换回真实最小价格单位的环境。Q4：排除算法识别只是更易识别某类名义价格股票。\n\n报告b（FAM-FLOAT-TICK-003）：\n无直接关系；防止算法形态和价格响应只是由粗价格网格机械造成。",
+          "falsifier": "报告a（FAM-TICK-DISCRETENESS-001）：\n在相同成交容量、波动和盘口状态下，相对一跳大小不对应队列集中、改价行为或算法识别基准频率的差异， 则它解释算法痕迹差异的机制不获支持；不能仅靠收益不显著判定该控制量无效。\n\n报告b（FAM-FLOAT-TICK-003）：\n在相同价格水平下实际最小价格变动与规则tick不一致，或算法因子完全对tick尺度不敏感。\n"
+        },
+        "direction": {
+          "target": "none",
+          "sign": "unknown",
+          "note": "控制类按A路线控制暴露。报告b的“B、无直接关系”是原报告用途表述；按用户确认的P1a审核2.3归入A/Q4，原有Q2、Q3保留。原方向说明：整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{\"report\":\"a\",\"id\":\"FAM-TICK-DISCRETENESS-001\",\"route\":\"A\",\"role\":\"control\",\"target\":\"none\",\"sign\":\"unknown\"},{\"report\":\"b\",\"id\":\"FAM-FLOAT-TICK-003\",\"route\":\"B\",\"role\":\"control\",\"target\":\"none\",\"sign\":\"unknown\",\"note\":\"控制变量。\"}] （P1a 审核修改，用户 2026-11-02 确认）"
+        },
+        "availability": {
+          "decision_time": "09:35",
+          "inputs": [
+            "T−1 未复权收盘价或当日盘前已知除权参考前收",
+            "当日开盘前已公布且已生效的最小报价单位",
+            "证券当日最小报价单位",
+            "T-1收盘价",
+            "统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。"
+          ]
+        },
+        "data": [
+          {
+            "source": "Doris l1.daily_bar及当时已知公司行动参考",
+            "fields": [
+              "close",
+              "prev_close",
+              "当日有效参考前收"
+            ],
+            "frequency": "1d/reference",
+            "history_from": "日线最早2000年；拟研究2024-01-02起；公司行动参考覆盖以实际签收为准",
+            "coverage": "沪深A股",
+            "point_in_time": true,
+            "status": "per_inventory_1027",
+            "note": "B4不查询数据库；只删除主量不需要的tick版本映射依赖。前收、除权参考及其PIT仍按现有L1合同验收。 （P1a 审核修改，用户 2026-11-02 确认）"
+          },
+          {
+            "source": "沪深交易所交易规则：2023及2026修订版第3.3.11条",
+            "fields": [
+              "A股申报价格最小变动单位=0.01元人民币"
+            ],
+            "frequency": "reference",
+            "history_from": "2024-01起适用2023版；2026-07-06起适用2026版，两版该数值相同",
+            "coverage": "沪深A股通用申报价格单位",
+            "point_in_time": true,
+            "status": "verified",
+            "note": "Round6 B4按官方原文核对，主量100/有效参考前收；不新建tick规则版本表。详见round6-checks的4个官方原文链接。 （P1a 审核修改，用户 2026-11-02 确认）"
+          }
+        ],
+        "computed_forms": [
+          "raw",
+          "cs_rank",
+          "industry_relative",
+          "change_vs_prev_day",
+          "other"
+        ],
+        "computed_forms_note": "按族原文及审核登记第1c批形式；不机械展开窗口、分母与标准化的笛卡尔积。\n默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n原报告已列形式：报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。\n报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）",
+        "overlap": {
+          "nearest_existing": "f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity",
+          "nearest_family": "FAM-ACTIVITY-GRAIN-001；none",
+          "note": "报告a：旧列观察实际价差、成交价集中或数量整手匹配，旧族观察人民币/成交笔的粒度； 本族观察法定价格网格的相对大小，并非实际价差换分母。数量最小单位属于交易制度族，不混为价格tick。\n报告b：现有depth-match会受价格网格影响，但没有单独控制每个tick对应多少bp。",
+          "measured_max_abs_corr": null
+        },
+        "cost": "C0",
+        "download_estimate": "报告a：无；整理官方规则并建立按证券和日期生效的最小报价单位映射，不新增分钟线。\n报告b：无；若参考表无历史tick，需要建立规则版本表。\n本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。",
+        "sources": [
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "date": "2026-04-24",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+            "note": "第3.3.11条给出A股人民币最小报价单位；历史日期应读取当时版本\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "paper",
+            "authors": "Lawrence E. Harris",
+            "year": 1994,
+            "title": "Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes",
+            "venue": "The Review of Financial Studies 7(1), 149–178",
+            "doi": "10.1093/rfs/7.1.149",
+            "note": "美国NYSE/AMEX普通股，1989年第一、第二季度的两个不重叠样本，ISSM逐笔报价；只支持tick影响价差与报价规模的机制，不外推A股09:35后的收益方向\n核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测",
+            "checked": "yes"
+          },
+          {
+            "type": "inference",
+            "note": "推测：相对tick作为现有算法识别的价格单位控制\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "official",
+            "who": "上海证券交易所",
+            "title": "Trading Mechanism",
+            "link": "https://english.sse.com.cn/start/trading/mechanism/",
+            "note": "A股最小报价单位规则；历史实现仍需按日期核对\n核对范围：未抽查或访问受限；不得作为唯一入库依据",
+            "checked": "no"
+          },
+          {
+            "type": "report",
+            "who": "GPT深度研究",
+            "date": "2026-11-02",
+            "title": "P1a原始提案",
+            "note": "报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2023年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10824490/files/dcbe58edb194451d93f19b1f7dd8fb4c.docx",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "上海证券交易所",
+            "title": "上海证券交易所交易规则（2026年修订）",
+            "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/10816482/files/e3a3b98e36894edca77841837936e006.docx",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "深圳证券交易所",
+            "title": "深圳证券交易所交易规则（2023年修订）",
+            "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020230217564423808793.pdf",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          },
+          {
+            "type": "official",
+            "institution": "深圳证券交易所",
+            "title": "深圳证券交易所交易规则（2026年修订）",
+            "url": "https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf",
+            "note": "第3.3.11条；A股最小报价单位0.01元。两版原文一致，核对范围见Round6 B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "checked": "yes"
+          }
+        ],
+        "review": [
+          {
+            "round": "p1a",
+            "reviewer": "Claude",
+            "date": "2026-11-02",
+            "verdict": "pass",
+            "comments": "pass；2.3、4.3：A路线至少Q4，主量100/有效参考前收，官方tick原文待B4。 （P1a 审核修改，用户 2026-11-02 确认）",
+            "commit": "b57842adc5540a1f6b0a72685fcced87ed123061"
+          }
+        ],
+        "status": "reviewed"
+      },
+      "summary": "verified：两市场两个版本通用A股报价最小变动单位均0.01元，主量100/有效参考前收。"
     }
   ],
-  "blocked": [],
+  "blocked": [
+    {
+      "item": "B1-SSE",
+      "reason": "指定日现有生产重建通道缓存未取得，不能以原始序号替代；需要有效缓存或另行授权的全通道读取/重建。"
+    },
+    {
+      "item": "B2-TPLUSONE",
+      "reason": "to_check：8例有7例09:31量既不等于连续第一分钟、也不等于竞价加连续第一分钟。保持分钟主定义/C1及reviewed，不改README或回退逐笔，不签收成本分布口径，差异交审核。"
+    }
+  ],
   "model": {
     "timestamp": "2026-11-02T03:37:03.878Z",
     "model": "gpt-6.1-sol",
@@ -5613,5 +6882,20 @@
     ],
     "old_supplement_other_fields_unchanged": true,
     "marker": "枚举/ID/频率/结构列表保留合法值；确认标记放在对应note或review.comments，改写自然语言字段末尾直接标记。"
+  },
+  "B": {
+    "checks": "2026-11-02-round6-checks.json",
+    "conclusions": {
+      "B1": "深市两股在末笔竞价成交和首笔连续成交之间有委托，但时间戳均为09:30及以后；不能识别真实09:25–09:30提交时刻，建议SILENT parked交审核。沪市指定日期现有已重建通道缓存未取得，本项受阻，不以原始序号或单股自建序号替代，不运行通道重建；未新建族文件。",
+      "B2_TPLUSONE": "to_check：8例有7例09:31量既不等于连续第一分钟、也不等于竞价加连续第一分钟。保持分钟主定义/C1及reviewed，不改README或回退逐笔，不签收成本分布口径，差异交审核。",
+      "B2_CLOSE": "verified仅核对样本：15:00量8/8与收盘撮合相等，金额最大差0.76元，支持以供应商分钟额构造CLOSE-CONCENTRATION；不声称逐笔金额精确相等。14:58有5例非零，14:59均零，原预期并非全部成立。",
+      "B3": "4个指定末帧价格（整数分钱）、全天累计量及盘口均匹配；[15:00,15:05)内取满足三条件的最后可见帧，字段为买一量减卖一量，分母另取收盘竞价成交量。只称可见，不称最终未成交残余。",
+      "B4": "verified：两市场两个版本通用A股报价最小变动单位均0.01元，主量100/有效参考前收。"
+    },
+    "query_statistics": {
+      "bytes": 2025816,
+      "rows": 35567,
+      "sql_statements": 30
+    }
   }
 }
