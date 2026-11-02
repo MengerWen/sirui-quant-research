@@ -148,8 +148,12 @@ class MinuteDataset(RQDataRequests):
                                 if daily_universes is not None else None)
         self.prior_coverage = {day: sorted(set(map(minute_stock_code, codes)))
                                for day, codes in sorted((prior_coverage or {}).items())}
-        self.codes = sorted({(minute_stock_code if self.daily_universes is not None else to_rq_code)(x) for x in panel["code"]})
-        self.dates = sorted(pd.to_datetime(panel["date"]).dt.strftime("%Y-%m-%d").unique())
+        if self.daily_universes is not None:
+            self.codes = sorted({code for codes in self.daily_universes.values() for code in codes})
+            self.dates = list(self.daily_universes)
+        else:
+            self.codes = sorted({to_rq_code(x) for x in panel["code"]})
+            self.dates = sorted(pd.to_datetime(panel["date"]).dt.strftime("%Y-%m-%d").unique())
         self.version = version or importlib.metadata.version("rqdatac")
         self.identity = dict(schema="rqdata-minute-dataset-v1", signal_sha256=signal_sha256,
                              codes_sha256=canonical_hash(self.codes), dates_sha256=canonical_hash(self.dates),
@@ -191,8 +195,7 @@ class MinuteDataset(RQDataRequests):
 
     @classmethod
     def from_daily_universes(cls, root: Path, *, daily_universes, **kwargs):
-        panel = pd.DataFrame([(day, code) for day, codes in daily_universes.items() for code in codes],
-                             columns=["date", "code"])
+        panel = pd.DataFrame(columns=["date", "code"])
         return cls(root, panel=panel, signal_sha256="", daily_universes=daily_universes, **kwargs)
 
     def _price_client(self):

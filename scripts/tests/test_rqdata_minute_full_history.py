@@ -1,5 +1,7 @@
 import importlib.metadata
 import json
+import gc
+import tracemalloc
 from types import SimpleNamespace
 
 import pandas as pd
@@ -14,7 +16,7 @@ class Client:
         self.user = SimpleNamespace(get_quota=lambda: dict(bytes_used=0, bytes_limit=10**9))
         self.days = ["2024-01-02", "2024-01-03"]
         self.futures = SimpleNamespace(get_dominant=lambda symbol, *args, **kwargs:
-            pd.Series([symbol+"2401"]*2, index=pd.to_datetime(self.days)))
+            pd.Series([symbol+"2401"]*len(self.days), index=pd.to_datetime(self.days)))
 
     def get_trading_dates(self, *args):
         return pd.to_datetime(self.days)
@@ -34,6 +36,45 @@ class Client:
             pd.date_range(start+" 13:01", periods=120, freq="min"))
         index = pd.MultiIndex.from_product([codes, stamps], names=["order_book_id", "datetime"])
         return pd.DataFrame(dict(open=10., high=11., low=9., close=10., volume=100., total_turnover=1000.), index=index)
+
+
+def test_daily_universe_initialization_has_bounded_transient_memory(tmp_path):
+    codes = [f"{i:06d}.XSHE" for i in range(1, 3001)]
+    pools = {d: codes for d in pd.bdate_range("2024-01-02", periods=180).strftime("%Y-%m-%d")}
+    gc.collect()
+    tracemalloc.start()
+    try:
+        ds = full.MinuteDataset.from_daily_universes(tmp_path, client=Client(), daily_universes=pools,
+            revision="a"*40, version="test", window_check=lambda: None)
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert len(ds.codes) == 3000 and len(ds.dates) == 180
+    assert peak < 32*1024**2, peak
+
+
+def test_continuous_dates_release_payload_memory(tmp_path):
+    import psutil
+    import pyarrow as pa
+    client = Client()
+    days = pd.bdate_range("2024-01-02", periods=24).strftime("%Y-%m-%d").tolist()
+    codes = [f"{i:06d}.XSHE" for i in range(1, 65)]
+    ds = full.MinuteDataset.from_daily_universes(tmp_path, client=client,
+        daily_universes={d: codes for d in days}, revision="a"*40, version="test", window_check=lambda: None)
+    samples = []
+    tracemalloc.start()
+    try:
+        for day in days:
+            result = ds.stock_day(day, market="XSHE")
+            check = full.check_stock_day(SimpleNamespace(root=tmp_path), ds, result)
+            assert check["passed"]
+            full.release_day_memory()
+            samples.append((tracemalloc.get_traced_memory()[0], psutil.Process().memory_info().rss))
+            assert pa.total_allocated_bytes() == 0
+    finally:
+        tracemalloc.stop()
+    assert samples[-1][0] - samples[7][0] < 2*1024**2
+    assert samples[-1][1] - samples[7][1] < 64*1024**2
 
 
 def test_discovery_pilot_download_and_resume_without_data_network_calls(tmp_path, monkeypatch):
@@ -56,6 +97,33 @@ def test_discovery_pilot_download_and_resume_without_data_network_calls(tmp_path
     count = len(client.calls)
     full.run_download(args, requests)
     assert len(client.calls) == count
+
+
+def test_date_segments_resume_signed_shards_and_reject_tampering(tmp_path, monkeypatch):
+    monkeypatch.setattr(full, "capacity_check", lambda args, **kwargs: dict(task_bytes=0))
+    monkeypatch.setattr(importlib.metadata, "version", lambda name: "test")
+    monkeypatch.setattr(full, "prior_coverage", lambda root: ({}, None))
+    args = SimpleNamespace(root=tmp_path/"data", prior_root=tmp_path/"prior", revision="b"*40,
+        phase="pilot", output_budget_bytes=10**9, factor_pool_catalog=[], max_dates=1)
+    client = Client()
+    client.days.append("2024-01-04")
+    requests = full.RQDataRequests(args.root, client=client, revision=args.revision, window_check=lambda: None)
+    full.run_download(args, requests)
+    args.phase = "download"
+    # 保留首日一个已签收批次，恢复只能补其余批次。
+    pools = full.discover(args, requests)
+    ds = full.dataset(args, requests, pools)
+    ds.stock_day(client.days[0], market="XSHE")
+    before = list(client.calls)
+    result = full.run_download(args, requests)
+    assert result["segment_complete"] and result["remaining_dates"] == 1
+    result = full.run_download(args, requests)
+    assert result["K1_passed"]
+    assert client.calls.count((["000001.XSHE"], client.days[0])) == before.count((["000001.XSHE"], client.days[0]))
+    part = next((args.root/"stocks/XSHE").rglob(client.days[0]+".parquet"))
+    part.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="signed stock shard"):
+        full.run_download(args, requests)
 
 
 def test_signed_metadata_rejects_tampering(tmp_path):

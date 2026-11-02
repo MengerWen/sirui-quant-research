@@ -1159,7 +1159,7 @@ def normalize_price_bars(frame: pd.DataFrame, *, frequency: str) -> pd.DataFrame
         stamps = stamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
     work["date"] = stamps.dt.strftime("%Y-%m-%d")
     if frequency == "1m":
-        work["timestamp"] = stamps
+        work["timestamp"] = stamps.astype("datetime64[ns]")
     for field in fields:
         work[field] = pd.to_numeric(work[field], errors="raise").astype("float64")
     keys = list(SCHEMAS[dataset].primary_key)

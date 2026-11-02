@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import ctypes
+import gc
 from datetime import datetime, timedelta
 import importlib.metadata
 import json
@@ -48,7 +50,63 @@ def read_json(path):
 
 
 def emit(event, **values):
-    print(json.dumps(dict(event=event, at=now().isoformat(), **values), default=str, ensure_ascii=False), flush=True)
+    print(json.dumps(dict(event=event, **{"at": now().isoformat(), **values}), default=str, ensure_ascii=False), flush=True)
+
+
+def release_day_memory():
+    """日期间释放循环引用及原生分配器的空闲页，保留同一米筐连接。"""
+    gc.collect()
+    pa.default_memory_pool().release_unused()
+    if sys.platform == "linux":
+        trim = getattr(ctypes.CDLL(None), "malloc_trim", None)
+        if trim is not None:
+            trim(0)
+
+
+def memory_snapshot():
+    import psutil
+    result = dict(pid=os.getpid(), rss_bytes=psutil.Process().memory_info().rss,
+                  arrow_live_bytes=pa.total_allocated_bytes())
+    if sys.platform == "linux":
+        group = Path("/proc/self/cgroup").read_text().strip().split("::")[-1]
+        base = Path("/sys/fs/cgroup") / group.lstrip("/")
+        result["cgroup_current_bytes"] = int((base / "memory.current").read_text())
+        stat = dict(line.split() for line in (base / "memory.stat").read_text().splitlines())
+        result["cgroup_stat"] = {k: int(stat[k]) for k in ("anon", "file", "shmem", "kernel", "slab") if k in stat}
+    return result
+
+
+def accepted_day(ds, day, records):
+    """完整日须有检查签收，且每份原始分片仍与批次清单哈希相同。"""
+    for market in ("XSHE", "XSHG"):
+        path = ds.root / "checks" / market / day / "summary.json"
+        if not path.exists():
+            return False
+        check = signed_json(path)
+        if check["date"] != day or check["market"] != market:
+            raise ValueError("stock check identity differs")
+        expected = {c for c in ds.daily_universes[day] if c.endswith("."+market)} - set(ds.prior_coverage.get(day, []))
+        if check["expected_codes"] != len(expected):
+            raise ValueError("stock check universe differs")
+        for part in check.get("parts", []):
+            record = records.get(part["path"])
+            if (record is None or record.status not in {"fetched", "cached"}
+                    or record.content_sha256 != part["sha256"] or record.rows != part["rows"]
+                    or _sha256_file(part["path"]) != part["sha256"]):
+                raise ValueError("signed stock shard differs")
+        if expected and not check.get("parts"):
+            raise ValueError("stock check lacks signed shards")
+    path = ds.root / "checks" / "market" / f"{day}.json"
+    if not path.exists() or read_json(path)["date"] != day:
+        return False
+    for group in ("indices", "futures"):
+        path = ds.root / group / f"{day}.parquet"
+        record = records.get(str(path))
+        if record is None or record.status not in {"fetched", "cached"}:
+            return False
+        if _sha256_file(path) != record.content_sha256:
+            raise ValueError("signed market shard differs")
+    return True
 
 
 def capacity_check(args, *, task_bytes_upper_bound=None):
@@ -287,6 +345,14 @@ def run_download(args, requests):
             raise ValueError("first-day output estimate exceeds admission")
         days = ds.dates
     stopped = set(read_json(args.root / "stopped_markets.json")) if (args.root / "stopped_markets.json").exists() else set()
+    records = {r.path: r for r in ds.batches.records}
+    if args.phase != "pilot":
+        pending = [day for day in days if not accepted_day(ds, day, records)]
+        limit = getattr(args, "max_dates", 16)
+        days = pending[:limit]
+        emit("resume", accepted_dates=len(ds.dates)-len(pending), pending_dates=len(pending), segment_dates=days)
+    else:
+        pending = days
     checks = []
     task_bytes = capacity_check(args)["task_bytes"]
     for day in days:
@@ -310,6 +376,12 @@ def run_download(args, requests):
         task_bytes += 1024**2
         capacity_check(args, task_bytes_upper_bound=task_bytes)
         emit("market_day", **market_check)
+        release_day_memory()
+        memory = dict(date=day, at=now().isoformat(), **memory_snapshot())
+        emit("day_memory", **memory)
+        if hasattr(args, "control"):
+            with (args.control / "memory.jsonl").open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(memory)+"\n")
     if args.phase == "pilot":
         per_code = sum(c["bytes"] for c in checks if "bytes" in c) / max(1, sum(c["expected_codes"] for c in checks))
         pending = sum(len(set(codes)-set(ds.prior_coverage.get(day, []))) for day, codes in pools.items())
@@ -319,6 +391,8 @@ def run_download(args, requests):
             stopped_markets=sorted(stopped))
         signed_json(args.root / "pilot.json", result)
         return result
+    if len(pending) > len(days):
+        return dict(segment_complete=True, processed_dates=days, remaining_dates=len(pending)-len(days))
     k3 = k3_compare(args, ds)
     ds.coverage_index()
     k2 = factor_pool_coverage(args, ds)
@@ -347,7 +421,10 @@ def main(argv=None):
     p.add_argument("--factor-pool-catalog", type=Path, action="append", default=[])
     p.add_argument("--wait-for-quota", action="store_true")
     p.add_argument("--seal-on-complete", action="store_true")
+    p.add_argument("--max-dates", type=int, default=16)
     a = p.parse_args(argv)
+    if a.max_dates <= 0:
+        p.error("max-dates must be positive")
     if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
         p.error("revision differs from executing checkout")
     if a.root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m") or a.root.name == PRIOR_RUN:
@@ -401,7 +478,7 @@ def main(argv=None):
                     capacity_check(a)
                     durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
                         at=now().isoformat(), revision=a.revision, pid=os.getpid()))
-        if a.seal_on_complete and a.phase == "download" and result["K1_passed"]:
+        if a.seal_on_complete and a.phase == "download" and result.get("K1_passed"):
             result["publication"] = publish(a.root, producer="wenjie", producer_host="dataserver-1",
                 git_revision=a.revision, run_id=a.root.name)
         emit("phase_complete", phase=a.phase, result=result)
