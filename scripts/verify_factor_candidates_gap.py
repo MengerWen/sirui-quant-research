@@ -48,6 +48,12 @@ def scalar_z(current,history):
     return (current-mean)/sd if sd>0 else np.nan
 
 
+def causal_inputs(frame,r01):
+    raw,_=base.load_inputs(argparse.Namespace(root=r01))
+    columns=['date','code','close','high','low','volume','total_turnover','num_trades']
+    return frame.merge(raw[columns].rename(columns={'volume':'l1_volume'}),on=['date','code'],how='left',validate='one_to_one')
+
+
 def scalar_checks(frame,market,calendar,auction_key=None):
     raw=raw_oracle(frame);keys=[];selection={}
     choices={'suspended':frame.l1_volume.eq(0)&~frame.open_valid,'late_open':frame.l1_volume.gt(0)&~frame.open_valid}
@@ -166,7 +172,7 @@ def main():
     if base._sha256_file(a.reference/'manifest.json')!=r01['reference_manifest_sha256']:raise ValueError('frozen reference identity differs')
     frame=base.attach_industry(frame,a.reference)
     auction_key,auction=auction_sample(frame,a)
-    calc=frame[['date','code','industry','l1_open','prev_close','open_valid']].copy()
+    calc=causal_inputs(frame[['date','code','industry','l1_open','prev_close','open_valid']],a.r01)
     codes=sorted(calc.code.unique());sample_codes=[codes[i] for i in np.linspace(0,len(codes)-1,32,dtype=int)]
     sample=calc.loc[calc.code.isin(sample_codes)].reset_index(drop=True)
     one,om,_=calculate_gaps(sample,calendar,workers=1);many,mm,_=calculate_gaps(sample,calendar,workers=16)

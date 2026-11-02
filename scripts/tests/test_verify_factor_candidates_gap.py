@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 import pytest
-from verify_factor_candidates_gap import opening_audit,scalar_checks,scalar_z,missing_and_correlations
+from verify_factor_candidates_gap import opening_audit,scalar_checks,scalar_z,missing_and_correlations,causal_inputs
 from algobench.factor_candidates_gap import calculate_gaps
 
 
@@ -33,3 +33,13 @@ def test_literal_gap_oracles_cover_invalid_openings_industry_and_sixty_day_histo
     assert len(missing)==8 and len(correlations)==6
     assert scalar_z(1.,[1.]*60)!=scalar_z(1.,[1.]*60)
     with pytest.raises(ValueError,match='between 1 and 16'):calculate_gaps(frame,days,workers=17)
+
+
+def test_future_perturbation_panel_contains_actual_signed_daily_values(monkeypatch,tmp_path):
+    import verify_factor_candidates_gap as verify
+    raw=pd.DataFrame(dict(date=['2026-10-30'],code=['000001'],close=[10.],high=[11.],low=[9.],volume=[100.],total_turnover=[1000.],num_trades=[5.]))
+    monkeypatch.setattr(verify.base,'load_inputs',lambda args:(raw,['2026-10-30']))
+    pool=pd.DataFrame(dict(date=['2026-10-30']*2,code=['000001','000002'],open_valid=[True,False]))
+    panel=causal_inputs(pool,tmp_path)
+    assert panel.loc[0,['close','high','low','l1_volume','total_turnover','num_trades']].tolist()==[10.,11.,9.,100.,1000.,5.]
+    assert pd.isna(panel.loc[1,'l1_volume']) and not panel.loc[1,'open_valid']
