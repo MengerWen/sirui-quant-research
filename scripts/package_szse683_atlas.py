@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import subprocess
+import tarfile
 import zipfile
 from szse683_report_payload import normalized_factor
 
@@ -21,13 +22,41 @@ def canonical(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False).encode()
 
 
+def price_baseline(path, expected_sha):
+    """Bind reusable label bytes to the previously signed transfer archive."""
+    if sha(path.read_bytes())!=expected_sha:raise ValueError('baseline archive SHA differs')
+    with tarfile.open(path,'r:gz') as archive:
+        manifests=[m for m in archive.getmembers() if m.name=='ATLAS_TRANSFER.json']
+        if len(manifests)!=1 or not manifests[0].isfile() or manifests[0].size>4*1024**2:
+            raise ValueError('baseline transfer manifest differs')
+        document=json.load(archive.extractfile(manifests[0]))
+    if document['schema']!='atlas-price-transfer-v1':raise ValueError('baseline schema differs')
+    rows=document['files'];names=[r['path'] for r in rows]
+    if len(names)!=len(set(names)):raise ValueError('duplicate baseline path')
+    labels={}
+    for row in rows:
+        name=row['path'];parsed=PurePosixPath(name)
+        if parsed.is_absolute() or '..' in parsed.parts or '\\' in name:raise ValueError('unsafe baseline path')
+        if name.startswith('labels/'):
+            if len(parsed.parts)!=2 or parsed.suffix!='.parquet':raise ValueError('baseline label path differs')
+            labels[name]=row['sha256']
+        elif name not in ('labels.json','identity.json'):raise ValueError('unexpected baseline member')
+    if not labels:raise ValueError('baseline has no labels')
+    return labels
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--kind',choices=('prices','evaluation'),required=True)
     p.add_argument('--root',type=Path,required=True)
     p.add_argument('--guard-pointer',type=Path,required=True)
     p.add_argument('--archive',type=Path,required=True)
+    p.add_argument('--price-baseline',type=Path,help='已签收620日归档；只传未复用的标签，仍原生核验全683日')
+    p.add_argument('--price-baseline-sha256')
     a=p.parse_args()
+    if bool(a.price_baseline)!=bool(a.price_baseline_sha256) or a.price_baseline and a.kind!='prices':
+        raise ValueError('price baseline arguments differ')
+    baseline=price_baseline(a.price_baseline,a.price_baseline_sha256) if a.price_baseline else {}
     account=getpass.getuser()
     if account not in ('wenjie','wangly') or account!=dict(prices='wenjie',evaluation='wangly')[a.kind]:
         raise ValueError('producer account differs')
@@ -76,15 +105,19 @@ def main():
         parsed=PurePosixPath(name)
         if parsed.is_absolute() or '..' in parsed.parts or '\\' in name:raise ValueError('unsafe archive member')
     if len({n for n,_ in files})!=len(files):raise ValueError('duplicate archive member')
-    total=0;inventory=[];source_inventory=[];bundles=[]
+    total=0;inventory=[];source_inventory=[];bundles=[];reused=[]
     temporary=a.archive.with_suffix(a.archive.suffix+'.partial')
     with zipfile.ZipFile(temporary,'x',compression=zipfile.ZIP_STORED,allowZip64=True) as archive:
         for begin in range(0,len(files),32):
             with ThreadPoolExecutor(max_workers=8) as pool:
                 for (name,expected_sha),raw in zip(files[begin:begin+32],pool.map(lambda item:native(a.root/item[0],item[1]),files[begin:begin+32])):
-                    total+=len(raw)
-                    if total>1024**3:raise ValueError('archive payload exceeds 1GiB')
-                    archive.writestr(name,raw)
+                    if name in baseline:
+                        if sha(raw)!=baseline[name]:raise ValueError('accepted baseline label bytes changed')
+                        reused.append(name)
+                    else:
+                        total+=len(raw)
+                        if total>1024**3:raise ValueError('archive payload exceeds 1GiB')
+                        archive.writestr(name,raw)
                     inventory.append(dict(path=name,sha256=sha(raw),bytes=len(raw)))
             print(json.dumps(dict(event='native_readback',files=len(inventory),total_files=len(files),bytes=total)),flush=True)
         if a.kind=='evaluation':
@@ -123,7 +156,9 @@ def main():
         with objects.request('PUT','/'+account+'/'+key,headers={'Content-Type':'application/json'},data=raw) as response:response.read()
         if native(a.root/'consumer-acceptance.json')!=raw:raise ValueError('acceptance native readback differs')
         archive.writestr('consumer-acceptance.json',raw)
-        archive.writestr('ATLAS_TRANSFER.json',canonical(dict(files=inventory,source_files=source_inventory,acceptance_sha256=sha(raw))))
+        if set(baseline)!=set(reused):raise ValueError('baseline is not a subset of final labels')
+        archive.writestr('ATLAS_TRANSFER.json',canonical(dict(files=inventory,source_files=source_inventory,
+            reused_files=reused,baseline_archive_sha256=a.price_baseline_sha256,acceptance_sha256=sha(raw))))
     temporary.replace(a.archive)
     receipt=dict(archive=str(a.archive),bytes=a.archive.stat().st_size,sha256=sha(a.archive.read_bytes()),kind=a.kind,passed=True)
     a.archive.with_suffix(a.archive.suffix+'.json').write_bytes(canonical(receipt))

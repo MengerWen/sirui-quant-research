@@ -1,10 +1,14 @@
 import gzip
+import hashlib
+import io
 import json
 from pathlib import Path
 import sys
+import tarfile
 import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from szse683_report_payload import normalized_factor
+from package_szse683_atlas import price_baseline
 
 
 def inputs():
@@ -33,3 +37,24 @@ def test_segment_cannot_change_shared_daily_observations():
     rows=inputs();segment,raw,summary=rows[1];factor=json.loads(gzip.decompress(raw));factor['daily_ic'][0][0]=999
     rows[1]=(segment,gzip.compress(json.dumps(factor).encode()),summary)
     with pytest.raises(ValueError,match='daily series'):normalized_factor(rows)
+
+
+def test_price_delta_reuses_only_hash_bound_labels(tmp_path):
+    path=tmp_path/'baseline.tar.gz'
+    rows=[dict(path='labels.json',sha256='0'*64),dict(path='identity.json',sha256='1'*64),
+        dict(path='labels/2026-07-24.parquet',sha256='2'*64)]
+    raw=json.dumps(dict(schema='atlas-price-transfer-v1',files=rows)).encode()
+    with tarfile.open(path,'w:gz') as archive:
+        member=tarfile.TarInfo('ATLAS_TRANSFER.json');member.size=len(raw);archive.addfile(member,io.BytesIO(raw))
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    assert price_baseline(path,digest)=={'labels/2026-07-24.parquet':'2'*64}
+    with pytest.raises(ValueError,match='SHA'):price_baseline(path,'0'*64)
+
+
+@pytest.mark.parametrize('name',['labels/../outside.parquet','/labels/day.parquet','labels/day\\outside.parquet'])
+def test_price_delta_rejects_unsafe_baseline_paths(tmp_path,name):
+    path=tmp_path/'baseline.tar.gz'
+    raw=json.dumps(dict(schema='atlas-price-transfer-v1',files=[dict(path=name,sha256='1'*64)])).encode()
+    with tarfile.open(path,'w:gz') as archive:
+        member=tarfile.TarInfo('ATLAS_TRANSFER.json');member.size=len(raw);archive.addfile(member,io.BytesIO(raw))
+    with pytest.raises(ValueError,match='unsafe'):price_baseline(path,hashlib.sha256(path.read_bytes()).hexdigest())
