@@ -116,12 +116,20 @@ class StockPreparation:
         name='stock-'+day.replace('-','')+'-'+code
         root=args.output/name
         key=day+'/'+code
+        def check_paired(reference):
+            if not row.get('require_paired_comparison'):return
+            value,digest=self.pub.read_json(Path(reference['path']),with_sha256=True)
+            if (digest!=reference['sha256'] or value['result'].get('paired_reference_verified') is not True
+                    or len(value['result'].get('paired_reference_factor_values_sha256',''))!=64):
+                raise ValueError('资格新股复用须具备实际同输入逐位对照签收')
         for preserved in self.result_roots:
             index=self.pub.read_json(preserved/'stock_results/index.json')
-            if key in index['stocks']:return
+            if key in index['stocks']:
+                check_paired(index['stocks'][key]);return
         existing=self.pub.read_json(root/'stock_results/index.json',optional=True)
         if existing is not None:
             if key not in existing['stocks']:raise ValueError('超大股结果索引缺少目标')
+            check_paired(existing['stocks'][key])
             self.result_roots.append(root)
             return
         checkpoint=args.reuse_bbo_root if key=='2025-07-16/600930' else None

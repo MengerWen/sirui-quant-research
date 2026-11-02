@@ -65,7 +65,7 @@ def build(args):
     if digest!=args.expected_parent_sha256:raise ValueError('尾部阈值的已验收保留源改变')
     threshold=parent['threshold']
     if type(threshold) is not int or threshold<=0:raise ValueError('尾部阈值无效')
-    references={};tails=[];cost=[];maxima=[]
+    references={};tails=[];cost=[];maxima=[];new_stocks={}
     for day in preflight['dates']:
         path=args.bank_output/'admission'/(day+'.json.gz')
         value,digest=pub.read_json(path,with_sha256=True)
@@ -78,6 +78,12 @@ def build(args):
             if is_tail(row,threshold):
                 tails.append(dict(row,date=day,requires_bbo_side_partitions=True,
                     f40_exclusive=40*row['f40_maximum_side_edges']+4*1024**3>60*1024**3))
+            elif row['status']=='described' and row['code'] in preflight.get('additional_stock_metadata',{}):
+                board='STAR' if row['code'].startswith('688') else 'Main'
+                candidate=dict(row,date=day,require_paired_comparison=True,requires_bbo_side_partitions=True)
+                if board not in new_stocks or (day,row['candidate_edges'],row['code'])<(
+                        new_stocks[board]['date'],new_stocks[board]['candidate_edges'],new_stocks[board]['code']):
+                    new_stocks[board]=candidate
         maximum=max(value['stocks'],key=lambda row:row['candidate_edges'])
         maxima.append(dict(date=day,code=maximum['code'],candidate_edges=maximum['candidate_edges'],
             total_candidate_edges=sum(row['candidate_edges'] for row in value['stocks'])))
@@ -88,6 +94,10 @@ def build(args):
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         phase_catalog_sha256=preflight['phase_catalog_sha256'],incremental_inputs=preflight.get('incremental_inputs'),
         day_references=references,threshold=threshold,tails=tails,day_maxima=maxima,descriptor_cost=cost,
+        paired_new_stocks=new_stocks,
+        qualification_dates=sorted({preflight['dates'][0],
+            max(maxima,key=lambda row:row['total_candidate_edges'])['date'],
+            *(row['date'] for row in new_stocks.values())}),
         threshold_source=dict(path=str(args.parent_tail_inventory),sha256=args.expected_parent_sha256),
         factor_production_accepted=False,parameters_reestimated=False)
     value['content_sha256']=production.content_hash(value)
@@ -106,6 +116,8 @@ def main():
     for name in ('preflight','bank-output','parent-tail-inventory','output','publish'):
         p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--expected-parent-sha256',required=True)
+    p.add_argument('--control',type=Path)
+    p.add_argument('--hot',type=Path)
     build(p.parse_args())
 
 

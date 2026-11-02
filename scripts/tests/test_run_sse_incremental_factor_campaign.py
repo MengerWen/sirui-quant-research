@@ -1,0 +1,82 @@
+from datetime import date,timedelta
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import run_sse_incremental_factor_campaign as campaign
+
+
+def fake_campaign(tmp_path):
+    value=campaign.Campaign.__new__(campaign.Campaign)
+    value.args=SimpleNamespace(control=tmp_path/'control',hot=tmp_path/'hot',output=tmp_path/'output',
+        batch='A',attempt='bounded',expected_revision='a'*40,native_build=tmp_path/'BUILD.json',
+        incremental_inputs=tmp_path/'INPUTS_COMPLETE.json',clock_root=tmp_path/'hot/A/clocks',
+        admission_inventory=None,execution_compatibility=None,parent_tail_inventory=tmp_path/'parent.json',
+        expected_parent_sha256='b'*64)
+    value.days=[(date(2026,7,1)+timedelta(days=i)).isoformat() for i in range(82)]
+    value.args.control.mkdir();value.dates_path=value.args.control/'dates-A.json'
+    value.dates_path.write_text(json.dumps(value.days))
+    value.inventory_path=value.args.output/'admission-inventory.json'
+    value.cache_roots=[tmp_path/'hot/stock-heavy/exclusive/matches'];value.result_roots=[tmp_path/'out/stock-heavy']
+    value.state=lambda *a,**k:None
+    return value
+
+
+def test_descriptor_controller_covers_all_82_days_in_fixed_four_day_processes(tmp_path):
+    value=fake_campaign(tmp_path);commands=[]
+    value.guarded=lambda label,command:commands.append((label,command))
+    value.describe()
+    assert commands[0][1][2]=='prepare'
+    described=[]
+    for label,command in commands:
+        if Path(command[1]).name=='inspect_sse_factor_admission.py':
+            args=campaign.production.parser(commands=('inspect',)).parse_args(command[2:])
+            days=list(campaign.production.selected_dates(args))
+            assert len(days)<=4 and args.formal_production and args.clock_root is None
+            assert not args.f40_cache_root
+            described+=days
+    assert described==value.days
+    assert Path(commands[-1][1][1]).name=='build_sse_admission_inventory.py'
+
+
+def test_normal_production_uses_full_canonical_prepare_and_two_day_processes(tmp_path):
+    value=fake_campaign(tmp_path);commands=[]
+    value.args.admission_inventory=value.inventory_path
+    def record(label,command):
+        commands.append(command);value.stages.append(dict(label=label))
+    value.stages=[];value.guarded=record
+    value.prepare_normal('ready')
+    canonical=campaign.production.parser().parse_args(commands[0][2:])
+    assert list(campaign.production.selected_dates(canonical))==value.days
+    assert canonical.admission_inventory==value.inventory_path
+    assert canonical.stock_result_root==value.result_roots
+    assert canonical.f40_cache_root is None and canonical.clock_root is None
+    value.run_dates(value.days,'production')
+    produced=[]
+    for command in commands[1:]:
+        args=campaign.production.parser().parse_args(command[2:])
+        days=list(campaign.production.selected_dates(args))
+        assert len(days)<=2 and args.command=='run' and args.formal_production
+        produced+=days
+    assert produced==value.days
+
+
+@pytest.mark.parametrize('change',['valid','source','coverage','float','guard','sha'])
+def test_bulk_dispatch_requires_accepted_same_input_qualification(change):
+    inputs={'path':'inputs','sha256':'a'*64};inventory={'qualification_dates':['2026-07-01']}
+    value=dict(status='accepted',exchange='XSHG',canonical_dates=inventory['qualification_dates'],
+        inputs_complete=inputs,all_stock_float_bits_verified=True,all_sources_and_merged_native_verified=True,
+        monthly_scientific_audits_passed=True,guard_accepted=True)
+    value['content_sha256']=campaign.production.content_hash(value)
+    if change=='valid':campaign.qualification_acceptance(value,inputs,inventory);return
+    if change=='source':value['inputs_complete']={'path':'other'}
+    if change=='coverage':value['canonical_dates']=[]
+    if change=='float':value['all_stock_float_bits_verified']=False
+    if change=='guard':value['guard_accepted']=False
+    if change=='sha':value['content_sha256']='bad'
+    else:value['content_sha256']=campaign.production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+    with pytest.raises(ValueError):campaign.qualification_acceptance(value,inputs,inventory)

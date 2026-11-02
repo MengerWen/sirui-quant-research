@@ -743,6 +743,9 @@ def stock_probe(args, preflight):
             if not equal.all() or any(reference.get(key)!=candidate.get(key) for key in keys):
                 raise ValueError('沪市股内分片改变正式输出或完整审计身份')
         paired = reference is not None and not reference.get('baseline_reused',False)
+        if paired:
+            candidate['paired_reference_verified']=True
+            candidate['paired_reference_factor_values_sha256']=reference['factor_values_sha256']
         if getattr(args,'save_stock_result',False):
             save_stock_result(args,preflight,item,phases[item.code],candidate)
         records.append(dict(code=item.code,input_rows=item.input_rows,passed=True,

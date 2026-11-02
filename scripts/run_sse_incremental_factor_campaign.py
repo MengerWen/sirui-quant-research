@@ -1,0 +1,149 @@
+"""复用正式guard和单股准备，分阶段推进沪市冻结参数新增期。"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+import _bootstrap
+from algobench.durable_control import durable_json
+from algobench.formal_sse_incremental import validate_inputs
+from run_sse_factor_batch import StockPreparation
+import run_sse_public340_factor_production as production
+
+
+def bounded_dates(days,size):
+    production.dates(days,formal=True)
+    if size not in (2,4):raise ValueError('描述符最多四日，正式生产最多两日')
+    return [days[offset:offset+size] for offset in range(0,len(days),size)]
+
+
+def qualification_acceptance(value,inputs,inventory):
+    if (value.get('status')!='accepted' or value.get('exchange')!='XSHG'
+            or value.get('canonical_dates')!=inventory['qualification_dates']
+            or value.get('inputs_complete')!=inputs
+            or value.get('all_stock_float_bits_verified') is not True
+            or value.get('all_sources_and_merged_native_verified') is not True
+            or value.get('monthly_scientific_audits_passed') is not True
+            or value.get('guard_accepted') is not True
+            or value.get('content_sha256')!=production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})):
+        raise ValueError('新增期批量运行需先完成绑定同一输入的资格验收')
+
+
+class Campaign(StockPreparation):
+    def __init__(self,args):
+        pub=production.publication()
+        inputs,digest=pub.read_json(args.incremental_inputs,with_sha256=True)
+        validate_inputs(inputs,runtime_sha256=production.RUNTIME_SHA,
+            scope_sha256=production.production_manifest()['scope_sha256'])
+        self.inputs=inputs;self.input_reference=dict(path=str(args.incremental_inputs),sha256=digest)
+        self.days=inputs['dates'];self.inventory_path=args.output/'admission-inventory.json'
+        args.batch='A';args.task_name='sse683-incremental-01a19b6a';args.guard_prefix='sse683-incremental'
+        args.clock_root=args.hot/'A/clocks';args.admission_inventory=None
+        args.control.mkdir(parents=True,exist_ok=True)
+        super().__init__(args,scope_sha256=inputs['content_sha256'])
+        self.dates_path=args.control/'dates-A.json';durable_json(self.dates_path,self.days)
+
+    def normal(self):
+        argv=self.common('A',[])
+        # 单股准备的共享时钟和匹配缓存不进入正常日固定资源合同。
+        for flag in ('--clock-root','--f40-cache-root'):
+            while flag in argv:
+                index=argv.index(flag);del argv[index:index+2]
+        return [*argv,'--formal-production','--batch','A','--date-file',str(self.dates_path)]
+
+    def prepare_normal(self,label):
+        self.guarded(label,[sys.executable,'scripts/run_sse_public340_factor_production.py','prepare',*self.normal()])
+
+    def describe(self):
+        args=self.args;self.prepare_normal('descriptor-prepare')
+        common=self.normal()
+        for number,days in enumerate(bounded_dates(self.days,4)):
+            part=args.control/f'descriptor-dates-{number:03}.json';durable_json(part,days)
+            selected=list(common);selected[selected.index('--date-file')+1]=str(part)
+            selected[selected.index('--attempt')+1]=args.attempt+f'-descriptor-{number:03}'
+            self.guarded(f'descriptor-{number:03}',[sys.executable,'scripts/inspect_sse_factor_admission.py','inspect',*selected])
+        self.guarded('inventory',[sys.executable,'scripts/build_sse_admission_inventory.py',
+            '--expected-revision',args.expected_revision,'--preflight',str(args.control/'A/preflight.json'),
+            '--bank-output',str(args.output/'A'),'--parent-tail-inventory',str(args.parent_tail_inventory),
+            '--expected-parent-sha256',args.expected_parent_sha256,
+            '--output',str(args.control/'admission-inventory.json'),'--publish',str(self.inventory_path),
+            '--control',str(args.control/'inventory'),'--hot',str(args.hot/'inventory')])
+        self.state('descriptors_complete',next_step='review_full_period_admission_then_qualify')
+
+    def load_inventory(self):
+        from build_sse_admission_inventory import validate_inventory
+        value=self.pub.read_json(self.inventory_path)
+        preflight=dict(dates=self.days,members={day:row['requested_codes'] for day,row in self.inputs['phase_catalog']['days'].items()},
+            runtime_sha256=production.RUNTIME_SHA,manifest=production.production_manifest(),
+            phase_catalog_sha256=self.inputs['phase_catalog_reference']['sha256'],
+            incremental_inputs=self.input_reference,revision=self.args.expected_revision)
+        validate_inventory(value,preflight)
+        self.args.admission_inventory=self.inventory_path
+        return value
+
+    def run_dates(self,days,label):
+        args=self.args;common=self.normal()
+        for number,part_days in enumerate(bounded_dates(days,2)):
+            part=args.control/f'{label}-dates-{number:03}.json';durable_json(part,part_days)
+            selected=list(common);selected[selected.index('--date-file')+1]=str(part)
+            selected[selected.index('--attempt')+1]=args.attempt+f'-{label}-{number:03}'
+            self.guarded(f'{label}-run-{number:03}',[sys.executable,'scripts/run_sse_public340_factor_production.py','run',*selected])
+        return self.stages[-1]
+
+    def verify(self,label,binding,days=None):
+        args=self.args
+        pointer=Path(binding['manifest']).read_text().strip()
+        command=[sys.executable,'scripts/verify_sse_factor_bank.py','--expected-revision',args.expected_revision,
+            '--bank',str(args.output/'A/factor-bank'),'--preflight',str(args.control/'A/preflight.json'),
+            '--guard-manifest',pointer,'--exit-record',str(Path(binding['manifest']).with_name(
+                Path(binding['manifest']).stem+'-controller.json')),
+            '--control',str(args.control/label),'--hot',str(args.hot/label),
+            '--output',str(args.control/label/'acceptance.json'),'--publish',str(args.output/(label+'.json'))]
+        if days is not None:
+            path=args.control/(label+'-dates.json');durable_json(path,days)
+            command+=['--date-file',str(path)]
+        self.guarded(label,command)
+
+    def qualify(self):
+        inventory=self.load_inventory();days=inventory['qualification_dates']
+        for row in inventory['tails']:
+            if row['date'] in days:self.stock(row)
+        for row in inventory['paired_new_stocks'].values():self.stock(row)
+        self.prepare_normal('qualification-prepare')
+        binding=self.run_dates(days,'qualification')
+        self.verify('qualification-acceptance',binding,days)
+        self.state('qualification_complete',next_step='review_qualification_resources_then_run_remaining_dates')
+
+    def run(self):
+        inventory=self.load_inventory();args=self.args
+        accepted=self.pub.read_json(args.output/'qualification-acceptance.json')
+        qualification_acceptance(accepted,self.input_reference,inventory)
+        for row in [*inventory['tails'],*inventory['paired_new_stocks'].values()]:self.stock(row)
+        self.prepare_normal('production-prepare')
+        binding=self.run_dates(self.days,'production')
+        self.guarded('monthly-reconciliation',[sys.executable,'scripts/reconcile_sse_factor_audits.py',
+            '--expected-revision',args.expected_revision,'--bank',str(args.output/'A/factor-bank'),
+            '--control',str(args.control/'monthly-reconciliation'),'--hot',str(args.hot/'monthly-reconciliation'),
+            '--output',str(args.output/'monthly-reconciliation')])
+        self.verify('final-acceptance',binding)
+        self.state('complete',accepted_count=len(self.days),next_step='combine_original_and_incremental_banks')
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('stage',choices=('describe','qualify','run'))
+    p.add_argument('--expected-revision',required=True)
+    p.add_argument('--attempt',required=True)
+    for name in ('control','hot','output','native-build','reuse-bbo-root','incremental-inputs','parent-tail-inventory'):
+        p.add_argument('--'+name,type=Path,required=True)
+    p.add_argument('--expected-parent-sha256',required=True)
+    p.add_argument('--execution-compatibility',type=Path)
+    p.add_argument('--f40-cache-root',type=Path,action='append')
+    p.add_argument('--stock-result-root',type=Path,action='append')
+    args=p.parse_args();campaign=Campaign(args)
+    getattr(campaign,args.stage)()
+
+
+if __name__=='__main__':main()

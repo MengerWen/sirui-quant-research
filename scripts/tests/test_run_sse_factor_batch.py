@@ -49,6 +49,24 @@ def test_stock_preparation_carries_accepted_incremental_inputs_and_shared_clock(
     assert command[command.index('--clock-root')+1]==str(helper.args.clock_root)
 
 
+@pytest.mark.parametrize('paired',[False,True])
+def test_qualification_new_stock_reuse_requires_an_actual_paired_reference(paired,tmp_path):
+    from types import SimpleNamespace
+    helper=object.__new__(entry.StockPreparation)
+    helper.args=SimpleNamespace(output=tmp_path/'output')
+    helper.result_roots=[tmp_path/'preserved']
+    reference=dict(path=str(tmp_path/'stock.json'),sha256='a'*64)
+    result=dict(paired_reference_verified=paired,paired_reference_factor_values_sha256='b'*64)
+    def read(path,**kwargs):
+        if kwargs.get('with_sha256'):return dict(result=result),'a'*64
+        return dict(stocks={'2026-07-01/600000':reference})
+    helper.pub=SimpleNamespace(read_json=read)
+    row=dict(date='2026-07-01',code='600000',require_paired_comparison=True)
+    if paired:helper.stock(row)
+    else:
+        with pytest.raises(ValueError,match='逐位对照'):helper.stock(row)
+
+
 def test_stock_scope_and_full_batch_schedule_keep_distinct_state_bindings(tmp_path,monkeypatch):
     import json
     from datetime import date,timedelta
