@@ -1,0 +1,179 @@
+family_id: FAM-BREADTH-CONSTRAINT-001
+dimension_id: DIM-MARKET-BREADTH
+name: 市场价格下限阻塞的扩散
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    推测：同时持有多股的投资者面对卖不出去的跌停持仓时，可能削减仍能成交的其他持仓； 市场中这种阻塞越广，单股开盘算法买入越容易被其后跨股票的变现需求抵消。 这是价格限制在组合之间传播的状态，不把跌停家数解释成已知的融资盘规模。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    若很多股票在09:35前已经触及各自真实涨跌停边界，市场中相当一部分需求不能再通过普通连续价格调整表达， 订单会转成排队、撤单或转向替代股票，普通的“订单流→连续价格”映射因此失真。
+  observation: |
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    对T−1已确定的沪深A股名单，在09:34:00至09:35:00之前的固定3秒网格， 计算“有效卖一价等于当日真实跌停价、卖一量为正、买侧无可成交报价”的股票数， 除以同一网格行情有效且当日存在价格下限的可交易股票数，再对网格取均值。 停牌、无涨跌幅限制、行情缺失不能记为未跌停；必须能区分真实空买侧与缺报。 同时保存有效股票数和网格覆盖率，覆盖不足时主量缺失。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    截止09:35，统计至少一次成交价或有效报价触及当日真实涨停价、跌停价的股票占有效股票数比例； 同时保留涨停触及率减跌停触及率，以及双边触板总比例。只用09:35之前已经发生的触板。
+  prediction: |
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    推测：下限阻塞比例越高，未封板股票上同强度算法买入对应的后续同向收益越弱， 上午至收盘更容易被共同卖压覆盖；比例低时这种失效渠道较弱。 该方向针对算法买向信号的条件强度，不能推出卖向信号也等幅减弱。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    触板总比例越高，算法单信号整体越不适合用常态价格冲击关系解释，信号强度下降； 上下限方向不对称作为族内变体留给模型。
+  horizon: |-
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    09:35后10分钟至收盘；组合被动减仓持续时，上午至收盘更应出现。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    10分钟到收盘；约束只要持续存在就会影响整个日内。
+  link_to_algo: |
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    Q4：标记算法买单之后可能新增的跨股票卖压，检查其是否因市场变现受阻而失效。 不手工乘算法单强度，状态与个股信号的交互交给树。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    Q2：价格能够继续移动的股票集合缩小；Q4：大量股票进入受限状态时，普通连续交易关系整体失效。
+  falsifier: |
+    报告a（FAM-BREADTH-CONSTRAINT-001）：
+    匹配市场开盘跌幅、个股波动和个股自身距跌停距离后，高阻塞状态不伴随未封板股票后续卖向订单流增加， 算法买向信号的延续也不减弱、反而稳定增强，则“卖不掉别股而转售本股”的方向解释不成立。
+
+    报告b（FAM-BREADTH-LIMITDIFF-002）：
+    在控制单股自身距涨跌停距离后，全市场触板扩散度完全不改变算法信号表现。
+direction:
+  target: algo_signal_strength
+  sign: negative
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-BREADTH-CONSTRAINT-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"},{"report":"b","id":"FAM-BREADTH-LIMITDIFF-002","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日开盘前已知并生效的真实跌停价、交易状态及板块属性
+  - 前一交易日确定的沪深A股证券名单
+  - 09:34:00至09:35:00之前的官方盘口快照
+  - 当日真实涨跌停价
+  - 09:30–09:35成交或快照
+  - ST和板块状态
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris l2.snapshot
+  fields:
+  - event_time
+  - bid_price_1
+  - bid_qty_1
+  - ask_price_1
+  - ask_qty_1
+  frequency: 逐快照
+  history_from: 2020-01-02，清单起点而非全历史签收
+  coverage: market
+  point_in_time: true
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单有L2快照和L1真实涨跌停价；第4轮有快照实际列证据。字段入口不等于所有股票真实空买侧/缺报已可区分，封板与覆盖率语义待核。
+- source: Doris真实限价及参考表
+  fields:
+  - limit_down
+  - trading_status
+  - board
+  - listed_date
+  - delisted_date
+  frequency: 日频/事件
+  history_from: 参考表实际覆盖待核
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单有L2快照和L1真实涨跌停价；第4轮有快照实际列证据。字段入口不等于所有股票真实空买侧/缺报已可区分，封板与覆盖率语义待核。
+- source: 公司股票日线/状态表
+  fields:
+  - high_limit
+  - low_limit
+  - ST
+  - board
+  frequency: daily
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02，清单起点而非全历史签收
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单有L2快照和L1真实涨跌停价；第4轮有快照实际列证据。字段入口不等于所有股票真实空买侧/缺报已可区分，封板与覆盖率语义待核。
+- source: 公司L2
+  fields:
+  - 成交价
+  - 最优报价
+  frequency: event
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单有L2快照和L1真实涨跌停价；第4轮有快照实际列证据。字段入口不等于所有股票真实空买侧/缺报已可区分，封板与覆盖率语义待核。
+computed_forms:
+- raw
+- ts_zscore_own_history
+- vs_prior_window
+- other
+- change_vs_prev_day
+computed_forms_note: |-
+  报告a：other为固定网格横截面阻塞比例及时间平均；vs_prior_window比较当日09:30–09:32与09:32–09:35同口径值。 上限阻塞、触板但未锁定比例是约束扩散的方向/状态变体，不另起族，也不继承主量负方向。 历史标准化只用截至T−1同窗口观测。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f118_withdraw_spread_widening、f126_algo_shock_withdrawal；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001；f59_algo_queue_crowded；f60_algo_opponent_thin
+  nearest_family: FAM-VOL-LIMITROOM-001、FAM-CROWD-WITHDRAWAL-001、FAM-MARKET-GAP-001；FAM-VOL-LIMITROOM-001
+  note: |-
+    报告a：旧列量单股算法撤单事件，CROWD-WITHDRAWAL聚合算法撤退，LIMITROOM量本股剩余价格空间， MARKET-GAP量共同跳空；本族量其他股票因真实价格下限而不能即时变现的覆盖范围， 机制是跨持仓压力传播，不是将算法列或距限价值换分母。
+    报告b：VOL-LIMITROOM是单股09:35剩余空间；本族是同日全市场有多少股票已经进入受限状态。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: |-
+  报告a：无；用公司现有快照和真实限价参考表，须核验空买侧与缺报区别。
+  报告b：无。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: paper
+  authors: Brunnermeier, Markus K.; Pedersen, Lasse Heje
+  year: 2009
+  title: Market Liquidity and Funding Liquidity
+  journal: 'Review of Financial Studies 22(6): 2201–2238'
+  doi: 10.1093/rfs/hhn098
+  note: |-
+    理论模型支持资金约束跨证券传播；不直接证明A股09:35跌停宽度方向，本族应用为推测。
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: hypothesis
+  note: |-
+    未核到直接证明本族日内负向条件效应的文献，不沿用附件里未核实的强实证表述。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: paper
+  author: Goldstein, Michael A.; Kavajecz, Kenneth A.
+  year: 2004
+  title: Trading strategies during circuit breakers and extreme market movements
+  journal: Journal of Financial Markets 7(3):301-333
+  doi: 10.1016/S1386-4181(03)00044-2
+  market_sample_frequency: NYSE 1997极端行情、订单级/日内；非A股
+  checked: failed
+  note: 核对范围：报告把PII式编号当作DOI，返回404；同名论文正确DOI为10.1016/j.finmar.2003.11.003，原报告保留
+- type: official
+  who: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  link: https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-BREADTH-CONSTRAINT-001；报告b：FAM-BREADTH-LIMITDIFF-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

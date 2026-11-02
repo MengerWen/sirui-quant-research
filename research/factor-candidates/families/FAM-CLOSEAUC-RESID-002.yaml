@@ -1,0 +1,147 @@
+family_id: FAM-CLOSEAUC-RESID-002
+dimension_id: DIM-HIST-TRDSIZE
+name: 前日收盘竞价未满足残余需求
+route: A
+a_question:
+- Q1
+- Q2
+- Q3
+role: predictor
+scope: stock
+logic:
+  mechanism: |
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    收盘竞价若有大量买方或卖方需求未能在最终收盘价成交，部分任务可能被迫延后到下一交易日， 从而形成今天早盘的跨日母单；相比单纯收盘价格偏移，未满足量更直接描述“还有多少没做完”。
+
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    股票收在涨停或跌停时，价格已经不能继续表达剩余供需。 边界上的排队量因此比“是否封板”多一维信息：它量的是价格被截断之后还有多少需求没有通过成交释放。 这部分需求可能跨夜继续影响下一交易日。
+  observation: |
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    在T-1收盘竞价完成后，取可以确认属于收盘竞价的最终未成交买卖残余量， 以买残余减卖残余形成带符号量，并除以该次收盘竞价最终匹配量或ADV。 若只能取得撮合前最后一帧而不能取得最终撮合后的真实残余，则必须把它标为“最后可见残余”而非最终残余。
+
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    T-1收盘时，涨停股票取涨停价买方排队股数，跌停股票取跌停价卖方排队股数， 统一编码为买正卖负；除以T-1 ADV、流通股本或该日成交量均作为同族尺度变体。 只有最终收盘队列状态可确认时使用。
+  prediction: |
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    正的买方残余越大，下一交易日09:35后收益越偏正；卖方残余越大则越偏负， 尤其当今日算法方向与残余方向一致时。
+
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    前日涨停买队列越大，今天后续收益越偏正；跌停卖队列越大，今天后续收益越偏负。 如果今日算法方向与昨日队列相同，Q1解释进一步增强。
+  horizon: |-
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    10分钟到上午；大型跨日执行可延续至收盘。
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    开盘10分钟最直接，也可能持续到上午。
+  link_to_algo: |
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    Q1：直接代理昨日未完成、今天可能续做的需求；Q3：跨日续做更像执行任务， 但是否知情仍需结合今日价格留存和公告信息。
+
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    Q1：受涨跌停截断而未成交的剩余需求； Q2：昨日价格空间已耗尽，今天重新获得价格空间后这批需求可重新推动价格。
+  falsifier: |
+    报告b（FAM-CLOSEAUC-RESID-002）：
+    能可靠重建最终残余后，其方向既不预测今日开盘算法方向，也不预测后续收益； 或所谓残余主要是撮合后正常挂单而非收盘竞价未成交需求。
+
+
+    报告b（FAM-LIMIT-QUEUE-002）：
+    经相同封板状态和前日成交量控制后，队列大小既不预测今日开盘需求，也不预测算法方向或后续价格。
+direction:
+  target: return
+  sign: positive
+  note: 整合元数据沿用报告b；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"b","id":"FAM-CLOSEAUC-RESID-002","route":"A","role":"predictor","target":"return","sign":"positive"},{"report":"b","id":"FAM-LIMIT-QUEUE-002","route":"A","role":"predictor","target":"return","sign":"positive"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1 14:57–15:00收盘集合竞价订单/快照/成交全过程
+  - T-1最终收盘盘口或可验证限价队列
+  - T-1实际涨跌停价
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: 公司L2及收盘竞价数据
+  fields:
+  - 委托
+  - 撤单
+  - 成交
+  - 快照
+  frequency: event/snapshot
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。 本轮只验证入口可读，最终竞价残余/收盘队列生命周期尚未确认。
+    报告b：附件只确认了开盘竞价快照字段语义；收盘竞价最终残余字段仍需单独核验。若不能区分最终残余与撮合后普通挂单，本族暂不实现。
+    本族核对：本轮两市收盘快照可读，深沪收盘成交已有单样本；不能把撮合后普通挂单/末帧当最终竞价残余，订单生命周期及最终封板队列继续to_check。
+- source: 公司L2快照
+  fields:
+  - bid/ask price
+  - bid/ask volume
+  frequency: snapshot
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。 本轮只验证入口可读，最终竞价残余/收盘队列生命周期尚未确认。
+    报告b：必须核验最后快照确实代表收盘后的最终队列；若最后帧时点语义不可靠则缺失。
+    本族核对：本轮两市收盘快照可读，深沪收盘成交已有单样本；不能把撮合后普通挂单/末帧当最终竞价残余，订单生命周期及最终封板队列继续to_check。
+computed_forms:
+- raw
+- ratio_to_adv
+- ratio_to_float_cap
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f59_algo_queue_crowded
+  nearest_family: FAM-PREV-CLOSE-001；FAM-PREV-LIMIT-001
+  note: |
+    报告b：PREV-CLOSE测最终收盘价相对连续交易末价的价格压力；本族测未成交数量，是Q1而非价格偏移。
+    报告b：f59是今天09:30–09:35算法事件附近的队列拥挤； PREV-LIMIT是昨天是否收板；本族是昨天价格被截断后的未成交排队数量。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: |-
+  报告b：无；主要成本是验证和重建收盘竞价订单状态。
+  报告b：无；需核验收盘最终快照时点。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: paper
+  author: Li, Jiayi; Luo, Sumei; Zhou, Guangyou
+  year: 2021
+  title: Call auction, continuous trading and closing price formation
+  journal: Quantitative Finance
+  doi: 10.1080/14697688.2020.1849782
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: inference
+  note: |-
+    收盘未成交残余跨日续做是执行逻辑推测，未找到账户级A股直接验证。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 上海证券交易所
+  title: 上海证券交易所交易规则（2026年修订）
+  checked: 'no'
+  note: 核对范围：未抽查或访问受限；不得作为唯一入库依据
+- type: inference
+  note: |-
+    封板队列作为跨夜未满足需求代理符合限价机制，但其可持续性需本地数据证伪。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-CLOSEAUC-RESID-002；报告b：FAM-LIMIT-QUEUE-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+computed_forms_note: |-
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+review: []
+status: specified

@@ -1,0 +1,393 @@
+{
+  "date": "2026-11-02",
+  "catalog": {
+    "dimensions": 72,
+    "families": 63,
+    "candidates": 55,
+    "references": 8,
+    "new_families": 20,
+    "specified": 18,
+    "idea": 2
+  },
+  "crosswalk": {
+    "source_a": 14,
+    "source_b": 26,
+    "total": 40,
+    "new": 20,
+    "merged": 15,
+    "existing_supplements": 4,
+    "stopped": 1
+  },
+  "logic": {
+    "compared_fields": 120,
+    "matches": true,
+    "only_authorized_source_changes": 8,
+    "docx_text_yaml_comparison": {
+      "paragraph_yaml_families": 26,
+      "compared_to_text_copy": 26,
+      "differences": [],
+      "authority": "2026-11-02-p1a-b.docx"
+    }
+  },
+  "source_hashes": [
+    {
+      "path": "research/factor-candidates/sources/2026-11-02-p1a-a.md",
+      "bytes": 96509,
+      "sha256": "f409d59231a27c67e5f299d29632e7fd6b6c21e388a7e6f04780f74f846faefb",
+      "matches_source_commit": true
+    },
+    {
+      "path": "research/factor-candidates/sources/2026-11-02-p1a-b.docx",
+      "bytes": 51453,
+      "sha256": "8e338554ea6ff3f1daa2abe81725402e6f0aae56a901f7838fc51ca240b70496",
+      "matches_source_commit": true
+    },
+    {
+      "path": "research/factor-candidates/sources/2026-11-02-p1a-b.text.md",
+      "bytes": 93899,
+      "sha256": "64aaab478dcc920a82abf6c1ae93dacb1e66c399202aed1461dc765f11dba5e2",
+      "matches_source_commit": true
+    }
+  ],
+  "protected_existing_families": [
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-ATTENTION-001.yaml",
+      "git_blob": "ee8836605974ddaddf16eb0372fb870e62356739",
+      "sha256_worktree": "71870edbd61ae53213c548e0bc0eb2a6f5c44ad2e4e584fbba81e93e450da6fa",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-CAPACITY-001.yaml",
+      "git_blob": "1ff26cd5c7c1f30f0bd9f6c29c6e14db92d38e62",
+      "sha256_worktree": "e561be513291b476d64da846fbd10df4f4517788c3a191e9966676bf77c8f048",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ACTIVITY-GRAIN-001.yaml",
+      "git_blob": "c77266e1846e1d957fb990f6cd7d1db47fdea8eb",
+      "sha256_worktree": "03570aa5bd3a5dea5ee878c4961ceac9ede7a980131c0feceb6fc62518da3dd3",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml",
+      "git_blob": "20a9789d2fd91c11b6cd619884518a7d9de17fee",
+      "sha256_worktree": "791c4490fc33311984c7e1c2a9d67b5cef354003b7ff3861d1243322195f2455",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml",
+      "git_blob": "a6e8fe40e24f10817b884f4e92c71db1da7be93f",
+      "sha256_worktree": "fb58418ac730565dcd2d4a58f990b056081c853b0a5dd3586ecf5033f8f8ea31",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml",
+      "git_blob": "1555e4bc2f8461fe27cbac818d7ed8efe46a034c",
+      "sha256_worktree": "2473dad377d39b550332f6fbbd1c6b328cfaad222c99fa1471c5c04cce2d5d99",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-AUCTION-WITHDRAWAL-001.yaml",
+      "git_blob": "f29dc4313c09bfcfc7800b074f5f87113b810667",
+      "sha256_worktree": "6326c36ad08af5c0cf0e06ab5896579df577eea50da7c99700ffc3f5661859e6",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-BASIS-IM-001.yaml",
+      "git_blob": "651123b30cc84b761c2ac154aef0f5bf78a0d3b1",
+      "sha256_worktree": "530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-BASIS-LEAD-002.yaml",
+      "git_blob": "58bced725d27cef5d452948c307df8e3b5a80785",
+      "sha256_worktree": "cea2cfd0def77b09ecb91ee4908dedb15d549c78b0abdbe4ba8c0f87135ec577",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-CROWD-COMMONFLOW-001.yaml",
+      "git_blob": "76b5408e0b2c9b7d2109ba39ddf3d7cc7242d3ee",
+      "sha256_worktree": "8ebe8460770ed8fae52d6c0c98a7a2b0ecf43bb5f3d559c1929cbaf3a935753f",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-CROWD-SYNC-001.yaml",
+      "git_blob": "7e99e33990c51417c2756b59b4ecc64d584839cd",
+      "sha256_worktree": "2e341f858e872c4096ffc880afa3bea4e5d1f17bd3a5d2285b788c6f562efbca",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-CROWD-WITHDRAWAL-001.yaml",
+      "git_blob": "c49f4c1023a1dc53fcf88bd8dc836c40ecc0d370",
+      "sha256_worktree": "49f1d08477e833af8100fa354f9c85d6015aab774c8499c1dbfc5b2bb7482df2",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ETF-ARB-002.yaml",
+      "git_blob": "036f1134c93fee48a9113347bfa2e5104fe49748",
+      "sha256_worktree": "79927d81973bc137d5b4fcc393f94c0ac8cb0c1eadf77fade2ce435bc60278e2",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ETF-LEAD-001.yaml",
+      "git_blob": "ec5c14e5ec9c561ffff199fbb18130eded2936ab",
+      "sha256_worktree": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-ETF-PRESSURE-001.yaml",
+      "git_blob": "7c9a4e3387bf6ba5f977a9897e72eedf3fd68877",
+      "sha256_worktree": "757df73f18e6e75fde1467045a078a0334e2d6664b2fa599c4023f016a304b3c",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EVENT-AGE-001.yaml",
+      "git_blob": "1fec8f19684ca42cf383d73c2e52aaac606629b0",
+      "sha256_worktree": "cb480f07f11081daccb2bfcbd828c8d08f7f64c37028d423423a3837b5e39201",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EVENT-CONGESTION-001.yaml",
+      "git_blob": "70b19dd66f2b408e1a3739ea708d964bdb194dd7",
+      "sha256_worktree": "b78e0c18ea8e7197550e96a10200ebd1f14cab3da212df76da01453f7fdf90ce",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EXEC-CROSSDAY-001.yaml",
+      "git_blob": "dc7a583f13b14540742e939074ac6d06d56e5126",
+      "sha256_worktree": "7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EXEC-LOAD-001.yaml",
+      "git_blob": "50aac4941e9ec2d81218d2586a7fa1379380b072",
+      "sha256_worktree": "56b45da0dc80079e97d28f976f0e1553bbcb72ad918f881990b61f9948fce1e3",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-EXEC-PACE-001.yaml",
+      "git_blob": "fa629f21fb98ffdad330ab778b73fade0d3f5164",
+      "sha256_worktree": "7995ce12f121d3da6fb3a05d365af41b7e8b68beeb5eeb8605dd1f8b724c4bc6",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-GAP-REJECTION-001.yaml",
+      "git_blob": "039f9a5ced14065e6002159b66494749e40723b7",
+      "sha256_worktree": "6bafcfe93bcc7a4506063f9acf5f529d50aeeb4163221075b4ca12fc511ef3a7",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-GAP-STATE-001.yaml",
+      "git_blob": "48bdec278f73ce9a6fe2d6a31311a85f4f3b8165",
+      "sha256_worktree": "d3d7cf7cd86a1dd7ca289de4378dae41c6958845a013ce3ca8ef0de5cba34612",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-INDUSTRY-ALGOFLOW-001.yaml",
+      "git_blob": "f3da9e074e0ec6b0d2d984aee173f463e3f83e9e",
+      "sha256_worktree": "61a2898918e2bb930904a1d6f1a7f1b5c4383ba1661abb763846df5e11389bcd",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-INDUSTRY-LEADLAG-001.yaml",
+      "git_blob": "a01a14100fb67973aeac272dd311fc9e56b098d9",
+      "sha256_worktree": "3ff1a6f8051d3b8d3502776103f115935899494a5f608d475dc8d961d3e77dc9",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-MARKET-ABSORB-001.yaml",
+      "git_blob": "a509b68ec8a75995ef21281d75fbfb039c96d067",
+      "sha256_worktree": "b9152a13214a4f334db014a784ff4a63cb08ad35896ede9ccd7205559ea7d5f2",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-MARKET-GAP-001.yaml",
+      "git_blob": "2855e2cb0d8b33ab2f651d4c458b585d35a352fd",
+      "sha256_worktree": "8322629ae4b852c0c9e3fd664032fa1f2552a10a0f017d5bee98c4962b540dc9",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-PREV-CLOSE-001.yaml",
+      "git_blob": "71373e4b31e87d1b3acef1dbe9c0e9fb6ab453b6",
+      "sha256_worktree": "dabecab7519bf636ece99a69e0809424ddd675c62a23f30e45ea580a3ff14943",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-PREV-LIMIT-001.yaml",
+      "git_blob": "4af88750fd9aab07b88557ff1fe7e4b2cabca3be",
+      "sha256_worktree": "aeafa736add4be267fd9cddb9c4a49172aac93789933caf51da6649e2155f440",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-PREV-PATH-001.yaml",
+      "git_blob": "780a7c4e9a466ce96f90a99fc0e035a18e272609",
+      "sha256_worktree": "48c98a6220c135ea35abe9080ae10d70bd24362bb15d2952bd988d80d6f85229",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SSE-CANCEL-BUY-001.yaml",
+      "git_blob": "be3a1f65ed15b3683f8f3ac7f11cc28aa12b0635",
+      "sha256_worktree": "c6e0e7c065453b0d1113ddf9feaf122f4a0dbc719e01fe847710b98945ea5ebe",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SSE-CANCEL-SELL-001.yaml",
+      "git_blob": "9c118d23b0c2fa6d63fd451ff8f1a6b32d81d17a",
+      "sha256_worktree": "6de45c29192d98447daba3248a23f1543ea4f3087b858bcd67d34b833c9142d0",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SSE-DEPTH-001.yaml",
+      "git_blob": "d405c0afa51b4130cc267a5f0a2fa5292dc811a7",
+      "sha256_worktree": "f3fe6ebf89cc773e6c91252bfa118cf5bacb478c9a62d89fabe93a980f903248",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SSE-OLD-001.yaml",
+      "git_blob": "37c80656d83b72b20b65b8b68b8e49eac3b5df6a",
+      "sha256_worktree": "d5cca320d8bb7addcde310392bd39ca81947ac0ffab2b0e99cd44c7cd622d51d",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-BUY-001.yaml",
+      "git_blob": "8ade0377556684f1228960ff605cfa100adc5737",
+      "sha256_worktree": "7a8dfcab4b50b22a20ad1f8364faac1cf4a168fad5e5da51932d770866797f96",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SZSE-CANCEL-SELL-001.yaml",
+      "git_blob": "d144cf974d70819f29946c43c9638099b82d5200",
+      "sha256_worktree": "a4febf955f61c98065fc309b93c4adec14eb9d0bec39ffe98964045d67037600",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SZSE-DEPTH-001.yaml",
+      "git_blob": "6f00f25103df47d4a12c688426d30fd65de9551a",
+      "sha256_worktree": "1b34c7ad605d811fa5727daf6e02ed948de5c9e51e26b6e64913aa670919dc7c",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-REF-SZSE-OLD-001.yaml",
+      "git_blob": "484373d5923411296c888a8615a1e8c9b19d869a",
+      "sha256_worktree": "94e590570d94e865fe65bafcceaff7acd28bef969f31ef5246dde1c4536fb157",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-RESPONSE-REFILL-001.yaml",
+      "git_blob": "d1f3ca0f3c64591e45abe3b7d7b0b5cc9774a7db",
+      "sha256_worktree": "e50448f580bc5bb1f02bd52ba92af01d88bcd3245f43825be1826effedb7bee8",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-RESPONSE-RETENTION-001.yaml",
+      "git_blob": "1f4f2acb33f6bbce85793396734079a9eb441b71",
+      "sha256_worktree": "f57586cc39a5c464a8f79d835bcf2ce262f2060fe14c155ef7bd88f9b40b44c9",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-RESPONSE-SLOPE-001.yaml",
+      "git_blob": "32e77f7c2739a43645e823f857769b8f620d1bc9",
+      "sha256_worktree": "2fa5d364c0a53ca95756f2ed48989acf4f50bdcda0ac46790f938f76bd5b0bdc",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-VOL-LIMITROOM-001.yaml",
+      "git_blob": "ac26485c990cbe77572da7594ea6acd914308a58",
+      "sha256_worktree": "5264574ffbce42efb95e50a5612d0a506b254b2dd1065909531f37107c685ef9",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-VOL-STATE-001.yaml",
+      "git_blob": "1b9e5048e8a30d0f335ccbe36a5dd5f2f4563cb2",
+      "sha256_worktree": "f6be0d05518ddfd8ca3764bc2334b13bc380cb86f8c2a4c46e84b483cc1067a6",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    },
+    {
+      "path": "research/factor-candidates/families/FAM-XDAY-RETENTION-002.yaml",
+      "git_blob": "f10653d6faf13930968a028f19fb17f430772548",
+      "sha256_worktree": "f0fb81044cb53cca5dbc0d2c3d3f3205bb8b5d009296b22d4628c83f87b49cca",
+      "comparison": "Git clean-filter内容与基准相同；保留工作区原换行，不重写"
+    }
+  ],
+  "protected_dimensions_unchanged": true,
+  "source_validation": "validate_factor_candidates.py通过",
+  "overview": "render_factor_candidates.py生成并--check通过",
+  "pytest": {
+    "other_pytest_at_start": [],
+    "record": {
+      "started_at": "2026-11-02T03:14:04.804513+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_factor_candidates.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/factor-candidates-p1a-b-20261102-01a1901d/pytest-temp",
+        "-q",
+        "-p",
+        "no:cacheprovider"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 77260,
+      "exit_code": 0,
+      "wall_seconds": 10.526723799999672
+    },
+    "log": "{\"console_isolated\": true, \"console_pids\": [77260], \"pid\": 77260, \"console_signal_audit\": true}\r\n........................................................................ [ 34%]\r\n........................................................................ [ 69%]\r\n................................................................         [100%]\r\n208 passed in 9.39s\r\n",
+    "log_sha256": "1e2ca30f8f1bf82fd4fa7131f26c7d20e7dab79188d249d27e840efda45698ab",
+    "passed": 208,
+    "no_repository_pytest_cache": true
+  },
+  "artifacts": {
+    "root": "D:/MG/_TaskRuntime/sirui/factor-candidates-p1a-b-20261102-01a1901d",
+    "budget_bytes": 10000000,
+    "budget_files": 5000,
+    "consumer": "P1a B候选表Windows pytest",
+    "retained_source": "本JSON中的完整有界成功日志/运行记录和哈希；原始报告在sources保持原字节",
+    "expiry": "本轮验收完成后释放，复查2026-11-03",
+    "cleanup": {
+      "removed": true,
+      "root_exists_after": false,
+      "released_files": 420,
+      "released_logical_bytes": 198976,
+      "remaining_task_artifacts": [],
+      "archive_added_bytes": 0,
+      "method": "独立PowerShell Remove-Item -LiteralPath -Recurse，无Force；删除前核对绝对边界、无链接、无运行引用、日志保留源，删除后Test-Path=false"
+    },
+    "inventory": {
+      "files": 420,
+      "directories": 411,
+      "logical_bytes": 198976,
+      "links": 0,
+      "active_python_references": 0,
+      "log_sha256": "1e2ca30f8f1bf82fd4fa7131f26c7d20e7dab79188d249d27e840efda45698ab",
+      "run_record_sha256": "29aa7d6ab6f161a2c88c4508243f5e8ee2a367cb9045254266d21594bf234517"
+    }
+  },
+  "limits": [
+    "未登记变体或预注册，未计算因子；只运行授权的5次最小数据核对，未同步服务器或启动业务任务。",
+    "没有修改README规则（用户指定的独立截止段提交除外）、既有族、dimensions、1a代码或batch1a文件。",
+    "数据to_check及整合说明的逻辑/方向问题留待Claude审核。"
+  ],
+  "model": {
+    "config": "gpt-6.1-sol / xhigh",
+    "runtime_turn_contexts": [
+      {
+        "timestamp": "2026-11-02T02:32:43.844Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      },
+      {
+        "timestamp": "2026-11-02T02:58:37.163Z",
+        "model": "gpt-6.1-sol",
+        "effort": "xhigh"
+      }
+    ],
+    "extra_model_requests": 0
+  }
+}

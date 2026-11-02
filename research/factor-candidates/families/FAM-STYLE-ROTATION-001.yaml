@@ -1,0 +1,171 @@
+family_id: FAM-STYLE-ROTATION-001
+dimension_id: DIM-STYLE-STATE
+name: 事前风格篮子的开盘相对重估
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-STYLE-ROTATION-001）：
+    推测：风格配置和风险预算调整使同风格股票在开盘共同重估。 若算法单更集中于小盘或近期赢家，其结果可能包含该风格当日共同表现； 因而将“本股有何暴露”与“这个暴露今天开盘涨跌如何”分开控制。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    指数或大市值股票与绝大多数股票方向严重背离时，单一指数不能代表目标股票面对的共同资金环境。 这种状态常对应大盘/小盘或权重/非权重的组合再平衡，算法拆单可能是风格篮子而不是单股信息。
+  observation: |
+    报告a（FAM-STYLE-ROTATION-001）：
+    截至T−1，在每个历史申万一级行业内按流通市值固定小盘与大盘各30%成员， 行业内至少10只有效股票，两端各取向下取整后的30%成员且各至少3只；排序并列以证券代码升序打破，名单和等权权重开盘前冻结。 计算两组从09:31标签首根分钟线open至最后共同可用分钟close的收益均值之差，再跨行业等权平均， 得到“小盘减大盘”开盘风格重估，单位bp；两组用共同有效行业集合并保存双侧覆盖率。 以截至T−1过去20日可比累计收益替代市值排序，构建“过去赢家减输家”，属于同一风格篮子机制的测量变体。 两者都不是标准Fama–French因子的原样复制。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    计算09:30–09:35全A等权收益或上涨家数宽度，与同期按T-1流通市值加权收益之间的差； 主量取两者绝对裂口，另保留有符号裂口。
+  prediction: |
+    报告a（FAM-STYLE-ROTATION-001）：
+    主量高表示当日开盘小盘相对大盘较强，低或负表示大盘相对较强； 赢家减输家高表示近期赢家开盘相对较强。 不预设这种优势在09:35后延续还是反转，也不预设算法信号增强还是减弱。 若算法选股主要是风格押注，控制相应个股暴露及风格共同收益后，该部分表现差异应缩小。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    裂口越大，单股算法单的独立信息解释越弱，算法信号整体应被降权；方向由模型结合个股风格暴露学习。
+  horizon: |-
+    报告a（FAM-STYLE-ROTATION-001）：
+    控制10分钟、上午和到收盘的风格环境，不把月频风格溢价外推为分钟方向。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    上午到收盘。
+  link_to_algo: |
+    报告a（FAM-STYLE-ROTATION-001）：
+    Q4：检查算法单是否在风格顺风时显得有效、风格切换时失效； 风格共同上涨不等于同一机构持仓，也不能识别知情性；不手工乘个股算法因子。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    Q3：识别算法流是否属于大小盘/权重风格篮子；Q4：标记指数与全市场分裂的状态。
+  falsifier: |
+    报告a（FAM-STYLE-ROTATION-001）：
+    如果算法选股没有相关风格暴露，或开盘风格状态与其后风格收益和算法表现均无系统关系， 则“当天风格重估混淆算法单解释”不获支持；不能仅因控制项没有单因子预测力而否定它。
+
+    报告b（FAM-BREADTH-WEIGHTGAP-003）：
+    在加入个股市值和风格控制后，大裂口日与小裂口日的算法信号强弱没有差异。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-STYLE-ROTATION-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-BREADTH-WEIGHTGAP-003","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 前一交易日可知的流通股本、收盘价、行业成员及过去20日可比价格
+  - 09:30–09:35 已完成的 1 分钟线，最晚用标为 09:35 的线
+  - 历史标准化仅用前一交易日及更早的同口径风格状态
+  - 全A09:30–09:35价格
+  - T-1已知流通市值
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris股票日线、股本和公司行动表
+  fields:
+  - close
+  - circulating_shares
+  - adjustment_factor
+  - corporate_actions
+  frequency: 1d
+  history_from: 日线最早2000年；股本/公司行动覆盖另核
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。
+- source: Doris/RQData历史申万一级行业映射
+  fields:
+  - industry_id
+  - member_id
+  - effective_date
+  frequency: 事件/日频
+  history_from: 历史生效及公布口径待核
+  coverage: industry
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。
+- source: RQData get_price 1m，已定全期计划
+  fields:
+  - open
+  - close
+  - volume
+  frequency: 1m
+  history_from: 2024-01-02，计划起点
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。
+- source: 公司/RQData
+  fields:
+  - 分钟价格
+  - 流通股本
+  - T-1收盘价
+  frequency: 1m+daily
+  coverage: market
+  point_in_time: true
+  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。
+computed_forms:
+- raw
+- ts_zscore_own_history
+- other
+- change_vs_prev_day
+computed_forms_note: |-
+  报告a：other为事前固定风格组合间开盘收益差。用截面分位数确定篮子不等于对最终market因子做cs_rank。 当天所有股票风格状态相同，个股市值与历史收益暴露分别复用FLOAT维度及FAM-PREV-PATH-001。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f92_algo_trade_direction_price_change_alignment、f54_algo_union_strength；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
+  nearest_family: FAM-PREV-PATH-001、FAM-MARKET-ABSORB-001、FAM-CROWD-SYNC-001；FAM-MARKET-ABSORB-001
+  note: |-
+    报告a：PREV-PATH是个股历史收益暴露，MARKET-ABSORB是全市场共同涨跌，CROWD-SYNC是算法订单集中。 本族是事前风格组合间相对重估，不是给旧列换分母；个股市值、动量值不在本族重新登记。
+    报告b：不是再做一个市场收益，而是专门测等权市场和市值权重市场的背离。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告a：无新增计划外分钟下载，使用既有日线股本；历史行业版本若不完整须补齐并验证。
+  报告b：无。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: paper
+  authors: Fama, Eugene F.; French, Kenneth R.
+  year: 1993
+  title: Common risk factors in the returns on stocks and bonds
+  journal: 'Journal of Financial Economics 33(1): 3–56'
+  doi: 10.1016/0304-405X(93)90023-5
+  note: |-
+    美国股票与债券，1963年7月至1991年12月月频；只借鉴共同风格暴露控制，不引用为A股开盘规律。
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: documentation
+  author: Kenneth R. French
+  title: Description of Fama/French Factors / Detail for Monthly Momentum Factor
+  url: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html
+  note: |-
+    作者数据说明；借鉴事前排序组合差。本族市场、行业中性排序及分钟窗口均为自定义。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: hypothesis
+  note: |-
+    A股09:35风格状态用途及条件解释为推测，无预设收益方向。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    作为组合再平衡/风格分化的Q3-Q4代理为推测。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-STYLE-ROTATION-001；报告b：FAM-BREADTH-WEIGHTGAP-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

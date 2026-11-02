@@ -1,0 +1,75 @@
+family_id: FAM-BREADTH-ONESIDED-001
+dimension_id: DIM-MARKET-BREADTH
+name: 全市场单边价格扩散度
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: |
+    当绝大多数股票同时向一个方向移动时，单股算法单更容易只是共同风险、指数篮子或系统性流动性需求的一个局部表现， 单票算法方向的独立信息含量下降。
+  observation: |
+    在T-1已确定的可交易A股集合中，以09:35前最后共同可用价格相对当日开盘价或有效昨收的收益符号分类， 计算(上涨股票数-下跌股票数)/有效股票数，并以绝对值作为“单边扩散度”；无成交股票不记为平盘。
+  prediction: |
+    单边扩散度越高，个股算法单信号的独立解释越弱；接近0的均衡市场中，单股方向更容易代表个股或行业特异需求。
+  horizon: 主要影响10分钟和上午，也可能持续到收盘。
+  link_to_algo: |
+    Q3：区分个股执行与全市场共同流；Q4：极端单边市场是算法单含义发生整体变化的regime。
+  falsifier: |
+    控制市场共同收益后，算法单信号的强弱完全不随市场单边扩散度变化。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 全市场09:35前已完成分钟价格
+  - 当日开盘价
+  - T-1确定的可交易股票集合
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: 公司/RQData全市场股票行情
+  fields:
+  - open
+  - 09:35前价格
+  - 交易状态
+  frequency: 1m
+  coverage: market
+  point_in_time: true
+  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票1m为已定2024-01-02起全期范围，第2轮标签已核；开盘收益按首根09:31 open，停牌/无成交不记平盘。
+computed_forms:
+- raw
+- ts_zscore_own_history
+- change_vs_prev_day
+overlap:
+  nearest_existing: f54_algo_union_strength
+  nearest_family: FAM-MARKET-ABSORB-001
+  note: 报告b：MARKET-ABSORB测量全市场收益中位数；本族测量收益符号在股票数量上的扩散，不是收益大小的另一种尺度。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告b：无。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: inference
+  note: |-
+    市场宽度作为09:35算法信号Q3/Q4条件变量为机制推测；不声称已有A股研究验证这一具体定义。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-BREADTH-ONESIDED-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+computed_forms_note: |-
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+review: []
+status: specified

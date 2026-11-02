@@ -112,28 +112,28 @@
 | DIM-EXEC-CROSSDAY | 1 | — | 2 | — | — |
 | DIM-EXEC-PROGRESS | 2 | 1 | — | — | — |
 | DIM-EXEC-SCHEDULE | — | — | — | — | — |
-| DIM-FLOAT-CAPACITY | — | — | — | — | — |
+| DIM-FLOAT-CAPACITY | — | 2 | — | 2 | — |
 | DIM-FLOAT-SUPPLY | — | — | — | — | — |
 | DIM-FLOWS-HISTORY | — | — | — | — | — |
 | DIM-FUND-REDEMPTION | — | — | — | — | — |
 | DIM-FUT-BASIS | — | — | — | 1 | — |
-| DIM-FUT-LEAD | — | — | — | — | 1 |
-| DIM-FUT-TERM | — | — | — | — | — |
+| DIM-FUT-LEAD | — | — | 1 | 1 | 1 |
+| DIM-FUT-TERM | 2 | — | 3 | 3 | — |
 | DIM-FX | — | — | — | — | — |
-| DIM-HIST-TRDSIZE | — | — | — | — | — |
+| DIM-HIST-TRDSIZE | 1 | 1 | 2 | 1 | — |
 | DIM-HK-SESSION | — | — | — | — | — |
 | DIM-INDEX-REBAL | — | — | — | — | — |
 | DIM-INDUSTRY-FLOW | 1 | — | 1 | 1 | 1 |
 | DIM-LEADER-OPEN | — | — | — | — | — |
 | DIM-LHB | — | — | — | — | — |
-| DIM-LIQUIDITY-COMMON | — | — | — | — | — |
+| DIM-LIQUIDITY-COMMON | — | 2 | — | 2 | — |
 | DIM-LOB-DEPTH | — | — | — | — | — |
 | DIM-LOB-FLOW | — | — | — | — | — |
 | DIM-LOB-RESILIENCE | — | — | — | — | — |
 | DIM-LOB-SHAPE | — | — | — | — | — |
 | DIM-MACRO-RELEASE | — | — | — | — | — |
 | DIM-MARGIN-SHORT | — | — | — | — | — |
-| DIM-MARKET-BREADTH | — | — | — | — | — |
+| DIM-MARKET-BREADTH | — | 1 | 1 | 3 | — |
 | DIM-MARKET-OPEN | — | — | 1 | 1 | 1 |
 | DIM-MKT-CROWD | — | — | — | — | — |
 | DIM-NEWS-ATTENTION | — | — | — | — | — |
@@ -147,12 +147,12 @@
 | DIM-PREV-ACTIVITY | — | 1 | 1 | 1 | 1 |
 | DIM-PREV-RETURNS | 1 | — | 1 | 1 | 1 |
 | DIM-PRICE-ANCHORS | — | — | — | — | — |
-| DIM-PRICE-LIMIT | 1 | 2 | — | 1 | — |
+| DIM-PRICE-LIMIT | 1 | 2 | 1 | 2 | — |
 | DIM-PRICE-RESPONSE | — | 3 | 1 | — | — |
 | DIM-RATES-LIQUIDITY | — | — | — | — | — |
-| DIM-STYLE-STATE | — | — | — | — | — |
-| DIM-TPLUSONE-INVENTORY | — | — | — | — | — |
-| DIM-TRADING-REGIME | — | — | — | — | — |
+| DIM-STYLE-STATE | — | — | 1 | 1 | 1 |
+| DIM-TPLUSONE-INVENTORY | — | 1 | — | 1 | — |
+| DIM-TRADING-REGIME | — | — | 2 | 3 | — |
 | DIM-TRADING-TEMPO | — | — | — | — | — |
 | DIM-US-OVERNIGHT | — | — | — | — | — |
 | DIM-VALUATION-QUALITY | — | — | — | — | — |
@@ -293,7 +293,10 @@
 
 ### DIM-FLOAT-CAPACITY · 流通规模、可交易供给与价格离散度
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-FLOAT-SUPPLY-001 | 已知流通供给规模 | A | specified | control | stock | C0 |
+| FAM-TICK-DISCRETENESS-001 | 相对最小报价单位 | A | specified | control | stock | C0 |
 
 ### DIM-FLOAT-SUPPLY · 解禁、减持、发行与新增可交易供给
 
@@ -318,10 +321,15 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-BASIS-LEAD-002 | 期指相对现货的开盘领先压力 | B | reviewed | predictor | market | C1 |
+| FAM-FUTLEAD-DOMINANCE-001 | 历史期指价格发现主导度 | A | specified | conditioner | market | C1 |
 
 ### DIM-FUT-TERM · 期货期限结构、到期与移仓状态
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-FUT-CURVESTATE-001 | 前日近远月收盘价格结构 | A | specified | control | market | C1 |
+| FAM-FUT-EXPIRYCLOCK-001 | 期指到期任务时钟 | A | specified | control | market | C0 |
+| FAM-FUT-OIMIGRATION-001 | 实际合约持仓迁移代理 | A | specified | control | market | C1 |
 
 ### DIM-FX · 人民币汇率、中间价与外币敞口
 
@@ -329,7 +337,10 @@
 
 ### DIM-HIST-TRDSIZE · 历史收盘集合竞价异动
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-CLOSE-CONCENTRATION-001 | 收盘竞价成交集中度暴露 | A | specified | control | stock | C2 |
+| FAM-CLOSEAUC-RESID-002 | 前日收盘竞价未满足残余需求 | A | specified | predictor | stock | C3 |
 
 ### DIM-HK-SESSION · 港股在A股闭市后的增量时段与当日开盘
 
@@ -356,7 +367,10 @@
 
 ### DIM-LIQUIDITY-COMMON · 市场和行业流动性的共同变化
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-LIQCOMMON-INDUSTRY-002 | 行业特异共同流动性收缩 | A | specified | conditioner | industry | C2 |
+| FAM-LIQUIDITY-COMMON-001 | 全市场共同可见流动性收缩 | A | specified | conditioner | market | C2 |
 
 ### DIM-LOB-DEPTH · 价差与双侧可成交深度
 
@@ -384,7 +398,11 @@
 
 ### DIM-MARKET-BREADTH · 市场宽度、涨跌停扩散与板块分化
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-BREADTH-CONSTRAINT-001 | 市场价格下限阻塞的扩散 | A | specified | conditioner | market | C2 |
+| FAM-BREADTH-ONESIDED-001 | 全市场单边价格扩散度 | A | specified | conditioner | market | C1 |
+| FAM-BREADTH-SECTOR-001 | 行业间开盘重估分化 | A | specified | control | market | C1 |
 
 ### DIM-MARKET-OPEN · 大盘开盘、共同方向与开盘吸收
 
@@ -455,6 +473,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
+| FAM-LIMIT-CAGE-003 | 价格笼子边界的机械拆单拥挤 | A | idea | conditioner | stock | C3 |
 | FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | reviewed | predictor | stock | C0 |
 | FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | reviewed | conditioner | stock | C2 |
 
@@ -472,15 +491,24 @@
 
 ### DIM-STYLE-STATE · 市值、价值、成长、动量等风格状态
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-STYLE-EXPOSURE-001 | 事前风险模型风格暴露 | B | idea | control | stock | C0 |
+| FAM-STYLE-ROTATION-001 | 事前风格篮子的开盘相对重估 | A | specified | control | market | C1 |
 
 ### DIM-TPLUSONE-INVENTORY · T+1下的可卖库存与隔日释放压力
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-TPLUSONE-GAINMASS-001 | 昨日成交成本的获利兑现压力代理 | A | specified | predictor | stock | C2 |
 
 ### DIM-TRADING-REGIME · 板块、ST、上市年龄、停复牌与规则版本
 
-暂无候选族。
+| ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
+| --- | --- | --- | --- | --- | --- | --- |
+| FAM-REGIME-LISTINGAGE-001 | 上市阶段与可用交易历史 | A | specified | control | stock | C0 |
+| FAM-REGIME-REOPEN-001 | 停牌后价格发现重启状态 | A | specified | control | stock | C0 |
+| FAM-REGIME-RULESET-001 | 交易规则类别与生效版本 | A | specified | control | stock | C0 |
 
 ### DIM-TRADING-TEMPO · 成交到达节奏、交易密集度与价格发现速度
 
@@ -522,7 +550,26 @@
 
 状态为 `specified` 且尚无 `pass` 记录的族。
 
-无。
+| ID | 名称 | 维度 |
+| --- | --- | --- |
+| FAM-BREADTH-CONSTRAINT-001 | 市场价格下限阻塞的扩散 | DIM-MARKET-BREADTH |
+| FAM-BREADTH-ONESIDED-001 | 全市场单边价格扩散度 | DIM-MARKET-BREADTH |
+| FAM-BREADTH-SECTOR-001 | 行业间开盘重估分化 | DIM-MARKET-BREADTH |
+| FAM-CLOSE-CONCENTRATION-001 | 收盘竞价成交集中度暴露 | DIM-HIST-TRDSIZE |
+| FAM-CLOSEAUC-RESID-002 | 前日收盘竞价未满足残余需求 | DIM-HIST-TRDSIZE |
+| FAM-FLOAT-SUPPLY-001 | 已知流通供给规模 | DIM-FLOAT-CAPACITY |
+| FAM-FUT-CURVESTATE-001 | 前日近远月收盘价格结构 | DIM-FUT-TERM |
+| FAM-FUT-EXPIRYCLOCK-001 | 期指到期任务时钟 | DIM-FUT-TERM |
+| FAM-FUT-OIMIGRATION-001 | 实际合约持仓迁移代理 | DIM-FUT-TERM |
+| FAM-FUTLEAD-DOMINANCE-001 | 历史期指价格发现主导度 | DIM-FUT-LEAD |
+| FAM-LIQCOMMON-INDUSTRY-002 | 行业特异共同流动性收缩 | DIM-LIQUIDITY-COMMON |
+| FAM-LIQUIDITY-COMMON-001 | 全市场共同可见流动性收缩 | DIM-LIQUIDITY-COMMON |
+| FAM-REGIME-LISTINGAGE-001 | 上市阶段与可用交易历史 | DIM-TRADING-REGIME |
+| FAM-REGIME-REOPEN-001 | 停牌后价格发现重启状态 | DIM-TRADING-REGIME |
+| FAM-REGIME-RULESET-001 | 交易规则类别与生效版本 | DIM-TRADING-REGIME |
+| FAM-STYLE-ROTATION-001 | 事前风格篮子的开盘相对重估 | DIM-STYLE-STATE |
+| FAM-TICK-DISCRETENESS-001 | 相对最小报价单位 | DIM-FLOAT-CAPACITY |
+| FAM-TPLUSONE-GAINMASS-001 | 昨日成交成本的获利兑现压力代理 | DIM-TPLUSONE-INVENTORY |
 
 ## 出处抽查
 
@@ -530,6 +577,6 @@
 
 | checked | 条数 |
 | --- | --- |
-| yes | 303 |
-| failed | 5 |
-| no | 312 |
+| yes | 348 |
+| failed | 6 |
+| no | 354 |

@@ -1,0 +1,84 @@
+family_id: FAM-BREADTH-SECTOR-001
+dimension_id: DIM-MARKET-BREADTH
+name: 行业间开盘重估分化
+route: A
+a_question:
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: 推测：组合围绕行业风险整体增减仓，使同一天价格变化主要发生在行业之间； 若算法单选股偏向特定行业，未经控制的结果可能主要来自行业押注。
+  observation: 按T−1当时已公开且生效的申万一级成员，先计算每行业各股从09:31标签首根分钟线open 至最后共同可用分钟close的收益中位数；再计算各行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp。
+    主量是行业之间的开盘收益离散度，不混入单股在行业内的离散度。 每行业至少5只有效成员，固定共同终点；同一天所有股票使用同一个市场值。
+  prediction: 高值表示行业间重估分歧较大，行业选择暴露更重要；低值表示各行业开盘表现更接近。 不预设高值使收益或算法信号增强还是减弱； 若原有收益差由行业押注主导，控制行业共同收益后该部分差异应缩小。
+  horizon: 对10分钟、11:29和收盘标签均作为开盘行业状态控制，不外推长期行业溢价。
+  link_to_algo: Q4：检查算法单表观选择是否只是偏向当天强行业；本族不是单独买卖预测。
+  falsifier: 如果高值时算法选股结果并无更大的行业收益贡献，或去除行业共同收益前后解释不变， 则“行业轮动混淆”解释不获支持；不能因此认定行业分类本身失效。
+direction:
+  target: none
+  sign: unknown
+availability:
+  decision_time: 09:35
+  inputs:
+  - 截至前一交易日已公开且生效的申万一级行业成员
+  - 09:30–09:35 已完成的 1 分钟线，最晚用标为 09:35 的线
+  - 截至前一交易日历史同窗口行业离散度
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData get_price 1m，已定全期计划
+  fields:
+  - open
+  - close
+  - volume
+  frequency: 1m
+  history_from: 2024-01-02，计划起点而非下载签收
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。
+- source: Doris/RQData历史申万一级行业映射
+  fields:
+  - industry_id
+  - member_id
+  - effective_date
+  frequency: 事件/日频
+  history_from: 历史生效及公布口径待核
+  coverage: industry
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。
+computed_forms:
+- raw
+- ts_zscore_own_history
+- other
+computed_forms_note: |-
+  报告a：other为固定行业成员收益的双层中位数与横行业绝对偏差；market主量不做cs_rank或industry_relative。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f92_algo_trade_direction_price_change_alignment；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
+  nearest_family: FAM-MARKET-ABSORB-001、FAM-INDUSTRY-ALGOFLOW-001、FAM-VOL-STATE-001
+  note: 报告a：MARKET-ABSORB是全市场收益中心，INDUSTRY-ALGOFLOW是行业算法订单方向，VOL-STATE是单股时序波动； 本族量行业收益中心彼此分离的程度，区别于共同收益中心、订单方向和单股时间波动。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告a：分钟线无新增计划外下载；历史行业成员版本若未完整落地，须补取并核验当时可见性。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：历史行业、停牌/证券状态参考：16–48字节/行约66–198MB；预算0.1–0.25GB仅为需补取时上限，不与已有下载重复计费
+sources:
+- type: hypothesis
+  note: |-
+    基于行业组合再平衡的控制项推测；未核到直接匹配A股09:35及本离散度定义的实证，不声称方向性收益效应。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-BREADTH-SECTOR-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

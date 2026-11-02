@@ -1,0 +1,202 @@
+family_id: FAM-FLOAT-SUPPLY-001
+dimension_id: DIM-FLOAT-CAPACITY
+name: 已知流通供给规模
+route: A
+a_question:
+- Q2
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: |
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    【推测】相同金额的母单在不同股本规模、可流通股份比例下对应不同股权占比， 算法信号可能因此暴露于小流通盘股票；但登记的流通股本不等于此刻愿意卖出的股份，也不是可吃掉的盘口。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    小流通规模股票在同样绝对算法金额下天然具有更高的相对交易规模和更离散的价格响应； 若不控制，模型可能把“算法单信号有效”误学成“小盘股暴露”。
+
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    两家公司流通市值相同，但若其中大量股份并不处于真实自由交易状态， 可供市场短期再配置的潜在股本结构不同。该差异可能与机构可交易性和盘口弹性共同相关。
+  observation: |-
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    主量为 T−1 未复权收盘价乘以 T−1 当时已知且已生效的流通 A 股股数，取人民币市值的自然对数。 同时把 A 股总股本、流通 A 股股数及其比例作为同一供给口径的变体； 自由流通股本/市值仅在历史定义与可知时点核实后加入，不能与流通 A 股口径混接。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    T-1已知流通股本×T-1收盘价得到流通市值；若自由流通股本历史字段可按时点取得， 同时保留自由流通市值。对数尺度、截面排名和行业相对形式属于同族变体。
+
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    自由流通股本除以流通股本；缺任一可靠PIT字段时缺失，不用当前自由流通口径回填历史。
+  prediction: |-
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    不预设当日收益正负。流通市值越小，相同人民币母单占登记供给的比例越高； 但可售意愿、成交活跃度和逆向流动性供给都可能改变价格响应，所以本轮仅控制小流通盘/大流通盘暴露， 不把“小盘一定更能涨”作为单调预测。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    不预设收益方向；用途是检查算法信号是否实际在押流通规模。
+
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    不预设收益方向；低自由流通占比用于控制“名义流通规模高但实际可交易供给较少”的暴露。
+  horizon: |-
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    对 10 分钟、11:29 与收盘标签均作为预先存在的结构控制；不声称市值自身是当日价格催化剂。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    慢变量，本身不要求在10分钟内产生价格方向；作为全日控制有效。
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    慢变量，仅作控制。
+  link_to_algo: |-
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    Q2：控制母单所面对的结构供给尺度。Q4：检查信号是否主要押注小流通盘类别，而不是新增算法需求信息。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    无直接关系；控制同一算法金额在不同股票上的机械相对规模暴露。
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    无直接关系；控制算法信号是否偏好低自由流通供给股票。
+  falsifier: |-
+    报告a（FAM-FLOAT-SUPPLY-001）：
+    若公司股本事件后字段变化不能与当时已知生效记录对应，供给量测无效； 若匹配成交容量与盘口后结构供给规模不影响算法流价格响应，则供给弹性解释不获支持，仍可作暴露核对。
+
+    报告b（FAM-FLOAT-SIZE-001）：
+    加入该变量后若模型对算法因子的依赖结构完全不变，说明规模暴露不是主要混淆；这不说明变量本身“无效”。
+
+
+    报告b（FAM-FLOAT-FREEFRAC-002）：
+    历史自由流通口径无法做到PIT，或字段变化主要来自供应商回溯修订而非真实股本变化。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-FLOAT-SUPPLY-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FLOAT-SIZE-001","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量不预设收益方向。"},{"report":"b","id":"FAM-FLOAT-FREEFRAC-002","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - T−1 未复权收盘价
+  - T−1 已公开且已生效的股本版本
+  - T−1 已公开且已生效的行业成员
+  - T-1收盘价
+  - 当时已生效流通股本
+  - 当时可知自由流通股本
+  - 当时已知自由流通股本
+  - 当时已知流通股本
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris 日线及股本；股本字段映射、单位与历史版本按实际表签收
+  fields:
+  - close
+  - 总股本
+  - A股总股本
+  - 流通A股股本
+  - 生效日期
+  - 可知日期
+  frequency: 1d/reference
+  history_from: 价格最早2000年；股本起点未核，以共同可得期为准
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+- source: RQData get_shares；自由流通字段仅单证券单日核验
+  fields:
+  - total
+  - total_a
+  - circulation_a
+  - free_circulation
+  frequency: 1d
+  history_from: 接口文档称free_circulation自2005年；本地全历史未核
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+- source: 公司/RQData股本
+  fields:
+  - circulation_a
+  - free_circulation
+  frequency: reference/daily
+  coverage: stock
+  point_in_time: free_circulation历史PIT需进一步核验
+  history_from: 价格最早2000年；股本起点未核，以共同可得期为准
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+- source: RQData/公司参考数据
+  fields:
+  - free_circulation
+  - circulation_a
+  frequency: reference
+  coverage: stock
+  point_in_time: 待历史核验
+  history_from: 价格最早2000年；股本起点未核，以共同可得期为准
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：Doris常规股本/日线在清单，RQ get_shares的free_circulation为原单样本线索；历史定义、生效/可知版本与单位待核，不把流通盘当即时愿售量。
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- change_vs_prev_day
+- other
+- ts_zscore_own_history
+computed_forms_note: |-
+  报告a：other 为正的人民币流通市值取自然对数以及流通A股/总A股比例；分母非正或版本不明时缺失，不用今日收盘估值。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f60_algo_opponent_thin；f85_algo_opponent_best_thickness；f95_algo_trade_count_impact_illiquidity
+  nearest_family: FAM-ACTIVITY-CAPACITY-001；FAM-FLOAT-SIZE-001
+  note: |-
+    报告a：旧列描述已发生开盘订单面对的局部盘口或成交冲击；旧族描述过去正常成交额。 本族是股本供给存量控制。ADV/流通市值、换手率已属于旧族，不能在这里重新立族； 给某个现有算法列除以流通市值也只是该列/族的尺度变体。
+    报告b：ACTIVITY-CAPACITY是历史成交容量ADV；本族是股份供给规模，不把成交能力和资本规模混为一物。
+    报告b：同属供给规模控制，但本族测结构比例而不是绝对规模；在经济机制上区分“多大”和“多少真正自由流通”。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：基础日线/股本无新增外部数据；需补齐或核验本地历史股本版本。 采用自由流通变体时新增 RQData 全研究期 free_circulation 及历史可知性核查，当前不可假定已到库。
+  报告b：若本地缺历史free_circulation，需要从RQData补历史并做PIT核验。
+  报告b：视历史free_circulation完整度决定。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：circulation_a与free_circulation历史股本/生效版本：数值66MB，含键与版本预算0.1–0.25GB；已有Doris口径签收后才抵扣，不重复下载不同分母
+sources:
+- type: documentation
+  institution: 米筐科技
+  title: RQData A股文档—get_shares
+  url: https://www.ricequant.com/doc/rqdata/python/stock-mod
+  note: |-
+    明确区分total、total_a、circulation_a、free_circulation；字段本身不提供账户可售库存
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: inference
+  note: |-
+    推测：结构供给规模作为算法需求解释的暴露控制；不引用外部市值溢价作为A股日内收益依据
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: paper
+  author: Chan, Louis K.C.; Lakonishok, Josef
+  year: 1993
+  title: Institutional trades and intraday stock price behavior
+  journal: Journal of Financial Economics 33(2):173-199
+  doi: 10.1016/0304-405X(93)90003-T
+  market_sample_frequency: 美国37家机构交易，逐笔/交易包；非A股
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: inference
+  note: |-
+    自由流通占比作为实际供给结构控制为常识性控制设计，不声称有A股09:35直接实证。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-FLOAT-SUPPLY-001；报告b：FAM-FLOAT-SIZE-001；报告b：FAM-FLOAT-FREEFRAC-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

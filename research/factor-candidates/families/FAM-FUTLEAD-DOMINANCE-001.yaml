@@ -1,0 +1,78 @@
+family_id: FAM-FUTLEAD-DOMINANCE-001
+dimension_id: DIM-FUT-LEAD
+name: 历史期指价格发现主导度
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: |
+    有些时期系统性信息主要先在期指完成价格发现，有些时期现货和期指接近同步。 当期指长期处于明显领先状态，09:30–09:35个股同向算法流更可能是对已在期货出现的信息进行篮子追随， 而不是股票端原创的私有信息。
+  observation: |
+    截至T-1，用过去若干交易日09:30–10:00的一分钟收益， 比较corr(futures_t, spot_{t+1})与corr(spot_t, futures_{t+1})， 或用固定VAR/回归计算“期货→现货”的增量解释力减“现货→期货”的增量解释力； 当日09:35不重新估计模型。
+  prediction: |
+    历史期货主导度越高，个股算法方向被解释为系统性追随流的概率越高， 因此算法单作为个股知情信号的强度降低。
+  horizon: 主要影响10分钟和上午。
+  link_to_algo: |
+    Q3：区分股票端原创信息与期货共同信息的追随执行；Q4：价格发现主导权变化是跨市场regime。
+  falsifier: |
+    在高、低期货主导度阶段，算法单的市场beta成分、行业共振和后续留存完全相同。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 截至T-1的IH/IF/IC/IM主力合约1分钟历史
+  - 对应现货指数1分钟历史
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData get_price 1m
+  fields:
+  - close
+  frequency: 1m
+  coverage: market
+  point_in_time: true
+  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：期指主力与对应指数1m都在全期计划；截至T−1历史模型参数窗口按已定默认规则，具体滞后对齐/换月不可用T日之后数据校准，未做拟合。
+computed_forms:
+- raw
+- vs_prior_window
+- ts_zscore_own_history
+- change_vs_prev_day
+- other
+computed_forms_note: |-
+  报告b：other为固定滞后相关差或历史VAR方向性指标。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
+  nearest_family: FAM-BASIS-LEAD-002
+  note: 报告b：BASIS-LEAD使用“今天五分钟期货减现货收益”；本族完全使用T-1及以前估计价格发现主导权，不是同一观测量。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告b：无（使用计划中的期指和指数分钟全期数据）。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: paper
+  author: Chan, Kalok
+  year: 1992
+  title: A Further Analysis of the Lead-Lag Relationship Between the Cash Market and Stock Index Futures Market
+  journal: Review of Financial Studies 5(1):123-152
+  doi: 10.1093/rfs/5.1.123
+  market_sample_frequency: 美国MMI/S&P500，日内5分钟；非A股
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-FUTLEAD-DOMINANCE-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

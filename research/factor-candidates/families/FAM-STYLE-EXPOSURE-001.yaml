@@ -1,0 +1,69 @@
+family_id: FAM-STYLE-EXPOSURE-001
+dimension_id: DIM-STYLE-STATE
+name: 事前风险模型风格暴露
+route: B
+role: control
+scope: stock
+logic:
+  mechanism: |
+    算法单可能来自量化指增、市场中性、风险控制或指数增强组合。 如果模型只在高成长、小市值、高动量等特定股票上选择强算法信号， 表面上的“算法alpha”可能部分只是既有风格押注。
+  observation: |
+    使用在T-1收盘时已经可知、且历史版本真正PIT的风险模型风格暴露， 至少包括size；只有当value、growth、momentum、volatility等历史暴露的版本时间可以验证后才加入。 各暴露作为同一“风格控制族”的不同变体，不为每一种风格另立族。
+  prediction: 不预设收益方向；目的是让模型显式看到并控制算法信号的风格暴露。
+  horizon: 慢变量；仅作10分钟至收盘预测中的暴露控制。
+  link_to_algo: 无直接关系；检查算法单选股是否变相押某个风险风格。
+  falsifier: |
+    供应商历史暴露包含未来收益或当前重算后的回填，则该版本不可用于09:35研究； 应宁可缺失也不使用非PIT暴露。
+direction:
+  target: none
+  sign: unknown
+  note: 控制变量不预设风格收益方向。
+availability:
+  decision_time: 09:35
+  inputs:
+  - T-1或更早已经发布/生成的风险模型暴露版本
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData风险因子暴露
+  fields:
+  - size及其他可验证风格暴露
+  frequency: daily
+  coverage: stock
+  point_in_time: 当前仅size等单样本已核，历史PIT尚需确认
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单仅确认风险模型暴露接口单次可得，未认证历史起点和每期发布/生成版本；不填history_from，保留idea，下载前先验证PIT。
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+overlap:
+  nearest_existing: f80_algo_short_volatility、f76_algo_trend8_align（无供应商风格暴露对应列）
+  nearest_family: FAM-PREV-PATH-001
+  note: |
+    报告b：PREV-PATH已经覆盖历史收益/动量代理，因此本族不重新用过去收益造“momentum”； 只有供应商独立的事前风险模型暴露才进入本族。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告b：需核验并可能补下载风险模型历史版本；若无法证明PIT，只保留已可靠的size等字段。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：供应商历史风险模型风格暴露及版本/发布时间：数值330MB，加股票日期/版本键等预算0.4–0.8GB；只取size数值33MB，含键约0.1–0.2GB
+sources:
+- type: inference
+  note: |-
+    本族是风险暴露控制设计，不对任一风格在09:35后的收益方向作经验性主张。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-STYLE-EXPOSURE-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+computed_forms_note: |-
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+review: []
+status: idea

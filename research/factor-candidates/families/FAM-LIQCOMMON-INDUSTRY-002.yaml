@@ -1,0 +1,98 @@
+family_id: FAM-LIQCOMMON-INDUSTRY-002
+dimension_id: DIM-LIQUIDITY-COMMON
+name: 行业特异共同流动性收缩
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: industry
+logic:
+  mechanism: |
+    行业ETF、行业基金或共同信息冲击可能令某个行业的流动性提供者同时后撤，而全市场仍正常。 此时行业内剩余算法母单面对的对手盘容量下降，是中观层面的价格冲击放大器。
+  observation: |
+    对每个申万一级行业，取行业成员09:30–09:35相对价差扩大和五档深度下降的历史标准化中位数， 再减全市场同口径中位数；每个行业当日得到一个共同值。
+  prediction: |
+    行业相对流动性越差，同方向算法流的边际价格冲击通常越大；极端行业流动性中断时可能转为不稳定， 因而也预期弱倒U形而非无限单调增强。
+  horizon: 10分钟到上午，行业事件日可到收盘。
+  link_to_algo: |
+    Q2：量出行业层面对手盘承载能力；Q4：识别局部行业流动性危机，而不是把它误判成目标股算法信号增强。
+  falsifier: |
+    控制目标股自身盘口和行业共同收益后，行业共同流动性冲击不改变算法流的价格响应。
+direction:
+  target: algo_signal_strength
+  sign: nonmonotonic
+  note: 中度流动性收缩放大冲击，极端收缩可能使价格形成失稳。
+availability:
+  decision_time: 09:35
+  inputs:
+  - 行业成员09:30–09:35盘口
+  - T-1已生效申万行业映射
+  - 历史同窗盘口
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: 公司L2快照
+  fields:
+  - 价差
+  - 五档深度
+  frequency: snapshot
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：快照在清单，历史行业映射有前轮来源；行业共同供给及全市场共同供给的有效集、剔本股与覆盖条件待核，已是行业值的industry_relative退化风险交审。
+- source: 公司/RQData行业映射
+  fields:
+  - 申万一级
+  frequency: daily/reference
+  coverage: stock
+  point_in_time: 需使用T-1或更早已生效版本
+  history_from: 2024-01-02起拟用历史月末申万一级映射；字段全历史未签收
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：快照在清单，历史行业映射有前轮来源；行业共同供给及全市场共同供给的有效集、剔本股与覆盖条件待核，已是行业值的industry_relative退化风险交审。
+computed_forms:
+- raw
+- industry_relative
+- ts_zscore_own_history
+- change_vs_prev_day
+overlap:
+  nearest_existing: f58_algo_spread_wide；f100_maker_depletion_refill
+  nearest_family: FAM-INDUSTRY-ALGOFLOW-001
+  note: 报告b：INDUSTRY-ALGOFLOW测行业共同算法资金方向；本族测行业共同报价承载能力，两者是需求和供给两侧。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: |-
+  报告b：无；申万二级若要扩展需先完成历史PIT核验。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：历史行业、停牌/证券状态参考：16–48字节/行约66–198MB；预算0.1–0.25GB仅为需补取时上限，不与已有下载重复计费
+sources:
+- type: paper
+  author: Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar
+  year: 2000
+  title: Commonality in liquidity
+  journal: Journal of Financial Economics
+  doi: 10.1016/S0304-405X(99)00057-4
+  note: |-
+    论文记录市场和行业层面的流动性共同性；美股
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    把行业共同流动性冲击用于A股09:35算法母单Q2为推测。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-LIQCOMMON-INDUSTRY-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+computed_forms_note: |-
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+review: []
+status: specified

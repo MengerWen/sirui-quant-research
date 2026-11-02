@@ -1,0 +1,147 @@
+family_id: FAM-TICK-DISCRETENESS-001
+dimension_id: DIM-FLOAT-CAPACITY
+name: 相对最小报价单位
+route: A
+a_question:
+- Q2
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: |
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    最小报价单位使价格和价差离散化。相同一档价格改善在低名义价格股票上占更多基点， 排队、改价与一跳响应也会具有不同经济意义；算法识别可能因此包含价格单位暴露。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    相同一个价格跳动对2元股票和200元股票代表的bp完全不同。 低价股票的价格网格更粗，算法拆单、盘口深度匹配、涨跌停距离和短周期收益都会产生机械离散化。
+  observation: |
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    以当日该证券实际适用的最小报价单位，除以 T−1 未复权收盘价并乘一万， 得到一跳占价格的基点数。价格缺失或非正时缺失；除权送转日优先使用开盘前已知的有效参考前收， 不能用后复权历史价格计算人民币报价单位。09:35 前即时价格版本属于同族变体。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    当日适用的最小报价单位除以T-1收盘价，换算为bp/tick； 若历史规则导致tick不同，必须按当日规则读取而非统一硬编码。
+  prediction: |-
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    不预设收益正负或算法信号更强/更弱。高值必然意味着一跳对应更多基点； 它可能提高抢价成本、增加同价排队，也可能增加单跳价格响应，方向彼此竞争。 本族只控制低价股和粗价格网格暴露。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    不预设收益方向；高bp/tick用于控制价格离散化和低价股暴露。
+  horizon: |-
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    在开盘后 10 分钟内即影响报价行为，结构约束持续至收盘。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    10分钟到收盘均是微观结构控制。
+  link_to_algo: |-
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    Q2：把已发生和未来可能的价格变动换回真实最小价格单位的环境。Q4：排除算法识别只是更易识别某类名义价格股票。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    无直接关系；防止算法形态和价格响应只是由粗价格网格机械造成。
+  falsifier: |
+    报告a（FAM-TICK-DISCRETENESS-001）：
+    在相同成交容量、波动和盘口状态下，相对一跳大小不对应队列集中、改价行为或算法识别基准频率的差异， 则它解释算法痕迹差异的机制不获支持；不能仅靠收益不显著判定该控制量无效。
+
+    报告b（FAM-FLOAT-TICK-003）：
+    在相同价格水平下实际最小价格变动与规则tick不一致，或算法因子完全对tick尺度不敏感。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-TICK-DISCRETENESS-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FLOAT-TICK-003","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - T−1 未复权收盘价或当日盘前已知除权参考前收
+  - 当日开盘前已公布且已生效的最小报价单位
+  - 证券当日最小报价单位
+  - T-1收盘价
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris 日线、分红送转/除权参考；最小报价单位由当时有效交易所规则派生，证券日期映射待建立
+  fields:
+  - close
+  - 有效参考前收
+  - minimum_tick
+  - 规则生效日期
+  frequency: 1d/reference
+  history_from: 日线与规则共同可得期；拟覆盖2024-01-02起
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。
+- source: 交易规则/公司证券参考表
+  fields:
+  - tick_size
+  frequency: reference
+  coverage: stock
+  point_in_time: true
+  history_from: 日线与规则共同可得期；拟覆盖2024-01-02起
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：L1未复权收盘及公司行动在清单；法定tick需建立证券日期规则映射，没有把当前tick回填历史。
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- change_vs_prev_day
+- other
+computed_forms_note: |-
+  报告a：other 为最小报价单位占参考价格的基点数；名义价格、其倒数和相对一跳是同族尺度变体。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f58_algo_spread_wide；f96_algo_time_weighted_spread_wide；f91_algo_trade_price_concentration；dm05_lot_floor；dm01_exact；f95_algo_trade_count_impact_illiquidity
+  nearest_family: FAM-ACTIVITY-GRAIN-001；none
+  note: |-
+    报告a：旧列观察实际价差、成交价集中或数量整手匹配，旧族观察人民币/成交笔的粒度； 本族观察法定价格网格的相对大小，并非实际价差换分母。数量最小单位属于交易制度族，不混为价格tick。
+    报告b：现有depth-match会受价格网格影响，但没有单独控制每个tick对应多少bp。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：无；整理官方规则并建立按证券和日期生效的最小报价单位映射，不新增分钟线。
+  报告b：无；若参考表无历史tick，需要建立规则版本表。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: official
+  institution: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  url: https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml
+  note: |-
+    第3.3.11条给出A股人民币最小报价单位；历史日期应读取当时版本
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: paper
+  authors: Lawrence E. Harris
+  year: 1994
+  title: Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes
+  venue: The Review of Financial Studies 7(1), 149–178
+  doi: 10.1093/rfs/7.1.149
+  note: |-
+    美国NYSE/AMEX普通股，1989年第一、第二季度的两个不重叠样本，ISSM逐笔报价；只支持tick影响价差与报价规模的机制，不外推A股09:35后的收益方向
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: inference
+  note: |-
+    推测：相对tick作为现有算法识别的价格单位控制
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 上海证券交易所
+  title: Trading Mechanism
+  link: https://english.sse.com.cn/start/trading/mechanism/
+  note: |-
+    A股最小报价单位规则；历史实现仍需按日期核对
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-TICK-DISCRETENESS-001；报告b：FAM-FLOAT-TICK-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

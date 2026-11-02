@@ -1,0 +1,139 @@
+family_id: FAM-FUT-EXPIRYCLOCK-001
+dimension_id: DIM-FUT-TERM
+name: 期指到期任务时钟
+route: A
+a_question:
+- Q1
+- Q3
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    【推测】持有到期套保或套利头寸的投资者必须在已知期限内平仓、移仓或进入现金交割， 部分投资者还会调整股票腿；这会改变早盘算法流是正常建仓还是限时执行任务的解释。 到期并不自动意味着买股或卖股。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    临近交割时，套保者和套利者必须决定平仓、移仓或让合约到期；同一笔期指成交因此更容易混入期限管理， 其与股票算法流的经济含义不同于普通交易日。
+  observation: |
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    对 IH、IF、IC、IM 分别取当日仍可交易、到期最近的实际合约；若四品种到期日完全一致，复用同一时钟值而不制造重复列。记录从 T 日之后至该合约最后交易日 的交易日数，到期当日为 0；同时记录是否为最后交易日。合约选择在开盘前冻结， 不随 09:35 后成交量改选。不使用“主力还有多少天到期”替代最近到期合约的任务时钟。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    对当前用于期现因子的实际合约计算距最后交易日的剩余交易日数； 同时记录是否进入事前固定的主力切换窗口、交割周和交割日。
+  prediction: |
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    不预设日内收益或算法单信号强弱的正负方向。数值越小，距离强制处理到期头寸的窗口越近； 用于检查信号是否集中暴露于交割日前后的机械任务，而不能把所有到期日统一判为失效。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    越接近交割/主力切换窗口，期现信号和由其伴生的股票算法流越容易受机械期限管理污染， 因而算法信号作为知情方向证据应减弱。
+  horizon: |-
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    当日到收盘；交割结算参考窗口在下午，可能使影响更多出现在收盘标签，不能预设 10 分钟必有作用。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    当日到收盘。
+  link_to_algo: |
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    Q1：给出可能存在的外生执行截止时钟，不估计母单剩余股数。 Q4：控制期货基差与股票算法流关系在到期窗口的制度差异。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    Q3：识别机械移仓/套保资金；Q4：定义期现因子解释发生变化的制度状态。
+  falsifier: |
+    报告a（FAM-FUT-EXPIRYCLOCK-001）：
+    在同品种、同基差和同市场状态下，到期远近既不对应算法执行时段结构变化， 也不改变其后价格响应，则“到期任务改变股票算法流解释”的机制不获支持；该变量仍可保留作制度控制。
+
+    报告b（FAM-FUTTERM-EXPIRY-001）：
+    交割附近的期现成交、基差变化和股票算法流与普通日期在结构上完全无差别。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-FUT-EXPIRYCLOCK-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FUTTERM-EXPIRY-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日开盘前已公布的实际期货合约上市与最后交易日
+  - 当时已知交易日历
+  - 期货实际合约代码
+  - 最后交易日
+  - 交易日历
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData 合约属性与交易日历；附件只核单合约属性，历史版本须补核
+  fields:
+  - 实际合约代码
+  - underlying_symbol
+  - listed_date
+  - maturity_date
+  - last_trading_date
+  - trading_calendar
+  frequency: reference
+  history_from: 研究期开始前；IM 不早于 2022-07-22
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：实际合约属性/日历有接口及单样本证据；各历史版本与到期规则映射待核，不能用主力合约剩余日替代。
+- source: RQData合约元数据
+  fields:
+  - last_trading_date
+  - contract
+  frequency: reference
+  coverage: market
+  point_in_time: true
+  history_from: 研究期开始前；IM 不早于 2022-07-22
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：实际合约属性/日历有接口及单样本证据；各历史版本与到期规则映射待核，不能用主力合约剩余日替代。
+computed_forms:
+- raw
+- other
+computed_forms_note: |-
+  报告a：other 为距最后交易日交易日数及到期日类别标志；不同品种为同族变体，不作截面排名。
+  报告b：other为交割周、切换窗口等离散状态。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
+  nearest_family: FAM-BASIS-IM-001
+  note: |-
+    报告a：现有算法单列没有期货到期字段。最近旧族量的是基差价格，本族量的是预先可知的外生任务时间； 不把基差再乘倒数到期时间另立新族。
+    报告b：BASIS-IM处理基差水平；本族完全不使用基差，只标记期限管理的预定时钟。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：无需新增分钟行情；补齐研究期 IH、IF、IC、IM 全部实际合约的上市/最后交易日参考表， 属主力行情计划中已有属性的覆盖扩充，不把尚未完整下载写成已完成。
+  报告b：无。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: official
+  institution: 中国金融期货交易所
+  date: '2022-07-18'
+  title: 中证1000股指期货合约交易细则
+  url: https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf
+  note: |-
+    第9条规定最后交易日，第15—16条规定交割结算价及现金交割；制度依据，无因子收益实证
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    推测：到期窗口可能改变股票腿算法任务；没有直接证明本研究 09:35 之后收益方向的证据
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 中国金融期货交易所
+  title: Detailed Trading Rules of China Financial Futures Exchange / Stock Index Futures Contract
+  link: https://www.cffex.com.cn/u/cms/www/oldsys/P020160419656350283533.pdf
+  note: |-
+    合约月份和最后交易日规则；实现时以交易日当时生效版本为准
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-FUT-EXPIRYCLOCK-001；报告b：FAM-FUTTERM-EXPIRY-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

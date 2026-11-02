@@ -1,0 +1,143 @@
+family_id: FAM-REGIME-REOPEN-001
+dimension_id: DIM-TRADING-REGIME
+name: 停牌后价格发现重启状态
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: |
+    报告a（FAM-REGIME-REOPEN-001）：
+    【推测】停牌期间市场与公司信息继续变化，但本股不能连续调价或成交； 恢复交易时积压的信息和交易任务集中释放，使普通开盘算法执行节奏未必可比。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    停牌期间不能连续价格发现，公开信息和潜在交易需求会积累到复牌开盘集中释放。 复牌首日09:30–09:35出现的大量拆单、撤单和跳价，因此与正常交易日的算法母单不可直接同义解释。
+  observation: |
+    报告a（FAM-REGIME-REOPEN-001）：
+    在09:35已确认可交易的股票上，记录最近一次复牌之前连续全天停牌的交易日数， 以及从复牌日起到T日的有效交易日数；从未停牌单独标记“无历史停牌”， 观察起点之前是否停牌不明时记未知。前一个交易日停牌且今日已确认交易时，今日记复牌第1日。 不用“没有成交记录”推断停牌，不用T日事后全天停牌标志反推09:35状态。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    T日是否为连续停牌后的首个复牌交易日，以及此前连续停牌的交易日数； 另保留复牌后第2至第5个交易日状态作为族内变体。
+  prediction: |-
+    报告a（FAM-REGIME-REOPEN-001）：
+    不预设复牌后的收益方向；停牌越久且距离复牌越近，历史常态节奏越可能失去代表性， 同样算法流更可能混合积压信息与执行任务。信息可好可坏，因此不给算法信号统一正负号。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    不预设收益方向；复牌状态用于控制异常的信息积压和流动性重建。
+  horizon: |-
+    报告a（FAM-REGIME-REOPEN-001）：
+    复牌当日早盘至收盘；持续数日的消化可作状态衰减，但不把跨日收益当本轮预测目标。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    复牌首日最重要，影响可持续数日；本研究只在当日周期内使用其控制作用。
+  link_to_algo: |-
+    报告a（FAM-REGIME-REOPEN-001）：
+    Q3：区分价格发现重启与常态流动性需求。Q4：控制常态算法识别关系在交易中断后的适用性。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    无直接关系；防止模型把复牌后的集中订单释放误判成普通算法信号。
+  falsifier: |-
+    报告a（FAM-REGIME-REOPEN-001）：
+    在同等隔夜重估和波动下，停牌时长/复牌年龄不对应开盘任务释放、执行节奏或算法后续价格响应差异， 则交易中断导致基准失配的机制不获支持；状态仅由缺行情推断时先判为测量失败。
+
+    报告b（FAM-REGIME-RESUME-003）：
+    历史停复牌序列无法按当时状态可靠取得，则不使用。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-REGIME-REOPEN-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-REGIME-RESUME-003","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 截至T−1逐日全天停牌状态
+  - 当日09:35前可核的生效复牌状态或现有入池交易状态
+  - 当时已知交易日历
+  - T日及此前历史停复牌状态
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData is_suspended，仅用于截至T−1完整日；附件只核单日样本
+  fields:
+  - 全天停牌标志
+  - date
+  frequency: 1d
+  history_from: 逐股票上市以来可验证区间；全历史未签收
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+- source: 现有股票池在09:35前已核交易状态/当时可知生效通知；如无可得性证据则当日复牌字段不生产
+  fields:
+  - 当时可交易状态
+  - resume_effective_date
+  - 状态实际可知时刻
+  frequency: reference
+  history_from: 逐证券可验证起点
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+- source: 公司/RQData交易状态
+  fields:
+  - suspended
+  - trading_status
+  frequency: daily
+  coverage: stock
+  point_in_time: 历史完整度需核验
+  history_from: 逐股票上市以来可验证区间；全历史未签收
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+computed_forms:
+- raw
+- other
+computed_forms_note: |-
+  报告a：other 为停牌长度、复牌交易日龄和无历史停牌类别；停牌缺数据与真实停牌必须分开，不能把类别作有序收益强度。
+  报告b：other为复牌首日和复牌后年龄分箱。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f47_voljump_c；f81_algo_recent_jump；f94_algo_detected_jump_path_share
+  nearest_family: FAM-GAP-STATE-001；none
+  note: |-
+    报告a：现有列和旧族量已发生的跳变/隔夜重估；本族量此前多久不能交易及何时恢复。 相同跳空在持续交易股与长期停牌复牌股上可能有不同来源，因此不是跳空换窗口。
+    报告b：现有价格/波动族会看到复牌后的结果，但没有明确控制信息被停牌机制压缩后集中释放这一状态。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：新增或补齐研究期前足够回溯的历史日停牌状态和当时可知的复牌生效记录； 如现有入池状态已提供09:35可交易性则复用，无需为本族重下载逐笔。
+  报告b：若公司历史停复牌字段不完整，需要RQData补历史。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：历史行业、停牌/证券状态参考：16–48字节/行约66–198MB；预算0.1–0.25GB仅为需补取时上限，不与已有下载重复计费
+sources:
+- type: documentation
+  institution: 米筐科技
+  title: RQData A股文档—is_suspended
+  url: https://www.ricequant.com/doc/rqdata/python/stock-mod
+  note: |-
+    该接口判断全天停牌，不能用T日最终值声称09:35已知是否盘中临停
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: inference
+  note: |-
+    推测：交易中断使积压信息和订单在恢复交易时集中释放；不声称已核A股该时点的收益效应
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    复牌首日的信息积压与流动性重建机制清楚，但本轮不引用未经核实的A股日内收益结论。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-REGIME-REOPEN-001；报告b：FAM-REGIME-RESUME-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

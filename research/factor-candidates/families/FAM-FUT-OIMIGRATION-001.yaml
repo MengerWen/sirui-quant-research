@@ -1,0 +1,155 @@
+family_id: FAM-FUT-OIMIGRATION-001
+dimension_id: DIM-FUT-TERM
+name: 实际合约持仓迁移代理
+route: A
+a_question:
+- Q1
+- Q3
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    【推测】套保者将原有期限风险转移到更远合约时，期货成交可以很活跃而总股票方向风险并未增加。 若把这类活动当成新的方向性信息，就可能误解释同一时段的股票算法买卖。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    日历接近交割并不代表所有资金都在移仓；真正的移仓应表现为前月持仓/成交下降、次月上升。 强移仓日的期货流量大量是风险头寸从一个期限搬到另一个期限，而不是新增方向观点。
+  observation: |
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    每个品种开盘前固定最近到期合约 n 和下一到期合约 f。 取 T−2 至 T−1 近月持仓减少量的正部与远月持仓增加量的正部，两者较小值， 除以 T−2 两合约持仓量之和。近月没有减少或远月没有增加时取 0； 任一字段缺失或旧持仓和为 0 时缺失。两个日期使用完全相同的实际合约； 同时保留这对合约总持仓的净变化，避免把纯新增仓位误称迁移。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    对同一品种前月和次月合约，计算09:30–09:35持仓量和成交量的相对迁移： 次月OI增量减前月OI增量，并按两合约总OI标准化；成交量份额从前月向次月的变化作为族内变体。
+  prediction: |
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    不预设收益或算法信号强弱的正负方向。数值越高，减近增远的持仓形态越明显； 但移仓可来自多头、空头或互不相干的交易者，甚至完全不调整股票腿。 本族控制的是期货活跃度中的期限迁移暴露，不把它直接作为股票净卖压。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    实际移仓越强，同期由期指联动出来的股票算法流越可能是机械套保任务， 其永久信息含量更低，因此算法单信号到收盘的留存应减弱；但短期价格冲击仍可能存在。
+  horizon: |-
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    T−1 的迁移状态用于当日 09:35 到收盘的控制；当日分钟持仓迁移只作为以后补数据后的同族变体。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    上午到收盘。
+  link_to_algo: |
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    Q3：区分可能含机械期限调整的外部期货环境与新增方向风险，不能识别某笔股票母单是否知情。 Q4：检查算法单关系是否依赖移仓阶段。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    Q1：移仓任务本身可能形成预定的大额执行量；Q3：它是典型非知情机械流； Q4：强移仓日改变期货领先和基差因子的解释。
+  falsifier: |
+    报告a（FAM-FUT-OIMIGRATION-001）：
+    若该代理在最近到期合约退出前不呈现期限迁移形态，或主要对应两合约总仓位大幅扩张， 它就没有量到所称的风险转移；若量测正确但股票算法执行结构始终不随之改变，则股票腿传导的推测不获支持。
+
+    报告b（FAM-FUTTERM-ROLL-002）：
+    OI确实明显从前月迁到次月的日期，股票算法流仍表现出与普通日相同的永久价格留存和个股选择性。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-FUT-OIMIGRATION-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FUTTERM-ROLL-002","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - T−2和T−1各实际合约收盘持仓量；计算前日变化另需T−3同一对合约持仓量
+  - 当日开盘前已知的合约到期属性
+  - 前月和次月合约09:30–09:35成交量与持仓量
+  - 前一日两合约OI
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData 实际合约日线；单合约分钟 open_interest 曾核，日线全合约历史及发布时间仍须补核
+  fields:
+  - open_interest
+  - order_book_id
+  - date
+  frequency: 1d
+  history_from: 研究期开始前至少2交易日；IM 不早于 2022-07-22
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
+- source: RQData 实际合约属性
+  fields:
+  - listed_date
+  - maturity_date
+  - last_trading_date
+  frequency: reference
+  history_from: 逐合约上市
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
+- source: RQData单合约行情
+  fields:
+  - volume
+  - open_interest
+  frequency: 1m
+  coverage: market
+  point_in_time: true
+  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    报告b：当前规划只固定下载主力合约分钟线；需要新增前月和次月历史分钟/OI下载，并先验证全历史字段可得性。
+    本族核对：清单Doris仅有主力日线；实际各月合约日线OI未签收，b盘初非主力分钟OI另需下载。接口可读不代表每日最终OI在T−1已发布。
+computed_forms:
+- raw
+- other
+- change_vs_prev_day
+- ts_zscore_own_history
+computed_forms_note: |-
+  报告a：other 为减近增远匹配量占原持仓比；同一品种统一合约张数口径，不能混合不同乘数品种后直接加总；前日变化固定使用本日选中的同一对实际合约重算两个观察期。
+  报告b：other为前月→次月的OI迁移份额。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
+  nearest_family: FAM-BASIS-IM-001
+  note: |-
+    报告a：现有列没有期货持仓数据；旧族观察价格贴水，本族观察各到期合约持仓存量的重分配，并非换基差分母。
+    报告b：不是基差变化；本族看风险头寸实际在哪个期限上迁移。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告a：新增 IH、IF、IC、IM 研究期全部实际合约日线 open_interest 及属性。 若只覆盖每天近月和下一月，最低为每交易日8条合约日记录并补同合约前置历史；前日变化至少需回溯T−3； 不在现有“仅每日主力分钟线”计划覆盖保证内。实时分钟版本另需两合约分钟持仓，当前不要求下载。
+  报告b：需新增IH/IF/IC/IM前月及次月合约的分钟volume/open_interest历史；体量远小于股票分钟数据。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：IF/IH/IC/IM全部挂牌实际合约日线及持仓、价格、成交量：按80–160字节/合约日约0.96–1.92MB未压缩；含元数据/重试预算10–20MB，共享下载一次；近月/次月实际合约1分钟价格与open_interest（报告b盘初形式）：48–96字节/行约69–138MB未压缩；下载预算0.1–0.25GB。未确定主力重合量前不抵扣，共享一次
+sources:
+- type: documentation
+  institution: 米筐科技
+  title: RQData金融与商品期货文档
+  url: https://www.ricequant.com/doc/rqdata/python/futures-mod
+  note: |-
+    支持实际合约数据与按到期排序的可交易合约列表；接口存在不等于本地全历史签收
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: inference
+  note: |-
+    推测：减近增远形态作为移仓环境代理；缺账户级配对信息，不能声称已识别实际移仓订单或股票方向
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 中国金融期货交易所
+  title: 股指期货合约及交易规则
+  note: |-
+    合约月份和交割日；具体移仓指标为本研究推测
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    OI迁移代表实际roll activity合理，但其对A股09:35算法单留存方向需实证证伪。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-FUT-OIMIGRATION-001；报告b：FAM-FUTTERM-ROLL-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

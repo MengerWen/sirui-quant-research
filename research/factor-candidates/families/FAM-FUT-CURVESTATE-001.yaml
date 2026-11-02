@@ -1,0 +1,153 @@
+family_id: FAM-FUT-CURVESTATE-001
+dimension_id: DIM-FUT-TERM
+name: 前日近远月收盘价格结构
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-FUT-CURVESTATE-001）：
+    套保者需要选择对冲期限，期限选择会参考不同实际合约的相对价格；本族先用前日收盘记录作为不保证同步的环境代理。 【推测】远月相对近月的报价变动可能改变提前或延后移仓的选择，使股票算法流处于不同的对冲期限环境； 与单一期货相对现货的整体贴水水平不同。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    前月与次月之间的价差包含资金成本、分红预期和套保/移仓需求。 当近次月斜率相对自身历史突然异常时，单一主力基差可能主要反映期限错位而不是现货方向压力。
+  observation: |
+    报告a（FAM-FUT-CURVESTATE-001）：
+    每个品种在T日开盘前固定最近到期合约n与下一到期合约f， 用T−1两合约各自未拼接收盘价之比取自然对数并乘一万，方向取近月除远月， 正值表示远月价格较低；另保留两合约最后交易日的天数间隔。 前日变化必须对同一对实际合约比较T−1和T−2，不能使用两个日期各自的连续近月。 一腿缺价、该历史日无成交或历史版本未核时缺失。日线close是各腿最后成交价格，正成交量不保证两腿收盘同步，故这里只登记日末结构代理，不称为可执行的同步跨期价差。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    在09:35前共同可用时刻计算次月合约相对前月合约的年化价差， 再减该品种截至T-1的自身历史正常水平；重点看异常变化而不是静态绝对斜率。
+  prediction: |
+    报告a（FAM-FUT-CURVESTATE-001）：
+    不预设股票收益或算法信号强弱方向。数值越高仅表示前日所记录的远月收盘价格相对更低；这提示不同的期限价格环境，但不是09:35能执行的移仓报价， 但这不等于净对冲损失：分红、资金成本、期限偏好都能造成该结构，纯期货移仓也无需调整股票腿。 本族控制跨期限价格环境，不把高值直接解读为股票必跌。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    期限斜率绝对异常越大，主力合约基差和期现领先的方向解释越不稳定， 因而算法信号受期货状态确认的程度应下降。
+  horizon: |-
+    报告a（FAM-FUT-CURVESTATE-001）：
+    前日结构作为当日10分钟至收盘的状态控制；不依据数月持有期的期货收益溢价给个股日内定向。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    当日到收盘。
+  link_to_algo: |
+    报告a（FAM-FUT-CURVESTATE-001）：
+    Q4：在解释同样基差和算法单流时，控制延续对冲所面对的期限报价差，区分共同基差平移与曲线形状变化。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    Q3：把期限需求与新增方向风险分开；Q4：识别基差解释失真的期限结构状态。
+  falsifier: |
+    报告a（FAM-FUT-CURVESTATE-001）：
+    若高值主要来自一腿无交易或拼接换月，量测无效； 在同到期日距、现货基差和已知分红环境下，曲线变化与移仓时序及股票算法执行状态都没有关系， 则跨期限价格影响股票任务的推测不获支持，仍可作为价格结构控制。
+
+    报告b（FAM-FUTTERM-CURVE-003）：
+    期限曲线异常时，主力基差和股票算法流的经济关系与曲线正常日完全相同。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-FUT-CURVESTATE-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-FUTTERM-CURVE-003","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"negative"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - T−1及比较所需T−2两实际合约收盘价和成交量
+  - 当日开盘前已知合约上市与到期属性
+  - 前月与次月09:35前共同可用价格
+  - 两合约到期日
+  - T-1以前历史期限斜率
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData 实际合约日线；近远月全历史收盘价需补取并核对，不能用主力拼接替代
+  fields:
+  - order_book_id
+  - close
+  - volume
+  frequency: 1d
+  history_from: 研究期开始前至少2交易日；IM 不早于2022-07-22
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：实际近远月日线价格/成交量及b盘初非主力分钟不在主力全期计划覆盖内；须同一时刻、同一对事前选定合约。
+- source: RQData 实际合约属性
+  fields:
+  - listed_date
+  - maturity_date
+  - last_trading_date
+  frequency: reference
+  history_from: 逐合约上市
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：实际近远月日线价格/成交量及b盘初非主力分钟不在主力全期计划覆盖内；须同一时刻、同一对事前选定合约。
+- source: RQData单合约1m
+  fields:
+  - close
+  frequency: 1m
+  coverage: market
+  point_in_time: true
+  history_from: 2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    报告b：同样需要新增非主力合约分钟历史；当前主力单合约数据无法计算。
+    本族核对：实际近远月日线价格/成交量及b盘初非主力分钟不在主力全期计划覆盖内；须同一时刻、同一对事前选定合约。
+computed_forms:
+- raw
+- change_vs_prev_day
+- ts_zscore_own_history
+- other
+computed_forms_note: |-
+  报告a：other 为两实际合约对数价差的基点形式及期限间隔；不声称扣除了公平利率/分红，不使用market截面排名。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f76_algo_trend8_align、f78_algo_trend32_align（仅作股票自身趋势的参照，无直接期货对应列）
+  nearest_family: FAM-BASIS-IM-001
+  note: |-
+    报告a：现有算法列无跨期限价格。旧族量一个实际期货相对现货的基差； 本族量两到期合约的相对价格：两个基差可共同平移而期限价差不动，近月基差不动而远月改变也会只改变本族。 新信息是相对期限定价，不是给原基差换分母；若只用一个主力合约按剩余到期时间年化则仍属旧族。
+    报告b：BASIS-IM是期货对现货的基差；本族是同品种不同到期月之间的期限价差，经济对象不同。
+  measured_max_abs_corr: null
+cost: C1
+download_estimate: |-
+  报告a：与持仓迁移族共用实际合约日线下载，增加close和volume两字段，最低每天每品种两合约共8条； 没有新增第三方源。09:35即时曲线版本另需近远月非主力1分钟线，当前计划不覆盖，本轮先不生产。
+  报告b：与FAM-FUTTERM-ROLL-002共享前月/次月分钟下载。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：IF/IH/IC/IM全部挂牌实际合约日线及持仓、价格、成交量：按80–160字节/合约日约0.96–1.92MB未压缩；含元数据/重试预算10–20MB，共享下载一次；近月/次月实际合约1分钟价格与open_interest（报告b盘初形式）：48–96字节/行约69–138MB未压缩；下载预算0.1–0.25GB。未确定主力重合量前不抵扣，共享一次
+sources:
+- type: official
+  institution: 中国金融期货交易所
+  date: '2022-07-18'
+  title: 中证1000股指期货合约交易细则
+  url: https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf
+  note: |-
+    不同到期合约及到期安排的制度依据，不是期限结构预测股票收益的实证
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    推测：同标的跨期限报价可能影响套保期限选择及相关股票任务；利率、预期分红和投资者身份未识别，故仅登记control
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 中国金融期货交易所
+  title: 股指期货合约规则
+  checked: 'no'
+  note: 核对范围：未抽查或访问受限；不得作为唯一入库依据
+- type: inference
+  note: |-
+    期限斜率异常作为主力基差解释污染变量为推测。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-FUT-CURVESTATE-001；报告b：FAM-FUTTERM-CURVE-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

@@ -1,0 +1,141 @@
+family_id: FAM-REGIME-LISTINGAGE-001
+dimension_id: DIM-TRADING-REGIME
+name: 上市阶段与可用交易历史
+route: A
+a_question:
+- Q3
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: |
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    【推测】上市早期持有人结构与价格共识尚在形成，而且股票自身历史不足以稳定定义正常交易节奏。 同样的算法形态可能来自初始配置需求，不能无条件套用成熟股票的交易基准。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    新上市股票在价格限制、临停规则、可借券性、投资者参与和价格发现成熟度上都可能与老股票不同， 前几个交易日尤其不能用普通A股的算法形态解释。
+  observation: |
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    从原始上市日起数至 T 日的交易所交易日数，上市首日记1； 同时记录截至T−1可核实的实际有效交易日数量。前者量上市阶段，后者量实际交易历史；供应商有效行数仅作数据质量信息。全上市历史不齐时，不将覆盖长度当作上市年龄或经济暴露。 不能用数据库开始覆盖的日期代替上市日；当天是否处于无涨跌幅限制阶段读取规则族，不自行写死年龄阈值。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    从上市日到T日的有效交易日年龄，并单独标记上市第1日至第5个交易日、 第6日至第20个交易日等事前区间；核心是“是否处于特殊新股制度期”，而不是假定年龄线性作用。
+  prediction: |-
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    不预设新股涨跌方向。年龄越小、有效历史越短，使用成熟股历史基准解释算法单的可靠性越低； 这是新股暴露及基准可比性控制，不预设算法信号必然更弱。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    不预设收益方向；新股特殊状态用于阻止模型把制度差异学成算法alpha。
+  horizon: |-
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    三个日内标签都适用；上市后数周的长期定价变化超出本任务，不作为立族收益依据。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    当日控制。
+  link_to_algo: |-
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    Q3：控制初始建仓/价格发现可能占比不同的股票类别。Q4：控制算法识别历史基准在新上市股票上的适用性。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    无直接关系；控制新股价格发现和订单规则差异。
+  falsifier: |-
+    报告a（FAM-REGIME-LISTINGAGE-001）：
+    在足够覆盖且同制度、同流动性条件下，初始交易阶段的订单结构、基准稳定性与算法条件响应和成熟股票无区别， 则上市初始价格发现这一机制不获支持；若上市日其实是数据首日，则量测本身错误。
+
+    报告b（FAM-REGIME-LISTAGE-002）：
+    上市日或历史交易状态无法PIT重建时该变量缺失。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-REGIME-LISTINGAGE-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-REGIME-LISTAGE-002","route":"B","role":"control","target":"none","sign":"unknown","note":"控制变量。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 开盘前已知原始上市日
+  - 截至T−1的交易日历和历史有效交易状态
+  - 上市日期
+  - 交易日历
+  - 当日交易规则状态
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: RQData instruments 与 Doris 日线/交易日历；单证券静态属性已核，历史证券覆盖仍待核
+  fields:
+  - listed_date
+  - trading_calendar
+  - 有效交易状态
+  frequency: reference/1d
+  history_from: 逐证券上市日或最早可验证属性日
+  coverage: stock
+  point_in_time: true
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：RQ instruments及交易日历可定位上市属性；起点前状态、退市存续与原始上市日历史覆盖尚未全期签收。
+- source: 公司/RQData证券参考
+  fields:
+  - listed_date
+  frequency: reference
+  coverage: stock
+  point_in_time: true
+  history_from: 逐证券上市日或最早可验证属性日
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：RQ instruments及交易日历可定位上市属性；起点前状态、退市存续与原始上市日历史覆盖尚未全期签收。
+computed_forms:
+- raw
+- other
+computed_forms_note: |-
+  报告a：other 为交易日年龄及正年龄的log1p形式；年龄窗口和变换均属同族，缺上市日不填0。
+  报告b：other为上市第1-5日、6-20日等离散状态。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f54_algo_union_strength；f80_algo_short_volatility
+  nearest_family: FAM-VOL-STATE-001；none
+  note: |-
+    报告a：现有列量已发生算法强度/短窗波动；旧族量波动大小，本族量上市阶段与可用历史。不能把历史不足造成的缺失波动误填为新股低波动。
+    报告b：现有族没有单独控制上市年龄和无涨跌幅限制的新股早期状态。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：无新增行情；补齐上市/退市证券静态属性并核对已退市股票的历史记录，沿全市场历史股票池计划处理。
+  报告b：若本地上市日期历史不完整，需从RQData补齐。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: official
+  institution: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  url: https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml
+  note: |-
+    上市阶段适用规则的制度依据；不据此推出新股收益方向
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: inference
+  note: |-
+    推测：上市初始需求和有限交易历史改变算法痕迹的解释
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  note: |-
+    IPO上市后前5个交易日不实行普通涨跌幅限制
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 深圳证券交易所
+  date: '2023-05-09'
+  title: 关于全面注册制新股上市首五日交易机制
+  link: https://www.szse.cn/www/investor/knowledge/t20230509_600303.html
+  checked: 'no'
+  note: 核对范围：未抽查或访问受限；不得作为唯一入库依据
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-REGIME-LISTINGAGE-001；报告b：FAM-REGIME-LISTAGE-002；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

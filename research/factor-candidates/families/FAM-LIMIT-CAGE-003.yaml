@@ -1,0 +1,110 @@
+family_id: FAM-LIMIT-CAGE-003
+dimension_id: DIM-PRICE-LIMIT
+name: 价格笼子边界的机械拆单拥挤
+route: A
+a_question:
+- Q3
+- Q4
+role: conditioner
+scope: stock
+logic:
+  mechanism: |
+    有效申报价格范围限制使急于成交的买方不能无限提高限价、卖方也不能无限压低限价。 当大量订单恰好贴着允许的最激进边界提交时，连续的小单和反复重新报价可能是规则迫使出来的， 而不是机构母单算法独有的行为。
+  observation: |
+    对09:30–09:35每个新限价单，根据当时规则和当时买入/卖出基准价重建该时刻允许的最激进申报价； 统计实际申报价落在该边界或距边界1个tick以内的有效新单占比，买卖侧分别计算。 只有能从当时盘口和规则版本精确重建基准价时才计算。
+  prediction: |
+    边界贴靠占比越高，现有拆单/高频重挂类算法因子越可能混入制度性机械拆分， 因而算法信号强度下降。
+  horizon: 主要10分钟和上午；只要股票持续处于激进交易状态就有效。
+  link_to_algo: |
+    Q3：区分“机构主动选择拆单”与“规则强迫任何激进交易者拆单”； Q4：当价格笼子大量绑定时，现有算法识别器的生成机制发生变化。
+  falsifier: |
+    贴笼子边界的订单并不具有更高的子单频率/重挂率， 或在控制现有f72、f73、depth-match后，边界绑定程度不改变算法信号解释。
+direction:
+  target: algo_signal_strength
+  sign: negative
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30–09:35逐笔新委托价格和方向
+  - 每笔委托到达前的有效盘口
+  - 当日生效的价格笼子/有效申报价格规则
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: 公司L2逐笔委托与快照
+  fields:
+  - order_price
+  - side
+  - timestamp
+  - best_bid
+  - best_ask
+  - last_trade
+  frequency: event
+  coverage: stock
+  point_in_time: true
+  history_from: 2020-01-02（数据清单起点，不代表该字段/阶段全历史签收）
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：逐笔委托/快照在清单；第3轮公开订单适配与生命周期能力可复用，但逐笔之前的法定基准价、历史笼子版本尚无合同，规则历史起点缺失，保留idea。
+- source: 历史规则版本表
+  fields:
+  - 有效申报价格范围规则
+  - tick
+  frequency: reference
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：逐笔委托/快照在清单；第3轮公开订单适配与生命周期能力可复用，但逐笔之前的法定基准价、历史笼子版本尚无合同，规则历史起点缺失，保留idea。
+computed_forms:
+- raw
+- cs_rank
+- industry_relative
+- ts_zscore_own_history
+- other
+computed_forms_note: |-
+  报告b：other为距动态有效申报边界的tick距离分布。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f72_algo_aggressive；f73_algo_depth_consuming；dm03_price_room；dm04_price_cap
+  nearest_family: FAM-VOL-LIMITROOM-001
+  note: |
+    报告b：f72/f73测算法订单本身是否激进、吃深度；dm03/dm04测算法订单与盘口深度的匹配； 本族的分母是所有有效新单，观测“订单是否被动态法规边界卡住”，不是现有算法行为的另一种尺度。
+  measured_max_abs_corr: null
+cost: C3
+download_estimate: |-
+  报告b：无；但必须维护逐日期规则合同并逐笔回放动态基准价。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: official
+  who: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  link: https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml
+  note: |-
+    连续竞价限价申报102%/98%及十个最小变动单位规则
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: official
+  who: 深圳证券交易所
+  year: 2020
+  title: Special Rules on Trading on the ChiNext Market
+  link: https://www.szse.cn/English/rules/siteRule/P020200811392728112984.pdf
+  note: |-
+    创业板连续竞价有效申报价格范围历史规则；实现须按当日版本
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    价格笼子边界聚集会污染算法拆单识别是本研究推测。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告b：FAM-LIMIT-CAGE-003；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: idea

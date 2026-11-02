@@ -1,0 +1,161 @@
+family_id: FAM-REGIME-RULESET-001
+dimension_id: DIM-TRADING-REGIME
+name: 交易规则类别与生效版本
+route: A
+a_question:
+- Q4
+role: control
+scope: stock
+logic:
+  mechanism: |
+    报告a（FAM-REGIME-RULESET-001）：
+    不同板块、风险警示和规则版本改变投资者准入、申报数量、有效报价范围与交易约束。 因规则迫使形成的拆分、排队或改价，不应被统一解释成相同机构母单意图。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    主板、创业板、科创板、风险警示证券在限幅、有效申报价格范围、申报单位和特殊交易安排上可能不同； 历史上规则又发生过切换。同一种算法拆单形态在不同规则下可能只是交易制度强迫出来的表象。
+  observation: |
+    报告a（FAM-REGIME-RULESET-001）：
+    按证券和交易日读取交易所、板块、ST/风险警示及退市整理状态， 以及当日已生效规则版本对应的涨跌幅限制类别、最小申报数量、数量步长和价格笼子类别。 所有名义类别分别编码或作原生类别；不把主板=1、创业板=2、科创板=3当成有序强度。 未知状态保留未知，不回填普通股。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    为每个股票-交易日生成当日生效的规则状态： 交易所、板块、ST/风险警示状态、当日涨跌幅制度版本、连续竞价有效申报价格范围版本以及关键申报单位版本。 采用离散类别，不把规则差异粗暴压成一个数字。
+  prediction: |-
+    报告a（FAM-REGIME-RULESET-001）：
+    不预设任何类别收益更高或算法信号更强。它控制算法单分布与收益关系对板块、风险警示和规则版本的依赖； 规则约束更严可能提高被迫拆单概率，也可能降低可交易机会，不能统一给正负号。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    不预设收益方向；用于控制制度导致的算法形态和价格响应差异。
+  horizon: |-
+    报告a（FAM-REGIME-RULESET-001）：
+    当日所有持有期的制度控制；生效日才切换状态，不能按发布日提前应用。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    当日全程。
+  link_to_algo: |-
+    报告a（FAM-REGIME-RULESET-001）：
+    Q4：检查模型是否把制度导致的订单形态差异误当母单资金差异，并标明关系是否跨规则版本失效。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    无直接关系；控制“算法信号其实是在识别某种交易规则”的风险。
+  falsifier: |
+    报告a（FAM-REGIME-RULESET-001）：
+    若所谓规则差异并未改变适用证券的可申报集合，规则映射错误； 若核对无误但在相同价格、容量和波动下算法识别分布及条件价格响应无变化，则规则驱动痕迹差异的解释不获支持。
+
+    报告b（FAM-REGIME-RULESET-001）：
+    规则状态表无法按历史生效日可靠重建，则不得用当前规则倒填历史。
+direction:
+  target: none
+  sign: unknown
+  note: 整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-REGIME-RULESET-001","route":"A","role":"control","target":"none","sign":"unknown"},{"report":"b","id":"FAM-REGIME-RULESET-001","route":"B","role":"control","target":"none","sign":"unknown","note":"制度控制变量。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 当日09:35前已知并生效的板块和风险警示状态
+  - 当日已生效交易规则
+  - 当日开盘前已知证券参考属性
+  - 交易所
+  - 板块
+  - ST状态
+  - 当日生效交易规则版本
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris ST/涨跌停参考及股本、RQData instruments；历史状态待签收；规则细项由官方条款派生，版本映射待建立
+  fields:
+  - exchange
+  - board
+  - ST状态
+  - 退市整理状态
+  - 规则版本
+  - minimum_order_size
+  - quantity_step
+  - price_cage_class
+  - 限幅类别
+  frequency: reference
+  history_from: 按规则生效区间，至少覆盖研究期；不将当前属性回填历史
+  coverage: stock
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：板块/ST/真实涨跌停价在清单；多规则版本、最小申报单位与笼子分类需官方条款派生，未有完整历史规则表。
+- source: 公司证券参考/ST/真实涨跌停价
+  fields:
+  - exchange
+  - board
+  - ST
+  - high_limit
+  - low_limit
+  frequency: daily/reference
+  coverage: stock
+  point_in_time: true
+  history_from: 按规则生效区间，至少覆盖研究期；不将当前属性回填历史
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    报告b：需要人工维护历史规则生效日期映射，但不需要新的行情数据。
+    本族核对：板块/ST/真实涨跌停价在清单；多规则版本、最小申报单位与笼子分类需官方条款派生，未有完整历史规则表。
+computed_forms:
+- raw
+- other
+computed_forms_note: |-
+  报告a：other 为类别编码及事件生效标志；类别不作截面排名、不计算行业相对值。
+  报告b：other为多类别规则状态编码。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: dm03_price_room；dm04_price_cap；dm05_lot_floor；f27_childseq_c；f109_taker_child_execution；f72_algo_aggressive
+  nearest_family: FAM-VOL-LIMITROOM-001
+  note: |-
+    报告a：现有列观察实际订单的价格/数量限制形态；旧族量当前距涨跌停的剩余空间。 本族量事前制度类别与版本；不复制剩余价格距离，也不能从现有dm04字段名推断其量的是交易所涨跌停。
+    报告b：VOL-LIMITROOM是当天价格离涨跌停还有多少空间；本族是生成这些空间和订单形态的规则版本本身。
+  measured_max_abs_corr: null
+cost: C0
+download_estimate: |-
+  报告a：无新增行情；补齐历史证券状态和规则生效映射。退市整理、细项申报规则若没有可知记录则该字段待补，不凭代码或当前简称回推。
+  报告b：无；需整理官方规则版本表。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: official
+  institution: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）及发布通知
+  url: https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml
+  note: |-
+    2026-07-06生效；须连同暂缓实施条文读取
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: official
+  institution: 深圳证券交易所
+  date: '2026-04-24'
+  title: 深圳证券交易所交易规则（2026年修订）修订说明
+  url: https://docs.static.szse.cn/www/lawrules/rule/allrules/bussiness/W020260424690713346617.pdf
+  note: |-
+    明确主板风险警示股票限幅由5%调整为10%；生效日按发布通知为2026-07-06
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: inference
+  note: |-
+    推测：规则类别可能改变算法识别条件关系；没有直接预测收益方向
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: official
+  who: 上海证券交易所
+  date: '2026-04-24'
+  title: 上海证券交易所交易规则（2026年修订）
+  link: https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: official
+  who: 深圳证券交易所
+  date: '2026-07-08'
+  title: Trading Rules of Shenzhen Stock Exchange (2026 Revision)
+  link: https://www.szse.cn/English/rules/siteRule/index.html
+  checked: 'no'
+  note: 核对范围：未抽查或访问受限；不得作为唯一入库依据
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-REGIME-RULESET-001；报告b：FAM-REGIME-RULESET-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified

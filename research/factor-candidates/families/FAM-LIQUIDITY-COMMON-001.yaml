@@ -1,0 +1,173 @@
+family_id: FAM-LIQUIDITY-COMMON-001
+dimension_id: DIM-LIQUIDITY-COMMON
+name: 全市场共同可见流动性收缩
+route: A
+a_question:
+- Q2
+- Q4
+role: conditioner
+scope: market
+logic:
+  mechanism: |
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    推测：不同股票共同出现可见深度下降时，可能是新增主动成交消耗，也可能是报价提供者减少挂单或补单；公开快照不识别两者或资金约束主体。 适度供给减少会提高给定剩余算法净买入的边际冲击； 极端共同收缩又可能使执行算法降速、暂停或转为急迫减仓，破坏早盘算法痕迹的延续含义。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    多只股票同时出现价差变宽、对侧深度变薄，意味着流动性供给者的库存承载能力或风险承受能力共同下降。 同一笔剩余算法母单在这种环境下能够推动更大的价格位移，但在极端流动性危机时又更容易出现跳价和不稳定反转。
+  observation: |
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    每股在09:30至09:35之前的有效固定3秒快照上，计算双边前五档挂单金额的时间中位数。 与该股截至T−1最近20个有效交易日的相同窗口比较，当日深度低于自身历史10%分位记为供给收缩。 主量为此类股票数除以行情有效、非封板且历史至少10日的股票数。 相对买卖价差高于自身历史90%分位的股票比例可作为同族报价供给测量变体单独保留， 不把价差异常与深度异常手工做AND或相乘，交互由树学习；阈值不按收益调优。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    对每只有效股票，把09:30–09:35的时间加权相对价差和前五档金额深度分别除以该股过去20个交易日同一开盘窗口的中位数； 再取全市场截面中位数。定义高值为“价差异常扩大且深度异常下降”的共同流动性收缩分数。
+  prediction: |
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    推测为倒U形：收缩从很低升至中等时，同量算法净买入的价格推动增强； 收缩非常广泛时，执行中断及共同风险减仓增加，09:35算法信号的后续延续反而减弱。 价差变宽本身不能确定收益正负，本族解释相同算法方向下的条件强弱。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    从常态到中度收缩时，同样算法净流推动价格更远，算法信号增强；进入极端收缩尾部后， 报价撤退和跳价占主导，信号可靠性下降，因此预期为倒U形。
+  horizon: |-
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    10分钟内先体现冲击变化；共同收缩持续时，上午至收盘体现执行延续的破坏。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    10分钟最直接，也可延续到上午；极端状态可持续到收盘。
+  link_to_algo: |
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    Q2：量化其他股票同时发生的供给变化，作为本股剩余算法单共同执行环境； Q4：检验极端共同收缩时，开盘算法痕迹是否不再代表持续母单执行。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    Q2：直接改变剩余母单面对的市场深度；Q4：极端共同流动性枯竭使常态冲击函数失效。
+  falsifier: |
+    报告a（FAM-LIQUIDITY-COMMON-001）：
+    排除行情延迟、缺报、封板及个股自身流动性后，如果该主量既不对应后续共同价差/深度变化， 也不呈现“中等收缩冲击加强、极端收缩执行续发下降”两阶段关系，则倒U形机制不成立。
+
+    报告b（FAM-LIQCOMMON-MARKET-001）：
+    控制目标股自身价差、深度和波动后，共同流动性状态既不改变单位算法流的价格响应， 也不改变后续延续/反转。
+direction:
+  target: algo_signal_strength
+  sign: nonmonotonic
+  note: |-
+    推测为倒U形：收缩从很低升至中等时，同量算法净买入的价格推动增强； 收缩非常广泛时，执行中断及共同风险减仓增加，09:35算法信号的后续延续反而减弱。 价差变宽本身不能确定收益正负，本族解释相同算法方向下的条件强弱。
+    整合元数据沿用报告a；各报告的方向和用途保留如下，交审核，不以方向拆族：[{"report":"a","id":"FAM-LIQUIDITY-COMMON-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"nonmonotonic"},{"report":"b","id":"FAM-LIQCOMMON-MARKET-001","route":"A","role":"conditioner","target":"algo_signal_strength","sign":"nonmonotonic","note":"中度收缩增强价格冲击，极端收缩下可靠性下降，预期倒U形。"}]
+availability:
+  decision_time: 09:35
+  inputs:
+  - 09:30:00至09:35:00之前的全市场官方盘口快照
+  - 截至前一交易日最近20个有效交易日同窗口价差及盘口深度
+  - 当日开盘前已知交易状态和真实涨跌停价
+  - 全市场09:30–09:35盘口快照
+  - 截至T-1过去20日同窗盘口历史
+  - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
+data:
+- source: Doris l2.snapshot / 官方快照
+  fields:
+  - event_time
+  - bid_prices_1_to_5
+  - ask_prices_1_to_5
+  - bid_qty_1_to_5
+  - ask_qty_1_to_5
+  frequency: 逐快照，汇总至固定3秒网格
+  history_from: 2020-01-02，清单起点而非全历史签收
+  coverage: market
+  point_in_time: true
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单含3秒十档快照，第4轮结构含价量；20日同窗、缺报/封板、前填及深度与价差的合成定义未签收。
+- source: Doris参考表
+  fields:
+  - limit_up
+  - limit_down
+  - trading_status
+  frequency: 日频/事件
+  history_from: 实际参考表覆盖待核
+  coverage: market
+  point_in_time: true
+  status: to_check
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单含3秒十档快照，第4轮结构含价量；20日同窗、缺报/封板、前填及深度与价差的合成定义未签收。
+- source: 公司L2快照
+  fields:
+  - bid1-5
+  - ask1-5
+  - bid_volume1-5
+  - ask_volume1-5
+  frequency: snapshot
+  history_from: '2020-01-02'
+  coverage: market
+  point_in_time: true
+  status: per_inventory_1027
+  note: |-
+    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+    本族核对：清单含3秒十档快照，第4轮结构含价量；20日同窗、缺报/封板、前填及深度与价差的合成定义未签收。
+computed_forms:
+- raw
+- ts_zscore_own_history
+- vs_prior_window
+- other
+- change_vs_prev_day
+computed_forms_note: |-
+  报告a：other为相对自身历史阈值的跨股票异常覆盖比例；价差和深度先在各股内部比较， 不把不同名义价格股票的原始价差直接平均。vs_prior_window为相邻早盘子窗口同口径变化。
+  报告b：具体形式见该报告六段逻辑，未登记变体。
+  报告a第0节共用约定及与既定规则的差异，见reviews/2026-11-02-p1a-integration.md；其中建议项不升级为README规则。
+overlap:
+  nearest_existing: f45_spread_wid_c、f118_withdraw_spread_widening、f73_algo_depth_consuming、f126_algo_shock_withdrawal；FAM-REF-SSE-DEPTH-001、FAM-REF-SZSE-DEPTH-001；f58_algo_spread_wide；f84_algo_same_best_thickness；f85_algo_opponent_best_thickness
+  nearest_family: FAM-CROWD-WITHDRAWAL-001、FAM-RESPONSE-REFILL-001；FAM-CROWD-WITHDRAWAL-001
+  note: |
+    报告a：旧列是算法相关订单命中或撤单事件占比，CROWD-WITHDRAWAL主量是算法撤退广度， REFILL是本股订单冲击后的补单响应；本族量所有可见报价汇成的即时深度，不以算法识别命中为条件。 即使算法撤单占比不变，也可能出现全市场宽价差与薄深度。 CROWD-WITHDRAWAL报告b已提及盘口下降，因此仅“算法事件同时伴随深度下降”的实现应并入旧族； 此处只保留无算法条件的整体供给对象。
+    报告b：现有列和CROWD-WITHDRAWAL都是算法事件条件下的个股/全市场撤退； 本族不要求出现算法事件，测所有股票报价流动性的共同收缩。
+  measured_max_abs_corr: null
+cost: C2
+download_estimate: |-
+  报告a：无；快照已聚合后边际计算只是截面汇总，最高输入成本仍记C2。
+  报告b：无。
+  本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
+sources:
+- type: paper
+  authors: Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar
+  year: 2000
+  title: Commonality in liquidity
+  journal: 'Journal of Financial Economics 56(1): 3–28'
+  doi: 10.1016/S0304-405X(99)00057-4
+  note: |-
+    美国NYSE，1992年逐笔成交和报价聚合为日频；支持流动性共变，不证明本族A股开盘倒U关系。
+    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  checked: 'no'
+- type: paper
+  authors: Brunnermeier, Markus K.; Pedersen, Lasse Heje
+  year: 2009
+  title: Market Liquidity and Funding Liquidity
+  journal: 'Review of Financial Studies 22(6): 2201–2238'
+  doi: 10.1093/rfs/hhn098
+  note: |-
+    理论模型；本族开盘测量和方向为推测。
+    核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+  checked: 'yes'
+- type: paper
+  author: Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar
+  year: 2000
+  title: Commonality in liquidity
+  journal: Journal of Financial Economics 56(1):3-28
+  doi: 10.1016/S0304-405X(99)00057-4
+  market_sample_frequency: NYSE，1992年；价差和深度的日度共同变化
+  checked: 'no'
+  note: 核对范围：未抽查或访问受限；不得作为唯一入库依据
+- type: paper
+  author: Brockman, Paul; Chung, Dennis Y.; Pérignon, Christophe
+  year: 2009
+  title: 'Commonality in Liquidity: A Global Perspective'
+  journal: Journal of Financial and Quantitative Analysis 44(4):851-882
+  doi: 10.1017/S0022109009990123
+  market_sample_frequency: 47个交易所，日内价差/深度；跨市场
+  checked: 'yes'
+  note: 核对范围：标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测
+- type: report
+  who: GPT深度研究
+  date: '2026-11-02'
+  title: P1a原始提案
+  note: 报告a：FAM-LIQUIDITY-COMMON-001；报告b：FAM-LIQCOMMON-MARKET-001；原件和文本副本身份见sources/INDEX.md，原件未改。
+  checked: 'yes'
+review: []
+status: specified
