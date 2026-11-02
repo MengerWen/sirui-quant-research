@@ -1,0 +1,270 @@
+{
+  "launch": {
+    "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+    "preflight": {
+      "head": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "dirty": "",
+      "peers": [],
+      "root_exists": false,
+      "guard_exists": false,
+      "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6724252  10000000 10000000          132022       0       0        \n"
+    },
+    "clock": {
+      "local_before": "2026-11-02T09:10:45.430731+00:00",
+      "local_after": "2026-11-02T09:10:45.953522+00:00",
+      "server": "2026-11-02T09:12:03.901276256Z",
+      "offset_seconds": -78.209149
+    },
+    "args": [
+      "C:\\Python313\\python.exe",
+      "scripts/run_wenjie_with_rqdata.py",
+      "--checkout",
+      "/tmp/wenjie-rq1m-full-01a1901c",
+      "--pycache-prefix",
+      "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+      "--guard-runtime-root",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/guard-runtime",
+      "--launch-log",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/download-r01-launch.log",
+      "--",
+      "--name",
+      "rq-futures-contracts-download-r01",
+      "--memory-max",
+      "8G",
+      "--memory-high",
+      "6G",
+      "--cpu-quota",
+      "100%",
+      "--lock-name",
+      "rqdata_full_history",
+      "--manifest-out",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/download-r01-guard.json",
+      "--log",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/download-r01.log",
+      "--watchdog-timeout",
+      "900",
+      "--watchdog-cpu-progress",
+      "--watchdog-cpu-min-delta-seconds",
+      "0.01",
+      "--watchdog-path",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01/batch_manifest.jsonl",
+      "--watchdog-path",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/wait.json",
+      "--",
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_futures_contracts.py",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c",
+      "--source-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--source-manifest-sha256",
+      "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+      "--revision",
+      "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "216067108864",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "1073741824",
+      "--download-clock-offset-seconds",
+      "-78.209149"
+    ],
+    "exit_code": 0,
+    "stdout": "{\"ssh_exit_code\": 0, \"ssh_wall_seconds\": 0.8139601000002585, \"credential_transport\": \"SSH stdin, process memory only\"}\n{\"launched_pid\": 2029568, \"launch_log\": \"/home/wenjie/.local/state/sirui/rq-futures-contracts-01a1901c/download-r01-launch.log\"}\n",
+    "stderr": ""
+  },
+  "last_observation": {
+    "at": "2026-11-02T17:28:16.602191+08:00",
+    "processes": [
+      {
+        "pid": 2029568,
+        "business": false,
+        "nice": 0,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 1.6199999999999999,
+        "rss": 24670208,
+        "scope": "/user.slice/user-1005.slice/session-297539.scope",
+        "current": 16691200,
+        "peak": 23838720,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 15351808,
+          "file": 495616,
+          "shmem": 0,
+          "kernel": 327680
+        },
+        "connections": []
+      },
+      {
+        "pid": 2029578,
+        "business": false,
+        "nice": 0,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.02,
+        "rss": 18345984,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq-futures-contracts-download-r01-399f1889.scope",
+        "current": 333344768,
+        "peak": 356634624,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 323907584,
+          "file": 5177344,
+          "shmem": 143360,
+          "kernel": 3354624
+        },
+        "connections": []
+      },
+      {
+        "pid": 2029584,
+        "business": true,
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 84.95,
+        "rss": 409247744,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq-futures-contracts-download-r01-399f1889.scope",
+        "current": 333344768,
+        "peak": 356634624,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 323907584,
+          "file": 5177344,
+          "shmem": 143360,
+          "kernel": 3354624
+        },
+        "connections": [
+          {
+            "address": "212.64.120.155",
+            "port": 16011,
+            "status": "ESTABLISHED"
+          }
+        ]
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "at": "2026-11-02T17:28:14.249586+08:00",
+      "pid": 2029584,
+      "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "date": "2025-01-16",
+      "completed_dates": 273,
+      "total_dates": 704
+    },
+    "capacity": {
+      "projected_peak_bytes": 632517488080,
+      "quota_bytes": 644245094400,
+      "task_bytes": 0
+    },
+    "events": [
+      {
+        "event": "futures_day",
+        "at": "2026-11-02T17:28:10.757599+08:00",
+        "date": "2025-01-14",
+        "completed_dates": 272,
+        "total_dates": 704,
+        "contract_days": 8,
+        "issues": 0,
+        "memory": {
+          "pid": 2029584,
+          "rss_bytes": 408485888,
+          "arrow_live_bytes": 0,
+          "cgroup_current_bytes": 332509184,
+          "cgroup_stat": {
+            "anon": 323977216,
+            "file": 5193728,
+            "shmem": 143360,
+            "kernel": 3342336,
+            "slab": 2014784
+          }
+        }
+      },
+      {
+        "event": "futures_day",
+        "at": "2026-11-02T17:28:14.249529+08:00",
+        "date": "2025-01-15",
+        "completed_dates": 273,
+        "total_dates": 704,
+        "contract_days": 8,
+        "issues": 0,
+        "memory": {
+          "pid": 2029584,
+          "rss_bytes": 408657920,
+          "arrow_live_bytes": 0,
+          "cgroup_current_bytes": 332820480,
+          "cgroup_stat": {
+            "anon": 323899392,
+            "file": 5177344,
+            "shmem": 143360,
+            "kernel": 3354624,
+            "slab": 2023968
+          }
+        }
+      }
+    ],
+    "sse_processes": [
+      {
+        "pid": 1952771,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+        "cpu_seconds": 199.33,
+        "scope_cpu_seconds": 10768.837766,
+        "control": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "progress": {
+          "next_step": "continue_remaining_dates",
+          "updated_epoch": 1793611047.9678361,
+          "accepted_count": 2,
+          "last_date": "2026-03-25"
+        }
+      }
+    ]
+  },
+  "linux_tests": {
+    "exit_code": 0,
+    "stdout": "......                                                                   [100%]\n6 passed in 1.96s\n",
+    "stderr": "Running as unit: guard-rq-futures-regression-r01-ac292115.scope; invocation ID: 28bb4fa22aa341a0a5ad4c0e5baaa9bc\nGUARD_MANIFEST=/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq-futures-regression-r01_20261102T091152Z_ca19d35e1f0b48989f72965aa9f466c0.json\n"
+  },
+  "cleanup": {
+    "verified_at": "2026-11-02T17:13:23.5609841+08:00",
+    "removed_files": 511.0,
+    "removed_logical_bytes": 12611750.0,
+    "remaining": []
+  },
+  "discovery": {
+    "contracts": 156,
+    "dates": 704,
+    "daily_rows": 11264,
+    "daily_bytes": 400042
+  }
+}

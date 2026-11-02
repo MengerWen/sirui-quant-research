@@ -1,0 +1,542 @@
+[
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/futures-regression-r01-guard.json",
+    "name": "rq-futures-regression-r01",
+    "exit_code": 0,
+    "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+    "start_ts": "2026-11-02T09:11:52.024295Z",
+    "end_ts": "2026-11-02T09:11:54.687112Z",
+    "resource_usage": {
+      "average_effective_cores": 0.895059841354977,
+      "cpu_system_seconds": 0.149735,
+      "cpu_throttled_seconds": 12.516435,
+      "cpu_usage_seconds": 2.249698,
+      "cpu_user_seconds": 2.099964,
+      "io_read_bytes": 2695168,
+      "io_read_operations": 6498,
+      "io_write_bytes": 8192,
+      "io_write_operations": 1749,
+      "memory_current_end_bytes": 19316736,
+      "memory_peak_bytes": 194891776,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 2.51346099562943
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r01-guard.json",
+    "name": "rq1m-memory-regression-r01",
+    "exit_code": 2,
+    "git_revision": "3d456456ca0646009551bfcfb201c47b27811772",
+    "start_ts": "2026-11-02T02:12:06.710145Z",
+    "end_ts": "2026-11-02T02:12:08.202656Z",
+    "resource_usage": {
+      "average_effective_cores": 0.5125201918612944,
+      "cpu_system_seconds": 0.055649,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.610443,
+      "cpu_user_seconds": 0.554795,
+      "io_read_bytes": 630784,
+      "io_read_operations": 3304,
+      "io_write_bytes": 8192,
+      "io_write_operations": 260,
+      "memory_current_end_bytes": 13983744,
+      "memory_peak_bytes": 98127872,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 1.1910613663494587
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": "command_nonzero_exit"
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r02-guard.json",
+    "name": "rq1m-memory-regression-r02",
+    "exit_code": 0,
+    "git_revision": "3d456456ca0646009551bfcfb201c47b27811772",
+    "start_ts": "2026-11-02T02:12:27.085371Z",
+    "end_ts": "2026-11-02T02:12:50.090391Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9671435185712683,
+      "cpu_system_seconds": 1.716265,
+      "cpu_throttled_seconds": 0.036303,
+      "cpu_usage_seconds": 22.03219,
+      "cpu_user_seconds": 20.315925,
+      "io_read_bytes": 0,
+      "io_read_operations": 11794,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15089,
+      "memory_current_end_bytes": 24567808,
+      "memory_peak_bytes": 189255680,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 22.780683090910316
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r03-guard.json",
+    "name": "rq1m-memory-regression-r03",
+    "exit_code": 0,
+    "git_revision": "29f8c07087e543070e41d8a52155bf72341e1572",
+    "start_ts": "2026-11-02T02:32:59.923632Z",
+    "end_ts": "2026-11-02T02:33:22.094587Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9768808913329646,
+      "cpu_system_seconds": 1.35724,
+      "cpu_throttled_seconds": 0.038054,
+      "cpu_usage_seconds": 21.528404,
+      "cpu_user_seconds": 20.171164,
+      "io_read_bytes": 0,
+      "io_read_operations": 11820,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15080,
+      "memory_current_end_bytes": 24088576,
+      "memory_peak_bytes": 188698624,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 22.037900619208813
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r04-guard.json",
+    "name": "rq1m-memory-regression-r04",
+    "exit_code": 0,
+    "git_revision": "b27a10b9291244a6ea2f9afe765a6b693872a15e",
+    "start_ts": "2026-11-02T02:59:13.169490Z",
+    "end_ts": "2026-11-02T02:59:34.423931Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9714331649521771,
+      "cpu_system_seconds": 0.261004,
+      "cpu_throttled_seconds": 0.017451,
+      "cpu_usage_seconds": 20.445235,
+      "cpu_user_seconds": 20.184232,
+      "io_read_bytes": 0,
+      "io_read_operations": 11868,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15102,
+      "memory_current_end_bytes": 24223744,
+      "memory_peak_bytes": 188289024,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 21.04646592028439
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r05-guard.json",
+    "name": "rq1m-memory-regression-r05",
+    "exit_code": 4,
+    "git_revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+    "start_ts": "2026-11-02T04:49:29.609744Z",
+    "end_ts": "2026-11-02T04:49:30.298339Z",
+    "resource_usage": {
+      "average_effective_cores": 0.26928949094617044,
+      "cpu_system_seconds": 0.021876,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.138219,
+      "cpu_user_seconds": 0.116343,
+      "io_read_bytes": 0,
+      "io_read_operations": 753,
+      "io_write_bytes": 8192,
+      "io_write_operations": 8,
+      "memory_current_end_bytes": 10645504,
+      "memory_peak_bytes": 35917824,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 0.5132729075849056
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": "command_nonzero_exit"
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r06-guard.json",
+    "name": "rq1m-memory-regression-r06",
+    "exit_code": 4,
+    "git_revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+    "start_ts": "2026-11-02T04:49:45.310698Z",
+    "end_ts": "2026-11-02T04:49:45.991274Z",
+    "resource_usage": {
+      "average_effective_cores": 0.24557323727345226,
+      "cpu_system_seconds": 0.014804,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 0.125156,
+      "cpu_user_seconds": 0.110352,
+      "io_read_bytes": 0,
+      "io_read_operations": 753,
+      "io_write_bytes": 8192,
+      "io_write_operations": 8,
+      "memory_current_end_bytes": 10670080,
+      "memory_peak_bytes": 35573760,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 0.5096483696252108
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": "command_nonzero_exit"
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r07-guard.json",
+    "name": "rq1m-memory-regression-r07",
+    "exit_code": 0,
+    "git_revision": "8c7fab8fd96c280ff26fa9957463d573db05be01",
+    "start_ts": "2026-11-02T04:50:01.325435Z",
+    "end_ts": "2026-11-02T04:50:28.070263Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9868620382605661,
+      "cpu_system_seconds": 4.960258,
+      "cpu_throttled_seconds": 21.812036,
+      "cpu_usage_seconds": 26.208626,
+      "cpu_user_seconds": 21.248367,
+      "io_read_bytes": 65536,
+      "io_read_operations": 12138,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15256,
+      "memory_current_end_bytes": 32198656,
+      "memory_peak_bytes": 219676672,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 26.55753791704774
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r08-guard.json",
+    "name": "rq1m-memory-regression-r08",
+    "exit_code": 0,
+    "git_revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+    "start_ts": "2026-11-02T05:26:26.704699Z",
+    "end_ts": "2026-11-02T05:26:55.480612Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9767383869745012,
+      "cpu_system_seconds": 6.026963,
+      "cpu_throttled_seconds": 30.507852,
+      "cpu_usage_seconds": 27.88772,
+      "cpu_user_seconds": 21.860758,
+      "io_read_bytes": 65536,
+      "io_read_operations": 12310,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15326,
+      "memory_current_end_bytes": 32342016,
+      "memory_peak_bytes": 260071424,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 28.551882850006223
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  },
+  {
+    "pointer": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/memory-regression-r09-guard.json",
+    "name": "rq1m-memory-regression-r09",
+    "exit_code": 0,
+    "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+    "start_ts": "2026-11-02T06:05:16.624436Z",
+    "end_ts": "2026-11-02T06:05:40.370897Z",
+    "resource_usage": {
+      "average_effective_cores": 0.9953720188112827,
+      "cpu_system_seconds": 1.463652,
+      "cpu_throttled_seconds": 14.267026,
+      "cpu_usage_seconds": 23.438185,
+      "cpu_user_seconds": 21.974532,
+      "io_read_bytes": 65536,
+      "io_read_operations": 12301,
+      "io_write_bytes": 8192,
+      "io_write_operations": 15714,
+      "memory_current_end_bytes": 33726464,
+      "memory_peak_bytes": 390619136,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 23.547160817310214
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "termination_reason": null
+  }
+]
