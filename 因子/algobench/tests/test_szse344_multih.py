@@ -260,6 +260,15 @@ def test_constituents_strictly_before_d_minus_one_and_test_coverage():
         common_test_end(['2025-10-10'],['2025-10-10'],['2025-10-09','2025-10-10'],completed_through='2025-10-10')
 
 
+def test_constituents_use_actual_month_end_snapshot_date():
+    snapshots=pd.DataFrame(dict(index_code=['zz500']*3,
+        date=['2024-05-31','2024-06-28','2024-07-31'],code=['000001','000002','000003']))
+    assert index_members(snapshots,'2024-07-01','zz500')=={'000002'}
+    assert index_members(snapshots,'2024-08-01','zz500')=={'000002'}
+    with pytest.raises(ContractError,match='缺失'):
+        index_members(snapshots.loc[snapshots.date.ne('2024-06-28')],'2024-07-02','zz500')
+
+
 def test_stage_manifests_require_approval_and_all133_methods(contract, trees, tmp_path):
     methods = [r['method_id'] for r in contract.science.methods.method_candidates()]
     ids = [trees[0]['tree_id']]

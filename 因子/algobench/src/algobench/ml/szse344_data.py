@@ -173,15 +173,22 @@ def day_block(panel, labels, columns):
 
 def index_members(snapshots, day, index_code):
     """D−1之前最近一个月末的离线成分；禁止退回更早月末。"""
-    cutoff = pd.Timestamp(day) - pd.offsets.MonthEnd(1)
-    # 月末当天的 D−1 仍属于本月，最近月末应为上月末。
-    if cutoff >= pd.Timestamp(day) - pd.Timedelta(days=1):
-        cutoff -= pd.offsets.MonthEnd(1)
     work = snapshots.loc[snapshots['index_code'].eq(index_code)].copy()
     stamps = pd.to_datetime(work['date'])
-    selected = work.loc[stamps.eq(cutoff)]
+    month = pd.Timestamp(day).to_period('M') - 1
+    cutoff = pd.Timestamp(day) - pd.Timedelta(days=1)
+    for _ in range(2):
+        monthly = stamps.loc[stamps.dt.to_period('M').eq(month)]
+        dates = monthly.unique()
+        if len(dates) != 1:
+            raise ContractError(f'{index_code}/{month}: 月末成分快照缺失或日期不唯一')
+        stamp = pd.Timestamp(dates[0])
+        if stamp < cutoff:
+            break
+        month -= 1
+    selected = work.loc[stamps.eq(stamp) & stamps.lt(cutoff)]
     if selected.empty or selected['code'].duplicated().any():
-        raise ContractError(f'{index_code}/{cutoff.date()}: 月末成分快照缺失或重复')
+        raise ContractError(f'{index_code}/{month}: 月末成分快照缺失或重复')
     return set(selected['code'].astype(str).str.zfill(6))
 
 
