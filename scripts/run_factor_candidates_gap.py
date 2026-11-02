@@ -84,7 +84,8 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
         bytes_read=sum(r['bytes_read'] for r in telemetry),wall_seconds=time.perf_counter()-started)
 
 
-def fetch_day(day,method='narrow'):
+def fetch_day(day,method=None):
+    method=method or _METHOD or 'full'
     started=time.perf_counter();cpu=time.process_time();pool=_POOL.loc[day:day].reset_index(drop=True)
     codes=sorted(pool.code);events=[]
     if method=='full':last,row=fetch_window(day,codes,'00:00:00','09:35:00');events.append(row)
@@ -112,9 +113,10 @@ def pilot(args):
         results.append(dict(file=row,stats=stats));emit('pilot_method',method=method,**{k:stats[k] for k in ['query_count','raw_rows','bytes_read','wall_seconds']})
     pd.testing.assert_frame_equal(base.read_checked(results[0]['file']),base.read_checked(results[1]['file']),check_exact=True)
     identity=dict(r01_manifest_sha256=R01_SHA,calendar_sha256=content_hash(calendar),reducer_sha256=hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest(),projection=SNAPSHOT_COLUMNS)
+    best=min(results,key=lambda r:r['stats']['wall_seconds'])['stats']
     durable_json(args.root/'pilot.json',dict(date=day,equivalent=True,methods=results,identity=identity,revision=args.revision,
-        chosen_method='narrow',estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar)))
-    emit('pilot_passed',date=day,estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar))
+        chosen_method=best['method'],estimated_serial_seconds=best['wall_seconds']*len(calendar)))
+    emit('pilot_passed',date=day,chosen_method=best['method'],estimated_serial_seconds=best['wall_seconds']*len(calendar))
 
 
 def coverage_probe(args):
@@ -129,6 +131,7 @@ def collect(args):
     global _POOL,_ROOT,_METHOD
     pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
     pilot=json.loads((args.root/'pilot.json').read_text());assert pilot['equivalent']
+    _METHOD=pilot['chosen_method']
     contract=pilot['identity'];assert contract['reducer_sha256']==hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest()
     path=args.root/'snapshot-inputs.json';manifest=json.loads(path.read_text()) if path.exists() else dict(complete=False,contract=contract,files=[],months=[],started_at=datetime.now(timezone.utc).isoformat())
     if manifest['contract']!=contract:raise ValueError('snapshot checkpoint science identity differs')
