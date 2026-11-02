@@ -8616,6 +8616,14 @@
       "wrapper_seconds": 10.723,
       "log": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-core-pytest.log",
       "process_check": "overlap detected in combined check/launch command; did not wait; subsequent release test launched only after separate empty process check"
+    },
+    {
+      "stage": "D-verifier",
+      "passed": 8,
+      "pytest_seconds": 3.43,
+      "wrapper_seconds": 4.8385122,
+      "log": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-verifier-pytest.log",
+      "process_check": "separate empty snapshot before launch"
     }
   ],
   "reuse": [
@@ -19822,7 +19830,7 @@
       "categorical": 7,
       "definitions": "exact",
       "columns": "unique",
-      "source_sha": "matched"
+      "source_sha": "matched Git blob bytes"
     },
     "hash_scope": "Git blob bytes (LF); Windows working-copy CRLF bytes are not server source identity"
   },
@@ -20076,5 +20084,296 @@
       }
     ],
     "wall_seconds": 0.1426839418709278
-  }
+  },
+  "D_preflight": {
+    "code_sha": "1829b7c5a93f0da56bd2c5d2145b09cb9a2e6803",
+    "source_preflight_sha": "77fc9b20684bb358502debe3fabd9c2edf1d1fb0",
+    "preflight_at": "2026-11-02T16:24:27.405647+08:00",
+    "stock_variants": 16,
+    "runnable": 11,
+    "blocked": 5,
+    "capacity": {
+      "s3_native_used_bytes": 289819207187,
+      "s3_limit_bytes": 500000000000,
+      "own_increment_gib": 3,
+      "other_pending_and_summary_lag_gib": 100,
+      "failure_reserve_gib": 20,
+      "projected_bytes": 421956560403,
+      "ext4_used_mib": 6378,
+      "ext4_limit_mib": 9766,
+      "ext4_increment_mib": 100,
+      "ext4_reserve_gib": 1,
+      "hot_checkout_gib": 1,
+      "hot_data_gib": 2,
+      "scope_memory_max_gib": 100,
+      "swap": 0,
+      "control_budget_mib": 64
+    },
+    "identity": {
+      "preregister_sha": "Git blob LF",
+      "source_1a_input_sha": "ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a",
+      "environment": "ca84a8498b019bf0 COMPLETE; existing absolute venv; native threads1; no installs"
+    },
+    "scope": "wangly; query only single-day Doris L1; no L2/RQ new downloads; 1c-2/model not run",
+    "occupancy": "2026-11-02 16:38前后reference/warm scopes均退出；最新scope扫描为空；前次账户CPU0、RSS68,165,632字节；SQL取数共享槽按账户限制2。",
+    "scale": "764 trading days/39 months; 3928502 PIT stock-days including81 warmup dates; source inputs signed and read-only",
+    "scientific_contract": "29 frozen records exact; 11 execute; 5 source-blocked; 16 regression tests and independent scalar oracle passed; current absent actual no-limit status stays unknown",
+    "stability": "first month schema/pool/missing/native categories before full; published implementation only; full-path acceptance pending",
+    "schedule": "expected remaining formal computation<30min; record whole run; no speed gate",
+    "suspension_audit_source": {
+      "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+      "file": {
+        "path": "reference/suspension_reference/000.parquet",
+        "sha256": "8c101c764d334018f19018e3985b710f07fc3071a1252b930c022a07cdd86e06",
+        "bytes": 8115,
+        "rows": 50688
+      },
+      "scope": "仅人工复算停牌例，不作为REOPEN完整历史"
+    }
+  },
+  "D": {
+    "report": "research/factor-candidates/reviews/2026-11-02-batch1c-acceptance.md",
+    "evidence": "research/factor-candidates/reviews/2026-11-02-batch1c-acceptance.json",
+    "producer_sha": "1829b7c5a93f0da56bd2c5d2145b09cb9a2e6803",
+    "verification_sha": "ced66fb385c52bb28d4264faf2dd6355d2ebdd7f",
+    "status": "partial_acceptance",
+    "stock_verified": 11,
+    "input_blocked": {
+      "VAR-REGIME-REOPEN-001-01": "缺已签收完整停牌历史或09:35前复牌/可交易状态；不以无成交替代",
+      "VAR-REGIME-REOPEN-001-02": "缺已签收完整停牌历史或09:35前复牌/可交易状态；不以无成交替代",
+      "VAR-REGIME-REOPEN-001-03": "缺已签收完整停牌历史或09:35前复牌/可交易状态；不以无成交替代",
+      "VAR-REGIME-REOPEN-001-04": "缺已签收完整停牌历史或09:35前复牌/可交易状态；不以无成交替代",
+      "VAR-REGIME-RULESET-001-04": "special_type/status未提供已核退市整理语义及事前状态证明"
+    },
+    "rows": 3928502,
+    "output_parquet_bytes": 111942082,
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01",
+    "high_correlations": [
+      {
+        "a": "VAR-REGIME-LISTINGAGE-001-01",
+        "b": "VAR-REGIME-LISTINGAGE-001-02",
+        "n": 111775,
+        "r": 0.9999803979656681,
+        "applicable": true,
+        "above_095": true
+      }
+    ],
+    "clock_check": {
+      "before": {
+        "current_time": "2026-11-02 08:52:50 UTC"
+      },
+      "server": {
+        "chunk_id": "dff573",
+        "wall_time_seconds": 1.077406,
+        "exit_code": 0,
+        "original_token_count": 8,
+        "output": "2026-11-02T08:54:09.696174754Z\n"
+      },
+      "after": {
+        "current_time": "2026-11-02 08:52:52 UTC"
+      }
+    },
+    "cleanup": {
+      "before": [
+        {
+          "account": "wangly",
+          "worktrees": [
+            {
+              "path": "/tmp/wangly-fc-round7-checks-01a1901d",
+              "resolved": "/tmp/wangly-fc-round7-checks-01a1901d",
+              "owner": 1007,
+              "status": "",
+              "head": "632e2718e2921a8dc58b1a108842feedfd314529",
+              "unique_commits": ""
+            },
+            {
+              "path": "/tmp/wangly-fc-batch1c-01a1901d",
+              "resolved": "/tmp/wangly-fc-batch1c-01a1901d",
+              "owner": 1007,
+              "status": "",
+              "head": "ced66fb385c52bb28d4264faf2dd6355d2ebdd7f",
+              "unique_commits": ""
+            }
+          ],
+          "process_references": [],
+          "timers": "NEXT                           LEFT LAST                         PASSED UNIT                           ACTIVATES\nMon 2026-11-02 18:01:46 CST 1h 3min Sun 2026-11-01 18:01:46 CST 22h ago launchpadlib-cache-clean.timer launchpadlib-cache-clean.service\n\n1 timers listed.\n"
+        },
+        {
+          "account": "wenjie",
+          "worktrees": [
+            {
+              "path": "/tmp/wenjie-fc-round7-checks-01a1901d",
+              "resolved": "/tmp/wenjie-fc-round7-checks-01a1901d",
+              "owner": 1005,
+              "status": "",
+              "head": "1829b7c5a93f0da56bd2c5d2145b09cb9a2e6803",
+              "unique_commits": ""
+            }
+          ],
+          "process_references": [],
+          "timers": "NEXT                            LEFT LAST                         PASSED UNIT                                                     ACTIVATES\nMon 2026-11-02 18:52:26 CST 1h 54min Sun 2026-11-01 18:52:26 CST 22h ago launchpadlib-cache-clean.timer                           launchpadlib-cache-clean.service\nTue 2026-11-03 08:50:00 CST      15h -                                 - trading-freeze-guard-sse683-a-r08-prepare-6add3023.timer trading-freeze-guard-sse683-a-r08-prepare-6add3023.service\nTue 2026-11-03 09:35:00 CST      16h -                                 - trading-thaw-guard-sse683-a-r08-prepare-6add3023.timer   trading-thaw-guard-sse683-a-r08-prepare-6add3023.service\n\n3 timers listed.\n"
+        }
+      ],
+      "after": [
+        {
+          "account": "wangly",
+          "paths": [
+            {
+              "path": "/tmp/wangly-fc-round7-checks-01a1901d",
+              "exists": false
+            },
+            {
+              "path": "/tmp/wangly-fc-batch1c-01a1901d",
+              "exists": false
+            },
+            {
+              "path": "/tmp/wangly-fc-batch1c-guard-01a1901d",
+              "exists": false
+            }
+          ],
+          "remaining_worktrees": "worktree /home/wangly/src/sirui-quant-research\nHEAD 1cc495728e57c1d869c8f08683bb58945030c252\nbranch refs/heads/main\n\n"
+        },
+        {
+          "account": "wenjie",
+          "paths": [
+            {
+              "path": "/tmp/wenjie-fc-round7-checks-01a1901d",
+              "exists": false
+            }
+          ],
+          "remaining_worktrees": "worktree /home/wenjie/src/sirui-quant-research\nHEAD 444603a16cbd7ca73ebcbf6a066a650de2dd903c\nbranch refs/heads/main\n\nworktree /tmp/wenjie-sse-formal-17e9a303-20261029-01a18845\nHEAD 17e9a30313398c4799b308644e207b0b60343889\ndetached\n\n"
+        }
+      ],
+      "local_test_payloads": {
+        "paths": [
+          "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/a8-pytest-temp",
+          "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/b-prep-pytest-temp",
+          "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-core-tests",
+          "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-projection-tests",
+          "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d/d-release-tests"
+        ],
+        "released_files": 474,
+        "released_bytes": 404815,
+        "all_absent": true
+      },
+      "retained": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01",
+          "consumer": "本轮审核、独立验收复核、后续研究；唯一签收值与新增L1投影",
+          "condition": "按审核结论确定后续期限；1c-2未运行"
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-20261102-r01/pilot",
+          "bytes": 3748771,
+          "consumer": "现有独立验收入口首月/全量复核，保留到本轮审核；全量同月已逐值相同",
+          "condition": "审核后释放重复首月，唯一正式来源为values年片"
+        },
+        {
+          "path": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d",
+          "consumer": "两所2023官方原件、公告原件和测试/查询/运行回执的本机审核证据",
+          "condition": "2026-11-03复查；原件哈希在round7-checks，非数据全量下载"
+        }
+      ],
+      "remaining_task_checkouts": 0,
+      "remaining_task_timers": 0,
+      "shared_environments": "保留，非本任务可清理对象",
+      "local_bytecode": {
+        "files": [
+          "D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/scripts/__pycache__/run_factor_candidates_batch1c.cpython-313.pyc",
+          "D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/scripts/__pycache__/verify_factor_candidates_batch1c.cpython-313.pyc",
+          "D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/scripts/tests/__pycache__/test_factor_candidates_batch1c.cpython-313-pytest-9.1.1.pyc",
+          "D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/scripts/tests/__pycache__/test_factor_candidates_round7.cpython-313-pytest-9.1.1.pyc",
+          "D:/MG/_GitLinked/Quant_Research-Trading/26 Summer/❗思瑞投资/sirui-quant-research/因子/algobench/src/algobench/__pycache__/factor_candidates_batch1c.cpython-313.pyc"
+        ],
+        "count": 5,
+        "bytes": 105097,
+        "all_absent": true,
+        "scope": "仅本任务新增模块/测试字节码；混用缓存目录保留"
+      },
+      "local_retained_snapshot": {
+        "bytes": 1292903,
+        "files": 29,
+        "root": "D:/MG/_TaskRuntime/sirui/factor-candidates-round7-20261102-01a1901d",
+        "review_date": "2026-11-03"
+      }
+    }
+  },
+  "commits": [
+    {
+      "purpose": "A1 PLAN与审核",
+      "sha": "8980fe55d8c0239f970c8c519f6776adf648a4eb"
+    },
+    {
+      "purpose": "A2 已定交易规则",
+      "sha": "8369f8255d823f8ebab65869b125f2734477e7a7"
+    },
+    {
+      "purpose": "A 族文件/变体/总览",
+      "sha": "6b4d18ac0becb56ed508348ddad604947fa4c909"
+    },
+    {
+      "purpose": "B 有界核对代码",
+      "sha": "632e2718e2921a8dc58b1a108842feedfd314529"
+    },
+    {
+      "purpose": "B 规则/数据核对",
+      "sha": "304b210194aed35606884511398ebd0c4f2635b8"
+    },
+    {
+      "purpose": "B 分钟线族说明",
+      "sha": "7fd9d750a93fd6bba3023652ae38489be0f42e2c"
+    },
+    {
+      "purpose": "C 预注册/计算PLAN",
+      "sha": "0594da72c764a34eccd3e9c6a9833a3cbf4a6c26"
+    },
+    {
+      "purpose": "D L1投影/准入",
+      "sha": "2b319ef942612e14ca46743c7e672b8b1b0137e0"
+    },
+    {
+      "purpose": "C Git来源身份",
+      "sha": "77fc9b20684bb358502debe3fabd9c2edf1d1fb0"
+    },
+    {
+      "purpose": "D 生产与独立验收",
+      "sha": "1829b7c5a93f0da56bd2c5d2145b09cb9a2e6803"
+    },
+    {
+      "purpose": "D 独立校验/原生回读",
+      "sha": "ced66fb385c52bb28d4264faf2dd6355d2ebdd7f"
+    },
+    {
+      "purpose": "A/B 两市盘后申报名",
+      "sha": "dbc8fc23caadc1c5a65458264ce4bc3d8e215812"
+    }
+  ],
+  "final_catalog": {
+    "families": 64,
+    "status_counts": {
+      "computed": 8,
+      "rejected": 1,
+      "reviewed": 44,
+      "parked": 1,
+      "idea": 2,
+      "in_model": 8
+    },
+    "A_commit_status_counts": {
+      "computed": 6,
+      "reviewed": 46,
+      "parked": 1,
+      "idea": 2,
+      "in_model": 8,
+      "rejected": 1
+    },
+    "other_session_change": "47103cbab15c68ceaa68b23aad4835a6e6d61940 的1a E签收推进GAP-STATE/MARKET-GAP；本轮1c族状态未推进"
+  },
+  "model_end": {
+    "timestamp": "2026-11-02T08:05:15.887Z",
+    "model": "gpt-6.1-sol",
+    "effort": "xhigh"
+  },
+  "additional_review_items": [
+    "docs/trading-rules.md第5节2026正文仍将两市合称“收盘定价申报”，深市原文3.6.3称“盘后固定价格申报”；第9节及2023对照注释已区分。B1限定不改2026正文，停在该句列审核；CLOSEAUC-RESID主定义已按两市原名区分，未改研究逻辑、README或审核用户决定，本次1c-1不受影响。"
+  ]
 }
