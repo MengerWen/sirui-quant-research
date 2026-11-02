@@ -225,12 +225,15 @@ def audit_samples(args,manifest,panel,market):
     eligible=eligible.loc[pd.MultiIndex.from_frame(eligible[['date','code']]).isin(available)]
     chosen=[]
     flags={
-        'suspension':eligible.previous_volume.eq(0),
+        'suspension':eligible.volume.eq(0),
+        'previous_suspension':eligible.previous_volume.eq(0),
         'new_listing':(pd.to_datetime(eligible.date)-pd.to_datetime(eligible.listed_date)).dt.days.between(0,30),
         'upper_limit':(eligible.previous_close*100).round().eq((eligible.previous_upper*100).round()) & eligible.previous_volume.gt(0),
         'lower_limit':(eligible.previous_close*100).round().eq((eligible.previous_lower*100).round()) & eligible.previous_volume.gt(0)}
     for category,mask in flags.items():
         candidates=eligible.loc[mask].sort_values(['date','code'])
+        used={(d,c) for d,c,_ in chosen}
+        candidates=candidates.loc[[(d,c) not in used for d,c in candidates[['date','code']].itertuples(index=False,name=None)]]
         assert len(candidates),category
         row=candidates.iloc[0];chosen.append((row.date,row.code,category))
     for day,code in eligible[['date','code']].sample(30,random_state=20261102).itertuples(index=False,name=None):
@@ -300,7 +303,13 @@ def audit_samples(args,manifest,panel,market):
         i=indices[day];cols=['open','prev_close','close','high','low','volume','total_turnover','num_trades','circulation_a','limit_up','limit_down']
         bars=frames[code].iloc[max(0,i-2):i+1][cols].reset_index().to_dict('records')
         input_samples.append(dict(date=day,code=code,category=category,last_three_bars=bars))
+    positive_open_without_trades=raw.loc[raw.volume.eq(0)&raw.open.gt(0)]
+    availability=dict(status='unverified',reason='Positive L1 daily open exists on zero-volume days; L1 has no first-open formation/receipt timestamp. This source does not certify the frozen 09:35 observability requirement.',
+        zero_volume_positive_open_stock_days=len(positive_open_without_trades),
+        cutoff_examples=positive_open_without_trades.loc[positive_open_without_trades.date.eq('2026-10-30'),['date','code','open','prev_close','volume']].to_dict('records'),
+        blocked_variants=['VAR-GAP-STATE-001-01','VAR-GAP-STATE-001-02','VAR-GAP-STATE-001-03','VAR-MARKET-GAP-001-01','VAR-MARKET-GAP-001-02'])
     return dict(samples=samples,selection=chosen,input_samples=input_samples,scalar_tolerance=dict(rtol=RTOL,atol=ATOL),future_perturbations=perturb,
+        stock_open_availability=availability,
         future_cross_section=dict(stock_days=len(causal),dates=len(dates),stock_columns=30,market_columns=3,exact=True),
         audit_cpu_seconds=time.process_time()-cpu_started+peer_cpu,peer_cpu_seconds=peer_cpu,peer_wall_seconds=peer_wall,peer_workers=16)
 
@@ -314,13 +323,24 @@ def main():
     result.update(stage='pilot' if args.pilot else 'full',code_sha=m['code_sha'],output_manifest_sha256=runner._sha256_file(root/'manifest.json'),
         preregister_sha256=m['preregister_sha256'],cutoff=m['cutoff'],at=datetime.now(timezone.utc).isoformat())
     result['formal_pool']=verify_formal_pool(m,f)
-    if not args.pilot:result['audit']=audit_samples(args,m,f,market)
+    if not args.pilot:
+        result['audit']=audit_samples(args,m,f,market)
+        availability=result['audit']['stock_open_availability']
+        blocked=availability['blocked_variants']
+        m['acceptance']=dict(status='partial',blocked_variants=blocked,
+            accepted_variants=[r['variant_id'] for r in m['records'] if r['variant_id'] not in blocked],
+            receipt=str(args.root/'acceptance.json'))
+        durable_json(root/'manifest.json',m)
+        result['output_manifest_sha256']=runner._sha256_file(root/'manifest.json')
+        result['blocked_variants']=blocked
+    result['verification_code_sha']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=runner.REPO,text=True).strip()
     result['wall_seconds']=time.perf_counter()-started
-    result['passed']=True
+    result['numerical_checks_passed']=True
+    result['passed']=not result.get('blocked_variants')
     # JSON null denotes unavailable values; numeric payloads remain in Parquet.
     cleaned=json.loads(json.dumps(result,default=str).replace('NaN','null'))
     durable_json(args.root/('pilot-acceptance.json' if args.pilot else 'acceptance.json'),cleaned)
-    runner.emit('accepted',stage_name=result['stage'],rows=len(f),market_days=len(market),high_corr=[r for r in result['correlations'] if r['above_095']],wall_seconds=result['wall_seconds'])
+    runner.emit('verified',stage_name=result['stage'],passed=result['passed'],blocked_variants=result.get('blocked_variants',[]),rows=len(f),market_days=len(market),high_corr=[r for r in result['correlations'] if r['above_095']],wall_seconds=result['wall_seconds'])
 
 
 if __name__=='__main__':main()
