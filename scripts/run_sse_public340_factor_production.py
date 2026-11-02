@@ -1015,14 +1015,16 @@ def run(args,preflight):
             compute=shared.snapshot()))
     return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
         gaps=skip,expected_dates=canonical,measurement=delta(first),revision=args.expected_revision,
-        formal_601_started=getattr(args,'formal_production',False),worker_pools=worker_pools))
+        formal_601_started=getattr(args,'formal_production',False) and not bool(preflight.get('incremental_inputs')),
+        formal_production_started=getattr(args,'formal_production',False),
+        formal_calendar_dates=len(canonical),worker_pools=worker_pools))
 
 
 def parser(*, commands=('prepare','stock','run')):
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('command',choices=commands)
     result.add_argument('--date',action='append')
-    result.add_argument('--date-file',type=Path,help='已签收 601 日日历内的显式 ISO 日期 JSON 列表')
+    result.add_argument('--date-file',type=Path,help='已签收输入日历内的显式 ISO 日期 JSON 列表')
     result.add_argument('--incremental-inputs',type=Path,help='独立增量输入的INPUTS_COMPLETE.json')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
