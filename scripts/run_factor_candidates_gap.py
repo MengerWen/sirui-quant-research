@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Bounded snapshot acquisition and stage checkpoints for PLAN round5 E."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict
+from datetime import datetime,timezone
+import hashlib
+import inspect
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+REPO=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(REPO/'scripts'),str(REPO/'因子/algobench/src'),str(REPO/'因子/lowlat/src'),str(REPO/'lv2_snapshot_workspace/src')]
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+from algobench.durable_control import durable_json
+from algobench.factor_candidates_gap import SNAPSHOT_COLUMNS,last_snapshots,opening_table
+from algobench.formal_exactness import frame_exactness_identity
+from algobench.formal_model328_manifest import content_hash
+from snapshot.account_sql import account_sql_limit
+from snapshot.external_snapshot import external_gateway
+from snapshot.query_plan import QueryPlan
+from snapshot.io import DataTimeInterval,StreamMetrics,load_table_code_range
+import run_factor_candidates_batch1a as base
+
+R01_SHA='480988fbf42ebdc55ab908060d4132a37afcc33e61bcb9ed0f93ccec9fc93d45'
+_POOL=None
+_ROOT=None
+_METHOD=None
+
+
+def emit(stage,**kw):print(json.dumps(dict(stage=stage,**kw),default=str),flush=True)
+
+
+def sources(args):
+    m=json.loads((args.r01/'values/manifest.json').read_text())
+    if base._sha256_file(args.r01/'values/manifest.json')!=R01_SHA:raise ValueError('frozen r01 manifest identity differs')
+    raw,calendar=base.load_inputs(argparse.Namespace(root=args.r01))
+    keys=[]
+    for row in m['files']:
+        if Path(row['path']).name=='market.parquet':continue
+        if base._sha256_file(row['path'])!=row['sha256']:raise ValueError('r01 numeric identity differs')
+        f=pd.read_parquet(row['path'],columns=['date','code']);f['market']=Path(row['path']).name.split('-')[0];keys.append(f)
+    pool=pd.concat(keys,ignore_index=True).merge(raw[['date','code','open','prev_close','volume']],on=['date','code'],how='left',validate='one_to_one')
+    pool=pool.rename(columns=dict(open='l1_open',volume='l1_volume')).sort_values(['date','code']).reset_index(drop=True)
+    return pool,calendar,m
+
+
+def fetch_window(day,codes,start,end,*,initial_width=128):
+    reduced=[];telemetry=[];page_identities=[];started=time.perf_counter()
+    with external_gateway(day,SNAPSHOT_COLUMNS,history=False,date_column='date',physical={}):
+        plan=QueryPlan.for_research(day,codes,tables=('snapshot',),columns_by_table={'snapshot':SNAPSHOT_COLUMNS},
+            data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' '+start,day+' '+end),)})
+        for block in plan.code_range_blocks():
+            offset,width=0,initial_width
+            while offset<len(block):
+                selected=block[offset:offset+width];offset+=len(selected)
+                spec=plan.code_range_spec('snapshot',selected);metrics=StreamMetrics()
+                frames=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
+                f=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=SNAPSHOT_COLUMNS)
+                reduced.append(last_snapshots(f,day))
+                page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
+                row=asdict(metrics);row['code_range']=spec.code_range;telemetry.append(row)
+                limits=[512,width*2]
+                if metrics.bytes_read:limits.append(int((48<<20)*len(selected)/metrics.bytes_read))
+                if metrics.read_rows:limits.append(int(800000*len(selected)/metrics.read_rows))
+                width=max(1,min(limits))
+    last=pd.concat(reduced,ignore_index=True) if reduced else last_snapshots(pd.DataFrame(),day)
+    return last,dict(start=start,end=end,pages=telemetry,page_identities=page_identities,
+        query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
+        bytes_read=sum(r['bytes_read'] for r in telemetry),wall_seconds=time.perf_counter()-started)
+
+
+def fetch_day(day,method='narrow'):
+    started=time.perf_counter();cpu=time.process_time();pool=_POOL.loc[day:day].reset_index(drop=True)
+    codes=sorted(pool.code);events=[]
+    if method=='full':last,row=fetch_window(day,codes,'00:00:00','09:35:00');events.append(row)
+    else:
+        last,row=fetch_window(day,codes,'09:34:55','09:35:00');events.append(row)
+        absent=sorted(set(codes)-set(last.code))
+        if absent:
+            extra,row=fetch_window(day,absent,'00:00:00','09:34:55');events.append(row)
+            last=pd.concat([last,extra],ignore_index=True)
+    if last.empty:raise ValueError('unexpected empty full-market snapshot day '+day)
+    result=opening_table(pool,last)
+    return result,dict(date=day,method=method,events=events,raw_rows=sum(r['read_rows'] for r in events),
+        bytes_read=sum(r['bytes_read'] for r in events),query_count=sum(r['query_count'] for r in events),
+        cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-started)
+
+
+def pilot(args):
+    global _POOL
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False)
+    day=args.day or calendar[-1];results=[]
+    for method in ['full','narrow']:
+        frame,stats=fetch_day(day,method);row=base.write_frame(frame,args.root/'checkpoints'/('pilot-'+method+'.parquet'))
+        results.append(dict(file=row,stats=stats));emit('pilot_method',method=method,**{k:stats[k] for k in ['query_count','raw_rows','bytes_read','wall_seconds']})
+    pd.testing.assert_frame_equal(base.read_checked(results[0]['file']),base.read_checked(results[1]['file']),check_exact=True)
+    identity=dict(r01_manifest_sha256=R01_SHA,calendar_sha256=content_hash(calendar),reducer_sha256=hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest(),projection=SNAPSHOT_COLUMNS)
+    durable_json(args.root/'pilot.json',dict(date=day,equivalent=True,methods=results,identity=identity,revision=args.revision,
+        chosen_method='narrow',estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar)))
+    emit('pilot_passed',date=day,estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar))
+
+
+def collect(args):
+    global _POOL,_ROOT,_METHOD
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
+    pilot=json.loads((args.root/'pilot.json').read_text());assert pilot['equivalent']
+    contract=pilot['identity'];assert contract['reducer_sha256']==hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest()
+    path=args.root/'snapshot-inputs.json';manifest=json.loads(path.read_text()) if path.exists() else dict(complete=False,contract=contract,files=[],months=[],started_at=datetime.now(timezone.utc).isoformat())
+    if manifest['contract']!=contract:raise ValueError('snapshot checkpoint science identity differs')
+    with ProcessPoolExecutor(max_workers=min(2,account_sql_limit()),mp_context=mp.get_context('fork')) as executor:
+        for month in sorted({d[:7] for d in calendar}):
+            prior=[r for r in manifest['files'] if r['month']==month]
+            if prior:
+                for r in prior:base.read_checked(r)
+                continue
+            days=[d for d in calendar if d.startswith(month)];parts=[];stats=[]
+            pending=[d for d in days if d!=pilot['date']]
+            for frame,row in executor.map(fetch_day,pending):parts.append(frame);stats.append(row)
+            if pilot['date'] in days:
+                parts.append(base.read_checked(pilot['methods'][0]['file']));stats.append(dict(date=pilot['date'],reused_pilot=True,query_count=0,raw_rows=0,bytes_read=0,cpu_seconds=0,wall_seconds=0,events=[]))
+            combined=pd.concat(parts,ignore_index=True).sort_values(['date','code']).reset_index(drop=True)
+            row=base.write_frame(combined,args.root/'checkpoints'/(month+'.parquet'));row['month']=month
+            manifest['files'].append(row);manifest['months'].append(dict(month=month,days=days,stats=stats,revision=args.revision))
+            durable_json(path,manifest)
+            if sum(r['bytes'] for r in manifest['files'])>2*1024**3:raise ValueError('snapshot reduced-stage storage budget exceeded')
+            emit('snapshot_month',month=month,stock_days=len(combined),queries=sum(r['query_count'] for r in stats),rows=sum(r['raw_rows'] for r in stats),bytes=sum(r['bytes_read'] for r in stats))
+    manifest['complete']=True;manifest['completed_at']=datetime.now(timezone.utc).isoformat();durable_json(path,manifest)
+
+
+def schema(args):
+    from algobench.audits.server_inputs import Budget,bounded_snapshot_sql
+    b=Budget(args.root/'schema-query');f=bounded_snapshot_sql('DESCRIBE l2.snapshot',('Field','Type','Null','Key','Default','Extra'),b,stage='fc-gap-schema')
+    names=set(f.Field);missing=set(SNAPSHOT_COLUMNS)-names
+    durable_json(args.root/'schema.json',dict(fields=f.to_dict('records'),required=SNAPSHOT_COLUMNS,missing=sorted(missing),revision=args.revision))
+    if missing:raise ValueError('snapshot columns unavailable '+str(missing))
+    emit('schema',required=SNAPSHOT_COLUMNS,missing=sorted(missing))
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect']);p.add_argument('--root',type=Path,required=True)
+    p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');args=p.parse_args()
+    if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
+    if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:raise ValueError('checkout revision differs')
+    pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
+    dict(schema=schema,pilot=pilot,collect=collect)[args.stage](args)
+
+
+if __name__=='__main__':main()
