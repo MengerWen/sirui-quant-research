@@ -1,0 +1,187 @@
+{
+  "monitor": {
+    "at": "2026-11-02T15:21:03.274303+08:00",
+    "segment": "11",
+    "processes": [
+      {
+        "pid": 53929,
+        "nice": 0,
+        "rss": 24940544,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 6.7299999999999995,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 873070592,
+        "scope_peak_bytes": 1215950848,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 51367936,
+          "file": 796569600,
+          "shmem": 505430016,
+          "kernel": 23838720
+        },
+        "connections": []
+      },
+      {
+        "pid": 53938,
+        "nice": 0,
+        "rss": 18513920,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 958062592,
+        "scope_peak_bytes": 1480548352,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 906674176,
+          "file": 33968128,
+          "shmem": 69632,
+          "kernel": 5767168
+        },
+        "connections": []
+      },
+      {
+        "pid": 53944,
+        "nice": 19,
+        "rss": 994816000,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 325.52,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 958062592,
+        "scope_peak_bytes": 1480548352,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 906674176,
+          "file": 33968128,
+          "shmem": 69632,
+          "kernel": 5767168
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "ESTABLISHED"
+          ]
+        ],
+        "open_data_files": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verified",
+      "at": "2026-11-02T14:23:09.518426+08:00",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "pid": 53944,
+      "verified_dates": 683,
+      "total_dates": 683,
+      "last_date": "2026-10-30",
+      "accepted_dates": 617,
+      "pending_dates": 66
+    },
+    "capacity": {
+      "task_bytes": 9947806946,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "stock_day",
+        "bytes": 9704153,
+        "at": "2026-11-02T15:19:21.061894+08:00",
+        "date": "2026-09-09",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2900,
+        "rows": 694800
+      },
+      {
+        "event": "stock_day",
+        "bytes": 8159883,
+        "at": "2026-11-02T15:20:00.713484+08:00",
+        "date": "2026-09-09",
+        "market": "XSHG",
+        "passed": true,
+        "expected_codes": 2317,
+        "rows": 554880
+      },
+      {
+        "event": "market_day",
+        "at": "2026-11-02T15:20:06.202434+08:00",
+        "date": "2026-09-09",
+        "passed": true
+      },
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T15:20:06.509575+08:00",
+        "date": "2026-09-09",
+        "rss_bytes": 902107136,
+        "cgroup_current_bytes": 856412160,
+        "cgroup_stat": {
+          "anon": 813965312,
+          "file": 24334336,
+          "shmem": 69632,
+          "kernel": 5615616,
+          "slab": 3224904
+        }
+      },
+      {
+        "event": "stock_day",
+        "bytes": 9576987,
+        "at": "2026-11-02T15:20:50.859994+08:00",
+        "date": "2026-09-10",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2901,
+        "rows": 694800
+      }
+    ],
+    "log_tail": [],
+    "stopped_markets": [],
+    "sse_progress": {
+      "accepted_count": 187,
+      "last_date": "2026-03-19",
+      "updated_epoch": 1793603900.4277024
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "561672578383",
+      "user_usec": "543594382401",
+      "system_usec": "18078195981",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "510886",
+      "nr_throttled": "2",
+      "throttled_usec": "1405",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    },
+    "sse_average_cores": 12.056987331105827
+  },
+  "window_reference_utc": "2026-11-02 07:01:05 UTC",
+  "window_reference_server": "2026-11-02T15:02:22.597462+08:00",
+  "foreground_poll_interval_seconds": 55,
+  "monitor_parse_fix": "skip non-object JSON fragments in bounded log tail"
+}
