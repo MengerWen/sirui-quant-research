@@ -1,0 +1,214 @@
+{
+  "main_metadata": {
+    "root": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+    "manifest_keys": [
+      "schema",
+      "codes_sha256",
+      "dates_sha256",
+      "daily_universes_sha256",
+      "prior_coverage_sha256",
+      "prior_identity",
+      "cutoff_date",
+      "rqdatac_version",
+      "adjust_type",
+      "index_codes",
+      "future_symbols",
+      "run_id",
+      "revision",
+      "complete",
+      "files",
+      "generated_at",
+      "timestamp_note",
+      "retention_review"
+    ],
+    "groups": {
+      "batch_manifest.jsonl": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 8398549
+      },
+      "calendar.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 12394
+      },
+      "checks": {
+        "files": 4433,
+        "rows": 292979,
+        "bytes": 15470252
+      },
+      "codes.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 90579
+      },
+      "contract_information.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 44663
+      },
+      "coverage": {
+        "files": 683,
+        "rows": 3518125,
+        "bytes": 15385158
+      },
+      "coverage_index.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 110387
+      },
+      "cutoff.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 309
+      },
+      "cutoff_probe.parquet": {
+        "files": 1,
+        "rows": 480,
+        "bytes": 28283
+      },
+      "daily_universes.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 66859404
+      },
+      "dates.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 10931
+      },
+      "discovery.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 13912
+      },
+      "dominant_contracts.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 76555
+      },
+      "futures": {
+        "files": 683,
+        "rows": 655680,
+        "bytes": 18057662
+      },
+      "identity.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 970
+      },
+      "indices": {
+        "files": 683,
+        "rows": 983520,
+        "bytes": 46851174
+      },
+      "pilot.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 9487
+      },
+      "prior_coverage.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 9704819
+      },
+      "requests.jsonl": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 56878163
+      },
+      "reused_source.json": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 46132
+      },
+      "source_reuse.jsonl": {
+        "files": 1,
+        "rows": 0,
+        "bytes": 5775180
+      },
+      "stocks": {
+        "files": 12403,
+        "rows": 720790320,
+        "bytes": 10093757865
+      },
+      "universes": {
+        "files": 683,
+        "rows": 0,
+        "bytes": 66912675
+      }
+    },
+    "identity": {
+      "schema": "rqdata-minute-daily-universe-v1",
+      "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+      "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+      "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+      "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+      "cutoff_date": "2026-10-30",
+      "rqdatac_version": "3.5.3.1",
+      "adjust_type": "none",
+      "run_id": "rq1m-full-20261031-r01",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "complete": true,
+      "generated_at": "2026-11-02T16:33:09.995902+08:00",
+      "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+      "retention_review": "2026-12-31"
+    },
+    "requests_status": {
+      "complete": 15628,
+      "quota_wait": 1
+    },
+    "request_methods": {
+      "get_trading_dates": 1,
+      "get_price": 13773,
+      "all_instruments": 683,
+      "is_suspended": 1167,
+      "futures.get_dominant": 4,
+      "instruments": 1
+    },
+    "positive_quota_delta_by_day": {
+      "2026-10-31": 8567086356,
+      "2026-11-01": 767074620,
+      "2026-11-02": 600452531
+    },
+    "first_quota": {
+      "bytes_used": 8551731,
+      "bytes_limit": 10737418240.0,
+      "remaining_days": 371,
+      "license_type": "TRIAL"
+    },
+    "last_quota": {
+      "bytes_used": 1530585261,
+      "bytes_limit": 10737418240.0,
+      "remaining_days": 369,
+      "license_type": "TRIAL"
+    }
+  },
+  "source_reuse": {
+    "calls": 756,
+    "dates": 63,
+    "first": "2026-07-27",
+    "last": "2026-10-29",
+    "requested_stock_days": 182678,
+    "reused_stock_days": 182678,
+    "network_stock_days": 0,
+    "network_calls": 0
+  },
+  "main_quota_positive_delta": 9934613507,
+  "actual_source_bytes": 10408168636,
+  "forecast_with_margin_bytes": 13526222554,
+  "actual_below_forecast_fraction": 0.2305191937772696,
+  "actual_above_original_9GB_fraction": 0.15646318177777774,
+  "old_import_marker": {
+    "marker": {
+      "git_revision": "040725c758e58e3d3b8df5b890bce47527f344ba",
+      "manifest_sha256": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
+      "producer": "wenjie",
+      "producer_host": "dataserver-1",
+      "run_id": "rq1m-szse-signal-20261029-r01",
+      "schema_version": 1,
+      "verified_at_utc": "2026-10-29T02:49:06.112946Z"
+    },
+    "copy_bytes": 1533588453
+  }
+}
