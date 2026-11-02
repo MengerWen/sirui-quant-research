@@ -117,22 +117,24 @@ def read_marks(records, day):
 
 
 def fetch_marks(client, requester, day, codes):
-    """单日、串行、每次至多4096条分钟记录，只请求四个已登记时点。"""
+    """单日串行读取，至多4096只；只保留四个已登记价格时点。"""
     pieces = []
-    for clock in CLOCKS:
-        for start in range(0, len(codes), PRICE_BATCH_NAMES):
-            batch = codes[start:start + PRICE_BATCH_NAMES]
-            parameters = dict(order_book_ids=batch, start_date=day, end_date=day,
-                frequency='1m', fields=list(MINUTE_FIELDS), adjust_type='none',
-                skip_suspended=True, time_slice=(clock, clock))
-            raw = requester.request('get_price', lambda: client.get_price(**parameters),
-                parameters=parameters, estimated_rows=len(batch))
-            frame = normalize_price_bars(raw, frequency='1m')
-            if not frame.empty:
-                if (not frame['date'].eq(day).all() or not frame['rq_code'].isin(batch).all()
-                        or not pd.to_datetime(frame['timestamp']).dt.strftime('%H:%M').eq(clock).all()):
-                    raise ValueError('时点价格响应超出日期、股票或分钟范围')
-                pieces.append(frame)
+    for start in range(0, len(codes), PRICE_BATCH_NAMES):
+        batch = codes[start:start + PRICE_BATCH_NAMES]
+        # The installed SDK applies time_slice after downloading the daily minbars.
+        # Read each single-day batch once, then retain the four contractual marks.
+        parameters = dict(order_book_ids=batch, start_date=day, end_date=day,
+            frequency='1m', fields=list(MINUTE_FIELDS), adjust_type='none', skip_suspended=True)
+        raw = requester.request('get_price', lambda: client.get_price(**parameters),
+            parameters=parameters, estimated_rows=len(batch)*240)
+        frame = normalize_price_bars(raw, frequency='1m')
+        if not frame.empty:
+            if not frame['date'].eq(day).all() or not frame['rq_code'].isin(batch).all():
+                raise ValueError('价格响应超出单日或股票范围')
+            stamp = pd.to_datetime(frame['timestamp'])
+            minutes = stamp.dt.hour*60 + stamp.dt.minute
+            marks = [int(c[:2])*60 + int(c[3:]) for c in CLOCKS]
+            pieces.append(frame.loc[minutes.isin(marks)])
     if not pieces:
         raise ValueError('四个时点均没有价格数据')
     return pd.concat(pieces, ignore_index=True)

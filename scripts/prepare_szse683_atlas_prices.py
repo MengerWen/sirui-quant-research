@@ -69,8 +69,9 @@ def main():
         expected = price_labels(original.loc[original.rq_code.isin(codes)], day)
         actual = price_labels(fresh, day)
         pd.testing.assert_frame_equal(actual, expected, check_exact=True)
-        _atomic_write_parquet(fresh, a.output / f'pilot-{len(codes)}-marks.parquet', compression='zstd')
-        write_json(a.output / f'pilot-{len(codes)}.json', dict(passed=True, date=day, codes=codes,
+        pilot_name = f'pilot-{len(codes)}-{revision[:8]}'
+        _atomic_write_parquet(fresh, a.output / f'{pilot_name}-marks.parquet', compression='zstd')
+        write_json(a.output / f'{pilot_name}.json', dict(passed=True, date=day, codes=codes,
             price_rows=len(fresh), sources=evidence, network=budget.snapshot(), code_revision=revision))
         return
     started = time.monotonic()

@@ -39,18 +39,17 @@ def test_sparse_requests_keep_one_date_one_minute_and_bounded_codes():
             assert kwargs['start_date'] == kwargs['end_date'] == '2026-10-30'
             assert len(kwargs['order_book_ids']) <= PRICE_BATCH_NAMES
             requests.append(kwargs)
-            assert kwargs['time_slice'][0] == kwargs['time_slice'][1]
+            assert 'time_slice' not in kwargs
             frame = bars()
-            return frame.loc[frame.rq_code.isin(kwargs['order_book_ids'])
-                & frame.timestamp.dt.strftime('%H:%M').eq(kwargs['time_slice'][0])].rename(columns={'rq_code':'order_book_id', 'timestamp':'datetime'})
+            return frame.loc[frame.rq_code.isin(kwargs['order_book_ids'])].rename(columns={'rq_code':'order_book_id', 'timestamp':'datetime'})
     class Requester:
         def request(self, method, function, **kwargs):
-            assert kwargs['estimated_rows'] <= PRICE_BATCH_NAMES
+            assert kwargs['estimated_rows'] <= PRICE_BATCH_NAMES*240
             return function()
     result = fetch_marks(Client(), Requester(), '2026-10-30', [f'{i:06}.XSHE' for i in range(1, PRICE_BATCH_NAMES+2)])
     assert len(result) == 8
-    assert len(requests) == 8
-    assert [len(r['order_book_ids']) for r in requests] == [PRICE_BATCH_NAMES,1]*4
+    assert len(requests) == 2
+    assert [len(r['order_book_ids']) for r in requests] == [PRICE_BATCH_NAMES,1]
 
 
 def test_resume_requires_same_bytes_and_contract(tmp_path):
