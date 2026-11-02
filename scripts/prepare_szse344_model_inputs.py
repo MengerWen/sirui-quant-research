@@ -263,8 +263,8 @@ def halt_audit_day(task):
     codes=pd.read_parquet(feature['artifacts']['features']['path'],columns=['code'])['code']
     if logical_hash(codes.tolist())!=feature['code_sha256']:raise ContractError('特征股票键改变')
     l1=l1.loc[l1['code'].isin(codes)].copy()
-    if l1['code'].duplicated().any() or set(l1['code'])!=set(codes):raise ContractError('L1没有完整覆盖本日因子池')
-    primary=l1_halt_flags(l1).reindex(codes)
+    if l1['code'].duplicated().any():raise ContractError('L1本日因子池键重复')
+    primary=l1_halt_flags(l1).reindex(codes).astype('boolean')
     known={c[:6] for c in source('full').json('universes/'+day+'.json') if c.endswith('.XSHE')}
     check=source('full').json('checks/XSHE/'+day+'/summary.json')
     anomalies=source('full').frame('checks/XSHE/'+day+'/anomalies.parquet')
@@ -273,12 +273,13 @@ def halt_audit_day(task):
     flags=pd.Series(dtype=bool) if anomalies.empty else anomalies.set_index('code')['is_suspended']
     if not flags.isin([True,False]).all():raise ContractError('封存停牌检查含未知标记')
     secondary=pd.Series([bool(flags.get(c,False)) if c in known else pd.NA for c in codes],index=codes,dtype='boolean')
-    comparison=pd.DataFrame(dict(date=day,code=codes.to_numpy(),halted_l1=primary.to_numpy(),
-        halted_sealed=secondary.to_numpy(),in_minute_universe=[c in known for c in codes]))
-    comparison['different']=comparison['halted_sealed'].isna() | comparison['halted_l1'].ne(comparison['halted_sealed'])
+    comparison=pd.DataFrame(dict(date=day,code=codes.to_numpy(),halted_l1=pd.array(primary,dtype='boolean'),
+        halted_sealed=pd.array(secondary,dtype='boolean'),in_minute_universe=[c in known for c in codes]))
+    comparison['different']=(comparison['halted_sealed'].isna() | comparison['halted_l1'].isna()
+        | comparison['halted_l1'].ne(comparison['halted_sealed']).fillna(True))
     path=HOT/'halts'/(day+'.parquet');comparison.to_parquet(path,index=False,compression='zstd')
     row=dict(date=day,rows=len(comparison),different=int(comparison['different'].sum()),
-        unknown=int(comparison['halted_sealed'].isna().sum()),l1_halted=int(primary.sum()),
+        unknown=int(comparison['halted_sealed'].isna().sum()),unknown_l1=int(primary.isna().sum()),l1_halted=int(primary.sum()),
         code_sha256=feature['code_sha256'],l1_manifest_sha256=L1_MANIFEST_SHA,
         artifact=publish_file(path,'halts/'+path.name),l1_source_month=day[:7],
         check_source=source('full').record('checks/XSHE/'+day+'/summary.json'),
@@ -305,6 +306,7 @@ def audit_halts(workers):
     report=dict(l1_manifest_sha256=digest,method='existing_l1_fetch.build_adjusted_daily.is_suspended',
         comparison_source=source('full').identity,days=rows,rows=sum(r['rows'] for r in rows),
         different=sum(r['different'] for r in rows),unknown=sum(r['unknown'] for r in rows),
+        unknown_l1=sum(r.get('unknown_l1',0) for r in rows),
         passed=len(rows)==683 and not any(r['different'] for r in rows))
     immutable_json(HOT/'halt-audit.json',report);publish_file(HOT/'halt-audit.json','halt-audit.json')
     emit('halt_audit',passed=report['passed'],rows=report['rows'],different=report['different'],unknown=report['unknown'])

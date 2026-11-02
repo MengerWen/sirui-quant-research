@@ -102,3 +102,21 @@ def test_halt_audit_detects_l1_difference_instead_of_accepting_proxy(tmp_path,mo
     actual=pd.read_parquet(result['artifact']['path'])
     assert actual['halted_l1'].tolist()==[False,True,True]
     assert actual['different'].tolist()==[False,False,True]
+
+
+def test_halt_audit_records_missing_l1_and_minute_universe(tmp_path,monkeypatch):
+    for n in ('halts','receipts'):(tmp_path/n).mkdir()
+    monkeypatch.setattr(prepare,'HOT',tmp_path)
+    codes=['000001','000002'];path=tmp_path/'keys.parquet'
+    pd.DataFrame({'code':codes}).to_parquet(path,index=False)
+    feature=dict(artifacts={'features':{'path':str(path)}},code_sha256=prepare.logical_hash(codes))
+    l1=pd.DataFrame(dict(date=['2024-01-02'],code=['000001'],open=[10.],close=[10.],volume=[100.]))
+    class Source:
+        def json(self,relative):
+            return dict(passed=True,incomplete_codes=0,overfull_codes=0) if relative.endswith('summary.json') else ['000001.XSHE']
+        def frame(self,relative):return pd.DataFrame()
+        def record(self,relative):return dict(path=relative,sha256='sealed')
+    monkeypatch.setattr(prepare,'source',lambda name:Source())
+    monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),sha256=prepare.sha256(path)))
+    row=prepare.halt_audit_day(('2024-01-02',l1,feature))
+    assert row['unknown_l1']==row['unknown']==row['different']==1
