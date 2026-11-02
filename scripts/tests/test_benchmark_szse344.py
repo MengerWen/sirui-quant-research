@@ -194,3 +194,21 @@ def test_inventory_counts_valid_rows_after_history_window(tmp_path,monkeypatch):
     report=bench.inventory(source,tmp_path/'inventory.json')
     assert report['cases']==[dict(id='rolling',fold_id='fold',provided_days=121,provided_rows=363,
         admitted_days=120,admitted_rows=dict(m10=360,morning=120,close=240))]
+
+
+def test_coordination_lock_prevents_overlap_and_releases_after_failure(tmp_path,monkeypatch):
+    from run_guarded import LockBusyError
+    path=tmp_path/'heavy_task.lock';path.touch()
+    called=[]
+    monkeypatch.setattr(bench,'execute',lambda args:called.append(args.phase))
+    monkeypatch.setattr(sys,'argv',['benchmark_szse344.py','inventory','--output',str(tmp_path/'out.json'),
+        '--coordination-lock',str(path)])
+    with pytest.raises(RuntimeError,match='business failure'):
+        with bench.coordination_lock(path):
+            with pytest.raises(LockBusyError):bench.main()
+            assert not called
+            raise RuntimeError('business failure')
+    bench.main()
+    assert called==['inventory']
+    with pytest.raises(bench.ContractError,match='现有heavy_task'):
+        with bench.coordination_lock(tmp_path/'missing'/'heavy_task.lock'):pass

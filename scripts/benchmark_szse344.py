@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from contextlib import contextmanager
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date
 from functools import lru_cache
@@ -31,6 +32,23 @@ from algobench.ml.szse344_search import tree_catalog
 
 COLLECTION_SHA = '3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6'
 PURPOSE = 'timing_and_equivalence_only'
+
+
+@contextmanager
+def coordination_lock(path):
+    """与仍使用既有scratch的阶段互斥，不修改其运行配置。"""
+    lock=None
+    if path is not None:
+        path=Path(path)
+        if (not path.is_absolute() or path.name!='heavy_task.lock' or path.is_symlink()
+                or not path.is_file()):
+            raise ContractError('协调锁必须是已核对的现有heavy_task文件')
+        from run_guarded import _acquire_lock
+        lock=_acquire_lock(path)
+    try:
+        yield
+    finally:
+        if lock is not None:lock.close()
 
 
 def partition_selector(scores, *, quantile, tail):
@@ -579,6 +597,28 @@ def compare_cohorts(left,right):
     return dict(passed=not differences,differences=differences,folds=folds)
 
 
+def execute(a):
+    if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
+    elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200),a.completed_root)
+    elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
+    elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
+    elif a.phase=='inventory':inventory(a.inputs,a.output)
+    elif a.phase=='cohort':
+        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
+        if a.method_id:
+            contract=load_contract()
+            tree=next(t for t in tree_catalog(contract) if t['tree_id']==case['candidate']['tree_id'])
+            methods=list(contract.science.methods.method_candidates())
+            replacement=next(c for c in build_formal_candidates(contract.science,[tree],methods) if c['method_id']==a.method_id)
+            case={**case,'candidate':replacement}
+        cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
+            fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
+            feature_order=a.feature_order)
+    else:
+        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
+        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('phase',choices=('prepare','suite','topology','case','evaluation-probe','cohort','inventory'))
@@ -600,27 +640,11 @@ def main():
     p.add_argument('--bin-threads',type=int)
     p.add_argument('--feature-order',choices=('native','C'),default='native')
     p.add_argument('--method-id')
+    p.add_argument('--coordination-lock',type=Path)
     p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
-    if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
-    elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200),a.completed_root)
-    elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
-    elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
-    elif a.phase=='inventory':inventory(a.inputs,a.output)
-    elif a.phase=='cohort':
-        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
-        if a.method_id:
-            contract=load_contract()
-            tree=next(t for t in tree_catalog(contract) if t['tree_id']==case['candidate']['tree_id'])
-            methods=list(contract.science.methods.method_candidates())
-            replacement=next(c for c in build_formal_candidates(contract.science,[tree],methods) if c['method_id']==a.method_id)
-            case={**case,'candidate':replacement}
-        cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
-            fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
-            feature_order=a.feature_order)
-    else:
-        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
-        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)
+    with coordination_lock(a.coordination_lock):
+        execute(a)
 
 
 if __name__=='__main__':

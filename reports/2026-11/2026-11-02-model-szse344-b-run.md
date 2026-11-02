@@ -102,6 +102,8 @@ S9消费者已登记：对方保留`/tmp/wangly-szse683-atlas-prices`至本任�
 
 `inventory`复用已签收测速输入和公共历史窗口函数，仅读取三周期标签小数组，区分提供日块、历史政策纳入日期和有限标签行数；不为补齐成本元数据重训。Windows对应19项验收通过，8.92秒。
 
+现场FD核对显示1a使用`/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock`（inode426851），本任务与atlas约定的ext4锁为`/home/wangly/src/sirui-quant-research/.local-output/scratch/locks/heavy_task.lock`（inode3563530）。测速入口增加显式兼容协调锁，复用公共guard的非阻塞锁函数，在业务开始前持有已存在的旧锁，正常或异常结束均释放；不改其他任务配置。Windows20项验收通过，7.73秒。后续实测同时保留两把锁并继续检查外部CPU。
+
 热目录包络调整为16GiB：B3有3.3GB左右测速输入、4GiB分箱及2GiB写入峰值、有界模型/预测；B4前释放已完成对照的可重建分箱，B5前在持久回读及S9完成后处置已无活跃消费者的测速副本。tmpfs连同共享环境、atlas源及原生训练驻留共同计入100GiB；不修改任何用户第0节决定。
 
 ## 正式运行前验收
