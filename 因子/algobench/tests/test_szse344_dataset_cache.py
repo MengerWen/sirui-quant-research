@@ -137,3 +137,16 @@ def test_bin_write_requires_peak_space_before_materialization(tmp_path,contract,
             cache.dataset(binding,training_spec(contract,c,threads=2,maximum=4),training)
         assert not list(root.glob('*.partial')) and not list(root.glob('*.bin'))
     finally:cache.close()
+
+
+def test_bin_execution_identity_is_bound_and_immutable(tmp_path,native_double):
+    cache=DatasetCache(tmp_path/'identity','signed-input',bin_threads=16)
+    try:
+        observed=cache.execution_identity()
+        assert observed['identity']['input_hash']=='signed-input'
+        assert observed['identity']['bin_threads']==16
+        path=cache.root/'identity.json'
+        changed=json.loads(path.read_text());changed['bin_threads']=8;path.write_text(json.dumps(changed))
+        with pytest.raises(ContractError,match='执行身份'):
+            cache.execution_identity()
+    finally:cache.close()

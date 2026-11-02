@@ -123,12 +123,31 @@ def main(argv=None):
         immutable_json(args.output, result)
     else:
         manifest = read(request['manifest'])
-        inputs = PreparedInputs(contract, request['inputs'], manifest['horizon'], expected_hash=manifest['input_hash'])
+        runtime=request.get('runtime',{}) if args.phase=='development' else {}
+        allowed={'model_threads','advance_workers','day_cache_days','bin_cache_root','bin_threads','temporary_root'}
+        if not isinstance(runtime,dict) or set(runtime)-allowed:
+            raise ContractError('未知Development执行配置')
+        inputs = PreparedInputs(contract, request['inputs'], manifest['horizon'], expected_hash=manifest['input_hash'],
+            cache_days=runtime.get('day_cache_days',8))
         days = [date.fromisoformat(d) for d in inputs.document['dates']]
         if args.phase == 'development':
             folds = contract.folds(days)
-            result = run_development(contract, manifest, folds, inputs.block, args.output, authorization=approval,
-                subsets=inputs.subsets([d for f in folds for d in f.validation_dates]))
+            bins=None
+            if runtime.get('bin_cache_root'):
+                from algobench.ml.szse344_dataset_cache import DatasetCache
+                if not runtime.get('temporary_root'):
+                    raise ContractError('分箱缓存需要已登记的任务热目录')
+                bins=DatasetCache(runtime['bin_cache_root'],manifest['input_hash'],
+                    bin_threads=runtime.get('bin_threads',16),temporary_root=runtime['temporary_root'])
+            elif 'bin_threads' in runtime or 'temporary_root' in runtime:
+                raise ContractError('独立分箱配置需要显式缓存根')
+            try:
+                result = run_development(contract, manifest, folds, inputs.block, args.output, authorization=approval,
+                    subsets=inputs.subsets([d for f in folds for d in f.validation_dates]),
+                    threads=runtime.get('model_threads',1),workers=runtime.get('advance_workers',16),
+                    input_cache_days=inputs.cache_days,dataset_cache=bins)
+            finally:
+                if bins is not None:bins.close()
         elif args.phase == 'final-refit':
             result = final_refit(contract, manifest, read(request['selection']), inputs.block, days, args.output,
                 authorization=approval, threshold=args.sharpe_threshold, development=read(request['development']))

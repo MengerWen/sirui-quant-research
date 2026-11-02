@@ -45,8 +45,9 @@ class DatasetCache:
         if self.root!=self.temporary_root and self.temporary_root not in self.root.parents:
             raise ContractError('分箱缓存不在登记热目录内')
         backend=dict(lightgbm=lgb.__version__,library_sha256=sha256(lgb.basic._LIB._name))
-        immutable_json(self.root/'identity.json',dict(schema='szse344-bin-cache-v1',input_hash=input_hash,
-            backend=backend,budget_bytes=budget_bytes,entry_limit=entry_limit,bin_threads=bin_threads))
+        self._identity=dict(schema='szse344-bin-cache-v1',input_hash=input_hash,
+            backend=backend,budget_bytes=budget_bytes,entry_limit=entry_limit,bin_threads=bin_threads)
+        immutable_json(self.root/'identity.json',self._identity)
         self.entries=OrderedDict()
         self.bytes=0
         self.hits=self.misses=self.evictions=0
@@ -166,6 +167,11 @@ class DatasetCache:
         return dict(hits=self.hits,misses=self.misses,evictions=self.evictions,bytes=self.bytes,
             logical_bytes=sum(p.stat().st_size for p in self.root.iterdir() if p.is_file()),
             budget_bytes=self.budget,entry_limit=self.entry_limit,bin_threads=self.bin_threads)
+
+    def execution_identity(self):
+        identity=json.loads((self.root/'identity.json').read_text())
+        if identity!=self._identity:raise ContractError('分箱执行身份在运行中改变')
+        return dict(root=str(self.root),identity=identity)
 
     def close(self):
         self.lock.close()

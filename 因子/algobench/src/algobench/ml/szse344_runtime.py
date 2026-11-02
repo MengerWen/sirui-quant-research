@@ -36,7 +36,7 @@ def execution_resources(threads,workers):
     return dict(model_threads=threads,advance_workers=workers)
 
 
-def execution_identity(contract, path_factory, *, threads=None,workers=None):
+def execution_identity(contract, path_factory, *, threads=None,workers=None,input_cache_days=None,dataset_cache=None):
     versions = {}
     for name in ('numpy','pandas','pyarrow','lightgbm'):
         try:
@@ -47,6 +47,12 @@ def execution_identity(contract, path_factory, *, threads=None,workers=None):
         engine=f'{path_factory.__module__}.{path_factory.__qualname__}')
     if threads is not None or workers is not None:
         identity['resources']=execution_resources(threads,workers)
+    if input_cache_days is not None:
+        if type(input_cache_days) is not int or not 1<=input_cache_days<=683:
+            raise ContractError('日块缓存必须为1至683个交易日')
+        identity['input_cache_days']=input_cache_days
+    if dataset_cache is not None:
+        identity['dataset_cache']=dataset_cache.execution_identity()
     return identity
 
 
@@ -152,7 +158,7 @@ class NativePath:
         self.validation = []
 
 
-def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None):
+def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None,dataset_cache=None):
     execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
@@ -161,7 +167,8 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
     limit = int(contract.config['resource']['memory_limit_gib'] * 1024**3)
     for fold in folds:
         validation = [block_for(day) for day in fold.validation_dates]
-        paths = [path_factory(contract, c, [block_for(d) for d in fold.train_dates], validation, threads=threads) for c in candidates]
+        paths = [path_factory(contract, c, [block_for(d) for d in fold.train_dates], validation, threads=threads,
+            **({'dataset_cache':dataset_cache} if dataset_cache is not None else {})) for c in candidates]
         states.append((fold, validation, paths))
         check_memory(limit)
     stopper = CohortStopper(lead['learning_rate'], tracked_lanes(lead, pair=pair))
@@ -191,11 +198,14 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
     return result, states
 
 
-def run_development(contract, manifest, folds, block_for, output, *, authorization, path_factory=NativePath, threads=1, workers=16, subsets=None):
+def run_development(contract, manifest, folds, block_for, output, *, authorization, path_factory=NativePath, threads=1, workers=16, subsets=None,
+                    dataset_cache=None,input_cache_days=None):
     """全部单元完成后返回；不会调用选优、最终重训或 test。"""
     execution_resources(threads,workers)
     require_authorization(authorization, phase='development', contract_hash=contract.contract_hash(), input_hash=manifest['input_hash'])
     validate_stage_manifest(contract, manifest)
+    if dataset_cache is not None and dataset_cache.input_hash!=manifest['input_hash']:
+        raise ContractError('分箱缓存与Development输入身份不同')
     if manifest['contract_hash'] != contract.contract_hash() or not folds:
         raise ContractError('清单合同或折集合无效')
     calendar = sorted({d for f in folds for d in (*f.train_dates, *f.validation_dates)})
@@ -206,7 +216,8 @@ def run_development(contract, manifest, folds, block_for, output, *, authorizati
         raise ContractError('正式 Development 必须完整覆盖15折')
     output = Path(output)
     immutable_json(output / 'manifest.json', manifest)
-    execution = execution_identity(contract, path_factory, threads=threads,workers=workers)
+    execution = execution_identity(contract, path_factory, threads=threads,workers=workers,
+        input_cache_days=input_cache_days,dataset_cache=dataset_cache)
     immutable_json(output / 'execution.json', execution)
     results = {}
     for unit in training_units(manifest):
@@ -235,7 +246,7 @@ def run_development(contract, manifest, folds, block_for, output, *, authorizati
                 raise ContractError('存在未签收单元，先核对并另行保存，禁止覆盖')
             target.mkdir(parents=True, exist_ok=True)
             result, states = run_cohort(contract, unit, folds, block_for, manifest_hash=logical_hash(manifest),
-                path_factory=path_factory, threads=threads, workers=workers, subsets=subsets)
+                path_factory=path_factory, threads=threads, workers=workers, subsets=subsets,dataset_cache=dataset_cache)
             model_metadata = []
             for fold, _, paths in states:
                 for index, path in enumerate(paths):

@@ -96,7 +96,9 @@ def prepare_inputs(contract, history_store, incremental_store, minute_shards, re
 
 
 class PreparedInputs:
-    def __init__(self, contract, path, horizon, *, expected_hash=None):
+    def __init__(self, contract, path, horizon, *, expected_hash=None,cache_days=8):
+        if type(cache_days) is not int or not 1<=cache_days<=683:
+            raise ContractError('日块缓存必须为1至683个交易日')
         self.document = json.loads(Path(path).read_text(encoding='utf-8'))
         body = {k: v for k, v in self.document.items() if k != 'input_hash'}
         if (horizon not in HORIZONS or self.document.get('schema') != 'szse344-input-v1'
@@ -114,7 +116,8 @@ class PreparedInputs:
             raise ContractError('准备输入的日期清单重复或有缺口')
         if self.document['dates'] != [d for d in self.document['calendar'] if self.document['dates'][0] <= d <= self.document['dates'][-1]]:
             raise ContractError('准备输入缺少独立日历中的交易日')
-        self.block = lru_cache(maxsize=8)(self._block)
+        self.cache_days=cache_days
+        self.block = lru_cache(maxsize=cache_days)(self._block)
 
     def subsets(self, days):
         return constituent_subsets(self.document['constituents'], days)

@@ -42,6 +42,9 @@ def test_execution_identity_binds_model_threads_and_advance_workers():
     assert first['resources']==dict(model_threads=1,advance_workers=16)
     assert second['resources']==dict(model_threads=2,advance_workers=8)
     assert first!=second
+    bins=SimpleNamespace(execution_identity=lambda:{'root':'cache','identity':{'bin_threads':16}})
+    cached=execution_identity(contract,dict,threads=1,workers=16,input_cache_days=425,dataset_cache=bins)
+    assert cached['input_cache_days']==425 and cached['dataset_cache']['identity']['bin_threads']==16
 
 
 @pytest.fixture(scope='module')
@@ -304,6 +307,16 @@ def test_cohort_common_checkpoints_and_complete_folds_without_fitting(contract):
     assert result['status']=='development_complete' and result['stopped_iteration']==30
     assert len(result['records'])==3*2*12
     assert set(r['fold_id'] for r in result['records'])=={'f1','f2'}
+    cache=object();seen=[]
+    class CachedPath(FakePath):
+        def __init__(self,*args,dataset_cache,**kwargs):
+            assert dataset_cache is cache
+            seen.append(dataset_cache)
+            super().__init__(*args,**kwargs)
+    cached,_=run_cohort(contract,unit,folds,block,manifest_hash='manifest',path_factory=CachedPath,dataset_cache=cache)
+    assert len(seen)==2
+    for key in ('records','checkpoint_curve','stopped_iteration','stop_reason'):
+        assert result[key]==cached[key]
 
 
 def test_final_refit_requires_threshold_and_confirmation_before_path_factory(contract,tmp_path):
@@ -361,6 +374,13 @@ def test_development_completes_stops_resumes_and_rejects_tampering(contract,tmp_
     assert all(r['expected_days']==308 for r in result['rows'])
     again=run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,path_factory=FakePath)
     assert result==again
+    from types import SimpleNamespace
+    with pytest.raises(ContractError,match='分箱缓存与Development输入'):
+        run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,
+            path_factory=FakePath,dataset_cache=SimpleNamespace(input_hash='other-input'))
+    with pytest.raises(ContractError,match='不可变'):
+        run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,
+            path_factory=FakePath,input_cache_days=425)
     with pytest.raises(ContractError,match='不可变'):
         run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,
             path_factory=FakePath,threads=2,workers=8)
@@ -406,6 +426,13 @@ def test_input_identity_calendar_and_shard_content_are_bound(contract,tmp_path):
         PreparedInputs(contract,path,'m10')
     with pytest.raises(ContractError,match='预期输入身份'):
         PreparedInputs(contract,path,'m10',expected_hash='different-input')
+    document.pop('input_hash');document['calendar']=document['dates'];document['input_hash']=logical_hash(document)
+    path.write_text(json.dumps(document),encoding='utf-8')
+    prepared=PreparedInputs(contract,path,'m10',cache_days=425)
+    assert prepared.block.cache_info().maxsize==prepared.cache_days==425
+    for cache_days in (0,684,True):
+        with pytest.raises(ContractError,match='日块缓存'):
+            PreparedInputs(contract,path,'m10',cache_days=cache_days)
 
 
 def test_stage2_requires_full_tree_coverage_and_paired_methods(contract,trees):
@@ -446,6 +473,48 @@ def test_cli_final_refit_refuses_without_threshold_before_model_loading(tmp_path
     with pytest.raises(ContractError):
         module.main(['final-refit','--request',str(request),'--output',str(tmp_path/'output')])
     assert not (tmp_path/'output').exists()
+
+
+@pytest.mark.parametrize('fail_run',[False,True])
+def test_cli_development_forwards_runtime_and_closes_cache(tmp_path,monkeypatch,fail_run):
+    from types import SimpleNamespace
+    import algobench.ml.szse344_dataset_cache as cache_module
+    path=REPO/'scripts/run_szse344_multih.py'
+    spec=importlib.util.spec_from_file_location('szse344_cli_runtime',path)
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    contract=SimpleNamespace(folds=lambda days:[SimpleNamespace(validation_dates=days)])
+    monkeypatch.setattr(module,'load_contract',lambda:contract)
+    def prepared(c,path,horizon,*,expected_hash,cache_days):
+        assert c is contract and horizon=='close' and expected_hash=='input' and cache_days==425
+        return SimpleNamespace(cache_days=cache_days,document={'dates':['2024-07-01']},
+            block=lambda day:None,subsets=lambda days:{})
+    monkeypatch.setattr(module,'PreparedInputs',prepared)
+    closed=[];created=[];seen=[]
+    class Cache:
+        def __init__(self,root,input_hash,*,bin_threads,temporary_root):
+            assert input_hash=='input' and bin_threads==16 and temporary_root==str(tmp_path/'hot')
+            created.append(self)
+        def close(self):closed.append(self)
+    monkeypatch.setattr(cache_module,'DatasetCache',Cache)
+    def run(*args,**kwargs):
+        seen.append(kwargs)
+        if fail_run:raise RuntimeError('run failed')
+        return {'status':'development_complete'}
+    monkeypatch.setattr(module,'run_development',run)
+    manifest=tmp_path/'manifest.json';manifest.write_text(json.dumps({'horizon':'close','input_hash':'input'}))
+    request=tmp_path/'request.json';payload=dict(manifest=str(manifest),inputs='prepared-inputs.json',runtime=dict(
+        model_threads=2,advance_workers=8,day_cache_days=425,bin_cache_root=str(tmp_path/'hot/bins'),
+        bin_threads=16,temporary_root=str(tmp_path/'hot')))
+    request.write_text(json.dumps(payload))
+    argv=['development','--request',str(request),'--output',str(tmp_path/'output')]
+    if fail_run:
+        with pytest.raises(RuntimeError,match='run failed'):module.main(argv)
+    else:assert module.main(argv)==0
+    assert closed==created and len(closed)==1
+    assert seen[0]['threads']==2 and seen[0]['workers']==8 and seen[0]['input_cache_days']==425
+    assert seen[0]['dataset_cache'] is created[0]
+    payload['runtime']['unknown']=1;request.write_text(json.dumps(payload))
+    with pytest.raises(ContractError,match='未知Development执行配置'):module.main(argv)
 
 
 def test_final_ranker_strategies_train_only_used_legs_and_share_models(contract,trees,tmp_path):

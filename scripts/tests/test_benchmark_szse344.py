@@ -105,7 +105,8 @@ def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
     assert bench.selected_keys(candidate,scores,[block],all_members)!=result
 
 
-def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
+@pytest.mark.parametrize('use_bins',[False,True])
+def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,use_bins):
     days=[date(2024,1,2),date(2024,1,3),date(2024,1,4)]
     folds=[SimpleNamespace(fold_id='first',train_dates=days[:1],validation_dates=days[1:2]),
         SimpleNamespace(fold_id='second',train_dates=days[:2],validation_dates=days[2:])]
@@ -116,8 +117,12 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
             np.zeros(2,bool),np.zeros(2,bool),np.array(['000001','000002']))
     monkeypatch.setattr(bench,'Inputs',lambda path:SimpleNamespace(doc={'dates':days},load=block))
     created=[]
+    closed_bins=[]
+    bins=SimpleNamespace(close=lambda:closed_bins.append(True),summary=lambda:{'hits':2}) if use_bins else None
+    monkeypatch.setattr(bench,'create_dataset_cache',lambda *args:bins)
     class PathDouble:
-        def __init__(self,contract,candidate,train,validation,*,threads,observer):
+        def __init__(self,contract,candidate,train,validation,*,threads,observer,dataset_cache=None):
+            assert dataset_cache is bins
             self.validation=validation
             self.closed=False
             created.append(self)
@@ -129,7 +134,7 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
     source=tmp_path/'inputs.json';source.write_text('{}')
     case=dict(id='test',candidate=dict(family='regression',learning_rate=.1,max_boost_round=10))
     output=tmp_path/'cohort'
-    bench.cohort_probe(source,case,output,fold_indices=(0,1))
+    bench.cohort_probe(source,case,output,fold_indices=(0,1),dataset_cache=tmp_path/'bins' if use_bins else None)
     assert all(p.closed for p in created)
     assert len(created)==2
     result=json.loads((output/'cohort.json').read_text())
@@ -137,6 +142,7 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch):
     assert result['cache']['hits']>0
     assert (output/'first/model.txt').is_file() and (output/'second/model.txt').is_file()
     assert bench.compare_runs(output/'first',output/'first')['passed']
+    assert bool(closed_bins)==use_bins
 
 
 def test_suite_resumes_only_complete_bound_cases(tmp_path,monkeypatch):

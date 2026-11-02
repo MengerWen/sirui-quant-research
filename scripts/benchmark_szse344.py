@@ -479,7 +479,7 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
                 if timing['rounds']%100==0:
                     print(json.dumps(dict(phase='cohort',path=path_index,rounds=timing['rounds'],
                         train_seconds=timing['round'])),flush=True)
-        path=NativePath(*args,**kwargs,observer=observe,**({'dataset_cache':bins} if bins else {}))
+        path=NativePath(*args,**kwargs,observer=observe)
         advance=path.advance
         evidence=[]
         def measured(iteration):
@@ -495,7 +495,7 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
     unit=dict(unit_id='benchmark-'+case['id'],candidates=[case['candidate']])
     try:
         result,states=run_cohort(contract,unit,folds,block_for,manifest_hash=logical_hash(dict(purpose=PURPOSE,case=case)),
-            threads=threads,workers=workers,path_factory=factory)
+            threads=threads,workers=workers,path_factory=factory,dataset_cache=bins)
         for (fold,_,fold_paths),(path,timing,evidence) in zip(states,paths,strict=True):
             target=output/fold.fold_id
             target.mkdir()
