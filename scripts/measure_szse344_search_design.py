@@ -1,0 +1,169 @@
+"""B5正式标签的搜索设计成本试验，不创建已批准搜索清单。"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from functools import lru_cache
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import time
+
+import _bootstrap
+import numpy as np
+import pyarrow as pa
+
+from algobench.ml.contracts import ContractError, logical_hash
+from algobench.ml.open5m_330_candidates import (AXIS_ORDER,build_formal_candidates,
+    generate_pairwise_rows,build_coverage_receipt)
+from algobench.ml.szse344_contract import load_contract, immutable_json
+from algobench.ml.szse344_evaluation import evaluate_checkpoint
+from algobench.ml.szse344_inputs import PreparedInputs
+from algobench.ml.szse344_runtime import NativePath,run_cohort,sha256
+from algobench.ml.szse344_search import tree_catalog,training_units
+from benchmark_szse344 import coordination_lock,create_dataset_cache,TimeLimit
+import prepare_szse344_model_inputs as inputs
+
+PURPOSE='formal_label_capacity_trial_only'
+FIVE=(2,5,8,11,14)
+FAST='t330-a128af1774384992'
+
+
+def design_catalog(contract):
+    """取原生成器前12个唯一有效行；覆盖缺口由原收据函数列出。"""
+    catalog=tree_catalog(contract)
+    generated=generate_pairwise_rows(contract.science.tree_axes,contract.science.tree_constraints)
+    def signature(row):
+        values={k:row[k] for k in AXIS_ORDER}
+        if values['max_depth']>=values['num_leaves']-1:values['max_depth']=-1
+        return logical_hash(values)
+    by_signature={signature(row):row for row in catalog}
+    chosen=[];seen=set()
+    for row in generated:
+        key=signature(row)
+        if key not in seen:
+            chosen.append(by_signature[key]);seen.add(key)
+        if len(chosen)==12:break
+    if len(chosen)!=12:raise ContractError('覆盖生成器未产生12个唯一树')
+    return dict(purpose=PURPOSE,approved=False,tree_ids=[r['tree_id'] for r in chosen],trees=chosen,
+        selection='first_12_unique_effective_rows_of_existing_pairwise_generator',
+        coverage=build_coverage_receipt(contract.science,chosen,chosen),
+        full_tree_count=len(catalog),five_fold_indices=list(FIVE))
+
+
+def cases(contract):
+    """方法和树按结构预先指定，试验不按收益挑配置。"""
+    plan=[('reg-full-close',FAST,['R1-a0-full_no_decay'],'close',tuple(range(15))),
+        ('reg-five-close',FAST,['R1-a0-full_no_decay'],'close',FIVE),
+        ('reg-five-morning',FAST,['R1-a0-full_no_decay'],'morning',FIVE),
+        ('reg-five-m10',FAST,['R1-a0-full_no_decay'],'m10',FIVE),
+        ('rank-five-long20',FAST,['LONG20-full_no_decay'],'close',FIVE),
+        ('rank-five-pair10',FAST,['LONG10-full_no_decay','SHORT10-full_no_decay'],'close',FIVE),
+        ('r2-five-weighted',FAST,['R2-a1-full_hl20'],'close',FIVE),
+        ('r4-five-rolling',FAST,['R4-a0p5-rolling_120'],'close',FIVE),
+        ('r5-five-weighted',FAST,['R5-a1-full_hl60'],'close',FIVE)]
+    # 树集合按原生成器的固定次序测，不按试验收益挑选。
+    for i,tree in enumerate(design_catalog(contract)['trees']):
+        plan.append((f'stage2-tree-{i:02}',tree['tree_id'],['R1-a0-full_no_decay'],'close',(0,7,14)))
+    return [dict(id=name,tree_id=tree,method_ids=methods,horizon=horizon,fold_indices=list(folds))
+        for name,tree,methods,horizon,folds in plan]
+
+
+def measure(case,output,*,deadline):
+    contract=load_contract();started=time.perf_counter();cpu=time.process_time()
+    output.mkdir(parents=True,exist_ok=False)
+    data=PreparedInputs(contract,inputs.HOT/'inputs.json',case['horizon'],cache_days=425)
+    folds=[contract.folds(data.document['dates'])[i] for i in case['fold_indices']]
+    trees=[r for r in tree_catalog(contract) if r['tree_id']==case['tree_id']]
+    candidates=[r for r in build_formal_candidates(contract.science,trees,list(contract.science.methods.method_candidates()))
+        if r['method_id'] in case['method_ids']]
+    manifest=dict(horizon=case['horizon'],stage=1,input_hash=data.document['input_hash'],candidates=candidates)
+    units=training_units(manifest)
+    if len(units)!=1:raise ContractError('每个实测项须是单模型或Long10/Short10配对单元')
+    subset=data.subsets([d for f in folds for d in f.validation_dates])
+    timings=[];paths=[];round_progress=[];timelines=[]
+    def factory(*args,**kwargs):
+        counters=defaultdict(float);index=len(timings)
+        def observe(phase,elapsed):
+            counters[phase]+=elapsed
+            if phase=='round':
+                counters['rounds']+=1
+                if counters['rounds']%100==0:
+                    event=dict(path=index,round=int(counters['rounds']),train_seconds=counters['round'])
+                    round_progress.append(event);inputs.emit('measurement_round',case=case['id'],**event)
+                if time.perf_counter()>=deadline or time.perf_counter()-started>=1800:raise TimeLimit('B5时间上限')
+        path=NativePath(*args,**kwargs,observer=observe)
+        evidence=[];advance=path.advance
+        def measured(iteration):
+            wall=time.perf_counter();cpu=time.thread_time();scores=advance(iteration)
+            evidence.append(dict(iteration=iteration,wall_seconds=time.perf_counter()-wall,
+                cpu_seconds=time.thread_time()-cpu,cumulative=dict(counters)))
+            return scores
+        path.advance=measured;paths.append(path);timings.append(counters);timelines.append(evidence)
+        return path
+    cache=create_dataset_cache(inputs.HOT/'inputs.json',inputs.HOT/'b5-bins',16,
+        input_identity=data.document['input_hash'],temporary_root=inputs.HOT)
+    record=dict(purpose=PURPOSE,case=case,input_hash=data.document['input_hash'],contract_hash=contract.contract_hash(),
+        model_threads=1,workers=16,bin_threads=16,approved_search=False,
+        folds=[dict(id=f.fold_id,train_start=str(f.train_dates[0]),train_end=str(f.train_dates[-1]),
+            validation_start=str(f.validation_dates[0]),validation_end=str(f.validation_dates[-1])) for f in folds])
+    result=None
+    try:
+        result,states=run_cohort(contract,units[0],folds,data.block,manifest_hash=logical_hash(record),
+            threads=1,workers=16,path_factory=factory,subsets=subset,dataset_cache=cache)
+        record.update(status='completed',result=result)
+        models=[]
+        for fold,_,fold_paths in states:
+            for i,path in enumerate(fold_paths):
+                target=output/(fold.fold_id+'-'+str(i)+'.txt')
+                models.append(dict(path=str(target),**path.save(target),sha256=sha256(target)))
+        record['models']=models
+        if case['id']=='reg-five-morning':
+            # 仅测量预先指定配置的跨标签评价成本，不选配置或检查点。
+            transfer=PreparedInputs(contract,inputs.HOT/'inputs.json','m10',cache_days=425)
+            t=time.perf_counter();c=time.process_time();daily_count=0
+            for fold,blocks,fold_paths in states:
+                alternate=[transfer.block(d) for d in fold.validation_dates]
+                if any(not np.array_equal(a.stock_codes,b.stock_codes) for a,b in zip(blocks,alternate,strict=True)):
+                    raise ContractError('补算评价的候选股票池不同')
+                scores=fold_paths[0].advance(result['stopped_iteration'])
+                _,daily=evaluate_checkpoint(candidates[0],scores,alternate,subsets=subset)
+                daily_count+=len(daily)
+            record['m10_supplement']=dict(wall_seconds=time.perf_counter()-t,cpu_seconds=time.process_time()-c,
+                source_configuration='pre_registered_morning_probe',selected_configuration=False,records=daily_count)
+    except TimeLimit as error:
+        record.update(status='time_limit',message=str(error))
+    finally:
+        record.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
+            path_timings=[dict(r) for r in timings],path_checkpoints=timelines,
+            round_progress=round_progress,dataset_cache=cache.summary())
+        for path in paths:path.close()
+        cache.close()
+        immutable_json(output/'measurement.json',record)
+    return record
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--revision',required=True)
+    parser.add_argument('--case',required=True);parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
+    if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=9:raise ContractError('只能在wangly受限运行实测')
+    if subprocess.check_output(['git','rev-parse','HEAD'],cwd=inputs.REPO,text=True).strip()!=args.revision:
+        raise ContractError('执行版本不同')
+    pa.set_cpu_count(1);pa.set_io_thread_count(1)
+    started=time.time();budget=inputs.CONTROL/'b5-budget.json'
+    if not budget.exists():immutable_json(budget,dict(started_unix=started,limit_seconds=10800))
+    identity=json.loads(budget.read_text());remaining=10800-(started-identity['started_unix'])
+    if remaining<60:raise ContractError('B5三小时累计预算已到')
+    contract=load_contract();case=next((r for r in cases(contract) if r['id']==args.case),None)
+    if case is None:raise ContractError('未知预先指定测量项')
+    with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
+        inputs.capacity()
+        kept=sum(p.stat().st_size for p in inputs.HOT.rglob('*') if p.is_file())
+        if kept+6*1024**3>16*1024**3:raise ContractError('热暂存没有预留分箱与模型发布峰值')
+        result=measure(case,inputs.HOT/'b5'/(args.case+f'-r{args.attempt:02}'),deadline=time.perf_counter()+remaining)
+        inputs.emit('measurement_complete',case=case['id'],status=result['status'],wall=result['wall_seconds'],cpu=result['cpu_seconds'])
+
+
+if __name__=='__main__':main()
