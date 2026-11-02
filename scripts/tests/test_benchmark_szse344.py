@@ -174,3 +174,23 @@ def test_best_checkpoint_comparison_detects_near_boundary_flip():
     assert list(bench.best_checkpoints(tied).values())==[[10,20]]
     assert not bench.equivalent_payload({'count':1},{'count':2})
     assert not bench.equivalent_payload([0.],[1e-30])
+
+
+def test_inventory_counts_valid_rows_after_history_window(tmp_path,monkeypatch):
+    days=bench.pd.bdate_range('2024-01-02',periods=121).date.tolist()
+    rows=[]
+    for day in days:
+        path=tmp_path/f'{day}.npz'
+        np.savez(path,codes=np.array(['000001','000002','000003']),
+            m10=np.array([.1,.2,.3]),morning=np.array([.1,np.nan,np.nan]),close=np.array([.1,np.nan,.3]))
+        rows.append(dict(date=str(day),path=str(path),sha256=bench.sha256(path)))
+    source=tmp_path/'inputs.json'
+    source.write_text(json.dumps(dict(schema='szse344-benchmark-input-v1',purpose=bench.PURPOSE,
+        dates=list(map(str,days)),days=rows)))
+    fold=SimpleNamespace(fold_id='fold',train_dates=days)
+    monkeypatch.setattr(bench,'load_contract',lambda:SimpleNamespace(folds=lambda calendar:[fold]))
+    method=dict(history_id='rolling_120',history_mode='rolling',history_window=120,history_half_life=None)
+    monkeypatch.setattr(bench,'representative_cases',lambda contract:[dict(id='rolling',fold=0,candidate=method)])
+    report=bench.inventory(source,tmp_path/'inventory.json')
+    assert report['cases']==[dict(id='rolling',fold_id='fold',provided_days=121,provided_rows=363,
+        admitted_days=120,admitted_rows=dict(m10=360,morning=120,close=240))]

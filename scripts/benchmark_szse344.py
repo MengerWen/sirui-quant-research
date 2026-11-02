@@ -335,6 +335,35 @@ def suite(inputs,output,seconds=7200,completed_root=None):
         wall_seconds=time.perf_counter()-started,results=rows,reused=reused))
 
 
+def inventory(inputs_path,output):
+    """只读取标签小数组，列出历史窗口实际纳入的行数。"""
+    data=Inputs(inputs_path)
+    days=[]
+    for day,row in sorted(data.rows.items()):
+        if sha256(row['path'])!=row['sha256']:
+            raise ContractError('测速输入字节不同')
+        with np.load(row['path']) as z:
+            count=len(z['codes'])
+            valid={h:int(np.isfinite(z[h]).sum()) for h in ('m10','morning','close')}
+            if any(len(z[h])!=count for h in valid):
+                raise ContractError('标签与股票键行数不同')
+        days.append(dict(date=day,rows=count,valid=valid))
+    by_day={r['date']:r for r in days}
+    contract=load_contract()
+    folds=contract.folds(data.doc['dates'])
+    cases=[]
+    for case in representative_cases(contract):
+        fold=folds[case['fold']]
+        admitted=training_dates_for_policy(fold.train_dates,history_policy_from_method(case['candidate']))
+        cases.append(dict(id=case['id'],fold_id=fold.fold_id,provided_days=len(fold.train_dates),
+            provided_rows=sum(by_day[str(d)]['rows'] for d in fold.train_dates),
+            admitted_days=len(admitted),
+            admitted_rows={h:sum(by_day[str(d)]['valid'][h] for d in admitted) for h in ('m10','morning','close')}))
+    report=dict(purpose=PURPOSE,inputs_sha256=sha256(inputs_path),days=days,cases=cases)
+    immutable_json(output,report)
+    return report
+
+
 def topology(inputs,output,rounds=100):
     """同一8任务包，独立进程，完整模型和预测留给逐位核对。"""
     output=Path(output)
@@ -552,7 +581,7 @@ def compare_cohorts(left,right):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('phase',choices=('prepare','suite','topology','case','evaluation-probe','cohort'))
+    p.add_argument('phase',choices=('prepare','suite','topology','case','evaluation-probe','cohort','inventory'))
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--inputs',type=Path)
     p.add_argument('--collection',type=Path)
@@ -577,6 +606,7 @@ def main():
     elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200),a.completed_root)
     elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
     elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
+    elif a.phase=='inventory':inventory(a.inputs,a.output)
     elif a.phase=='cohort':
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
         if a.method_id:
