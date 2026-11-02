@@ -1,0 +1,122 @@
+{
+  "at": "2026-11-02T11:06:49.568798+08:00",
+  "segment": "08",
+  "processes": [
+    {
+      "pid": 1635337,
+      "nice": 0,
+      "rss": 24596480,
+      "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+      "cpu_seconds": 0.54,
+      "scope": "/user.slice/user-1005.slice/session-295685.scope",
+      "scope_bytes": 481959936,
+      "memory": {
+        "anon": 48861184,
+        "file": 424267776,
+        "shmem": 170950656,
+        "kernel": 6729728
+      },
+      "connections": []
+    },
+    {
+      "pid": 1635347,
+      "nice": 0,
+      "rss": 18382848,
+      "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+      "cpu_seconds": 0.02,
+      "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r08-de2ec989.scope",
+      "scope_bytes": 115003392,
+      "memory": {
+        "anon": 113774592,
+        "file": 16384,
+        "shmem": 0,
+        "kernel": 1212416
+      },
+      "connections": []
+    },
+    {
+      "pid": 1635354,
+      "nice": 19,
+      "rss": 182456320,
+      "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+      "cpu_seconds": 0.5900000000000001,
+      "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r08-de2ec989.scope",
+      "scope_bytes": 115003392,
+      "memory": {
+        "anon": 113774592,
+        "file": 16384,
+        "shmem": 0,
+        "kernel": 1212416
+      },
+      "connections": [
+        [
+          "127.0.0.1",
+          9000,
+          "ESTABLISHED"
+        ]
+      ]
+    }
+  ],
+  "wait": {
+    "status": "preflight",
+    "phase": "download",
+    "at": "2026-11-02T11:00:56.025084+08:00",
+    "revision": "b27a10b9291244a6ea2f9afe765a6b693872a15e",
+    "pid": 1635354
+  },
+  "capacity": {
+    "task_bytes": 9690895818,
+    "projected_peak_bytes": 631376637392,
+    "quota_bytes": 644245094400
+  },
+  "events": [
+    {
+      "event": "capacity_inventory",
+      "pages": 51,
+      "bytes": 93779680,
+      "at": "2026-11-02T11:04:56.464629+08:00"
+    },
+    {
+      "event": "capacity_inventory",
+      "pages": 61,
+      "bytes": 146124315,
+      "at": "2026-11-02T11:04:56.530901+08:00"
+    },
+    {
+      "event": "capacity_inventory",
+      "pages": 71,
+      "bytes": 978226161,
+      "at": "2026-11-02T11:04:56.598164+08:00"
+    },
+    {
+      "event": "capacity_inventory",
+      "pages": 81,
+      "bytes": 1748835528,
+      "at": "2026-11-02T11:04:56.666150+08:00"
+    },
+    {
+      "event": "capacity_inventory",
+      "pages": 91,
+      "bytes": 2568818659,
+      "at": "2026-11-02T11:04:56.739580+08:00"
+    }
+  ],
+  "log_tail": [],
+  "sse_progress": {
+    "accepted_count": 137,
+    "last_date": "2025-12-15",
+    "updated_epoch": 1793588621.306911
+  },
+  "sse_cpu_stat": {
+    "usage_usec": "393103771546",
+    "user_usec": "380575473828",
+    "system_usec": "12528297718",
+    "nice_usec": "0",
+    "core_sched.force_idle_usec": "0",
+    "nr_periods": "358648",
+    "nr_throttled": "0",
+    "throttled_usec": "0",
+    "nr_bursts": "0",
+    "burst_usec": "0"
+  }
+}
