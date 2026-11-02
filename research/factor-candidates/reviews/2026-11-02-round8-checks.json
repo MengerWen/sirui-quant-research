@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-02",
+  "B": {
+    "status": "verified",
+    "acceptance": "2026-11-02-batch1c-ruleset06-acceptance.json",
+    "five_percent": [
+      {
+        "period": "before",
+        "market": "szse",
+        "rows": 1728296,
+        "five_percent": 42374,
+        "risk_warning": 63305,
+        "risk_warning_in_five_percent": 42363
+      },
+      {
+        "period": "after",
+        "market": "szse",
+        "rows": 229066,
+        "five_percent": 0,
+        "risk_warning": 9475,
+        "risk_warning_in_five_percent": 0
+      },
+      {
+        "period": "before",
+        "market": "sse",
+        "rows": 1377449,
+        "five_percent": 30298,
+        "risk_warning": 32432,
+        "risk_warning_in_five_percent": 29681
+      },
+      {
+        "period": "after",
+        "market": "sse",
+        "rows": 182767,
+        "five_percent": 79,
+        "risk_warning": 6523,
+        "risk_warning_in_five_percent": 0
+      }
+    ]
+  }
+}

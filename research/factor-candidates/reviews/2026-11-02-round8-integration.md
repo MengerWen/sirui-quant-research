@@ -28,3 +28,5 @@ FLOAT-SUPPLY、TICK-DISCRETENESS、REGIME-LISTINGAGE改为computed；链接既�
 ## A校验
 
 72维度/64族目录校验与总览生成通过；候选目录测试209项通过，Windows wrapper 9.484秒。启动前单独检查无pytest，保留隔离控制台和退出回执。
+
+B部分已通过：[RULESET-06验收](2026-11-02-batch1c-ruleset06-acceptance.md)。上市第1–5交易日1,397个原未知改为无涨跌幅限制，其他3,927,105个逐值相同；RULESET族改为computed。5%描述统计见[核对报告](2026-11-02-round8-checks.md)。

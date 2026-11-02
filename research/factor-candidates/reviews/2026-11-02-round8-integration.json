@@ -23,7 +23,8 @@
   },
   "commits": [
     "6bbc82033fd0901a8e00ba7022b805ffa474e477",
-    "8ee7c355e68c75aeb06297ce516061da449d0ad2"
+    "8ee7c355e68c75aeb06297ce516061da449d0ad2",
+    "3b45777da9d5054ac62e31aa595f4ade68101fa0"
   ],
   "tests": [
     {
@@ -53,6 +54,35 @@
       },
       "stdout": "{\"console_isolated\": true, \"console_pids\": [80380], \"pid\": 80380, \"console_signal_audit\": true}\r\n........................................................................ [ 34%]\r\n........................................................................ [ 68%]\r\n.................................................................        [100%]\r\n209 passed in 8.46s\r\n",
       "precheck": "separate process query empty before launch"
+    },
+    {
+      "stage": "B/D entry",
+      "receipt": {
+        "started_at": "2026-11-02T10:37:23.310401+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates_round8.py",
+          "scripts/tests/test_factor_candidates_batch1c.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d/b-code-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 57112,
+        "exit_code": 0,
+        "wall_seconds": 4.024256500000774
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [57112], \"pid\": 57112, \"console_signal_audit\": true}\r\n..........                                                               [100%]\r\n10 passed in 2.91s\r\n",
+      "precheck": "Win32_Process returned no python pytest/wrapper process before launch"
     }
   ],
   "blocked": [],
@@ -187,5 +217,48 @@
         }
       }
     }
+  },
+  "B": {
+    "status": "verified",
+    "first_five": 1397,
+    "outside_unchanged": 3927105,
+    "exceptions": 0,
+    "output": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02",
+    "bytes": 1681825,
+    "producer": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+    "five_percent": [
+      {
+        "period": "before",
+        "market": "szse",
+        "rows": 1728296,
+        "five_percent": 42374,
+        "risk_warning": 63305,
+        "risk_warning_in_five_percent": 42363
+      },
+      {
+        "period": "after",
+        "market": "szse",
+        "rows": 229066,
+        "five_percent": 0,
+        "risk_warning": 9475,
+        "risk_warning_in_five_percent": 0
+      },
+      {
+        "period": "before",
+        "market": "sse",
+        "rows": 1377449,
+        "five_percent": 30298,
+        "risk_warning": 32432,
+        "risk_warning_in_five_percent": 29681
+      },
+      {
+        "period": "after",
+        "market": "sse",
+        "rows": 182767,
+        "five_percent": 79,
+        "risk_warning": 6523,
+        "risk_warning_in_five_percent": 0
+      }
+    ]
   }
 }
