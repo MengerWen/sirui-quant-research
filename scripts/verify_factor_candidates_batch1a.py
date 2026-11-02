@@ -309,7 +309,7 @@ def audit_samples(args,manifest,panel,market):
         bars=frames[code].iloc[max(0,i-2):i+1][cols].reset_index().to_dict('records')
         input_samples.append(dict(date=day,code=code,category=category,last_three_bars=bars))
     positive_open_without_trades=raw.loc[raw.volume.eq(0)&raw.open.gt(0)]
-    availability=dict(status='unverified',reason='Positive L1 daily open exists on zero-volume days; L1 has no first-open formation/receipt timestamp. This source does not certify the frozen 09:35 observability requirement.',
+    availability=dict(status='unverified',reason='Positive L1 daily open exists on zero-volume days. Without a first-opening-event timestamp or pre-decision suspension state, this source cannot distinguish carried prices and openings after 09:35 from genuine openings before the decision. Network receipt and live computation latency are outside this research check.',
         zero_volume_positive_open_stock_days=len(positive_open_without_trades),
         cutoff_examples=positive_open_without_trades.loc[positive_open_without_trades.date.eq('2026-10-30'),['date','code','open','prev_close','volume']].to_dict('records'),
         blocked_variants=['VAR-GAP-STATE-001-01','VAR-GAP-STATE-001-02','VAR-GAP-STATE-001-03','VAR-MARKET-GAP-001-01','VAR-MARKET-GAP-001-02'])
