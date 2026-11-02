@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import BenchConfig
+from ..read_cache import sha256_file
 from ..paths import (
     attention_adjusted_price_manifest_path,
     attention_adjusted_price_root,
@@ -400,11 +401,7 @@ def _now() -> str:
 
 
 def _sha256_file(path: str | Path) -> str:
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return sha256_file(path)
 
 
 def _atomic_write_parquet(frame: pd.DataFrame, path: str | Path, *, compression: str = "snappy") -> None:

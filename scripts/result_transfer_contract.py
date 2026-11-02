@@ -15,6 +15,7 @@ import sys
 from typing import Any, Callable, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "因子/algobench/src"))
+from algobench.read_cache import sha256_file
 
 
 SCHEMA_VERSION = 1
@@ -35,11 +36,7 @@ def _utc_now() -> str:
 
 
 def _sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(8 * 1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return sha256_file(path, chunk_bytes=8*1024*1024)
 
 
 def _atomic_write(path: Path, payload: bytes) -> None:

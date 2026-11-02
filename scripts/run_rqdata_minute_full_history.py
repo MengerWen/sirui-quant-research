@@ -32,6 +32,7 @@ from algobench.anchors.rqdata_network import (DownloadWindowClosed, SocketBudget
     assert_download_window, load_paced_client, session_rate_applies)
 from algobench.artifact_io import ObjectPublication
 from algobench.durable_control import durable_json
+from algobench.read_cache import release_read_cache, set_read_cache_policy
 from algobench.signal_horizon import audit_minute_bars, minute_price_diagnostics
 from cleanup_s3_retired_trials import client as storage_client
 from result_transfer_contract import publish, verify
@@ -54,7 +55,7 @@ def emit(event, **values):
     print(json.dumps(dict(event=event, **{"at": now().isoformat(), **values}), default=str, ensure_ascii=False), flush=True)
 
 
-def release_day_memory():
+def release_day_memory(paths=()):
     """日期间释放循环引用及原生分配器的空闲页，保留同一米筐连接。"""
     gc.collect()
     pa.default_memory_pool().release_unused()
@@ -62,6 +63,8 @@ def release_day_memory():
         trim = getattr(ctypes.CDLL(None), "malloc_trim", None)
         if trim is not None:
             trim(0)
+    for path in paths:
+        release_read_cache(path)
 
 
 def memory_snapshot():
@@ -382,11 +385,13 @@ def run_download(args, requests):
     initial_capacity = vars(args).pop("_initial_capacity", None)
     task_bytes = (initial_capacity if initial_capacity is not None else capacity_check(args))["task_bytes"]
     for day in days:
+        day_paths = []
         capacity_check(args, task_bytes_upper_bound=task_bytes)
         for market in ("XSHE", "XSHG"):
             if market in stopped:
                 continue
             result = ds.stock_day(day, market=market)
+            day_paths.extend(part["path"] for part in result["parts"])
             task_bytes += sum(part["bytes"] for part in result["parts"] if part["status"] == "fetched")
             summary_path = args.root / "checks" / market / day / "summary.json"
             check = signed_json(summary_path) if summary_path.exists() else check_stock_day(args, ds, result)
@@ -402,7 +407,7 @@ def run_download(args, requests):
         task_bytes += 1024**2
         capacity_check(args, task_bytes_upper_bound=task_bytes)
         emit("market_day", **market_check)
-        release_day_memory()
+        release_day_memory([*day_paths, *(ds.root/group/f"{day}.parquet" for group in ("indices", "futures"))])
         memory = dict(date=day, at=now().isoformat(), **memory_snapshot())
         emit("day_memory", **memory)
         if hasattr(args, "control"):
@@ -520,6 +525,7 @@ def main(argv=None):
         p.error("capacity values must be nonnegative with positive output budget")
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
+    set_read_cache_policy(drop_cache=True)
     a.control.mkdir(parents=True, exist_ok=True)
     durable_json(a.control / "wait.json", dict(status="preflight", phase=a.phase,
         at=now().isoformat(), revision=a.revision, pid=os.getpid()))
