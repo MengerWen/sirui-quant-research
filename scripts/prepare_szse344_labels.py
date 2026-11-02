@@ -50,10 +50,10 @@ def reference_frame(day,l1,codes,calendar,names,halts):
     if (age<1).any():raise ContractError('因子池包含尚未上市证券')
     work['new_listing']=(age<=5)
     names=names.set_index('code').reindex(codes)
-    if names['name'].isna().any():raise ContractError('证券简称含空值')
     # “退”字覆盖退市整理期；退市日期仅补充最后一日，不外推未知整理期。
-    work['delisting']=names['name'].astype(str).str.contains('退',regex=False).to_numpy() | pd.to_datetime(work['de_listed_date'],errors='coerce').eq(pd.Timestamp(day))
-    return work.reset_index()[['date','code','limit_up','limit_down','halted','new_listing','delisting']]
+    work['delisting']=names['name'].fillna('').astype(str).str.contains('退',regex=False).to_numpy() | pd.to_datetime(work['de_listed_date'],errors='coerce').eq(pd.Timestamp(day))
+    work['name_available']=names['name'].notna().to_numpy()
+    return work.reset_index()[['date','code','limit_up','limit_down','halted','new_listing','delisting','name_available']]
 
 
 def minute_day(day,codes):
@@ -138,6 +138,7 @@ def label_day(task):
             halted=int(frame.halted.sum()),missing_entry=int((~frame.entry_trade_present).sum()),
             missing_exit=int((~frame.exit_trade_present).sum()),no_long=int(frame.no_long.sum()),no_short=int(frame.no_short.sum()),
             new_listing=int(frame.new_listing.sum()),delisting=int(frame.delisting.sum()),
+            missing_name=int((~reference.name_available).sum()),
             fallback_affected=int((used & frame.entry_trade_present.to_numpy(bool)).sum())))
     row=dict(date=day,code_sha256=feature['code_sha256'],atlas_sha256=ATLAS_SHA,
         artifacts=artifacts,minute_sources=origins,reference=dict(l1_manifest_sha256=sources.L1_MANIFEST_SHA,

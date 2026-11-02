@@ -16,12 +16,13 @@ def test_reference_keeps_first_five_trading_days_and_delisting():
     codes=['000001','000002','000003']
     l1=pd.DataFrame(dict(date=['2024-01-08']*3,code=codes,listed_date=['2024-01-02','2024-01-01','2000-01-01'],
         de_listed_date=[None,None,'2024-01-08'],limit_up=[11.]*3,limit_down=[9.]*3))
-    names=pd.DataFrame(dict(code=codes,name=['甲','乙退','丙']))
+    names=pd.DataFrame(dict(code=codes,name=['甲','乙退',None]))
     halts=pd.DataFrame(dict(code=codes,halted_l1=[False,False,True],different=[False]*3))
     result=labels.reference_frame('2024-01-08',l1,codes,calendar,names,halts)
     assert result.code.tolist()==codes
     assert result.new_listing.tolist()==[True,False,False]
     assert result.delisting.tolist()==[False,True,True]
+    assert result.name_available.tolist()==[True,True,False]
     halts.loc[0,'different']=True
     with pytest.raises(labels.ContractError,match='停牌'):labels.reference_frame('2024-01-08',l1,codes,calendar,names,halts)
 
