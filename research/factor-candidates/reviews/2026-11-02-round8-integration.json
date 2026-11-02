@@ -24,7 +24,15 @@
   "commits": [
     "6bbc82033fd0901a8e00ba7022b805ffa474e477",
     "8ee7c355e68c75aeb06297ce516061da449d0ad2",
-    "3b45777da9d5054ac62e31aa595f4ade68101fa0"
+    "3b45777da9d5054ac62e31aa595f4ade68101fa0",
+    {
+      "purpose": "B code",
+      "sha": "4ceeae8a40902828d51ead170e88e685ba5a2786"
+    },
+    {
+      "purpose": "B acceptance",
+      "sha": "bd1a74b817ee7e1b4f68d0b7bce264fc99634b43"
+    }
   ],
   "tests": [
     {
@@ -260,5 +268,25 @@
         "risk_warning_in_five_percent": 0
       }
     ]
+  },
+  "D": {
+    "status": "checked",
+    "samples": [
+      {
+        "code": "688041",
+        "date": "2026-07-03",
+        "rows": 596,
+        "postclose_rows": 0
+      },
+      {
+        "code": "600000",
+        "date": "2026-07-07",
+        "rows": 128,
+        "postclose_rows": 0
+      }
+    ],
+    "queries": 2,
+    "producer": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+    "output": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01"
   }
 }

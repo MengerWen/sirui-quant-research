@@ -37,5 +37,429 @@
         "risk_warning_in_five_percent": 0
       }
     ]
+  },
+  "D": {
+    "status": "checked",
+    "account": "wangly",
+    "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+    "at": "2026-11-02T18:42:08.419663+08:00",
+    "query_count": 2,
+    "samples": [
+      {
+        "code": "688041",
+        "date": "2026-07-03",
+        "rows": 596,
+        "postclose_rows": 0,
+        "postclose_qty": 0,
+        "postclose_at_close_rows": 0,
+        "all_postclose_at_close": false,
+        "min_time": "2026-07-03 15:00:00.790000",
+        "max_time": "2026-07-03 15:00:00.790000",
+        "raw_prices": [
+          325.4
+        ],
+        "samples": [
+          {
+            "code": "688041",
+            "data_time": "2026-07-03 15:00:00.790000",
+            "price": 325.4,
+            "qty": 200
+          },
+          {
+            "code": "688041",
+            "data_time": "2026-07-03 15:00:00.790000",
+            "price": 325.4,
+            "qty": 400
+          },
+          {
+            "code": "688041",
+            "data_time": "2026-07-03 15:00:00.790000",
+            "price": 325.4,
+            "qty": 500
+          },
+          {
+            "code": "688041",
+            "data_time": "2026-07-03 15:00:00.790000",
+            "price": 325.4,
+            "qty": 400
+          },
+          {
+            "code": "688041",
+            "data_time": "2026-07-03 15:00:00.790000",
+            "price": 325.4,
+            "qty": 1470
+          }
+        ],
+        "daily_minutes": {
+          "date": "2026-07-03",
+          "code": "688041",
+          "board": "科创板",
+          "day_volume": 29085423,
+          "minute_volume": 29085423,
+          "delta_volume": 0,
+          "day_turnover": 9506696184,
+          "minute_turnover": 9506696184,
+          "delta_turnover": 0,
+          "close": 325.4,
+          "minute_close": 325.4,
+          "difference_at_close_error": 0,
+          "implied_difference_price": null
+        },
+        "volume_difference_equals_postclose": true,
+        "metrics": {
+          "rows": 596,
+          "read_rows": 596,
+          "retained_rows": 596,
+          "discarded_rows": 0,
+          "bytes_read": 26119,
+          "first_row_seconds": 0.5122365355491638,
+          "elapsed_seconds": 0.5210576318204403,
+          "peak_rss_bytes": 135561216,
+          "query_count": 1,
+          "drain_seconds": 0.5134636163711548,
+          "sql_lock_wait_seconds": 0.00009394437074661255,
+          "trading_window_wait_seconds": 0.000024439767003059387,
+          "sql_first_byte_seconds": 0.5108262095600367,
+          "transfer_after_first_byte_seconds": 0.0009912457317113876,
+          "parse_seconds": 0.004489433020353317,
+          "grouping_seconds": 0.002616448327898979,
+          "max_completed_query_rows": 596,
+          "max_completed_query_bytes": 26119
+        },
+        "wall_seconds": 0.5264524463564157
+      },
+      {
+        "code": "600000",
+        "date": "2026-07-07",
+        "rows": 128,
+        "postclose_rows": 0,
+        "postclose_qty": 0,
+        "postclose_at_close_rows": 0,
+        "all_postclose_at_close": false,
+        "min_time": "2026-07-07 15:00:01.320000",
+        "max_time": "2026-07-07 15:00:01.320000",
+        "raw_prices": [
+          8.89
+        ],
+        "samples": [
+          {
+            "code": "600000",
+            "data_time": "2026-07-07 15:00:01.320000",
+            "price": 8.89,
+            "qty": 2200
+          },
+          {
+            "code": "600000",
+            "data_time": "2026-07-07 15:00:01.320000",
+            "price": 8.89,
+            "qty": 1300
+          },
+          {
+            "code": "600000",
+            "data_time": "2026-07-07 15:00:01.320000",
+            "price": 8.89,
+            "qty": 200
+          },
+          {
+            "code": "600000",
+            "data_time": "2026-07-07 15:00:01.320000",
+            "price": 8.89,
+            "qty": 100
+          },
+          {
+            "code": "600000",
+            "data_time": "2026-07-07 15:00:01.320000",
+            "price": 8.89,
+            "qty": 100
+          }
+        ],
+        "daily_minutes": {
+          "date": "2026-07-07",
+          "code": "600000",
+          "board": "主板",
+          "day_volume": 51779460,
+          "minute_volume": 51779460,
+          "delta_volume": 0,
+          "day_turnover": 458252574,
+          "minute_turnover": 458252574,
+          "delta_turnover": 0,
+          "close": 8.89,
+          "minute_close": 8.89,
+          "difference_at_close_error": 0,
+          "implied_difference_price": null
+        },
+        "volume_difference_equals_postclose": true,
+        "metrics": {
+          "rows": 128,
+          "read_rows": 128,
+          "retained_rows": 128,
+          "discarded_rows": 0,
+          "bytes_read": 5473,
+          "first_row_seconds": 0.37751737236976624,
+          "elapsed_seconds": 0.38255077973008156,
+          "peak_rss_bytes": 141914112,
+          "query_count": 1,
+          "drain_seconds": 0.37978973239660263,
+          "sql_lock_wait_seconds": 0.00007970072329044342,
+          "trading_window_wait_seconds": 0.000022921711206436157,
+          "sql_first_byte_seconds": 0.3764278441667557,
+          "transfer_after_first_byte_seconds": 0.001943519338965416,
+          "parse_seconds": 0.001218961551785469,
+          "grouping_seconds": 0.0013096239417791367,
+          "max_completed_query_rows": 128,
+          "max_completed_query_bytes": 5473
+        },
+        "wall_seconds": 0.3842597045004368
+      }
+    ],
+    "daily_minutes_source_sha256": "196844c4a4f42e9351b7793647d75444d166b510d64795188da7c3c8d135bd55",
+    "scope": "仅两股票日的逐笔成交记录；不据此推断全表覆盖；不补TPLUSONE、不改计算",
+    "native_control_readback": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/postclose.json",
+        "sha256": "88ae3334f4309442e01fde7027de4f3cb890ef57d5dd0f3f41215b23ff9f8eda",
+        "bytes": 5313
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-postclose-r01_20261102T104206Z_ce7ef143777942a79a71eb687f2b5330.json",
+        "sha256": "e157b8f3af2fd63c4306325188dcc035478415c5c140487d6d9860da8c04edf6",
+        "bytes": 6486
+      }
+    ],
+    "guard": {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-B",
+        "scripts/run_factor_candidates_round8.py",
+        "postclose",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01",
+        "--revision",
+        "4ceeae8a40902828d51ead170e88e685ba5a2786"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 2.153606364503503,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "scripts/run_factor_candidates_round8.py",
+          "postclose",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01",
+          "--revision",
+          "4ceeae8a40902828d51ead170e88e685ba5a2786"
+        ],
+        "end_epoch": 1793616129.2238622,
+        "exit_code": 0,
+        "raw_wall_seconds": 2.153590263798833,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793616127.07027
+      },
+      "cleanup_elapsed_seconds": 0,
+      "cpu_quota": "1600%",
+      "end_ts": "2026-11-02T10:42:10.034027Z",
+      "exit_code": 0,
+      "git_revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "heavy_task",
+      "memory_high": null,
+      "memory_max": "100G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-r8-postclose-r01",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 9414111232
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.00 avg60=0.02 avg300=0.00 total=56172115650\nfull avg10=0.00 avg60=0.02 avg300=0.00 total=55826117455",
+        "start": "some avg10=0.00 avg60=0.02 avg300=0.00 total=56172106672\nfull avg10=0.00 avg60=0.02 avg300=0.00 total=55826108490"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.14608291092242992,
+        "cpu_system_seconds": 0.053965,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.408769,
+        "cpu_user_seconds": 0.354803,
+        "io_read_bytes": 90112,
+        "io_read_operations": 3007,
+        "io_write_bytes": 10626,
+        "io_write_operations": 86,
+        "memory_current_end_bytes": 12484608,
+        "memory_peak_bytes": 96522240,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.7981986217200756
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 96522240,
+      "scope_unit": "guard-fc-r8-postclose-r01-52d3015f.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-02T10:42:06.496029Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 2.7981986217200756,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-02T08:57:00+08:00",
+            "missing_started": "2026-11-02T08:52:00+08:00",
+            "thaw": "2026-11-02T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/run/user/1007/sirui-trading-events/guard-fc-r8-postclose-r01-52d3015f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000124,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60,
+        "cpu_progress": {
+          "enabled": false,
+          "last_observed_delta_usec": null,
+          "marks": 0,
+          "min_delta_usec": null,
+          "usage_baseline_usec": null
+        },
+        "enabled": true,
+        "idle_seconds": 0.8486065492033958,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-02T10:42:09.168852Z",
+        "paths": [],
+        "termination_reason": null,
+        "timeout_seconds": 7200,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
   }
 }
