@@ -84,6 +84,43 @@ def test_manifest_matches_frozen_340_columns_and_272_shared_engine_outputs():
     assert not any(row['original_column'].startswith(('dm03_', 'dm04_')) for row in value['features'])
 
 
+def test_incremental_new_stock_uses_frozen_board_fallback_without_mutating_calibration(runtime,tmp_path):
+    from copy import deepcopy
+    from algobench.formal_sse_incremental import additional_metadata
+    from algobench.formal_structural_binding import resolve_stock_structural_scales, resolve_stock_metadata
+    from algobench.formal_sse_runtime import verify_sse_resolvers
+    original=deepcopy(runtime)
+    history=runtime['structural_calibration']['parameter_groups']['f85_depth_scale']['values']['stock_metadata_history']
+    # 选择未出现在该冻结样本中的明确新代码，覆盖两个板块。
+    main=next(f'605{n:03}' for n in range(999,0,-1) if f'605{n:03}' not in history)
+    star=next(f'688{n:03}' for n in range(999,0,-1) if f'688{n:03}' not in history)
+    members={'2026-07-01':['600000',main,star]}
+    metadata=additional_metadata(runtime,members)
+    engine=build_production_engine(runtime,tmp_path,additional_stock_metadata=metadata)
+    binding=engine.structural_parameters
+    assert binding['bundle']==runtime['structural_calibration']
+    assert runtime==original
+    assert resolve_stock_metadata(binding,main,date='2026-07-01')==dict(exchange='XSHG',board='Main',liquidity='global')
+    assert resolve_stock_metadata(binding,star,date='2026-07-01')==dict(exchange='XSHG',board='STAR',liquidity='global')
+    assert resolve_stock_structural_scales(binding,main,date='2026-07-01')==resolve_stock_structural_scales(binding,'600000',date='2026-06-30')
+    assert verify_sse_resolvers(runtime,members,additional_stock_metadata=metadata)['stock_days']==3
+    with pytest.raises(ValueError):
+        resolve_stock_metadata(binding,main,date='2026-06-30')
+
+
+@pytest.mark.parametrize('change',['known_stock','earlier_date','exchange','board','liquidity','parameter'])
+def test_incremental_metadata_rejects_changes_outside_new_stock_classification(runtime,change):
+    from algobench.formal_sse_incremental import scoring_binding
+    code='605999'
+    row=dict(date='2026-07-01',exchange='XSHG',board='Main',liquidity='global')
+    if change=='known_stock':code='600000'
+    elif change=='earlier_date':row['date']='2026-06-30'
+    elif change=='parameter':row['theta_D_f85']=1.
+    else:row[change]='other'
+    with pytest.raises(ValueError):
+        scoring_binding(dict(bundle=runtime['structural_calibration']),{code:[row]})
+
+
 def test_formal_sse_runtime_binds_shared_matrix_engine_without_deep_market_fallback(runtime, tmp_path):
     engine = build_production_engine(runtime, tmp_path)
     assert len(engine.formal_columns) == 272

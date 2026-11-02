@@ -118,6 +118,8 @@ def selected_dates(args):
 
 
 def output_limit(args):
+    if getattr(args,'incremental_inputs',None) is not None:
+        return 12_000_000_000
     return 60_000_000_000 if getattr(args,'formal_production',False) else OUTPUT_LIMIT
 
 
@@ -318,14 +320,30 @@ def prepare(args):
             or system['available_bytes'] < SYSTEM_FREE_RESERVE_BYTES+600*1024**2):
         raise ValueError('沪市有界验收容量准入不通过')
     pub = publication()
-    catalog,catalog_sha = pub.read_json(PHASE_ROOT/'catalog.json',with_sha256=True)
-    if catalog_sha != CATALOG_SHA or len(catalog['days']) != 601:
-        raise ValueError('沪市 H1 阶段码与股票池来源改变')
+    incremental = getattr(args,'incremental_inputs',None)
+    incremental_value = None
+    additional_stock_metadata = None
+    if incremental is None:
+        catalog,catalog_sha = pub.read_json(PHASE_ROOT/'catalog.json',with_sha256=True)
+        if catalog_sha != CATALOG_SHA or len(catalog['days']) != 601:
+            raise ValueError('沪市 H1 阶段码与股票池来源改变')
+        if sum(len(row['requested_codes']) for row in catalog['days'].values()) != 1370521:
+            raise ValueError('沪市全期股票日数改变')
+    else:
+        from algobench.formal_sse_incremental import validate_inputs
+        incremental_value,incremental_sha = pub.read_json(incremental,with_sha256=True)
+        validate_inputs(incremental_value,runtime_sha256=RUNTIME_SHA,
+            scope_sha256=production_manifest()['scope_sha256'])
+        catalog = incremental_value['phase_catalog']
+        catalog_sha = incremental_value['phase_catalog_reference']['sha256']
+        retained_catalog,retained_catalog_sha=pub.read_json(
+            Path(incremental_value['phase_catalog_reference']['path']),with_sha256=True)
+        if retained_catalog_sha != catalog_sha or retained_catalog != catalog:
+            raise ValueError('增量阶段目录原字节改变')
+        additional_stock_metadata = incremental_value['additional_stock_metadata']
     if not set(selected)<=set(catalog['days']):
-        raise ValueError('显式日期超出已签收 601 日日历')
+        raise ValueError('显式日期超出已签收输入日历')
     members = {day:catalog['days'][day]['requested_codes'] for day in selected}
-    if sum(len(row['requested_codes']) for row in catalog['days'].values()) != 1370521:
-        raise ValueError('沪市全期股票日数改变')
     source_dir = args.control/'parameters'
     source_dir.mkdir(exist_ok=True)
     local = source_dir/'runtime_parameters.json'
@@ -338,7 +356,8 @@ def prepare(args):
         sources[reference['sha256']] = str(target)
     with local_parameter_sources(sources):
         validate_sse_runtime(runtime)
-        acceptance = verify_sse_resolvers(runtime,members)
+        acceptance = verify_sse_resolvers(runtime,members,
+            additional_stock_metadata=additional_stock_metadata)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
     resource_profile=deepcopy(resources)
     if getattr(args,'bbo_checkpoint_root',None) is not None and not getattr(args,'bbo_side_checkpoints',False):
@@ -355,8 +374,9 @@ def prepare(args):
     tail_inventory=None
     if getattr(args,'tail_inventory',None) is not None:
         document,digest=pub.read_json(args.tail_inventory,with_sha256=True)
-        if document['dates']!=sorted(catalog['days']) or document['stock_days']!=1370521:
-            raise ValueError('尾部名单与 601 日日历不一致')
+        if (document['dates']!=sorted(catalog['days'])
+                or document['stock_days']!=sum(len(row['requested_codes']) for row in catalog['days'].values())):
+            raise ValueError('尾部名单与已签收输入日历不一致')
         tail_inventory=dict(path=str(args.tail_inventory),sha256=digest,
             stocks={row['date']+'/'+row['code']:row for row in document['tails']})
     if getattr(args,'bbo_side_checkpoints',False):
@@ -388,6 +408,13 @@ def prepare(args):
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    if incremental_value is not None:
+        from algobench.formal_sse_incremental import additional_metadata
+        all_members = {day:entry['requested_codes'] for day,entry in catalog['days'].items()}
+        if additional_metadata(runtime,all_members) != additional_stock_metadata:
+            raise ValueError('增量新上市证券元数据与股票池不一致')
+        value.update(incremental_inputs=dict(path=str(incremental),sha256=incremental_sha),
+            phase_root=incremental_value['phase_root'],additional_stock_metadata=additional_stock_metadata)
     compatibility=getattr(args,'execution_compatibility',None)
     if compatibility is not None:
         _,digest=pub.read_json(compatibility,with_sha256=True)
@@ -429,6 +456,20 @@ def load_preflight(args):
             raise ValueError('沪市原生 BBO 构建身份改变')
     if value.get('execution_compatibility'):
         validate_execution_compatibility(value)
+    requested_incremental=getattr(args,'incremental_inputs',None)
+    if requested_incremental is not None or value.get('incremental_inputs'):
+        reference=value.get('incremental_inputs') or {}
+        if str(requested_incremental)!=reference.get('path'):
+            raise ValueError('增量输入来源与预检不一致')
+        document,digest=publication().read_json(requested_incremental,with_sha256=True)
+        if digest!=reference['sha256']:
+            raise ValueError('已签收增量输入原字节改变')
+        from algobench.formal_sse_incremental import validate_inputs
+        validate_inputs(document,runtime_sha256=value['runtime_sha256'],
+            scope_sha256=value['manifest']['scope_sha256'])
+        if (document['additional_stock_metadata']!=value['additional_stock_metadata']
+                or document['phase_root']!=value['phase_root']):
+            raise ValueError('增量元数据或阶段来源改变')
     return value
 
 
@@ -585,7 +626,8 @@ def stock_probe(args, preflight):
     day = args.date[0]
     ensure_clock(args,preflight,day)
     pub = publication()
-    phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
+    phase_options = dict(root=Path(preflight['phase_root'])) if preflight.get('phase_root') else {}
+    phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot,**phase_options),preflight['members'][day])
     ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
     original_shards=preflight['resources']['production_pair_sharding']
     shard_config = dict(original_shards,max_shards=min(original_shards.get('max_shards',15),args.workers-1))
@@ -598,7 +640,8 @@ def stock_probe(args, preflight):
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'))
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
-        preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2)
+        preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
+        preflight.get('additional_stock_metadata'))
     records,queries = [],[]
     diagnostic = None
     items = read_stocks(day,sorted(args.code),queries)
@@ -787,7 +830,8 @@ def collect_day(args, preflight, store, shared, day, tail):
         return dict(day=day,started=started,first=first,existing=None,recovered_sources=True)
     clock = ensure_clock(args,preflight,day,shared)
     codes = preflight['members'][day]
-    phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot),codes)
+    phase_options = dict(root=Path(preflight['phase_root'])) if preflight.get('phase_root') else {}
+    phases = phase_statuses(read_day(publication(),preflight['phases'][day],scratch=args.hot,**phase_options),codes)
     queries=[]
     rows,dispatch=collect_stock_rows(preflight,shared,day,codes,phases,clock,queries,tail)
     rows.sort(key=lambda row:row['code'])
@@ -860,6 +904,9 @@ def run(args,preflight):
         stock_keys_sha256={day:content_hash(preflight['members'][day]) for day in canonical},
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
         preflight_sha256=preflight['content_sha256'],resources=resources)
+    if preflight.get('incremental_inputs'):
+        identity['incremental_inputs']=preflight['incremental_inputs']
+        identity['additional_stock_metadata_sha256']=content_hash(preflight['additional_stock_metadata'])
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
         stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
@@ -893,7 +940,8 @@ def run(args,preflight):
                     preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
                     resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
                     resources.get('f40_cache_roots',()),
-                    resources.get('worker_reclaim_threshold_mib',1536)*1024**2)) as executor:
+                    resources.get('worker_reclaim_threshold_mib',1536)*1024**2,
+                    preflight.get('additional_stock_metadata'))) as executor:
             shards=resources['production_pair_sharding']
             large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
                 if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
@@ -975,6 +1023,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('command',choices=commands)
     result.add_argument('--date',action='append')
     result.add_argument('--date-file',type=Path,help='已签收 601 日日历内的显式 ISO 日期 JSON 列表')
+    result.add_argument('--incremental-inputs',type=Path,help='独立增量输入的INPUTS_COMPLETE.json')
     result.add_argument('--formal-production',action='store_true')
     result.add_argument('--batch',choices=('A','B','assessment'),default='assessment')
     result.add_argument('--skip-date',action='append',help='已按失败规则登记的日缺口；日历身份仍完整保留')

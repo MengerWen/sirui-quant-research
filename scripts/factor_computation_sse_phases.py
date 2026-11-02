@@ -79,9 +79,10 @@ def projection_summary(frame, codes):
         content_sha256=content_sha(frame))
 
 
-def read_day(publication, entry, *, scratch):
+def read_day(publication, entry, *, scratch, root=None):
     target = Path(entry['path'])
-    if target != OUTPUT / entry['date'] / 'phases.parquet' or entry['schema_version'] != SCHEMA:
+    expected_root = OUTPUT if root is None else Path(root)
+    if target != expected_root / entry['date'] / 'phases.parquet' or entry['schema_version'] != SCHEMA:
         raise ValueError('phase day immutable identity differs')
     local = scratch / ('read-'+entry['date']+'.parquet')
     publication.stage_verified(target, local, expected_sha256=entry['sha256'], maximum_bytes=DAY_LIMIT)

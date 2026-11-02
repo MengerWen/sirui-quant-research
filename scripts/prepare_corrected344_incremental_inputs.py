@@ -183,7 +183,7 @@ def frozen_scales(binding, codes, dates):
     return result
 
 
-def l2_readiness(day, bars):
+def l2_readiness(day, bars, *, probe_codes=('000001','300750')):
     """日期水位抽样独立于逐股正式输入验收。"""
     import pandas as pd
     from snapshot.io import DataTimeInterval
@@ -191,8 +191,8 @@ def l2_readiness(day, bars):
     active = bars.assign(_volume=pd.to_numeric(bars.volume, errors='raise'))
     active = active.loc[active._volume.gt(0)]
     available = set(active.order_book_id.astype(str).str.split('.').str[0])
-    codes = [code for code in ('000001', '300750') if code in available]
-    if len(codes) != 2:
+    codes = [code for code in probe_codes if code in available]
+    if len(probe_codes) != 2 or len(set(codes)) != 2:
         raise ValueError('incremental date readiness requires both registered liquid-stock probes')
     tables = ('order', 'trade', 'cancel')
     intervals = (DataTimeInterval(None, day + ' 09:35:00'),
@@ -220,10 +220,16 @@ def l2_readiness(day, bars):
 
 
 class RetainedInputs:
-    def __init__(self, root, hot, publisher):
+    def __init__(self, root, hot, publisher, *, account=None):
         self.root, self.hot, self.publisher = root, hot, publisher
-        from cleanup_wangly_s3 import Objects
-        self.objects = Objects(timeout=20)
+        if account is None:
+            from cleanup_wangly_s3 import Objects
+            self.objects = Objects(timeout=20)
+        else:
+            from cleanup_s3_retired_trials import client
+            self.objects = client(account)
+        self.mount = Path('/home') / (account or 'wangly') / 'hdd-store'
+        self.native_frame_readback = account is not None
         self.artifacts = {}
 
     def existing(self, relative):
@@ -239,7 +245,7 @@ class RetainedInputs:
         digest = self.publisher.readback_sha256(path)
         if expected is not None and digest != expected:
             raise ValueError('signed incremental input changed: ' + str(path))
-        size = self.objects.head(path.relative_to('/home/wangly/hdd-store').as_posix())['bytes']
+        size = self.objects.head(path.relative_to(self.mount).as_posix())['bytes']
         value = dict(path=str(path), sha256=digest, bytes=size)
         self.artifacts[str(path)] = value
         if sum(row['bytes'] for row in self.artifacts.values()) > INPUT_BUDGET:
@@ -267,8 +273,17 @@ class RetainedInputs:
 
     def frame(self, artifact):
         import pandas as pd
-        self.keep(artifact['path'], artifact['sha256'])
-        return pd.read_parquet(artifact['path'])
+        path = Path(artifact['path'])
+        self.keep(path, artifact['sha256'])
+        if not self.native_frame_readback:
+            return pd.read_parquet(path)
+        local = self.hot / 'readback' / path.relative_to(self.root)
+        self.publisher.stage_verified(path, local, expected_sha256=artifact['sha256'],
+                                      maximum_bytes=INPUT_BUDGET)
+        try:
+            return pd.read_parquet(local)
+        finally:
+            local.unlink()
 
 
 def prepare(args):

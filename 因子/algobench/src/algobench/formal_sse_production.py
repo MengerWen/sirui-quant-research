@@ -53,7 +53,8 @@ def production_manifest():
     return deepcopy(_manifest())
 
 
-def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capture_scores=False):
+def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capture_scores=False,
+                            additional_stock_metadata=None):
     from .formal_sse_runtime import validate_sse_runtime
     from .formal_corrected344_manifest import load_corrected344_manifest, CURRENT_METHOD_SCOPE
     from .formal_feature_scope import dependency_inventory, scoped_registry
@@ -63,6 +64,9 @@ def build_production_engine(runtime, output_root, *, scoring_mode='matrix', capt
     from .formal_structural_binding import overlay_structural_scales
     from .replay_options import ReplayOptions, NATIVE_SSE_CUTOFF_REPLAY
     binding = dict(validate_sse_runtime(runtime), benchmark_only=False)
+    if additional_stock_metadata:
+        from .formal_sse_incremental import scoring_binding
+        binding = scoring_binding(binding, additional_stock_metadata)
     if runtime.get('execution_policy') != 'score_only_frozen_parameters_no_calibration':
         raise ValueError('沪市生产只能消费已冻结参数')
     manifest = load_corrected344_manifest(CURRENT_METHOD_SCOPE)
@@ -104,19 +108,22 @@ def f40_cache_entries_by_stock(roots):
 
 
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
-                      f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2):
+                      f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2,
+                      additional_stock_metadata=None):
     from .formal_runtime_corrected344 import local_parameter_sources
     from .formal_worker_memory import freeze_shared_runtime
     if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
         raise ValueError('沪市worker回收阈值必须为非负整数字节')
     runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
     with local_parameter_sources(sources):
-        engine = build_production_engine(runtime, clock_root)
+        engine = build_production_engine(runtime, clock_root,
+            additional_stock_metadata=additional_stock_metadata)
     _WORKER.clear()
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
     _WORKER['f40_cache_by_stock']=f40_cache_entries_by_stock(f40_cache_roots)
     _WORKER['worker_reclaim_threshold_bytes']=worker_reclaim_threshold_bytes
+    _WORKER['additional_stock_metadata']=additional_stock_metadata
     _WORKER['startup']=freeze_shared_runtime()
 
 
@@ -192,7 +199,8 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     engine = state['engine']
     if reference:
         with local_parameter_sources(state['sources']):
-            engine = build_production_engine(state['runtime'],state['clock_root'],scoring_mode='reference')
+            engine = build_production_engine(state['runtime'],state['clock_root'],scoring_mode='reference',
+                additional_stock_metadata=state.get('additional_stock_metadata'))
     settings = dict(state['shard_settings'] if shards is None else shards)
     settings = PairShardExecution(**settings,ledger=state['ledger'],input_rows=item.input_rows)
     result = None

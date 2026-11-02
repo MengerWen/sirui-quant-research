@@ -100,6 +100,14 @@ def resolve_stock_metadata(binding, code, date=None):
             if entry["date"] > str(date):
                 break
             metadata = {key: entry[key] for key in ("exchange", "board", "liquidity")}
+    if date is not None and code in binding.get('additional_stock_metadata', {}):
+        if code in f85.get('stock_metadata_history', {}):
+            raise ValueError('增量元数据不能覆盖冻结证券历史')
+        metadata = None
+        for entry in binding['additional_stock_metadata'][code]:
+            if entry['date'] > str(date):
+                break
+            metadata = {key: entry[key] for key in ('exchange','board','liquidity')}
     if code.startswith("6"):
         groups = binding["bundle"]["parameter_groups"]
         missing = [name for name in groups

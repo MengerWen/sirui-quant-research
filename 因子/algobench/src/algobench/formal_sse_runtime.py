@@ -70,13 +70,16 @@ def build_sse_runtime(kernel, structural, *, source_files, timing_only=False):
     return result
 
 
-def verify_sse_resolvers(document, members, *, timing_only=False):
+def verify_sse_resolvers(document, members, *, timing_only=False, additional_stock_metadata=None):
     binding = validate_sse_runtime(document, timing_only=timing_only)
+    if additional_stock_metadata:
+        from .formal_sse_incremental import scoring_binding
+        binding = scoring_binding(binding, additional_stock_metadata)
     metadata = binding['bundle']['parameter_groups']['f85_depth_scale']['values']
     checked = 0
     for day, codes in sorted(members.items()):
         for code in sorted(codes):
-            if code not in metadata['stock_metadata_history']:
+            if code not in metadata['stock_metadata_history'] and code not in binding.get('additional_stock_metadata', {}):
                 raise ValueError('SSE stock metadata history missing: '+code)
             resolve_stock_metadata(binding, code, date=day)
             resolve_stock_structural_scales(binding, code, date=day)
