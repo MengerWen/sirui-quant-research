@@ -93,15 +93,17 @@ INDUSTRY_FORMS = {
 
 def industry_relative(frame, values):
     """Exact median of visible peers, excluding the target, over both exchanges."""
-    out = pd.Series(np.nan,index=frame.index)
+    out = np.full(len(frame),np.nan)
     valid = np.isfinite(values) & frame['industry'].notna()
-    selected = frame.loc[valid,['date','industry']].assign(value=values.loc[valid])
+    selected = frame.loc[valid,['date','industry']]
+    positions_in_frame=np.flatnonzero(valid.to_numpy())
+    numbers=values.to_numpy()
     for positions in selected.groupby(['date','industry'],sort=False,observed=True).indices.values():
-        group = selected.iloc[positions]
-        order = np.argsort(group['value'].to_numpy(),kind='stable')
-        ordered = group.iloc[order]
-        out.loc[ordered.index] = ordered['value'].to_numpy()-_deletion_medians(ordered['value'].to_numpy())
-    return out
+        source_positions=positions_in_frame[positions]
+        order=np.argsort(numbers[source_positions],kind='stable')
+        ordered=source_positions[order]
+        out[ordered]=numbers[ordered]-_deletion_medians(numbers[ordered])
+    return pd.Series(out,index=frame.index)
 
 
 def cross_stock_features(frame, index_daily):
@@ -129,7 +131,10 @@ def lifecycle_grid(raw, calendar):
         f['code']=code
         f['listed_date']=m['listed_date']
         f['de_listed_date']=m['de_listed_date']
-        f['pool']=(pd.Index(calendar) >= str(m['listed_date'])) & (
+        active=(pd.Index(calendar) >= str(m['listed_date'])) & (
             (pd.Index(calendar) <= str(m['de_listed_date'])) if str(m['de_listed_date']) not in ('','nan','<NA>','NaT') else True)
+        # SSE build_day establishes membership from that day's instrument rows.
+        if code.startswith('6'):active &= pd.Index(calendar).isin(group['date'])
+        f['pool']=active
         pieces.append(f.reset_index(names='date'))
     return pd.concat(pieces,ignore_index=True)

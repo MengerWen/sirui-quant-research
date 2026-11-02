@@ -151,13 +151,17 @@ def calculate(raw,calendar,refroot,workers=16):
     global _RAW,_CALENDAR
     _RAW=lifecycle_grid(raw,calendar).set_index('code',drop=False);_CALENDAR=calendar
     codes=sorted(_RAW.code.unique());chunks=[list(c) for c in np.array_split(codes,min(len(codes),workers*4)) if len(c)]
-    cpu=0.;parts=[]
+    cpu=0.;parts=[];stock_started=time.perf_counter()
     with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as pool:
         for part,seconds in pool.map(worker,chunks):parts.append(part);cpu+=seconds
+    stock_wall=time.perf_counter()-stock_started
     f=pd.concat(parts,ignore_index=True)
     f=attach_industry(f,refroot)
     index=pd.read_parquet(refroot/'index-000300.parquet')
+    cross_started=time.perf_counter();cross_cpu=time.process_time()
     f,market=cross_stock_features(f,index)
+    f.attrs.update(stock_wall_seconds=stock_wall,cross_wall_seconds=time.perf_counter()-cross_started,
+        cross_cpu_seconds=time.process_time()-cross_cpu)
     return f.sort_values(['date','code']).reset_index(drop=True),market,cpu
 
 
@@ -189,8 +193,9 @@ def compute(args):
         stock_keys_sha256_by_market={name:{str(d):content_hash(sorted(g.code)) for d,g in f.loc[f.code.str.startswith(('0','3') if name=='szse' else ('6',))].groupby('date',sort=True)} for name in MARKETS},
         preregister_sha256=_sha256_file(REPO/'PLAN/factor_preregister_candidates_batch1_v1.yaml'),
         reference_manifest_sha256=_sha256_file(args.reference/'manifest.json'),input_manifest_sha256=_sha256_file(args.root/'inputs/manifest.json'),
-        universe_rule='formal inclusive listing/de-listing intervals; ST/new listing/suspension annotations, not exclusions',
+        universe_rule='formal inclusive listing/de-listing intervals; SSE requires same-day instrument membership; SZSE uses interval membership; ST/new listing/suspension annotations',
         stock_cpu_seconds=cpu,wall_seconds=time.perf_counter()-started)
+    manifest.update(f.attrs)
     durable_json(root/'manifest.json',manifest)
     missing={r['variant_id']:int(f[r['variant_id']].isna().sum()) for r in stockrecords}
     emit('computed',root=str(root),rows=len(f),columns=len(records),missing=missing,wall_seconds=manifest['wall_seconds'])

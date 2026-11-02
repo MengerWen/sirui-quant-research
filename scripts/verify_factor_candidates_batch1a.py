@@ -8,6 +8,7 @@ from functools import lru_cache
 from itertools import combinations
 import json
 import math
+import subprocess
 from pathlib import Path
 import sys
 import time
@@ -178,9 +179,16 @@ def verify_formal_pool(manifest,panel):
             assert actual==identity['stock_keys_sha256'][day],('formal SZSE pool',day,actual,identity['stock_keys_sha256'][day])
             checked.append(day)
     counts={name:int((panel.market.eq(name)&panel.date.between('2024-01-02','2026-06-30')).sum()) for name in ['szse','sse']}
+    source='research/factor-candidates/reviews/2026-11-02-batch1a-sse-pool.json'
+    frozen=json.loads(subprocess.check_output(['git','show','HEAD:'+source],cwd=runner.REPO,text=True))
+    sse_checked=0
+    for day,row in frozen['days'].items():
+        if day not in manifest['stock_keys_sha256_by_market']['sse']:continue
+        assert manifest['stock_keys_sha256_by_market']['sse'][day]==row['sha256'],('formal SSE pool',day)
+        sse_checked+=1
     if not manifest['pilot_month']:assert counts==dict(szse=1719612,sse=1370521),counts
     return dict(szse_formal_dates=len(checked),szse_formal_collection_sha256=collection['content_sha256'],
-                base_601_day_counts=counts,sse_rule='same ordinary-A-share and inclusive listing/de-listing rule; 601-day total checked')
+                base_601_day_counts=counts,sse_formal_dates=sse_checked,sse_source_manifest_sha256=frozen['source_manifest_sha256'])
 
 
 def audit_samples(args,manifest,panel,market):

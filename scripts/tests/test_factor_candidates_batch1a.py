@@ -53,6 +53,15 @@ def test_limit_streak_breaks_and_caps_and_unknowns_remain_missing():
     assert actual[11]==10 and actual[12]==0 and actual[14]==-2 and np.isnan(actual[15]) and actual[16]==-1
 
 
+def test_sse_daily_instrument_membership_matches_formal_reference():
+    f=bars(2);f['date']=['2024-01-02','2024-01-04'];f['code']='600001'
+    f['listed_date']='2024-01-02';f['de_listed_date']=''
+    days=['2024-01-02','2024-01-03','2024-01-04']
+    assert lifecycle_grid(f,days).pool.tolist()==[True,False,True]
+    f['code']='000001'
+    assert lifecycle_grid(f,days).pool.tolist()==[True,True,True]
+
+
 def test_comparable_multiday_return_uses_effective_daily_reference():
     f=bars();f.loc[97:99,'close']=[20.,10.,11.];f.loc[97:99,'prev_close']=[19.,10.,10.]
     expected=np.prod([20/19,10/10,11/10])-1
