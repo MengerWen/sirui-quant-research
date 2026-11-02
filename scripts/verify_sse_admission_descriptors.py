@@ -40,7 +40,8 @@ def verify(args):
             or preflight['content_sha256']!=production.content_hash({k:v for k,v in preflight.items() if k!='content_sha256'})):
         raise ValueError('描述符资格对照须绑定当前版本全新完整日生产')
     identity=pub.read_json(args.production_output/'factor-bank/run_identity.json')
-    store=ReceiptStore(args.production_output/'factor-bank',args.hot/'readback',identity,
+    hot=args.hot/'readback';hot.mkdir(parents=True,exist_ok=True)
+    store=ReceiptStore(args.production_output/'factor-bank',hot,identity,
         production.production_manifest(),publisher=pub)
     results=[]
     columns=[row['model_column'] for row in preflight['manifest']['features']]

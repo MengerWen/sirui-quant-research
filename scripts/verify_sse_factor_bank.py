@@ -64,7 +64,8 @@ def verify(args):
             or identity['runtime_sha256']!=production.RUNTIME_SHA
             or identity['scope_sha256']!=manifest['scope_sha256']):
         raise ValueError('沪市批次规范日历、股票池或参数不一致')
-    store=ReceiptStore(args.bank,args.hot/'bank',identity,manifest,publisher=pub)
+    hot=args.hot/'bank';hot.mkdir(parents=True,exist_ok=True)
+    store=ReceiptStore(args.bank,hot,identity,manifest,publisher=pub)
     rows=inventory(args,client('wenjie'),args.bank)
     coverage={day:dict(stock_days=len(preflight['members'][day]),
         stock_keys_sha256=content_hash(preflight['members'][day])) for day in days}

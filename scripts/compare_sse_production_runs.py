@@ -75,7 +75,8 @@ def main(argv=None):
                 or not complete['passed'] or complete['dates']!=preflight['dates']
                 or any(row['reused'] for row in complete['accepted'])):
             raise ValueError('对照必须绑定实际执行版本、完整日期和全新计算')
-        store=ReceiptStore(root/'factor-bank',args.hot/label,identity,manifest,publisher=pub)
+        hot=args.hot/label;hot.mkdir(parents=True,exist_ok=True)
+        store=ReceiptStore(root/'factor-bank',hot,identity,manifest,publisher=pub)
         static=preflight.get('resource_profile',preflight['resources'])
         code=(production.execution_business_code() if label=='candidate' else
             dict(scoring_sources_sha256=production.revision_scoring_sources_identity(preflight['revision']),
