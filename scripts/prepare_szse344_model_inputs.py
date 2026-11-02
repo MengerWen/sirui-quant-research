@@ -47,6 +47,8 @@ SOURCE_SPECS={
 }
 _collection=None
 _sources={}
+L1_ROOT=Path('/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r01/inputs')
+L1_MANIFEST_SHA='ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a'
 
 
 def emit(event,**values):
@@ -234,6 +236,76 @@ def inspect_reference_fields(workers):
     emit('reference_fields',inspections=rows)
 
 
+def l1_halt_flags(frame):
+    """只消费现有L1适配器的停牌标记，不消费它生成的复权价格。"""
+    from algobench.anchors.l1_fetch import build_adjusted_daily
+    bars=frame[['date','code','open','close','volume']].copy()
+    bars['order_book_id']=bars['code'].astype(str)+'.XSHE'
+    # 停牌标记与复权因子无关；同键单位因子不改变标记，也不读取无关价格来源。
+    factors=bars[['order_book_id','date']].assign(ex_cum_factor=1.)
+    result=build_adjusted_daily(bars,factors,anchor_date=str(bars['date'].max()))
+    return pd.Series(result['is_suspended'].to_numpy(bool),index=result['code'].str[:6])
+
+
+def halt_audit_day(task):
+    day,l1,feature=task
+    receipt=HOT/'receipts'/('halts-'+day+'.json')
+    if receipt.exists():
+        row=json.loads(receipt.read_text())
+        if (row['code_sha256']!=feature['code_sha256'] or row['l1_manifest_sha256']!=L1_MANIFEST_SHA
+                or sha256(row['artifact']['path'])!=row['artifact']['sha256']):
+            raise ContractError('已签收停牌核对材料改变')
+        return row
+    codes=pd.read_parquet(feature['artifacts']['features']['path'],columns=['code'])['code']
+    if logical_hash(codes.tolist())!=feature['code_sha256']:raise ContractError('特征股票键改变')
+    l1=l1.loc[l1['code'].isin(codes)].copy()
+    if l1['code'].duplicated().any() or set(l1['code'])!=set(codes):raise ContractError('L1没有完整覆盖本日因子池')
+    primary=l1_halt_flags(l1).reindex(codes)
+    known={c[:6] for c in source('full').json('universes/'+day+'.json') if c.endswith('.XSHE')}
+    check=source('full').json('checks/XSHE/'+day+'/summary.json')
+    anomalies=source('full').frame('checks/XSHE/'+day+'/anomalies.parquet')
+    if not check['passed'] or check['incomplete_codes'] or check['overfull_codes']:
+        raise ContractError('原分钟检查未通过完整日验收')
+    flags=pd.Series(dtype=bool) if anomalies.empty else anomalies.set_index('code')['is_suspended']
+    if not flags.isin([True,False]).all():raise ContractError('封存停牌检查含未知标记')
+    secondary=pd.Series([bool(flags.get(c,False)) if c in known else pd.NA for c in codes],index=codes,dtype='boolean')
+    comparison=pd.DataFrame(dict(date=day,code=codes.to_numpy(),halted_l1=primary.to_numpy(),
+        halted_sealed=secondary.to_numpy(),in_minute_universe=[c in known for c in codes]))
+    comparison['different']=comparison['halted_sealed'].isna() | comparison['halted_l1'].ne(comparison['halted_sealed'])
+    path=HOT/'halts'/(day+'.parquet');comparison.to_parquet(path,index=False,compression='zstd')
+    row=dict(date=day,rows=len(comparison),different=int(comparison['different'].sum()),
+        unknown=int(comparison['halted_sealed'].isna().sum()),l1_halted=int(primary.sum()),
+        code_sha256=feature['code_sha256'],l1_manifest_sha256=L1_MANIFEST_SHA,
+        artifact=publish_file(path,'halts/'+path.name),l1_source_month=day[:7],
+        check_source=source('full').record('checks/XSHE/'+day+'/summary.json'),
+        anomaly_source=source('full').record('checks/XSHE/'+day+'/anomalies.parquet'))
+    immutable_json(receipt,row)
+    return row
+
+
+def audit_halts(workers):
+    prepared=json.loads((HOT/'features.json').read_text());by_day={r['date']:r for r in prepared['days']}
+    publication=ObjectPublication.for_path(L1_ROOT)
+    manifest,digest=publication.read_json(L1_ROOT/'manifest.json',with_sha256=True)
+    if digest!=L1_MANIFEST_SHA or not manifest['complete']:raise ContractError('1a L1签收改变')
+    rows=[]
+    with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as pool:
+        for record in manifest['files']:
+            days=[d for d in prepared['dates'] if d.startswith(record['month'])]
+            if not days:continue
+            frame=read_frame(record)
+            tasks=[(d,frame.loc[frame.date.eq(d)].copy(),by_day[d]) for d in days]
+            for row in pool.map(halt_audit_day,tasks,chunksize=1):
+                rows.append(row);emit('halt_audit_day',date=row['date'],completed=len(rows),total=683,different=row['different'])
+    rows.sort(key=lambda r:r['date'])
+    report=dict(l1_manifest_sha256=digest,method='existing_l1_fetch.build_adjusted_daily.is_suspended',
+        comparison_source=source('full').identity,days=rows,rows=sum(r['rows'] for r in rows),
+        different=sum(r['different'] for r in rows),unknown=sum(r['unknown'] for r in rows),
+        passed=len(rows)==683 and not any(r['different'] for r in rows))
+    immutable_json(HOT/'halt-audit.json',report);publish_file(HOT/'halt-audit.json','halt-audit.json')
+    emit('halt_audit',passed=report['passed'],rows=report['rows'],different=report['different'],unknown=report['unknown'])
+
+
 def reproduce_day(item):
     day,scores=item;bars=source('prior').frame('stocks/'+day+'.parquet')
     prices=build_exit_prices(bars,codes=scores['code'],exits=('09:45','close'))
@@ -266,9 +338,21 @@ def reproduce(workers):
     emit('reproduction',passed=report['passed'],differences=len(differences))
 
 
+def remaining_sources(workers):
+    failures=[]
+    for name,run in (('reproduction',reproduce),('names',prepare_names),('halt-audit',audit_halts)):
+        try:run(workers)
+        except Exception as error:
+            failures.append(dict(phase=name,type=type(error).__name__,message=str(error)))
+            emit('source_phase_error',**failures[-1])
+    if failures:
+        immutable_json(CONTROL/('source-errors-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.json'),failures)
+        raise ContractError('来源工作项失败，其他独立项已继续；查看逐项错误')
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase',choices=('features','names','reproduce','inspect-reference'))
+    parser.add_argument('phase',choices=('features','names','reproduce','inspect-reference','halts-audit','remaining-sources'))
     parser.add_argument('--workers',type=int,default=16)
     parser.add_argument('--revision',required=True)
     args=parser.parse_args()
@@ -276,13 +360,14 @@ def main():
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
-    for name in ('reads','features','receipts','names'):(HOT/name).mkdir(parents=True,exist_ok=True)
+    for name in ('reads','features','receipts','names','halts'):(HOT/name).mkdir(parents=True,exist_ok=True)
     CONTROL.mkdir(parents=True,exist_ok=True)
     from benchmark_szse344 import coordination_lock
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
         admitted=capacity();emit('admitted',projected_bytes=admitted['projected_bytes'])
         {'features':prepare_features,'names':prepare_names,'reproduce':reproduce,
-            'inspect-reference':inspect_reference_fields}[args.phase](args.workers)
+            'inspect-reference':inspect_reference_fields,'halts-audit':audit_halts,
+            'remaining-sources':remaining_sources}[args.phase](args.workers)
 
 
 if __name__=='__main__':main()

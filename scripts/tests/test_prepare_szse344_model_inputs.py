@@ -71,3 +71,26 @@ def test_security_name_query_is_single_day_and_reuses_signed_result(tmp_path,mon
     assert prepare.security_names_day('2024-01-02')==row and len(calls)==1
     Path(row['artifact']['path']).write_bytes(b'changed')
     with pytest.raises(prepare.ContractError,match='不同'):prepare.security_names_day('2024-01-02')
+
+
+def test_halt_audit_detects_l1_difference_instead_of_accepting_proxy(tmp_path,monkeypatch):
+    for n in ('halts','receipts'):(tmp_path/n).mkdir()
+    monkeypatch.setattr(prepare,'HOT',tmp_path)
+    codes=['000001','000002','000003'];path=tmp_path/'keys.parquet'
+    pd.DataFrame({'code':codes}).to_parquet(path,index=False)
+    feature=dict(artifacts={'features':{'path':str(path)}},code_sha256=prepare.logical_hash(codes))
+    l1=pd.DataFrame(dict(date=['2024-01-02']*3,code=codes,open=[10.]*3,close=[10.]*3,volume=[100.,0.,np.nan]))
+    class Source:
+        def json(self,relative):
+            return dict(passed=True,incomplete_codes=0,overfull_codes=0) if relative.endswith('summary.json') else [c+'.XSHE' for c in codes]
+        def frame(self,relative):return pd.DataFrame(dict(code=['000002','000003'],bars=[0,0],is_suspended=[True,False]))
+        def record(self,relative):return dict(path=relative,sha256='sealed')
+    monkeypatch.setattr(prepare,'source',lambda name:Source())
+    monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),
+        sha256=prepare.sha256(path),bytes=path.stat().st_size,persistent_path='signed/'+relative))
+    result=prepare.halt_audit_day(('2024-01-02',l1,feature))
+    assert result['different']==1 and result['unknown']==0
+    assert prepare.halt_audit_day(('2024-01-02',l1,feature))==result
+    actual=pd.read_parquet(result['artifact']['path'])
+    assert actual['halted_l1'].tolist()==[False,True,True]
+    assert actual['different'].tolist()==[False,False,True]
