@@ -39,9 +39,6 @@ def test_timing_inputs_check_hash_and_keep_missing_returns(tmp_path):
     assert block.features.flags.f_contiguous and not block.features.flags.c_contiguous
     assert block.label_valid.tolist()==[True,False]
     assert np.isnan(block.raw_return[1])
-    contiguous=bench.Inputs(manifest,feature_order='C').block('2024-01-02')
-    assert contiguous.features.flags.c_contiguous
-    assert contiguous.features.tobytes()==block.features.tobytes()
     path.write_bytes(b'corrupt')
     with pytest.raises(bench.ContractError,match='字节'):
         bench.Inputs(manifest).block('2024-01-02')
@@ -68,31 +65,6 @@ def test_equivalence_checks_model_and_relative_prediction_error(tmp_path):
     assert not bench.compare_runs(first,run('tree',8,.1,tree='split_feature=3'))['passed']
 
 
-@pytest.mark.parametrize('tail',['top','bottom'])
-@pytest.mark.parametrize('q',[.01,.05,.1,.2,.999])
-def test_partition_preserves_rank_boundary_and_all_ties(tail,q):
-    rng=np.random.default_rng(43)
-    for score in (rng.normal(size=3001),rng.integers(-3,4,size=3001).astype(float),
-            np.zeros(3),np.array([-0.,0.,1.,-1.]),np.array([1.,np.inf,np.nan])):
-        a=bench.select_quantile_group(score,quantile=q,tail=tail)
-        for selector in (bench.partition_selector,bench.SortedSelector()):
-            b=selector(score,quantile=q,tail=tail)
-            np.testing.assert_array_equal(a.members,b.members)
-            assert (a.boundary_size,a.tie_inclusions)==(b.boundary_size,b.tie_inclusions)
-
-
-def test_sorted_selector_checks_reused_array_values():
-    selector=bench.SortedSelector()
-    score=np.arange(20,dtype=float)
-    selector(score,quantile=.1,tail='top')
-    score[:]=score[::-1]
-    for q in (.01,.05,.1,.2):
-        for tail in ('top','bottom'):
-            a=selector(score,quantile=q,tail=tail)
-            b=bench.select_quantile_group(score,quantile=q,tail=tail)
-            np.testing.assert_array_equal(a.members,b.members)
-
-
 def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
     block=bench.DayBlock(date(2024,1,2),np.zeros((3,1)),np.array([.1,.2,.3]),np.ones(3,bool),
         np.zeros(3,bool),np.zeros(3,bool),np.array(['000001','000002','000003']))
@@ -101,8 +73,6 @@ def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
     result=bench.selected_keys(candidate,scores,[block])
     assert result[0]['groups']['L:0.2']==bench.logical_hash(['000003'])
     assert result[0]['groups']['S:0.2']==bench.logical_hash(['000001'])
-    def all_members(*args,**kwargs):return bench.QuantileGroup(np.ones(3,bool),1,2)
-    assert bench.selected_keys(candidate,scores,[block],all_members)!=result
 
 
 @pytest.mark.parametrize('use_bins',[False,True])

@@ -23,7 +23,7 @@ from algobench.ml.contracts import ContractError, logical_hash
 from algobench.ml.open5m_330_candidates import build_formal_candidates
 from algobench.ml.open5m_330_runtime import DayBlock
 from algobench.ml.open5m_330_data import history_policy_from_method,training_dates_for_policy
-from algobench.ml.open5m_330_evaluation import select_quantile_group, QuantileGroup
+from algobench.ml.open5m_330_evaluation import select_quantile_group
 from algobench.ml.szse344_contract import load_contract, checkpoints, immutable_json
 from algobench.ml.szse344_data import preprocess_features
 from algobench.ml.szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
@@ -50,41 +50,6 @@ def coordination_lock(path):
         yield
     finally:
         if lock is not None:lock.close()
-
-
-def partition_selector(scores, *, quantile, tail):
-    """有限截面上只求门槛次序统计量，保留门槛全部并列。"""
-    score=np.asarray(scores,dtype=np.float64)
-    if score.ndim!=1 or not score.size or not 0<quantile<1 or tail not in ('top','bottom'):
-        raise ContractError('分位选择参数无效')
-    if not np.isfinite(score).all():
-        return select_quantile_group(score,quantile=quantile,tail=tail)
-    depth=math.ceil(quantile*score.size)
-    oriented=-score if tail=='top' else score
-    cutoff=np.partition(oriented,depth-1)[depth-1]
-    members=oriented<=cutoff
-    return QuantileGroup(members,depth,int(members.sum())-depth)
-
-
-class SortedSelector:
-    """同一截面复用排序；最多保留两条腿，并核对分数未变。"""
-    def __init__(self):
-        self.cache=[]
-
-    def __call__(self,scores,*,quantile,tail):
-        score=np.asarray(scores,dtype=np.float64)
-        if score.ndim!=1 or not score.size or not 0<quantile<1 or tail not in ('top','bottom'):
-            raise ContractError('分位选择参数无效')
-        if not np.isfinite(score).all():
-            return select_quantile_group(score,quantile=quantile,tail=tail)
-        previous=next((r for r in self.cache if r[0] is score and np.array_equal(r[1],score)),None)
-        if previous is None:
-            previous=(score,score.copy(),np.sort(score))
-            self.cache=[r for r in self.cache if r[0] is not score][-1:]+[previous]
-        depth=math.ceil(quantile*score.size)
-        cutoff=previous[2][-depth if tail=='top' else depth-1]
-        members=score>=cutoff if tail=='top' else score<=cutoff
-        return QuantileGroup(members,depth,int(members.sum())-depth)
 
 
 def digest(values):
@@ -183,13 +148,11 @@ def prepare(collection_path, atlas, prices, output):
 
 
 class Inputs:
-    def __init__(self,path,horizon='close',feature_order='native'):
+    def __init__(self,path,horizon='close'):
         self.doc=json.loads(Path(path).read_text())
         if self.doc['schema']!='szse344-benchmark-input-v1' or self.doc['purpose']!=PURPOSE:
             raise ContractError('不是测速输入')
         self.horizon=horizon
-        if feature_order not in ('native','C'):raise ContractError('未知特征内存布局')
-        self.feature_order=feature_order
         self.rows={r['date']:r for r in self.doc['days']}
         self.cache={}
 
@@ -207,7 +170,6 @@ class Inputs:
         with np.load(row['path']) as z:
             y=z[self.horizon]
             x=z['x']
-            if self.feature_order=='C':x=np.ascontiguousarray(x)
             # atlas无执行参考字段；所有实验均只用于成本和等价核对。
             return DayBlock(date.fromisoformat(key),x,y,np.isfinite(y),
                 np.zeros(len(y),bool),np.zeros(len(y),bool),z['codes'])
@@ -271,7 +233,7 @@ def create_dataset_cache(inputs_path,root,bin_threads,*,input_identity=None,temp
         temporary_root=Path(temporary_root).resolve() if temporary_root else Path(inputs_path).resolve().parents[1])
 
 
-def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selector='reference',dataset_cache=None,bin_threads=None):
+def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,dataset_cache=None,bin_threads=None):
     """单折成本诊断；停止指标与正式路径相同，OOF范围明确记录为本折。"""
     import pyarrow as pa
     pa.set_cpu_count(1)
@@ -280,10 +242,6 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
     from algobench.ml import szse344_evaluation as evaluation
-    if selector not in ('reference','partition','sorted'):
-        raise ContractError('未知测速选择器')
-    evaluation.select_quantile_group={'reference':select_quantile_group,'partition':partition_selector,
-        'sorted':SortedSelector()}[selector]
     data=Inputs(inputs_path)
     fold=contract.folds(data.doc['dates'])[case['fold']]
     c=case['candidate']
@@ -342,7 +300,7 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
                 finally:path.close()
         finally:
             if bins:bins.close()
-    result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,selector=selector,
+    result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,selector='reference',
         status=status,stop_scope='single_validation_fold',rounds=len(round_seconds),timing=dict(timing),
         curve=curve,model=metadata,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         train_days=len(train),train_rows=sum(b.size for b in train),validation_days=len(validation),
@@ -432,50 +390,14 @@ def topology(inputs,output,rounds=100):
     immutable_json(output/'summary.json',dict(purpose=PURPOSE,topologies=rows))
 
 
-def evaluation_probe(inputs_path,baseline,output):
-    """同一正式评价函数交错计时，读取实际模型预测并精确核对累计量。"""
-    from algobench.ml import szse344_evaluation as evaluation
-    contract=load_contract()
-    data=Inputs(inputs_path)
-    source=json.loads((baseline/'result.json').read_text())
-    c=source['case']['candidate']
-    fold=contract.folds(data.doc['dates'])[source['case']['fold']]
-    blocks=[data.block(d) for d in fold.validation_dates]
-    with np.load(baseline/'predictions.npz') as z:scores=[z[str(i)] for i in range(len(blocks))]
-    samples=defaultdict(list)
-    original=evaluation.select_quantile_group
-    reference=None
-    try:
-        for _ in range(10):
-            for name in ('reference','partition','sorted','sorted','partition','reference'):
-                selector={'reference':select_quantile_group,'partition':partition_selector,'sorted':SortedSelector()}[name]
-                evaluation.select_quantile_group=selector
-                start=time.perf_counter()
-                result=evaluate_checkpoint(c,scores,blocks)
-                elapsed=time.perf_counter()-start
-                if reference is None:reference=result
-                if json.dumps(result,sort_keys=True)!=json.dumps(reference,sort_keys=True):
-                    raise ContractError('评价累计量或日结果不等价')
-                if selected_keys(c,scores,blocks,selector)!=selected_keys(c,scores,blocks):
-                    raise ContractError('检查点入选股票集合不等价')
-                samples[name].append(elapsed)
-    finally:
-        evaluation.select_quantile_group=original
-    report=dict(purpose=PURPOSE,case=source['case'],inputs_sha256=sha256(inputs_path),
-        baseline_model_sha256=source['model_sha256'],samples=dict(samples),passed=True)
-    immutable_json(output,report)
-    print(json.dumps({k:float(np.median(v)) for k,v in samples.items()}),flush=True)
-
-
 def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fold_indices=(0,7,14),dataset_cache=None,bin_threads=None,
-                 feature_order='native',formal_horizon=None,temporary_root=None):
+                 formal_horizon=None,temporary_root=None):
     """使用正式共同检查点函数测量折初始化、缓存和训练调度。"""
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
     purpose=FORMAL_TRIAL_PURPOSE if formal_horizon else PURPOSE
     prepared=None
     if formal_horizon:
-        if feature_order!='native':raise ContractError('正式标签实测使用正式日块布局')
         if dataset_cache is not None and temporary_root is None:
             raise ContractError('正式标签分箱实测需要已登记热目录')
         from types import SimpleNamespace
@@ -483,7 +405,7 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
         prepared=PreparedInputs(contract,inputs_path,formal_horizon,cache_days=cache_days)
         data=SimpleNamespace(doc=prepared.document,load=prepared.load)
         case={**case,'horizon':formal_horizon}
-    else:data=Inputs(inputs_path) if feature_order=='native' else Inputs(inputs_path,feature_order=feature_order)
+    else:data=Inputs(inputs_path)
     folds=contract.folds(data.doc['dates'])
     if not fold_indices or len(set(fold_indices))!=len(fold_indices) or any(i<0 or i>=len(folds) for i in fold_indices):
         raise ContractError('实测折必须唯一且在正式折集合内')
@@ -544,7 +466,6 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
                 prediction_sha256=sha256(target/'predictions.npz')))
         report=dict(purpose=purpose,case=case,threads=threads,workers=workers,cache_days=cache_days,
             stop_scope='complete_development_oof' if tuple(fold_indices)==tuple(range(15)) else 'representative_folds',
-            feature_order=feature_order,
             folds=[f.fold_id for f in folds],inputs_sha256=sha256(inputs_path),
             counters=dict(counters),path_timings=[dict(t) for _,t,_ in paths],
             admitted_train_rows=[getattr(p,'training_rows',None) for p,_,_ in paths],
@@ -651,22 +572,21 @@ def execute(a):
     if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
     elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200),a.completed_root)
     elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
-    elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
     elif a.phase=='inventory':inventory(a.inputs,a.output)
     elif a.phase=='cohort':
         case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
         cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
             fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
-            feature_order=a.feature_order,formal_horizon=a.formal_horizon,temporary_root=a.temporary_root)
+            formal_horizon=a.formal_horizon,temporary_root=a.temporary_root)
     else:
         case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
-        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector,
+        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),
             dataset_cache=a.dataset_cache,bin_threads=a.bin_threads)
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('phase',choices=('prepare','suite','topology','case','evaluation-probe','cohort','inventory'))
+    p.add_argument('phase',choices=('prepare','suite','topology','case','cohort','inventory'))
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--inputs',type=Path)
     p.add_argument('--collection',type=Path)
@@ -683,13 +603,11 @@ def main():
     p.add_argument('--folds',default='0,7,14')
     p.add_argument('--dataset-cache',type=Path)
     p.add_argument('--bin-threads',type=int)
-    p.add_argument('--feature-order',choices=('native','C'),default='native')
     p.add_argument('--method-id')
     p.add_argument('--tree-id')
     p.add_argument('--formal-horizon',choices=('m10','morning','close'))
     p.add_argument('--temporary-root',type=Path)
     p.add_argument('--coordination-lock',type=Path)
-    p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
     if a.formal_horizon and a.phase!='cohort':p.error('正式标签容量实测只使用cohort入口')
     with coordination_lock(a.coordination_lock):
