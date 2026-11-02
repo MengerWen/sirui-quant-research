@@ -1,0 +1,13 @@
+{
+  "date": "2026-11-02T15:46:45.4688396+08:00",
+  "deleted_directories": 18,
+  "deleted_files": 7827,
+  "deleted_logical_bytes": 43564355,
+  "remaining_targets": 0,
+  "retained_files": 50,
+  "retained_bytes": 143654,
+  "free_before": 365386240000,
+  "free_after": 365435277312,
+  "physical_note": "整盘空余包含其他写入，不作为本任务独占净释放；逐路径缺失证明删除完成",
+  "retained": "测试日志、退出码、现场检查、监控脚本和成本元数据"
+}
