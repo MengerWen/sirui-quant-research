@@ -154,6 +154,7 @@ def main():
     parser.add_argument('--phase', choices=('matrix', 'evaluate'), required=True)
     parser.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     parser.add_argument('--limit-days', type=int)
+    parser.add_argument('--daily-only', action='store_true', help='qualify daily arrays without factor summaries')
     a = parser.parse_args()
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
@@ -189,7 +190,8 @@ def main():
         worker = matrix_day
     else:
         price = json.loads((a.prices / 'labels.json').read_text())
-        if not price['complete'] or price['contract'] != CONTRACT or price['dates'] != collection.dates:
+        if (price['contract'] != CONTRACT or not set(dates) <= set(price['dates'])
+                or not a.limit_days and (not price['complete'] or price['dates'] != collection.dates)):
             raise ValueError('price input incomplete or different')
         STATE.update(prices=a.prices, price_days={r['date']: r for r in price['days']},
             matrix_days=[json.loads((a.scratch / 'matrix-days' / f'{d}.json').read_text()) for d in dates])
@@ -206,6 +208,11 @@ def main():
     write(a.output / f'{a.phase}-days.json', rows)
     if a.phase == 'matrix':
         print('MATRIX_COMPLETE', sum(r['rows'] for r in rows), flush=True)
+        return
+    if a.daily_only:
+        write(a.output / 'daily-qualification.json', dict(dates=len(dates), workers=a.workers,
+            seconds=time.monotonic()-started, arrays=[(r['date'],r['arrays_sha256']) for r in rows],
+            independent_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS}))
         return
     if not a.limit_days and sum(r['rows'] for r in rows) != 1957362:
         raise ValueError('stock-day total differs')
