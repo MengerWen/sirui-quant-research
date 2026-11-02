@@ -1,0 +1,217 @@
+{
+  "at": "2026-11-02T09:51:34.800188+08:00",
+  "guard": {
+    "start_ts": "2026-10-31T04:43:12.264290Z",
+    "end_ts": "2026-10-31T16:48:52.525486Z",
+    "exit_code": 137,
+    "termination_reason": "memory_max_guard_cleanup",
+    "scope_memory_peak_bytes": 8589422592,
+    "resource_usage": {
+      "average_effective_cores": 0.06980182552104319,
+      "cpu_system_seconds": 609.119413,
+      "cpu_throttled_seconds": 0.100285,
+      "cpu_usage_seconds": 3038.97124,
+      "cpu_user_seconds": 2429.851828,
+      "io_read_bytes": 24576,
+      "io_read_operations": 157906,
+      "io_write_bytes": 9009581582,
+      "io_write_operations": 1563299,
+      "memory_current_end_bytes": 8321191936,
+      "memory_peak_bytes": 8589422592,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 43537.13126147166
+    },
+    "resource_evidence": {
+      "average_effective_cores": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_system_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_throttled_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_usage_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "cpu_user_seconds": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "io_read_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_read_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_bytes": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "io_write_operations": {
+        "source": "procfs_cgroup_processes",
+        "status": "observed"
+      },
+      "memory_current_end_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "memory_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "swap_peak_bytes": {
+        "source": "cgroup_v2",
+        "status": "observed"
+      },
+      "wall_seconds": {
+        "source": "guard_monotonic_clock",
+        "status": "observed"
+      }
+    },
+    "business_command_timing": null
+  },
+  "processes": [
+    {
+      "pid": 975860,
+      "cwd": "/home/wenjie",
+      "argv": [
+        "python3",
+        "-"
+      ],
+      "connections": [],
+      "cpu_seconds": 0.01
+    },
+    {
+      "pid": 4183780,
+      "cwd": "/home/wenjie/src/sirui-quant-research",
+      "argv": [
+        "python",
+        "scripts/run_guarded.py",
+        "--name",
+        "sse601-a-production-r07",
+        "--memory-max",
+        "100G",
+        "--cpu-quota",
+        "1600%",
+        "--manifest-out",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-production-r07-guard.txt",
+        "--log",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-production-r07.log",
+        "--watchdog-timeout",
+        "7200",
+        "--watchdog-cpu-progress",
+        "--watchdog-path",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--watchdog-path",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "--",
+        "python",
+        "scripts/run_sse_public340_factor_production.py",
+        "run",
+        "--formal-production",
+        "--batch",
+        "A",
+        "--date-file",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r07.json",
+        "--expected-revision",
+        "29f2edf9df501e431a01c1ec3874d72458730143",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--hot",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--attempt",
+        "A-r07"
+      ],
+      "connections": [],
+      "cpu_seconds": 117.91999999999999
+    },
+    {
+      "pid": 4184240,
+      "cwd": "/home/wenjie/src/sirui-quant-research",
+      "argv": [
+        "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "/home/wenjie/src/sirui-quant-research/scripts/_guard_sentinel.py",
+        "--exit-code-file",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse601-a-production-r07-39308e8f.scope-1ge9nez3/exit-code",
+        "--ready-file",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse601-a-production-r07-39308e8f.scope-1ge9nez3/ready",
+        "--start-file",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse601-a-production-r07-39308e8f.scope-1ge9nez3/start",
+        "--release-file",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse601-a-production-r07-39308e8f.scope-1ge9nez3/release",
+        "--command-timing-file",
+        "/home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse601-a-production-r07-39308e8f.scope-1ge9nez3/command-timing.json",
+        "--timeout",
+        "600",
+        "--guard-pid",
+        "4183780",
+        "--",
+        "python",
+        "scripts/run_sse_public340_factor_production.py",
+        "run",
+        "--formal-production",
+        "--batch",
+        "A",
+        "--date-file",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r07.json",
+        "--expected-revision",
+        "29f2edf9df501e431a01c1ec3874d72458730143",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--hot",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--attempt",
+        "A-r07"
+      ],
+      "connections": [],
+      "cpu_seconds": 0.02
+    },
+    {
+      "pid": 4185063,
+      "cwd": "/home/wenjie/src/sirui-quant-research",
+      "argv": [
+        "python",
+        "scripts/run_sse_public340_factor_production.py",
+        "run",
+        "--formal-production",
+        "--batch",
+        "A",
+        "--date-file",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-remaining-r07.json",
+        "--expected-revision",
+        "29f2edf9df501e431a01c1ec3874d72458730143",
+        "--control",
+        "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--hot",
+        "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A",
+        "--output",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A",
+        "--attempt",
+        "A-r07"
+      ],
+      "connections": [
+        {
+          "remote_ip": "127.0.0.1",
+          "remote_port": 9000
+        }
+      ],
+      "cpu_seconds": 5427.59
+    }
+  ],
+  "sdk_path": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/rqdatac",
+  "price_source": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/lib/python3.14/site-packages/rqdatac/hk_decorators.py",
+  "price_wrapped": "<function get_price at 0x79b4293e3ed0>",
+  "checkout_head": "538efdce868af635572949fb533bd0a5627463b3",
+  "interpreter": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python"
+}
