@@ -25,6 +25,7 @@ import yaml
 from algobench.anchors.l1_io import fetch_l1_day
 from algobench.anchors.rqdata_fetch import _atomic_write_parquet, _sha256_file
 from algobench.durable_control import durable_json
+from algobench.formal_model328_manifest import content_hash
 from algobench.factor_candidates_batch1a import stock_features,cross_stock_features,lifecycle_grid
 from snapshot.account_sql import account_sql_limit
 
@@ -183,6 +184,9 @@ def compute(args):
     files.append(write_frame(market.reset_index(drop=True),root/'market.parquet'))
     manifest=dict(complete=True,files=files,records=records,rows=len(f),calendar=calendar,
         cutoff=max(calendar),pilot_month=args.month,code_sha=args.revision,
+        calendar_sha256=content_hash(calendar),
+        stock_keys_sha256={str(d):content_hash(sorted(g.code)) for d,g in f.groupby('date',sort=True)},
+        stock_keys_sha256_by_market={name:{str(d):content_hash(sorted(g.code)) for d,g in f.loc[f.code.str.startswith(('0','3') if name=='szse' else ('6',))].groupby('date',sort=True)} for name in MARKETS},
         preregister_sha256=_sha256_file(REPO/'PLAN/factor_preregister_candidates_batch1_v1.yaml'),
         reference_manifest_sha256=_sha256_file(args.reference/'manifest.json'),input_manifest_sha256=_sha256_file(args.root/'inputs/manifest.json'),
         universe_rule='formal inclusive listing/de-listing intervals; ST/new listing/suspension annotations, not exclusions',

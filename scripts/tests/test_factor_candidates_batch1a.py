@@ -57,3 +57,14 @@ def test_comparable_multiday_return_uses_effective_daily_reference():
     f=bars();f.loc[97:99,'close']=[20.,10.,11.];f.loc[97:99,'prev_close']=[19.,10.,10.]
     expected=np.prod([20/19,10/10,11/10])-1
     assert np.isclose(stock_features(f).loc[100,'VAR-PREV-PATH-001-02'],expected)
+
+
+def test_independent_scalar_audit_covers_each_stock_formula_and_state_boundaries():
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+    from verify_factor_candidates_batch1a import scalar_oracle,RTOL,ATOL
+    f=bars();f.loc[84:86,'volume']=0;f.loc[92:95,'close']=15.
+    f.loc[70,'circulation_a']=np.nan
+    production=stock_features(f);oracle=scalar_oracle(f)
+    for day in [0,1,16,59,87,94,100,119]:
+        for column in production:
+            assert np.isclose(production.loc[day,column],oracle(column[4:],day),rtol=RTOL,atol=ATOL,equal_nan=True),(day,column)
