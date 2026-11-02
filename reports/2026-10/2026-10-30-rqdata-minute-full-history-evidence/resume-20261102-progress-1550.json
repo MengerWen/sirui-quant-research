@@ -1,0 +1,365 @@
+{
+  "monitor": {
+    "at": "2026-11-02T15:50:01.193983+08:00",
+    "segment": "11",
+    "processes": [
+      {
+        "pid": 53929,
+        "nice": 0,
+        "rss": 24940544,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 9.120000000000001,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 836198400,
+        "scope_peak_bytes": 1215950848,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 15564800,
+          "file": 796999680,
+          "shmem": 505430016,
+          "kernel": 22859776
+        },
+        "connections": []
+      },
+      {
+        "pid": 53938,
+        "nice": 0,
+        "rss": 18513920,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 1051271168,
+        "scope_peak_bytes": 1493925888,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 995676160,
+          "file": 35274752,
+          "shmem": 69632,
+          "kernel": 6819840
+        },
+        "connections": []
+      },
+      {
+        "pid": 53944,
+        "nice": 19,
+        "rss": 1083817984,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 514.89,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 1051271168,
+        "scope_peak_bytes": 1493925888,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 995676160,
+          "file": 35274752,
+          "shmem": 69632,
+          "kernel": 6819840
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "ESTABLISHED"
+          ]
+        ],
+        "open_data_files": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verified",
+      "at": "2026-11-02T14:23:09.518426+08:00",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "pid": 53944,
+      "verified_dates": 683,
+      "total_dates": 683,
+      "last_date": "2026-10-30",
+      "accepted_dates": 617,
+      "pending_dates": 66
+    },
+    "capacity": {
+      "task_bytes": 10328455156,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "stock_day",
+        "bytes": 9931560,
+        "at": "2026-11-02T15:48:18.619019+08:00",
+        "date": "2026-10-15",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2906,
+        "rows": 696000
+      },
+      {
+        "event": "stock_day",
+        "bytes": 8371631,
+        "at": "2026-11-02T15:48:49.792166+08:00",
+        "date": "2026-10-15",
+        "market": "XSHG",
+        "passed": true,
+        "expected_codes": 2320,
+        "rows": 555600
+      },
+      {
+        "event": "market_day",
+        "at": "2026-11-02T15:49:04.911507+08:00",
+        "date": "2026-10-15",
+        "passed": true
+      },
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T15:49:05.250749+08:00",
+        "date": "2026-10-15",
+        "rss_bytes": 927649792,
+        "cgroup_current_bytes": 881295360,
+        "cgroup_stat": {
+          "anon": 839507968,
+          "file": 25288704,
+          "shmem": 69632,
+          "kernel": 6524928,
+          "slab": 4085160
+        }
+      },
+      {
+        "event": "stock_day",
+        "bytes": 9934948,
+        "at": "2026-11-02T15:49:56.620587+08:00",
+        "date": "2026-10-16",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2906,
+        "rows": 696000
+      }
+    ],
+    "log_tail": [],
+    "stopped_markets": [],
+    "sse_progress": {
+      "accepted_count": 189,
+      "last_date": "2026-03-23",
+      "updated_epoch": 1793604550.8512938
+    },
+    "sse_processes": [],
+    "other_sse_processes": [
+      {
+        "pid": 960968,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963191,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963194,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963199,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963216,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963237,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963254,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963291,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963292,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963293,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963294,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963295,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963296,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      },
+      {
+        "pid": 963303,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse-opt-baseline-run-r01-bac5b323.scope"
+      }
+    ]
+  },
+  "sse_guard_exit": {
+    "page_complete": true,
+    "guards": [
+      {
+        "key": "outputs/sirui/algobench/reports/guard/sse601-a-production-r07_20261101T162048Z_43fbc4184a504fcfa76ace1d00f5f973.json",
+        "exit_code": 4,
+        "termination_reason": "guard_infrastructure_error",
+        "start_ts": "2026-11-01T16:20:48.438242Z",
+        "end_ts": "2026-11-02T07:33:55.337199Z",
+        "git_revision": "29f2edf9df501e431a01c1ec3874d72458730143",
+        "scope_unit": null,
+        "resource_usage": {
+          "average_effective_cores": null,
+          "cpu_system_seconds": null,
+          "cpu_throttled_seconds": null,
+          "cpu_usage_seconds": null,
+          "cpu_user_seconds": null,
+          "io_read_bytes": null,
+          "io_read_operations": null,
+          "io_write_bytes": null,
+          "io_write_operations": null,
+          "memory_current_end_bytes": null,
+          "memory_peak_bytes": null,
+          "swap_peak_bytes": null,
+          "wall_seconds": null
+        },
+        "scope": {
+          "events_delta": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "events_end": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          },
+          "events_source": "memory.events",
+          "events_start": {
+            "high": 0,
+            "low": 0,
+            "max": 0,
+            "oom": 0,
+            "oom_kill": 0
+          }
+        },
+        "watchdog": {
+          "check_interval_seconds": 60.0,
+          "enabled": true,
+          "idle_seconds": 0.0,
+          "last_progress_source": null,
+          "last_progress_ts": null,
+          "paths": [
+            "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A",
+            "/tmp/wenjie-sse-factor-production-20261101-01a192e5/A"
+          ],
+          "termination_reason": null,
+          "timeout_seconds": 7200.0,
+          "trigger_ts": null,
+          "triggered": false
+        }
+      }
+    ]
+  },
+  "sse_state": {
+    "complete.json": {
+      "keys": [
+        "passed",
+        "dates",
+        "accepted",
+        "gaps",
+        "expected_dates",
+        "measurement",
+        "revision",
+        "formal_601_started"
+      ],
+      "values": {
+        "passed": true,
+        "revision": "293be7f8d177ab164fcff306a15c3ab111b41e81",
+        "formal_601_started": true
+      },
+      "count_fields": {
+        "dates": 1,
+        "accepted": 1,
+        "gaps": 0,
+        "expected_dates": 564,
+        "measurement": 4
+      }
+    },
+    "pipeline.json": {
+      "keys": [
+        "dispatched",
+        "delivered",
+        "unsigned",
+        "compute"
+      ],
+      "values": {},
+      "count_fields": {
+        "dispatched": 11,
+        "delivered": 9,
+        "unsigned": 2,
+        "compute": 9
+      }
+    },
+    "progress.json": {
+      "keys": [
+        "batch",
+        "accepted_dates",
+        "gaps",
+        "attempt",
+        "scope",
+        "updated_epoch",
+        "next_step"
+      ],
+      "values": {
+        "batch": "A",
+        "attempt": "A-r07",
+        "updated_epoch": 1793604550.8512938,
+        "next_step": "continue_remaining_dates"
+      },
+      "count_fields": {
+        "accepted_dates": 189,
+        "gaps": 0,
+        "scope": 6
+      }
+    }
+  },
+  "detail_read_receipt": {
+    "stdout": "",
+    "stderr": "",
+    "exit_code": 0
+  }
+}
