@@ -58,18 +58,19 @@ availability:
   - T日及此前历史停复牌状态
   - 统一研究截止：事件时刻早于09:35:00；分钟线最晚用标为09:35的已完成线，同族股票/指数/期货共用终点，标为09:36的线不进特征；到达和计算延迟留到实盘阶段统一处理。
 data:
-- source: RQData is_suspended，仅用于截至T−1完整日；附件只核单日样本
+- source: RQData is_suspended：2023-07-01至2026-10-30逐日全天停牌状态，特征仅用截至T−1
   fields:
   - 全天停牌标志
   - date
   frequency: 1d
-  history_from: 逐股票上市以来可验证区间；全历史未签收
+  history_from: 2023-07-01至2026-10-30；观察起点前未知保留未知
   coverage: stock
   point_in_time: true
-  status: to_check
+  status: verified
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+    第8轮签收5328只1a池股票、807个交易日内4144565个存续股票日，21分片无缺失布尔/重复键；原始定义为全天停牌，盘中临时停牌不计（沪4.2.4/4.2.7、深4.3.4/4.3.5）。10个既有真实停牌样本全部一致。wenjie封存、wangly导入标记已核，来源与SHA见reviews/2026-11-02-round8-checks.json。
 - source: 现有股票池在09:35前已核交易状态/当时可知生效通知；如无可得性证据则当日复牌字段不生产
   fields:
   - 当时可交易状态
@@ -83,6 +84,7 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+    本轮用户授权离线计算：T日全天停牌只作不给值掩码，特征历史截至T−1；这不签收09:35实盘可交易状态/到达时刻，相关实盘口径仍待核，不以缺成交替代。
 - source: 公司/RQData交易状态
   fields:
   - suspended
@@ -95,6 +97,7 @@ data:
   note: |-
     依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
     本族核对：is_suspended仅判断全天停牌，原单样本不代表T日09:35状态；只可用截至T−1完整日，T日复牌须生效通知或当时已核交易状态。
+    本轮用户授权离线计算：T日全天停牌只作不给值掩码，特征历史截至T−1；这不签收09:35实盘可交易状态/到达时刻，相关实盘口径仍待核，不以缺成交替代。
 computed_forms:
 - raw
 - other
@@ -106,6 +109,7 @@ computed_forms_note: |-
   第6轮1c登记4个变体；cs_rank不单列，不机械展开变换，change_vs_prev_day仅保留原逻辑写出的逐日比较。具体定义、数据就绪范围和待定参数见2026-11-02-round6-batch1c-variants.md；有待定参数的变体交审后才能生产。
   第6轮审核后的有效1c变体为01、02、03、04；其余保留ID与dropped_reason，不进入预注册或计算。
   规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
+  第8轮按用户已确认PLAN生产01–04离线控制列。T日全天停牌股票日数值为null、类别为缺失；T日标志仅用于资格掩码，不进入历史数值。观察起点前未知不填0，未观察到复牌事件的时长/日龄保留null；原生类别区分无历史停牌、有历史停牌、未知、缺失。已完成4×10独立复算、T字段扰动、原池SHA和同族相关核对；不进模型。
 overlap:
   nearest_existing: f47_voljump_c；f81_algo_recent_jump；f94_algo_detected_jump_path_share
   nearest_family: FAM-GAP-STATE-001；none
@@ -157,7 +161,13 @@ review:
   verdict: pass
   comments: 按第3节保留/删除1c变体，写入已确认参数；引用docs/trading-rules.md对应条款；原报告逐字引用保留。状态保持reviewed。
   commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
-status: reviewed
+- round: 7
+  reviewer: Claude
+  date: '2026-11-02'
+  verdict: pass
+  commit: 6bbc82033fd0901a8e00ba7022b805ffa474e477
+  comments: 第8轮C离线验收通过，01–04共3928502股票日，T日全天停牌8873个不给值；停牌序列完整签收、10个真实样本一致，逐列10样本独立复算和未来信息检查通过。用户允许的T日标志仅作资格掩码，不声称09:35可知；实盘状态仍待核。族改为computed，冻结预注册和r01保持。
+status: computed
 variants:
 - variant_id: VAR-REGIME-REOPEN-001-01
   family_id: FAM-REGIME-REOPEN-001
@@ -200,3 +210,5 @@ variants:
   computed_form: raw
   basis: 报告b FAM-REGIME-RESUME-003 observation：T日是否首个复牌日，另保留复牌后第2至第5个交易日状态。；第6轮PLAN C和第3轮审核2.1通用规则。
 preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-02-batch1c-reopen-acceptance.md

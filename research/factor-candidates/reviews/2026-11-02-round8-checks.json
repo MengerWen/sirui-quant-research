@@ -461,5 +461,544 @@
         "triggered": false
       }
     }
+  },
+  "C": {
+    "status": "verified",
+    "probe": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/suspension-probe.json",
+      "sha256": "6d39d0b4694d30b639a630292f65f31f0985c4861024639624d56b051829d480",
+      "bytes": 3419,
+      "value": {
+        "status": "checked",
+        "account": "wangly",
+        "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+        "at": "2026-11-02T18:41:44.756812+08:00",
+        "known_suspended_sample": "000711/2025-09-05",
+        "tables": [
+          {
+            "table": "instrument_daily",
+            "date": "2025-09-05",
+            "code": "000711",
+            "columns": [
+              "date",
+              "order_book_id",
+              "code",
+              "name",
+              "abbrev_name",
+              "exchange",
+              "status",
+              "board_type",
+              "special_type",
+              "sector_name",
+              "sector_code",
+              "industry_name",
+              "industry_code",
+              "listed_date",
+              "de_listed_date",
+              "issue_price"
+            ],
+            "rows": [
+              {
+                "date": "2025-09-05",
+                "order_book_id": "000711.XSHE",
+                "code": "000711",
+                "name": null,
+                "abbrev_name": null,
+                "exchange": "XSHE",
+                "status": "Active",
+                "board_type": "MainBoard",
+                "special_type": "ST",
+                "sector_name": null,
+                "sector_code": "Industrials",
+                "industry_name": "废弃资源综合利用业",
+                "industry_code": "C42",
+                "listed_date": "1997-04-11",
+                "de_listed_date": null,
+                "issue_price": "4.09"
+              }
+            ],
+            "suspension_candidates": [],
+            "telemetry": [
+              {
+                "table": "instrument_daily",
+                "date": "2025-09-05",
+                "lower": "000711",
+                "upper": "000711",
+                "exchange": "XSHE",
+                "sql_sha256": "6f8292ac217f3acc4e4463538d42c896ddaa1cfbe396cf38d76b42de2d721d52",
+                "query_count": 1,
+                "drain_seconds": 0.01719977706670761,
+                "parse_seconds": 0.006037184968590736,
+                "retained_rows": 1,
+                "status": "complete",
+                "bytes_read": 307,
+                "read_rows": 2,
+                "seconds": 0.02428531087934971
+              }
+            ]
+          },
+          {
+            "table": "daily_bar",
+            "date": "2025-09-05",
+            "code": "000711",
+            "columns": [
+              "date",
+              "order_book_id",
+              "code",
+              "exchange",
+              "prev_close",
+              "open",
+              "high",
+              "low",
+              "close",
+              "limit_up",
+              "limit_down",
+              "volume",
+              "total_turnover",
+              "num_trades"
+            ],
+            "rows": [
+              {
+                "date": "2025-09-05",
+                "order_book_id": "000711.XSHE",
+                "code": "000711",
+                "exchange": "XSHE",
+                "prev_close": "1.85",
+                "open": "1.85",
+                "high": "1.85",
+                "low": "1.85",
+                "close": "1.85",
+                "limit_up": "1.94",
+                "limit_down": "1.76",
+                "volume": "0",
+                "total_turnover": "0",
+                "num_trades": "0"
+              }
+            ],
+            "suspension_candidates": [],
+            "telemetry": [
+              {
+                "table": "daily_bar",
+                "date": "2025-09-05",
+                "lower": "000711",
+                "upper": "000711",
+                "exchange": "XSHE",
+                "sql_sha256": "b1fa99fc914f27056fc0c7dde6ecd936e8e87f84f4e123cd2d92f4a3b9cd0ae8",
+                "query_count": 1,
+                "drain_seconds": 0.014580672606825829,
+                "parse_seconds": 0.003134479746222496,
+                "retained_rows": 1,
+                "status": "complete",
+                "bytes_read": 193,
+                "read_rows": 2,
+                "seconds": 0.018437040969729424
+              }
+            ]
+          }
+        ],
+        "explicit_suspension_field_found": false
+      }
+    },
+    "source": {
+      "provider": "RQData is_suspended",
+      "range": [
+        "2023-07-01",
+        "2026-10-30"
+      ],
+      "trading_days": 807,
+      "codes": 5328,
+      "rows": 4144565,
+      "suspended_rows": 8964,
+      "files": 21,
+      "payload_bytes": 1775393,
+      "manifest_sha256": "7e9e0a60a8643ac8d84010d18ae5154446edaf732d1dfc7b0ffec8bfa8a738c4",
+      "transfer_contract_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce",
+      "coverage_complete": true,
+      "signed_historical_samples": [
+        {
+          "code": "000711",
+          "date": "2025-09-05",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000656",
+          "date": "2025-09-11",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000697",
+          "date": "2025-09-24",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000698",
+          "date": "2025-10-09",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000593",
+          "date": "2025-10-27",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000407",
+          "date": "2025-10-28",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000593",
+          "date": "2025-10-28",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000407",
+          "date": "2025-10-29",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000407",
+          "date": "2025-10-30",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        },
+        {
+          "code": "000407",
+          "date": "2025-10-31",
+          "expected": true,
+          "actual": true,
+          "passed": true
+        }
+      ]
+    },
+    "volume_comparison": {
+      "raw_rows": 3928365,
+      "state_rows": 4144565,
+      "missing_volume": 216200,
+      "suspended_zero": 8873,
+      "suspended_positive": 0,
+      "not_suspended_zero": 0,
+      "not_suspended_positive": 3919492,
+      "zero_not_suspended_samples": []
+    },
+    "scope_transfer": {
+      "relative_run": "factor-candidates-reference/fc-round8-scope-20261102-r01",
+      "source": {
+        "directory_count": 0,
+        "file_count": 1,
+        "git_revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+        "manifest_sha256": "83d05e435f8150df82908924bd49dab8c7547793f7404d65aded79f286640ef1",
+        "producer": "wangly",
+        "producer_host": "dataserver-2",
+        "run_id": "fc-round8-scope-20261102-r01",
+        "run_root": "/home/wangly/hdd-store/outputs/sirui/published/factor-candidates-reference/fc-round8-scope-20261102-r01",
+        "status": "verified",
+        "total_bytes": 543539
+      },
+      "status": "transferred_and_verified",
+      "stream": {
+        "end_to_end_mib_per_second": 0.141,
+        "end_to_end_transfer_seconds": 3.742359,
+        "status": "served",
+        "stream_bytes": 552960,
+        "stream_mib_per_second": 0.74,
+        "stream_wall_seconds": 0.712443
+      },
+      "target": {
+        "directory_count": 0,
+        "file_count": 1,
+        "git_revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+        "manifest_sha256": "83d05e435f8150df82908924bd49dab8c7547793f7404d65aded79f286640ef1",
+        "producer": "wangly",
+        "producer_host": "dataserver-2",
+        "run_id": "fc-round8-scope-20261102-r01",
+        "run_root": "/home/wenjie/hdd-store/outputs/sirui/imported/wangly/factor-candidates-reference/fc-round8-scope-20261102-r01",
+        "status": "verified",
+        "target_marker": "/home/wenjie/hdd-store/outputs/sirui/imported/wangly/factor-candidates-reference/fc-round8-scope-20261102-r01/_IMPORT_VERIFIED",
+        "total_bytes": 543539
+      }
+    },
+    "suspension_transfer": {
+      "relative_run": "factor-candidates-reference/fc-round8-suspensions-20261102-r01",
+      "source": {
+        "directory_count": 1,
+        "file_count": 23,
+        "git_revision": "a45084c9570249516143a022d6d60ea593037ea9",
+        "manifest_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "fc-round8-suspensions-20261102-r01",
+        "run_root": "/home/wenjie/hdd-store/outputs/sirui/published/factor-candidates-reference/fc-round8-suspensions-20261102-r01",
+        "status": "verified",
+        "total_bytes": 1775393
+      },
+      "status": "transferred_and_verified",
+      "stream": {
+        "end_to_end_mib_per_second": 0.071,
+        "end_to_end_transfer_seconds": 24.064425,
+        "status": "served",
+        "stream_bytes": 1802240,
+        "stream_mib_per_second": 0.488,
+        "stream_wall_seconds": 3.519267
+      },
+      "target": {
+        "directory_count": 1,
+        "file_count": 23,
+        "git_revision": "a45084c9570249516143a022d6d60ea593037ea9",
+        "manifest_sha256": "5cc33102f65eb25eaa67228b1228656a02f020c2640d6aeae98be21d8557cfce",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "fc-round8-suspensions-20261102-r01",
+        "run_root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01",
+        "status": "verified",
+        "target_marker": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01/_IMPORT_VERIFIED",
+        "total_bytes": 1775393
+      }
+    },
+    "reopen_acceptance": "2026-11-02-batch1c-reopen-acceptance.json",
+    "native_control_readback": {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-20261102-r02/acceptance.json",
+      "sha256": "b443e1ac5bfa2e52a41a038d408ef4443d956a693471e1490e5ca6ec383600b8"
+    },
+    "input_semantics": "whole-day only; T-1 history; T whole-day flag only masks outputs under user-approved offline contract"
+  },
+  "execution_runs": [
+    {
+      "account": "wangly",
+      "stage": "B RULESET-06",
+      "start": "2026-11-02 18:41:12.213+08:00",
+      "end": "2026-11-02 18:41:27.297+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.021442449075894,
+        "cpu_system_seconds": 6.228381,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 14.110451,
+        "cpu_user_seconds": 7.882069,
+        "io_read_bytes": 221184,
+        "io_read_operations": 6202,
+        "io_write_bytes": 4015926,
+        "io_write_operations": 2837,
+        "memory_current_end_bytes": 133775360,
+        "memory_peak_bytes": 1668956160,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 13.814239865168929
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/control/algobench/reports/guard/fc-r8-ruleset06-r02_20261102T104112Z_d5b480063b734c4db6cfc509e2e75be7.json",
+        "sha256": "7a89b9fe7cf0af97bfa127f9f1761228ae4a08190f6b59e971218d53db14550d"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C 范围导出",
+      "start": "2026-11-02 18:52:10.971+08:00",
+      "end": "2026-11-02 18:52:56.483+08:00",
+      "revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.28399326612462245,
+        "cpu_system_seconds": 10.14726,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 12.635278,
+        "cpu_user_seconds": 2.488019,
+        "io_read_bytes": 688128,
+        "io_read_operations": 6086,
+        "io_write_bytes": 1088186,
+        "io_write_operations": 13,
+        "memory_current_end_bytes": 259706880,
+        "memory_peak_bytes": 1758343168,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 44.49147042259574
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-scope-r01_20261102T105210Z_b9689d943371409cba96ff9d002a189b.json",
+        "sha256": "0679f96a8176deb48a88ce546d626173aaf3c85e5d355036385344e737f81acb"
+      }
+    },
+    {
+      "account": "wenjie",
+      "stage": "C 停牌取数r01",
+      "start": "2026-11-02 18:54:13.478+08:00",
+      "end": "2026-11-02 18:55:19.168+08:00",
+      "revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.30687204674062823,
+        "cpu_system_seconds": 7.689587,
+        "cpu_throttled_seconds": 0.001306,
+        "cpu_usage_seconds": 19.372731,
+        "cpu_user_seconds": 11.683143,
+        "io_read_bytes": 5775360,
+        "io_read_operations": 647756,
+        "io_write_bytes": 14426892,
+        "io_write_operations": 3793,
+        "memory_current_end_bytes": 23314432,
+        "memory_peak_bytes": 496656384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 63.12966986000538
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-suspensions-20261102-r01/control/algobench/reports/guard/fc-r8-rq-suspensions-r01_20261102T105413Z_5a19368aa30b4f3aabcca2393640ecb1.json",
+        "sha256": "43749153573ce6dd7a441605993599526c31a658ace531abfd755f6b84ab36f5"
+      }
+    },
+    {
+      "account": "wenjie",
+      "stage": "C 停牌取数r02",
+      "start": "2026-11-02 18:57:54.142+08:00",
+      "end": "2026-11-02 18:59:06.636+08:00",
+      "revision": "a45084c9570249516143a022d6d60ea593037ea9",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.2696774206494729,
+        "cpu_system_seconds": 3.821985,
+        "cpu_throttled_seconds": 0.281421,
+        "cpu_usage_seconds": 19.106524,
+        "cpu_user_seconds": 15.284539,
+        "io_read_bytes": 6553600,
+        "io_read_operations": 884328,
+        "io_write_bytes": 26713996,
+        "io_write_operations": 3773,
+        "memory_current_end_bytes": 31715328,
+        "memory_peak_bytes": 1335283712,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 70.84955037757754
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-suspensions-20261102-r01/control/algobench/reports/guard/fc-r8-rq-suspensions-r02_20261102T105754Z_660525634c8e45b092a99e3a45ca20a1.json",
+        "sha256": "267f68f3167b163ba302dca43cde588932584b81864a090e3eac9bf97db047d9"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C REOPEN",
+      "start": "2026-11-02 19:01:38.204+08:00",
+      "end": "2026-11-02 19:05:08.784+08:00",
+      "revision": "a45084c9570249516143a022d6d60ea593037ea9",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.2993694270211654,
+        "cpu_system_seconds": 32.129947,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 62.456298,
+        "cpu_user_seconds": 30.326352,
+        "io_read_bytes": 933888,
+        "io_read_operations": 13440,
+        "io_write_bytes": 6959206,
+        "io_write_operations": 5713,
+        "memory_current_end_bytes": 250867712,
+        "memory_peak_bytes": 3934334976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 208.62617342546582
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-20261102-r02/control/algobench/reports/guard/fc-r8-reopen-r02_20261102T110138Z_12c3b97a89e84c32b93e9c780835e16c.json",
+        "sha256": "8ef7b363714185db9e6daf40079a783c804704d8e2ec782937c69ad073029476"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C Doris字段检查",
+      "start": "2026-11-02 18:41:43.048+08:00",
+      "end": "2026-11-02 18:41:46.932+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.1326830655092376,
+        "cpu_system_seconds": 0.056353,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.356417,
+        "cpu_user_seconds": 0.300065,
+        "io_read_bytes": 90112,
+        "io_read_operations": 2859,
+        "io_write_bytes": 6838,
+        "io_write_operations": 50,
+        "memory_current_end_bytes": 11223040,
+        "memory_peak_bytes": 93069312,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.686228258535266
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-suspension-probe-r01_20261102T104143Z_7ab448ddee1a4be795e76f59aa719971.json",
+        "sha256": "3fc0ec66519284a15fe21cbcf62e6a117a0eeb44622d6c44edeedbe40cf56454"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "D 两次逐笔",
+      "start": "2026-11-02 18:42:06.496+08:00",
+      "end": "2026-11-02 18:42:10.034+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.14608291092242992,
+        "cpu_system_seconds": 0.053965,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.408769,
+        "cpu_user_seconds": 0.354803,
+        "io_read_bytes": 90112,
+        "io_read_operations": 3007,
+        "io_write_bytes": 10626,
+        "io_write_operations": 86,
+        "memory_current_end_bytes": 12484608,
+        "memory_peak_bytes": 96522240,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.7981986217200756
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-postclose-r01_20261102T104206Z_ce7ef143777942a79a71eb687f2b5330.json",
+        "sha256": "e157b8f3af2fd63c4306325188dcc035478415c5c140487d6d9860da8c04edf6"
+      }
+    }
+  ],
+  "capacity": {
+    "wangly": {
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history-evidence/K5-final-capacity-20261102.json",
+      "source_sha256": "7288c9150580a5e73fc9dd23fba35a62d40f508931facea2b7d265d09c7f5b25",
+      "verified_peak_including_other_tasks": 482203950531,
+      "round8_additional_envelope": 671088640,
+      "conservative_peak": 482875039171,
+      "quota": 500000000000,
+      "current_native_summary": 289819207187,
+      "summary_is_not_a_live_watermark": true,
+      "live_precheck": "Disk quotas for user wangly (uid 1007): \r\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\r\n      /dev/sdi2 5792840  10000000 10000000           68717       0       0        \r\n  UNIT       LOAD   ACTIVE SUB     DESCRIPTION\r\n  init.scope loaded active running System and Service Manager\r\n\r\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\r\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\r\n        SUB    → The low-level unit activation state, values depend on unit type.\r\n\r\n1 loaded units listed.\r\n{\"size\": 289819207187, \"quota\": 500000000000}\r\n"
+    },
+    "wenjie": {
+      "live_precheck": "PEERS []\r\n/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/capacity-latest.json {\"at\": \"2026-11-02T16:03:34.224598+08:00\", \"baseline_bytes\": 351376637392, \"task_bytes\": 10520195213, \"output_budget_bytes\": 16000000000, \"other_pending_bytes\": 200067108864, \"failure_reserve_bytes\": 64000000000, \"projected_peak_bytes\": 631443746256, \"quota_bytes\": 644245094400, \"passed\": true}\r\n/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08/storage-capacity.json {\"persistent_bytes\": 20467117613, \"hot_bytes\": 352748854}\r\n/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08/preflight.json {\"storage\": {\"account_bytes\": 218848659186, \"conservative_peak_bytes\": 604595501815, \"quota\": 644245094400, \"campaign_capacity\": {\"baseline\": {\"schema_version\": \"sse-factor-capacity-baseline-v1\", \"account\": \"wenjie\", \"root\": \"/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5\", \"quota_bytes\": 644245094400, \"runtime_sha256\": \"36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9\", \"baseline_account_bytes\": 350198229072, \"baseline_observed_epoch\": 1793466072.696265, \"baseline_source\": \"initial native accountinfo response in this chat before the first campaign object publication\", \"other_active_tasks_observed\": 0, \"additional_account_reserve_bytes\": 110000000000, \"migration_peak_bytes\": 8589934592, \"fault_reserve_bytes\": 64000000000, \"units\": \"bytes\", \"content_sha256\": \"48509a9751ff5287615a8440398e4b781e7939b2645bb9db13cd8562381f1877\"}, \"retained_bytes\": 19723712232, \"reusable_signed_artifact_bytes\": 7916374081, \"remaining_envelope_bytes\": 52083625919, \"conservative_peak_bytes\": 604595501815, \"objects\": 28309, \"admitted\": true}, \"system\": {\"raw\": \"Disk quotas for user wenjie (uid 1005): \\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\\n      /dev/sdi2 6671800  10000000 10000000          132003       0       0        \\n\", \"available_bytes\": 3408076800}, \"retained_limit\": 60000000000, \"hot_limit\": 8589934592}}\r\nMemoryCurrent=5743050752\r\nCPUQuotaPerSecUSec=16s\r\nMemoryMax=107374182400\r\n",
+      "existing_rq_peak": 631443746256,
+      "additional_envelope": 201326592,
+      "peak": 631645072848,
+      "quota": 644245094400,
+      "sse_preflight_peak": 604595501815,
+      "sse_retained_at_preflight": 19723712232,
+      "sse_retained_now": 20467117613,
+      "peak_sse_conservative": 605540233788
+    },
+    "account_hard_caps": {
+      "cpu": "16 cores",
+      "memory_bytes": 137438953472
+    },
+    "checkouts": {
+      "wangly": 773312587,
+      "wenjie": 428677616
+    }
   }
 }

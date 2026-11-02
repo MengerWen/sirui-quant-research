@@ -509,7 +509,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-REGIME-LISTINGAGE-001 | 上市阶段与可用交易历史 | A | computed | control | stock | C0 |
-| FAM-REGIME-REOPEN-001 | 停牌后价格发现重启状态 | A | reviewed | control | stock | C0 |
+| FAM-REGIME-REOPEN-001 | 停牌后价格发现重启状态 | A | computed | control | stock | C0 |
 | FAM-REGIME-RULESET-001 | 交易规则类别与生效版本 | A | computed | control | stock | C0 |
 
 ### DIM-TRADING-TEMPO · 成交到达节奏、交易密集度与价格发现速度

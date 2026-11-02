@@ -22,16 +22,37 @@
     "expiry": "测试载荷验收后释放，回执/报告保留到审核，2026-11-03复查"
   },
   "commits": [
-    "6bbc82033fd0901a8e00ba7022b805ffa474e477",
-    "8ee7c355e68c75aeb06297ce516061da449d0ad2",
-    "3b45777da9d5054ac62e31aa595f4ade68101fa0",
     {
-      "purpose": "B code",
+      "purpose": "A1 PLAN与第7轮审核",
+      "sha": "6bbc82033fd0901a8e00ba7022b805ffa474e477"
+    },
+    {
+      "purpose": "A2 交易规则用语",
+      "sha": "8ee7c355e68c75aeb06297ce516061da449d0ad2"
+    },
+    {
+      "purpose": "A其余 四变体dropped_reason与三族computed",
+      "sha": "3b45777da9d5054ac62e31aa595f4ade68101fa0"
+    },
+    {
+      "purpose": "B与小查询入口",
       "sha": "4ceeae8a40902828d51ead170e88e685ba5a2786"
     },
     {
-      "purpose": "B acceptance",
+      "purpose": "B验收与RULESET computed",
       "sha": "bd1a74b817ee7e1b4f68d0b7bce264fc99634b43"
+    },
+    {
+      "purpose": "D核对与TPLUSONE note",
+      "sha": "07411b2ce13967fe8e9b17c5eedd9b60602e6cdf"
+    },
+    {
+      "purpose": "C状态与REOPEN代码",
+      "sha": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176"
+    },
+    {
+      "purpose": "C沪深代码及恢复和十样本核对",
+      "sha": "a45084c9570249516143a022d6d60ea593037ea9"
     }
   ],
   "tests": [
@@ -91,6 +112,122 @@
       },
       "stdout": "{\"console_isolated\": true, \"console_pids\": [57112], \"pid\": 57112, \"console_signal_audit\": true}\r\n..........                                                               [100%]\r\n10 passed in 2.91s\r\n",
       "precheck": "Win32_Process returned no python pytest/wrapper process before launch"
+    },
+    {
+      "stage": "C code",
+      "receipt": {
+        "started_at": "2026-11-02T10:47:54.717640+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates_round8.py",
+          "scripts/tests/test_factor_candidates_batch1c.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d/c-code-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 42728,
+        "exit_code": 0,
+        "wall_seconds": 6.052572500004317
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [42728], \"pid\": 42728, \"console_signal_audit\": true}\r\n.............                                                            [100%]\r\n13 passed in 4.85s\r\n",
+      "precheck": "no other pytest process before launch"
+    },
+    {
+      "stage": "C prefix audit",
+      "receipt": {
+        "started_at": "2026-11-02T10:54:29.231883+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates_round8.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d/c-audit-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 28996,
+        "exit_code": 0,
+        "wall_seconds": 5.441500100001576
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [28996], \"pid\": 28996, \"console_signal_audit\": true}\r\n.......                                                                  [100%]\r\n7 passed in 4.28s\r\n",
+      "precheck": "no other pytest before launch"
+    },
+    {
+      "stage": "C source recovery",
+      "receipt": {
+        "started_at": "2026-11-02T10:55:46.883722+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates_round8.py",
+          "scripts/tests/test_factor_candidates_batch1c.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d/c-recovery-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 66532,
+        "exit_code": 0,
+        "wall_seconds": 5.6615347000042675
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [66532], \"pid\": 66532, \"console_signal_audit\": true}\r\n...................                                                      [100%]\r\n19 passed in 4.44s\r\n",
+      "precheck": "no other pytest before launch"
+    },
+    {
+      "stage": "final catalog and round8/1c regression",
+      "receipt": {
+        "started_at": "2026-11-02T11:08:57.648173+00:00",
+        "command": [
+          "C:\\Python313\\python.exe",
+          "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+          "--worker",
+          "-q",
+          "scripts/tests/test_factor_candidates.py",
+          "scripts/tests/test_factor_candidates_round8.py",
+          "scripts/tests/test_factor_candidates_batch1c.py",
+          "-p",
+          "no:cacheprovider",
+          "--basetemp=D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d/final-tests"
+        ],
+        "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+        "timeout_seconds": 300,
+        "timed_out": false,
+        "creation_flags": [
+          "CREATE_NO_WINDOW",
+          "CREATE_NEW_PROCESS_GROUP"
+        ],
+        "pid": 39332,
+        "exit_code": 0,
+        "wall_seconds": 13.037335000000894
+      },
+      "stdout": "{\"console_isolated\": true, \"console_pids\": [39332], \"pid\": 39332, \"console_signal_audit\": true}\r\n........................................................................ [ 31%]\r\n........................................................................ [ 63%]\r\n........................................................................ [ 94%]\r\n............                                                             [100%]\r\n228 passed in 11.81s\r\n",
+      "precheck": "Win32_Process returned no python pytest/wrapper before launch"
     }
   ],
   "blocked": [],
@@ -288,5 +425,412 @@
     "queries": 2,
     "producer": "4ceeae8a40902828d51ead170e88e685ba5a2786",
     "output": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01"
+  },
+  "capacity": {
+    "wangly": {
+      "source": "reports/2026-10/2026-10-30-rqdata-minute-full-history-evidence/K5-final-capacity-20261102.json",
+      "source_sha256": "7288c9150580a5e73fc9dd23fba35a62d40f508931facea2b7d265d09c7f5b25",
+      "verified_peak_including_other_tasks": 482203950531,
+      "round8_additional_envelope": 671088640,
+      "conservative_peak": 482875039171,
+      "quota": 500000000000,
+      "current_native_summary": 289819207187,
+      "summary_is_not_a_live_watermark": true,
+      "live_precheck": "Disk quotas for user wangly (uid 1007): \r\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\r\n      /dev/sdi2 5792840  10000000 10000000           68717       0       0        \r\n  UNIT       LOAD   ACTIVE SUB     DESCRIPTION\r\n  init.scope loaded active running System and Service Manager\r\n\r\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\r\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\r\n        SUB    → The low-level unit activation state, values depend on unit type.\r\n\r\n1 loaded units listed.\r\n{\"size\": 289819207187, \"quota\": 500000000000}\r\n"
+    },
+    "wenjie": {
+      "live_precheck": "PEERS []\r\n/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/capacity-latest.json {\"at\": \"2026-11-02T16:03:34.224598+08:00\", \"baseline_bytes\": 351376637392, \"task_bytes\": 10520195213, \"output_budget_bytes\": 16000000000, \"other_pending_bytes\": 200067108864, \"failure_reserve_bytes\": 64000000000, \"projected_peak_bytes\": 631443746256, \"quota_bytes\": 644245094400, \"passed\": true}\r\n/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08/storage-capacity.json {\"persistent_bytes\": 20467117613, \"hot_bytes\": 352748854}\r\n/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08/preflight.json {\"storage\": {\"account_bytes\": 218848659186, \"conservative_peak_bytes\": 604595501815, \"quota\": 644245094400, \"campaign_capacity\": {\"baseline\": {\"schema_version\": \"sse-factor-capacity-baseline-v1\", \"account\": \"wenjie\", \"root\": \"/home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5\", \"quota_bytes\": 644245094400, \"runtime_sha256\": \"36a3f59383eaabe00e088cc4eca9d50b7bc30ca1c1cbe1a29ff34d873b1dffb9\", \"baseline_account_bytes\": 350198229072, \"baseline_observed_epoch\": 1793466072.696265, \"baseline_source\": \"initial native accountinfo response in this chat before the first campaign object publication\", \"other_active_tasks_observed\": 0, \"additional_account_reserve_bytes\": 110000000000, \"migration_peak_bytes\": 8589934592, \"fault_reserve_bytes\": 64000000000, \"units\": \"bytes\", \"content_sha256\": \"48509a9751ff5287615a8440398e4b781e7939b2645bb9db13cd8562381f1877\"}, \"retained_bytes\": 19723712232, \"reusable_signed_artifact_bytes\": 7916374081, \"remaining_envelope_bytes\": 52083625919, \"conservative_peak_bytes\": 604595501815, \"objects\": 28309, \"admitted\": true}, \"system\": {\"raw\": \"Disk quotas for user wenjie (uid 1005): \\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\\n      /dev/sdi2 6671800  10000000 10000000          132003       0       0        \\n\", \"available_bytes\": 3408076800}, \"retained_limit\": 60000000000, \"hot_limit\": 8589934592}}\r\nMemoryCurrent=5743050752\r\nCPUQuotaPerSecUSec=16s\r\nMemoryMax=107374182400\r\n",
+      "existing_rq_peak": 631443746256,
+      "additional_envelope": 201326592,
+      "peak": 631645072848,
+      "quota": 644245094400,
+      "sse_preflight_peak": 604595501815,
+      "sse_retained_at_preflight": 19723712232,
+      "sse_retained_now": 20467117613,
+      "peak_sse_conservative": 605540233788
+    },
+    "account_hard_caps": {
+      "cpu": "16 cores",
+      "memory_bytes": 137438953472
+    },
+    "checkouts": {
+      "wangly": 773312587,
+      "wenjie": 428677616
+    }
+  },
+  "cleanup": {
+    "server_checkouts_removed": [
+      "/tmp/wangly-fc-round8-01a1901d",
+      "/tmp/wenjie-fc-round8-01a1901d"
+    ],
+    "server_runtime_removed": [
+      "/tmp/wangly-fc-round8-runtime-01a1901d",
+      "/tmp/wenjie-fc-round8-runtime-01a1901d"
+    ],
+    "removed_checkout_logical_bytes": 1201990203,
+    "physical_memory_release_not_measured": true,
+    "local_test_files_removed": 840,
+    "local_test_logical_bytes_removed": 397980,
+    "local_retained_control_root": "D:/MG/_TaskRuntime/sirui/factor-candidates-round8-20261102-01a1901d",
+    "local_retention": "审核控制回执、原生读回和无凭据编排源；2026-11-03复查",
+    "postchecks": {
+      "wangly": "absent /tmp/wangly-fc-round8-01a1901d\r\nabsent /tmp/wangly-fc-round8-runtime-01a1901d\r\n/home/wangly/src/sirui-quant-research f3a20cf7f [main]\r\n  UNIT       LOAD   ACTIVE SUB     DESCRIPTION\r\n  init.scope loaded active running System and Service Manager\r\n\r\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\r\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\r\n        SUB    → The low-level unit activation state, values depend on unit type.\r\n\r\n1 loaded units listed.\r\nDisk quotas for user wangly (uid 1007): \r\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\r\n      /dev/sdi2 5791072  10000000 10000000           68707       0       0        \r\n",
+      "wenjie": "absent /tmp/wenjie-fc-round8-01a1901d\r\nabsent /tmp/wenjie-fc-round8-runtime-01a1901d\r\n/home/wenjie/src/sirui-quant-research 444603a1 [main]\r\n  UNIT                                  LOAD   ACTIVE SUB     DESCRIPTION\r\n  guard-sse683-a-r08-run-40247a30.scope loaded active running [systemd-run] /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wenjie/src/sirui-quant-research/scripts/_guard_sentinel.py --exit-code-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/exit-code --ready-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/ready --start-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/start --release-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/release --command-timing-file /home/wenjie/hdd-store/scratch/sirui/guard-tmp/guard-sse683-a-r08-run-40247a30.scope-tfibqnxd/command-timing.json --timeout 600 --guard-pid 1952761 -- /tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python /home/wenjie/src/sirui-quant-research/scripts/run_sse_public340_factor_production.py run --expected-revision 444603a16cbd7ca73ebcbf6a066a650de2dd903c --control /home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08 --hot /tmp/wenjie-sse-factor-production-20261101-01a192e5/A --output /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/A --attempt A-r08 --formal-production --batch A --execution-compatibility /home/wenjie/hdd-store/outputs/sirui/sse-optimization-20261102-01a19b08/comparison/compatibility/2024-10-29.json --bbo-native-build /tmp/wenjie-sse-factor-production-20261101-01a192e5/native-bbo/BUILD.json --bbo-side-checkpoints --bbo-checkpoint-root /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/bbo-side-checkpoints --tail-inventory /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/tail-schedule.json --f40-cache-root /tmp/wenjie-sse-factor-production-20261101-01a192e5/f40-preserved/matches --stock-result-root /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-600839 --stock-result-root /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/measure-601212 --stock-result-root /home/wenjie/hdd-store/outputs/sirui/sse-factor-production-20261101-01a192e5/stock-20250716-600930 --date-file /home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/dates-A-paused-20261102.json\r\n  init.scope                            loaded active running System and Service Manager\r\n\r\nLegend: LOAD   → Reflects whether the unit definition was properly loaded.\r\n        ACTIVE → The high-level unit activation state, i.e. generalization of SUB.\r\n        SUB    → The low-level unit activation state, values depend on unit type.\r\n\r\n2 loaded units listed.\r\nDisk quotas for user wenjie (uid 1005): \r\n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\r\n      /dev/sdi2 6726152  10000000 10000000          132257       0       0        \r\n"
+    },
+    "process_reference_check": {
+      "wangly": {
+        "account": "wangly",
+        "roots": {
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02": {
+            "files": 19,
+            "bytes": 2015116
+          },
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-20261102-r02": {
+            "files": 19,
+            "bytes": 3487296
+          },
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01": {
+            "files": 16,
+            "bytes": 30140
+          },
+          "/home/wangly/hdd-store/outputs/sirui/published/factor-candidates-reference/fc-round8-scope-20261102-r01": {
+            "files": 4,
+            "bytes": 544093
+          },
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01": {
+            "files": 28,
+            "bytes": 1778956
+          }
+        },
+        "refs": [],
+        "denied": [
+          {
+            "pid": 531847,
+            "name": "systemd",
+            "uids": [
+              1007,
+              1007,
+              1007
+            ],
+            "created": 1789377164.53
+          },
+          {
+            "pid": 531849,
+            "name": "(sd-pam)",
+            "uids": [
+              1007,
+              1007,
+              1007
+            ],
+            "created": 1789377164.53
+          },
+          {
+            "pid": 1484888,
+            "name": "sshd-session",
+            "uids": [
+              1007,
+              1007,
+              1007
+            ],
+            "created": 1793615404.93
+          }
+        ],
+        "checkout_status": "",
+        "runtime_exists": true
+      },
+      "wenjie": {
+        "account": "wenjie",
+        "roots": {
+          "/home/wenjie/hdd-store/outputs/sirui/published/factor-candidates-reference/fc-round8-suspensions-20261102-r01": {
+            "files": 27,
+            "bytes": 1778647
+          },
+          "/home/wenjie/hdd-store/outputs/sirui/imported/wangly/factor-candidates-reference/fc-round8-scope-20261102-r01": {
+            "files": 5,
+            "bytes": 544396
+          },
+          "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-suspensions-20261102-r01": {
+            "files": 11,
+            "bytes": 20917
+          }
+        },
+        "refs": [],
+        "denied": [
+          {
+            "pid": 77727,
+            "name": "systemd",
+            "uids": [
+              1005,
+              1005,
+              1005
+            ],
+            "created": 1784192770.89
+          },
+          {
+            "pid": 77729,
+            "name": "(sd-pam)",
+            "uids": [
+              1005,
+              1005,
+              1005
+            ],
+            "created": 1784192770.9
+          },
+          {
+            "pid": 2774895,
+            "name": "sshd-session",
+            "uids": [
+              1005,
+              1005,
+              1005
+            ],
+            "created": 1793615399.11
+          }
+        ],
+        "checkout_status": "",
+        "runtime_exists": true
+      }
+    },
+    "process_check_limit": "内核限制systemd、sd-pam、sshd-session的cwd/maps/fd；已检查可读子进程、命令、映射、打开文件，无本任务引用；未停止这些系统会话进程。",
+    "other_tasks_preserved": true,
+    "residual_task_compute": false
+  },
+  "C": {
+    "status": "verified",
+    "rows": 3928502,
+    "columns": 4,
+    "source_stock_days": 4144565,
+    "source_codes": 5328,
+    "source_trading_days": 807,
+    "T_suspended_masked": 8873,
+    "manual_per_variant": 10,
+    "future_checks": 10,
+    "signed_samples": 10,
+    "numeric_corr": {
+      "value": 0.017301004198847225,
+      "rows": 316337
+    },
+    "high_corr_pairs": 0,
+    "output": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-20261102-r02",
+    "value_bytes": 2500415,
+    "producer": "a45084c9570249516143a022d6d60ea593037ea9",
+    "acceptance": "2026-11-02-batch1c-reopen-acceptance.json"
+  },
+  "execution_runs": [
+    {
+      "account": "wangly",
+      "stage": "B RULESET-06",
+      "start": "2026-11-02 18:41:12.213+08:00",
+      "end": "2026-11-02 18:41:27.297+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 1.021442449075894,
+        "cpu_system_seconds": 6.228381,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 14.110451,
+        "cpu_user_seconds": 7.882069,
+        "io_read_bytes": 221184,
+        "io_read_operations": 6202,
+        "io_write_bytes": 4015926,
+        "io_write_operations": 2837,
+        "memory_current_end_bytes": 133775360,
+        "memory_peak_bytes": 1668956160,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 13.814239865168929
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-ruleset06-20261102-r02/control/algobench/reports/guard/fc-r8-ruleset06-r02_20261102T104112Z_d5b480063b734c4db6cfc509e2e75be7.json",
+        "sha256": "7a89b9fe7cf0af97bfa127f9f1761228ae4a08190f6b59e971218d53db14550d"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C 范围导出",
+      "start": "2026-11-02 18:52:10.971+08:00",
+      "end": "2026-11-02 18:52:56.483+08:00",
+      "revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.28399326612462245,
+        "cpu_system_seconds": 10.14726,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 12.635278,
+        "cpu_user_seconds": 2.488019,
+        "io_read_bytes": 688128,
+        "io_read_operations": 6086,
+        "io_write_bytes": 1088186,
+        "io_write_operations": 13,
+        "memory_current_end_bytes": 259706880,
+        "memory_peak_bytes": 1758343168,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 44.49147042259574
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-scope-r01_20261102T105210Z_b9689d943371409cba96ff9d002a189b.json",
+        "sha256": "0679f96a8176deb48a88ce546d626173aaf3c85e5d355036385344e737f81acb"
+      }
+    },
+    {
+      "account": "wenjie",
+      "stage": "C 停牌取数r01",
+      "start": "2026-11-02 18:54:13.478+08:00",
+      "end": "2026-11-02 18:55:19.168+08:00",
+      "revision": "8cfcc3d06010fbeaa7be1762ee4d3e3e27a8a176",
+      "exit_code": 1,
+      "resource_usage": {
+        "average_effective_cores": 0.30687204674062823,
+        "cpu_system_seconds": 7.689587,
+        "cpu_throttled_seconds": 0.001306,
+        "cpu_usage_seconds": 19.372731,
+        "cpu_user_seconds": 11.683143,
+        "io_read_bytes": 5775360,
+        "io_read_operations": 647756,
+        "io_write_bytes": 14426892,
+        "io_write_operations": 3793,
+        "memory_current_end_bytes": 23314432,
+        "memory_peak_bytes": 496656384,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 63.12966986000538
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-suspensions-20261102-r01/control/algobench/reports/guard/fc-r8-rq-suspensions-r01_20261102T105413Z_5a19368aa30b4f3aabcca2393640ecb1.json",
+        "sha256": "43749153573ce6dd7a441605993599526c31a658ace531abfd755f6b84ab36f5"
+      }
+    },
+    {
+      "account": "wenjie",
+      "stage": "C 停牌取数r02",
+      "start": "2026-11-02 18:57:54.142+08:00",
+      "end": "2026-11-02 18:59:06.636+08:00",
+      "revision": "a45084c9570249516143a022d6d60ea593037ea9",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.2696774206494729,
+        "cpu_system_seconds": 3.821985,
+        "cpu_throttled_seconds": 0.281421,
+        "cpu_usage_seconds": 19.106524,
+        "cpu_user_seconds": 15.284539,
+        "io_read_bytes": 6553600,
+        "io_read_operations": 884328,
+        "io_write_bytes": 26713996,
+        "io_write_operations": 3773,
+        "memory_current_end_bytes": 31715328,
+        "memory_peak_bytes": 1335283712,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 70.84955037757754
+      },
+      "guard": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-suspensions-20261102-r01/control/algobench/reports/guard/fc-r8-rq-suspensions-r02_20261102T105754Z_660525634c8e45b092a99e3a45ca20a1.json",
+        "sha256": "267f68f3167b163ba302dca43cde588932584b81864a090e3eac9bf97db047d9"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C REOPEN",
+      "start": "2026-11-02 19:01:38.204+08:00",
+      "end": "2026-11-02 19:05:08.784+08:00",
+      "revision": "a45084c9570249516143a022d6d60ea593037ea9",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.2993694270211654,
+        "cpu_system_seconds": 32.129947,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 62.456298,
+        "cpu_user_seconds": 30.326352,
+        "io_read_bytes": 933888,
+        "io_read_operations": 13440,
+        "io_write_bytes": 6959206,
+        "io_write_operations": 5713,
+        "memory_current_end_bytes": 250867712,
+        "memory_peak_bytes": 3934334976,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 208.62617342546582
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1c/fc-batch1c-reopen-20261102-r02/control/algobench/reports/guard/fc-r8-reopen-r02_20261102T110138Z_12c3b97a89e84c32b93e9c780835e16c.json",
+        "sha256": "8ef7b363714185db9e6daf40079a783c804704d8e2ec782937c69ad073029476"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "C Doris字段检查",
+      "start": "2026-11-02 18:41:43.048+08:00",
+      "end": "2026-11-02 18:41:46.932+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.1326830655092376,
+        "cpu_system_seconds": 0.056353,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.356417,
+        "cpu_user_seconds": 0.300065,
+        "io_read_bytes": 90112,
+        "io_read_operations": 2859,
+        "io_write_bytes": 6838,
+        "io_write_operations": 50,
+        "memory_current_end_bytes": 11223040,
+        "memory_peak_bytes": 93069312,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.686228258535266
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-suspension-probe-r01_20261102T104143Z_7ab448ddee1a4be795e76f59aa719971.json",
+        "sha256": "3fc0ec66519284a15fe21cbcf62e6a117a0eeb44622d6c44edeedbe40cf56454"
+      }
+    },
+    {
+      "account": "wangly",
+      "stage": "D 两次逐笔",
+      "start": "2026-11-02 18:42:06.496+08:00",
+      "end": "2026-11-02 18:42:10.034+08:00",
+      "revision": "4ceeae8a40902828d51ead170e88e685ba5a2786",
+      "exit_code": 0,
+      "resource_usage": {
+        "average_effective_cores": 0.14608291092242992,
+        "cpu_system_seconds": 0.053965,
+        "cpu_throttled_seconds": 0,
+        "cpu_usage_seconds": 0.408769,
+        "cpu_user_seconds": 0.354803,
+        "io_read_bytes": 90112,
+        "io_read_operations": 3007,
+        "io_write_bytes": 10626,
+        "io_write_operations": 86,
+        "memory_current_end_bytes": 12484608,
+        "memory_peak_bytes": 96522240,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2.7981986217200756
+      },
+      "guard": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round8/fc-round8-checks-20261102-r01/control/algobench/reports/guard/fc-r8-postclose-r01_20261102T104206Z_ce7ef143777942a79a71eb687f2b5330.json",
+        "sha256": "e157b8f3af2fd63c4306325188dcc035478415c5c140487d6d9860da8c04edf6"
+      }
+    }
+  ],
+  "final_status_counts": {
+    "computed": 13,
+    "rejected": 1,
+    "reviewed": 39,
+    "parked": 1,
+    "idea": 2,
+    "in_model": 8
+  },
+  "final_computed_families": [
+    "FAM-FLOAT-SUPPLY-001",
+    "FAM-TICK-DISCRETENESS-001",
+    "FAM-REGIME-LISTINGAGE-001",
+    "FAM-REGIME-RULESET-001",
+    "FAM-REGIME-REOPEN-001"
+  ],
+  "remaining_review_scope": [
+    "本轮离线结果等审核，不进模型",
+    "1c-2不在范围",
+    "实盘09:35状态/到达未验收",
+    "两股票日盘后零记录不能推广到全表"
+  ],
+  "protected_after": {
+    "research/factor-candidates/README.md": "367c83155080e07c7b2e28448990a8c242250538",
+    "PLAN/factor_preregister_candidates_batch1_v1.yaml": "1ca01d819820a023aca19831250b939557ecf0d0",
+    "PLAN/factor_preregister_candidates_batch1c_v1.yaml": "696470641f2ab073e0a2ead8bc17492e72d514a0"
   }
 }
