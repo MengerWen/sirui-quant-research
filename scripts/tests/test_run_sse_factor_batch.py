@@ -37,6 +37,38 @@ def test_f40_input_capture_cannot_publish_bbo_checkpoints(tmp_path):
     assert '--bbo-checkpoint-root' in full and '--bbo-side-checkpoints' in full
 
 
+def test_stock_preparation_carries_accepted_incremental_inputs_and_shared_clock(tmp_path):
+    from types import SimpleNamespace
+    helper=object.__new__(entry.StockPreparation)
+    helper.args=SimpleNamespace(expected_revision='a'*40,control=tmp_path,hot=tmp_path/'hot',
+        output=Path('/persistent'),attempt='r01',native_build=tmp_path/'BUILD.json',
+        incremental_inputs=Path('/inputs/INPUTS_COMPLETE.json'),clock_root=tmp_path/'hot'/'A'/'clocks')
+    helper.cache_roots=[];helper.result_roots=[]
+    command=helper.common('stock',['2026-07-01'])
+    assert Path(command[command.index('--incremental-inputs')+1])==helper.args.incremental_inputs
+    assert command[command.index('--clock-root')+1]==str(helper.args.clock_root)
+
+
+def test_stock_scope_and_full_batch_schedule_keep_distinct_state_bindings(tmp_path,monkeypatch):
+    import json
+    from datetime import date,timedelta
+    from types import SimpleNamespace
+    monkeypatch.setattr(entry.production,'revision',lambda revision:revision)
+    monkeypatch.setattr(entry.production,'publication',lambda:None)
+    args=SimpleNamespace(expected_revision='a'*40,control=tmp_path/'control',hot=tmp_path/'hot',
+        batch='A',f40_cache_root=None,stock_result_root=None)
+    helper=entry.StockPreparation(args,scope_sha256='b'*64);helper.state('ready')
+    value=json.loads((args.control/'progress.json').read_bytes())
+    assert value['input_scope_sha256']=='b'*64 and 'schedule_sha256' not in value
+    days=[(date(2024,1,2)+timedelta(days=index)).isoformat() for index in range(601)]
+    schedule=dict(a_dates=days,b_dates=[],stocks=[])
+    schedule['content_sha256']=entry.content_hash(schedule)
+    path=tmp_path/'schedule.json';path.write_text(json.dumps(schedule));args.schedule=path
+    entry.Batch(args).state('ready')
+    value=json.loads((args.control/'progress.json').read_bytes())
+    assert value['input_scope_sha256']==value['schedule_sha256']==schedule['content_sha256']
+
+
 def test_guarded_stage_watches_its_own_control_and_hot_roots(tmp_path,monkeypatch):
     from types import SimpleNamespace
     batch=object.__new__(entry.Batch)

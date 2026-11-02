@@ -423,6 +423,8 @@ def prepare(args):
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    if getattr(args,'clock_root',None) is not None:
+        value['shared_clock_root']=str(clock_root(args))
     if incremental_value is not None:
         from algobench.formal_sse_incremental import additional_metadata
         all_members = {day:entry['requested_codes'] for day,entry in catalog['days'].items()}
@@ -450,6 +452,9 @@ def load_preflight(args):
         raise ValueError('沪市验收输入身份改变')
     if bool(value.get('formal_production'))!=bool(getattr(args,'formal_production',False)):
         raise ValueError('正式生产用途与 preflight 不一致')
+    requested_clock=getattr(args,'clock_root',None)
+    if ((str(clock_root(args)) if requested_clock is not None else None)!=value.get('shared_clock_root')):
+        raise ValueError('共享频道时钟目录与预检不一致')
     requested_native=getattr(args,'bbo_native_build',None)
     if requested_native is not None and str(requested_native)!=((value.get('native_bbo') or {}).get('path')):
         raise ValueError('BBO 原生构建与已冻结 preflight 不一致')
@@ -488,15 +493,28 @@ def load_preflight(args):
     return value
 
 
+def clock_root(args):
+    requested=getattr(args,'clock_root',None)
+    if requested is None:return args.hot/'clocks'
+    root=Path(requested).resolve()
+    if (getattr(args,'command',None) not in ('prepare','stock') or not Path(requested).is_absolute()
+            or root.name!='clocks' or not root.is_relative_to(args.hot.resolve().parent)):
+        raise ValueError('单股共享时钟必须位于同一任务热根内，正式日使用自身时钟')
+    return root
+
+
 def ensure_clock(args, preflight, day, shared=None):
-    directory = args.hot/'clocks'/day
+    directory = clock_root(args)/day
     path = directory/'clock.json'
     if path.exists():
         proof = json.loads(path.read_text(encoding='utf-8'))
+        if proof['date']!=day:raise ValueError('频道时钟日期不一致')
         for entry in proof['indices'].values():
             ChannelSequenceIndex.load(directory/entry['name'],expected_clock=EQUITY_CLOCK,
                 expected_identity=entry['identity'])
         return proof
+    if getattr(args,'clock_root',None) is not None:
+        raise ValueError('共享时钟须由完整日期描述符先行验收，单股入口不重建')
     directory.mkdir(parents=True,exist_ok=True)
     stream = StreamingEquityClock(day)
     telemetry = []
@@ -653,7 +671,7 @@ def stock_probe(args, preflight):
     if args.stock_mode == 'bbo-diagnostic':
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'))
-    initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
+    initialize_worker(preflight['runtime_path'],preflight['sources'],clock_root(args),ledger,shard_config,
         preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
         preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2,
         preflight.get('additional_stock_metadata'))
@@ -1071,6 +1089,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--tail-inventory',type=Path,help='已签收全期尾部名单，供实际图规模内存准入')
     result.add_argument('--require-bbo-reuse',action='store_true',help='单股恢复验收必须实际命中全部四侧断点；缺失即拒绝计算')
     result.add_argument('--worker-phase-trace',action='store_true',help='有界故障定位时保存 worker 当前评分阶段')
+    result.add_argument('--clock-root',type=Path,help='单股准备和评分复用同一任务已验收的完整频道时钟')
     result.add_argument('--bbo-diagnostic-backend',choices=('range_index','native_graph'),default='range_index')
     return result
 

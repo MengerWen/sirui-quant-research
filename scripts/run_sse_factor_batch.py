@@ -46,20 +46,22 @@ def stage_watch_roots(command,control,hot):
     return roots
 
 
-class Batch:
-    def __init__(self,args):
+class StockPreparation:
+    def __init__(self,args,*,scope_sha256):
         self.args=args
         production.revision(args.expected_revision)
-        self.schedule=validate_schedule(json.loads(args.schedule.read_bytes()))
+        if not isinstance(scope_sha256,str) or len(scope_sha256)!=64 or any(c not in '0123456789abcdef' for c in scope_sha256):
+            raise ValueError('单股准备必须绑定完整输入范围SHA')
+        self.scope_sha256=scope_sha256
         self.pub=production.publication()
         self.cache_roots=list(args.f40_cache_root or [])
         self.result_roots=list(args.stock_result_root or [])
         self.stages=[]
 
     def state(self,stage,**extra):
-        value=dict(task='sse-factor-production-20261101-01a192e5',batch=self.args.batch,
+        value=dict(task=getattr(self.args,'task_name','sse-factor-production-20261101-01a192e5'),batch=self.args.batch,
             stage=stage,revision=self.args.expected_revision,stages=self.stages,
-            schedule_sha256=self.schedule['content_sha256'],updated_epoch=time.time(),
+            input_scope_sha256=self.scope_sha256,updated_epoch=time.time(),
             batch_progress=str(self.args.control/self.args.batch/'progress.json'),**extra)
         durable_json(self.args.control/'progress.json',value)
 
@@ -67,13 +69,14 @@ class Batch:
         args=self.args
         watch_roots=stage_watch_roots(command,args.control,args.hot)
         control=args.control/'guards';control.mkdir(parents=True,exist_ok=True)
-        name=f'sse601-{args.batch.lower()}-{label}-{args.attempt}'
+        name=f'{getattr(args,"guard_prefix","sse601")}-{args.batch.lower()}-{label}-{args.attempt}'
         self.state('running',current_label=label,guard_name=name,next_step='wait_for_guard_completion')
         before=time.time()
         argv=[sys.executable,'scripts/run_guarded.py','--name',name,'--memory-max','100G',
-            '--cpu-quota','1600%','--manifest-out',str(control/(name+'.json')),
+            '--memory-swap-max','0','--cpu-quota','1600%','--trading-window','freeze',
+            '--manifest-out',str(control/(name+'.json')),
             '--log',str(control/(name+'.log')),'--watchdog-timeout','7200',
-            '--watchdog-cpu-progress',
+            '--watchdog-cpu-progress','--watchdog-check-interval','30',
             *[value for root in watch_roots for value in ('--watchdog-path',str(root))],
             '--',*map(str,command)]
         status=subprocess.run(argv,cwd=production.ROOT).returncode
@@ -97,6 +100,9 @@ class Batch:
         for root in self.result_roots:argv+=['--stock-result-root',str(root)]
         if getattr(args,'execution_compatibility',None) is not None:
             argv+=['--execution-compatibility',str(args.execution_compatibility)]
+        for name in ('incremental_inputs','clock_root'):
+            value=getattr(args,name,None)
+            if value is not None:argv+=['--'+name.replace('_','-'),str(value)]
         if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-schedule.json')]
         return argv
 
@@ -138,6 +144,14 @@ class Batch:
         if row.get('requires_bbo_side_partitions'):score+=['--stock-bbo-side-partitions']
         self.guarded(name+'-score',score)
         self.result_roots.append(root)
+
+class Batch(StockPreparation):
+    def __init__(self,args):
+        self.schedule=validate_schedule(json.loads(args.schedule.read_bytes()))
+        super().__init__(args,scope_sha256=self.schedule['content_sha256'])
+
+    def state(self,stage,**extra):
+        return super().state(stage,schedule_sha256=self.schedule['content_sha256'],**extra)
 
     def run(self):
         args=self.args

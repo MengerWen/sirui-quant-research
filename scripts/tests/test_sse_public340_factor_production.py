@@ -196,6 +196,17 @@ def test_capacity_inventory_schedule_survives_four_day_process_boundaries():
     assert observed==days[:5]+[days[9],days[14],days[19]]
 
 
+def test_stock_reuses_only_existing_clocks_inside_the_same_task_hot_root(tmp_path):
+    from types import SimpleNamespace
+    args=SimpleNamespace(command='stock',hot=tmp_path/'task'/'stock',clock_root=tmp_path/'task'/'A'/'clocks')
+    assert entry.clock_root(args)==args.clock_root
+    with pytest.raises(ValueError,match='先行验收'):entry.ensure_clock(args,{},'2026-07-01')
+    args.clock_root=tmp_path/'another-task'/'clocks'
+    with pytest.raises(ValueError,match='同一任务'):entry.clock_root(args)
+    args.clock_root=tmp_path/'task'/'A'/'clocks';args.command='run'
+    with pytest.raises(ValueError,match='自身时钟'):entry.clock_root(args)
+
+
 def test_abrupt_worker_exit_keeps_the_actual_stock_context(tmp_path):
     import json
     import subprocess
