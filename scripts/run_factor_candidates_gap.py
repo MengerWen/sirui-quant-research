@@ -69,6 +69,11 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 reduced.append(last_snapshots(f,day))
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
                 row=asdict(metrics);row['code_range']=spec.code_range;telemetry.append(row)
+                if _ROOT is not None:
+                    durable_json(_ROOT/'last-query-progress.json',dict(date=day,start=start,end=end,pages=telemetry,
+                        query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
+                        bytes_read=sum(r['bytes_read'] for r in telemetry),wall_seconds=time.perf_counter()-started))
+                emit('snapshot_page',date=day,code_range=spec.code_range,rows=metrics.read_rows,bytes=metrics.bytes_read)
                 limits=[512,width*2]
                 if metrics.bytes_read:limits.append(int((48<<20)*len(selected)/metrics.bytes_read))
                 if metrics.read_rows:limits.append(int(800000*len(selected)/metrics.read_rows))
@@ -89,7 +94,9 @@ def fetch_day(day,method='narrow'):
         if absent:
             extra,row=fetch_window(day,absent,'00:00:00','09:34:55');events.append(row)
             last=pd.concat([last,extra],ignore_index=True)
-    if last.empty:raise ValueError('unexpected empty full-market snapshot day '+day)
+    if last.empty:
+        if _ROOT is not None:durable_json(_ROOT/'snapshot-coverage-blocker.json',dict(date=day,events=events,reason='no pre-09:35 snapshot frames for the full frozen stock pool'))
+        raise ValueError('unexpected empty full-market snapshot day '+day)
     result=opening_table(pool,last)
     return result,dict(date=day,method=method,events=events,raw_rows=sum(r['read_rows'] for r in events),
         bytes_read=sum(r['bytes_read'] for r in events),query_count=sum(r['query_count'] for r in events),
@@ -97,8 +104,8 @@ def fetch_day(day,method='narrow'):
 
 
 def pilot(args):
-    global _POOL
-    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False)
+    global _POOL,_ROOT
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
     day=args.day or calendar[-1];results=[]
     for method in ['full','narrow']:
         frame,stats=fetch_day(day,method);row=base.write_frame(frame,args.root/'checkpoints'/('pilot-'+method+'.parquet'))
@@ -108,6 +115,14 @@ def pilot(args):
     durable_json(args.root/'pilot.json',dict(date=day,equivalent=True,methods=results,identity=identity,revision=args.revision,
         chosen_method='narrow',estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar)))
     emit('pilot_passed',date=day,estimated_serial_seconds=results[1]['stats']['wall_seconds']*len(calendar))
+
+
+def coverage_probe(args):
+    global _POOL,_ROOT
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
+    day=args.day or calendar[-1];last,stats=fetch_window(day,sorted(_POOL.loc[day:day].code),'00:00:00','09:35:00')
+    durable_json(args.root/'coverage-probe.json',dict(date=day,pool_size=len(_POOL.loc[day:day]),snapshot_stocks=len(last),stats=stats,revision=args.revision))
+    emit('coverage_probe',date=day,snapshot_stocks=len(last),queries=stats['query_count'],rows=stats['read_rows'],bytes=stats['bytes_read'],wall_seconds=stats['wall_seconds'])
 
 
 def collect(args):
@@ -147,12 +162,12 @@ def schema(args):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect']);p.add_argument('--root',type=Path,required=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe']);p.add_argument('--root',type=Path,required=True)
     p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');args=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:raise ValueError('checkout revision differs')
     pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
-    dict(schema=schema,pilot=pilot,collect=collect)[args.stage](args)
+    dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe})[args.stage](args)
 
 
 if __name__=='__main__':main()
