@@ -173,6 +173,27 @@ def test_server_capacity_uses_bounded_native_prefix_pages(tmp_path, monkeypatch)
     result = full.capacity_check(args)
     assert result["task_bytes"] == 20 and result["projected_peak_bytes"] == 210
     assert [c[1] for c in calls] == [None, "next"]
+    assert all(c[2] == 100 for c in calls)
+
+
+def test_capacity_page_retries_transient_failures_and_restores_timeout(tmp_path, monkeypatch):
+    from cleanup_wangly_s3 import StorageError
+    calls = []
+    objects = SimpleNamespace(timeout=30, account=lambda: dict(size=100, details=dict(quota=dict(quota=250))))
+    def page(prefix, *, token, limit):
+        calls.append((objects.timeout, limit))
+        if len(calls) == 1:
+            raise StorageError(0, "TimeoutError")
+        return dict(rows=[dict(key=prefix+"data", bytes=10)], complete=True, next_token=None)
+    objects.page = page
+    monkeypatch.setattr(full, "storage_client", lambda name: objects)
+    monkeypatch.setattr(full.time, "sleep", lambda seconds: None)
+    args = SimpleNamespace(root=full.Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/test"),
+        control=tmp_path, account_baseline_bytes=100, output_budget_bytes=50,
+        other_pending_bytes=40, failure_reserve_bytes=20)
+    assert full.capacity_check(args)["task_bytes"] == 10
+    assert calls == [(120, 100), (120, 100)]
+    assert objects.timeout == 30
 
 
 def test_factor_pool_catalog_uses_native_signed_control_read(tmp_path, monkeypatch):

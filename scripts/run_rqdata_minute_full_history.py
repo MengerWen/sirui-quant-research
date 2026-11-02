@@ -10,6 +10,7 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 import time
@@ -117,13 +118,17 @@ def capacity_check(args, *, task_bytes_upper_bound=None):
     if task_bytes_upper_bound is not None:
         existing = task_bytes_upper_bound
     elif args.root.is_relative_to(Path("/home/wenjie/hdd-store")):
+        from run_sse_public340_factor_production import capacity_page
         prefix = args.root.relative_to(Path("/home/wenjie/hdd-store")).as_posix()+"/"
         existing, token, seen = 0, None, set()
-        for _ in range(128):
-            page = objects.page(prefix, token=token, limit=1000)
+        policy = SimpleNamespace(formal_production=True, control=args.control, attempt="rq1m-capacity")
+        for number in range(1280):
+            page = capacity_page(policy, objects, prefix, token)
             if any(not row["key"].startswith(prefix) for row in page["rows"]):
                 raise ValueError("capacity inventory escaped dataset prefix")
             existing += sum(row["bytes"] for row in page["rows"])
+            if number % 10 == 0:
+                emit("capacity_inventory", pages=number+1, bytes=existing)
             if page["complete"]:
                 break
             token = page["next_token"]
