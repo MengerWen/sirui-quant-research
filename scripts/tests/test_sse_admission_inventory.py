@@ -10,6 +10,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import build_sse_admission_inventory as inventory
 import run_sse_public340_factor_production as production
 import reconcile_sse_factor_audits as reconciliation
+from verify_sse_admission_descriptors import compare_stocks
 
 
 def frozen():
@@ -50,6 +51,25 @@ def test_changed_stock_bytes_are_rejected_before_cached_results_or_compute(monke
     for key,value in [('code','600001'),('input_rows',4),('input_sha256','changed')]:
         changed={**row,key:value}
         with pytest.raises(ValueError):inventory.validate_stock(item,None,changed)
+
+
+@pytest.mark.parametrize('change',['valid','codes','status','rows','kernel','f40_positive','f40_maximum','f40_candidates','missing'])
+def test_descriptor_qualification_checks_actual_full_scoring_candidate_counts(change):
+    left=dict(code='600000',status='described',input_rows=3,candidate_edges=5,
+        f40_maximum_side_edges=2,f40_retained_candidates=3,f40_sides=[{'candidate_edges':7}])
+    right=dict(code='600000',status='computed',input_rows=3,
+        pair_counts={'pair_reduction_accepted_pair_rows':5},
+        f40_candidate_workload=dict(candidate_edges=7,positive_edges=3,maximum_side_edges=2))
+    if change=='valid':compare_stocks([left],[right]);return
+    if change=='codes':right['code']='600001'
+    if change=='status':right['status']='no_evidence'
+    if change=='rows':right['input_rows']=4
+    if change=='kernel':right['pair_counts']['pair_reduction_accepted_pair_rows']=6
+    if change=='f40_positive':right['f40_candidate_workload']['positive_edges']=4
+    if change=='f40_maximum':right['f40_candidate_workload']['maximum_side_edges']=3
+    if change=='f40_candidates':right['f40_candidate_workload']['candidate_edges']=8
+    if change=='missing':right['f40_candidate_workload']=None
+    with pytest.raises(ValueError):compare_stocks([left],[right])
 
 
 def test_execution_snapshot_restores_exact_bytes_and_per_attempt_date_binding(tmp_path,monkeypatch):
