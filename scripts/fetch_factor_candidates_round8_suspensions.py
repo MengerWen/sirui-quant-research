@@ -16,7 +16,8 @@ import run_factor_candidates_batch1a as base
 from run_factor_candidates_round8 import source_manifest,CHECKS,native_readback
 import pandas as pd
 import pyarrow as pa
-from algobench.anchors.rqdata_fetch import BatchManifest,normalize_suspension_status,to_rq_code,_sha256_file
+from algobench.anchors.rqdata_fetch import BatchManifest,normalize_suspension_status,_sha256_file
+from algobench.anchors.rqdata_minute_dataset import minute_stock_code
 from algobench.anchors.rqdata_network import SocketBudget,assert_download_window,session_rate_applies,load_paced_client
 from algobench.durable_control import durable_json
 from fetch_factor_candidates_references import active_rqdata_peers,moment
@@ -92,6 +93,8 @@ def fetch(args):
         scope_source_sha256=_sha256_file(args.scope/'scope.json'),revision=args.revision,start=start,
         source='RQData is_suspended; whole-day only',files=[],batches=[],quota_before=quota_before,
         calendar=s['calendar'],codes=s['codes'],instruments=s['instruments'])
+    revisions=m.setdefault('execution_revisions',[m['revision']])
+    if args.revision not in revisions:revisions.append(args.revision)
     durable_json(manifest_path,m)
     batches=BatchManifest(args.root/'batches.jsonl')
     for offset in range(0,len(s['codes']),256):
@@ -102,10 +105,10 @@ def fetch(args):
         if not cached and int(quota['bytes_limit'])-int(quota['bytes_used'])<estimate:
             base.emit('quota_wait',quota=quota,estimate=estimate,opened_connection=True);return 75
         def get():
-            window();raw=rq.is_suspended([to_rq_code(c) for c in codes],start_date=s['start'],end_date=s['end'])
+            window();raw=rq.is_suspended([minute_stock_code(c) for c in codes],start_date=s['start'],end_date=s['end'])
             frame=normalize_suspension_status(raw)
             frame=validate_states(frame,s,codes).rename(columns={'code':'rq_code'})
-            frame.rq_code=frame.rq_code.map(to_rq_code)
+            frame.rq_code=frame.rq_code.map(minute_stock_code)
             return frame
         r=batches.run(dataset='suspension_reference',batch_key=key,path=path,fetcher=get,force=False,
             strict_cache=True,compression='zstd',propagate_errors=(Exception,))

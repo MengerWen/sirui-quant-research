@@ -54,3 +54,21 @@ def test_state_signoff_requires_every_active_cell_without_inventing_false():
     assert validate_states(frame,scope,['000001']).is_suspended.tolist()==[True,False]
     with pytest.raises(ValueError):validate_states(frame.iloc[:2],scope,['000001'])
     with pytest.raises(ValueError):validate_states(pd.concat([frame,frame.iloc[[1]]]),scope,['000001'])
+
+
+from run_factor_candidates_round8_reopen import scalar_prefix
+@pytest.mark.parametrize('complete',[False,True])
+def test_vectorized_reopen_matches_literal_prefixes_for_multiple_episodes(complete):
+    rng=np.random.default_rng(81102)
+    for flags in [rng.random(35)<.3,np.r_[np.ones(8,dtype=bool),np.zeros(27,dtype=bool)]]:
+        f=pd.DataFrame({'is_suspended':flags});actual=reopen_features(f,origin_complete=complete)
+        for i in range(len(f)):
+            expected=scalar_prefix(f,i,complete)
+            for a,b in zip(actual.iloc[i],expected):
+                assert a==b or pd.isna(a) and pd.isna(b)
+
+
+from fetch_factor_candidates_round8_suspensions import minute_stock_code
+@pytest.mark.parametrize('code,expected',[('000711','000711.XSHE'),('300059','300059.XSHE'),('600000','600000.XSHG'),('688041','688041.XSHG')])
+def test_suspension_batches_use_shared_a_share_identities(code,expected):
+    assert minute_stock_code(code)==expected

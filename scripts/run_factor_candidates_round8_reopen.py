@@ -12,7 +12,7 @@ import subprocess
 import time
 from types import SimpleNamespace
 import run_factor_candidates_batch1a as base
-from run_factor_candidates_round8 import source_manifest,read_part,native_readback,PRE
+from run_factor_candidates_round8 import source_manifest,read_part,native_readback,PRE,R7
 from fetch_factor_candidates_round8_suspensions import validate_states
 from result_transfer_contract import verify
 import numpy as np
@@ -169,8 +169,16 @@ def run(args):
     durable_json(root/'manifest.json',manifest)
     r=f.loc[f[REOPEN[:2]].notna().all(axis=1),REOPEN[:2]]
     correlation=float(r.corr().iloc[0,1]);high=[dict(left=REOPEN[0],right=REOPEN[1],correlation=correlation,rows=len(r))] if abs(correlation)>.95 else []
+    proof=json.loads(R7.read_text())['acceptance']['audit']['coverage']['suspension']['proof']
+    signed_samples=[]
+    for sample in proof['rows']:
+        code=sample['rq_code'][:6];day=sample['date']
+        found=states.loc[states.code.eq(code)&states.date.eq(day)]
+        if len(found)!=1 or bool(found.is_suspended.iloc[0])!=sample['is_suspended']:
+            raise ValueError('signed historical suspension sample differs: '+str((code,day)))
+        signed_samples.append(dict(code=code,date=day,expected=sample['is_suspended'],actual=bool(found.is_suspended.iloc[0]),passed=True))
     receipt=dict(status='verified',account='wangly',revision=args.revision,start=start,end=datetime.now(BEIJING).isoformat(),
-        manifest=manifest,source_suspension_manifest=sm,manual=audit,distributions=descriptions,volume_comparison=volume,
+        manifest=manifest,source_suspension_manifest=sm,signed_historical_samples=signed_samples,manual=audit,distributions=descriptions,volume_comparison=volume,
         numeric_pair_correlation=dict(value=correlation,rows=len(r)),high_correlation=high,pool=verify_formal_pool(manifest,f),
         native_readback=native_readback(args.root,files),workers=args.workers,native_threads=1,
         stock_cpu_seconds=cpu,compute_wall_seconds=compute_wall,wall_seconds=time.perf_counter()-wall,
