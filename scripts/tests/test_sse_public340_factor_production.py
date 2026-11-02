@@ -145,7 +145,7 @@ def test_sse_execution_proof_binds_source_code_resources_and_frozen_science(monk
 def test_worker_observation_preserves_result_and_failure_context(tmp_path,monkeypatch):
     import json
     from types import SimpleNamespace
-    path=tmp_path/'worker.json'
+    path=tmp_path/'41.json'
     monkeypatch.setattr(entry,'_WORKER_TRACE',path)
     monkeypatch.setattr(entry,'_WORKER_PHASE_TRACE',True)
     expected=object()
@@ -163,6 +163,37 @@ def test_worker_observation_preserves_result_and_failure_context(tmp_path,monkey
     value=entry.worker_failure_context(SimpleNamespace(_processes={41:SimpleNamespace(exitcode=-11)}),tmp_path)
     assert value['worker_exitcodes']=={'41':-11}
     assert value['worker_contexts'][0]['details']['error_type']=='ValueError'
+
+
+def test_clock_failure_keeps_current_stock_and_excludes_retired_workers(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    path=tmp_path/'41.json'
+    monkeypatch.setattr(entry,'_WORKER_TRACE',path)
+    (tmp_path/'40.json').write_text(json.dumps(dict(date='2024-01-02',stage='completed')))
+    item=SimpleNamespace(date='2026-05-06',code='600519',input_rows=2026)
+    expected=object()
+    def clock(value):
+        assert json.loads(path.read_bytes())['stage']=='clock_running'
+        return expected
+    monkeypatch.setattr(entry,'stock_clock_part',clock)
+    assert entry.observed_stock_clock_part(item) is expected
+    assert json.loads(path.read_bytes())['stage']=='clock_completed'
+    def fail(value):raise ValueError('clock source failure')
+    monkeypatch.setattr(entry,'stock_clock_part',fail)
+    with pytest.raises(ValueError):entry.observed_stock_clock_part(item)
+    context=entry.worker_failure_context(SimpleNamespace(_processes={41:SimpleNamespace(exitcode=-11)}),tmp_path)
+    assert len(context['worker_contexts'])==1
+    assert context['worker_contexts'][0]['date']=='2026-05-06'
+    assert context['worker_contexts'][0]['code']=='600519'
+    assert context['worker_contexts'][0]['stage']=='clock_failed'
+
+
+def test_capacity_inventory_schedule_survives_four_day_process_boundaries():
+    days=[f'2026-05-{index:02}' for index in range(1,22)]
+    due=entry.capacity_inventory_dates(days)
+    observed=[day for start in range(0,len(days),4) for day in days[start:start+4] if day in due]
+    assert observed==days[:5]+[days[9],days[14],days[19]]
 
 
 def test_abrupt_worker_exit_keeps_the_actual_stock_context(tmp_path):
