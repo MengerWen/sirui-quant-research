@@ -1,0 +1,300 @@
+{
+  "r05_guard": {
+    "exit_code": 124,
+    "termination_reason": "no_progress_watchdog",
+    "start_ts": "2026-11-02T02:14:44.816546Z",
+    "end_ts": "2026-11-02T02:29:45.665653Z",
+    "resource_usage": {
+      "average_effective_cores": 0.0008753930982171841,
+      "cpu_system_seconds": 0.214662,
+      "cpu_throttled_seconds": 0.00126,
+      "cpu_usage_seconds": 0.788064,
+      "cpu_user_seconds": 0.573402,
+      "io_read_bytes": 0,
+      "io_read_operations": 2418,
+      "io_write_bytes": 0,
+      "io_write_operations": 2,
+      "memory_current_end_bytes": 115773440,
+      "memory_peak_bytes": 116281344,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 900.2401339523494
+    },
+    "scope": {
+      "events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_end": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "events_source": "memory.events",
+      "events_start": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "git_revision": "3d456456ca0646009551bfcfb201c47b27811772"
+  },
+  "r05_first_observation": {
+    "at": "2026-11-02T10:15:34.763831+08:00",
+    "segment": "05",
+    "processes": [
+      {
+        "pid": 1190254,
+        "nice": 0,
+        "rss": 24576000,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.11,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 269447168,
+        "memory": {
+          "anon": 62885888,
+          "file": 197218304,
+          "shmem": 74285056,
+          "kernel": 7831552
+        },
+        "connections": []
+      },
+      {
+        "pid": 1190263,
+        "nice": 0,
+        "rss": 18370560,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r05-701e995e.scope",
+        "scope_bytes": 114814976,
+        "memory": {
+          "anon": 113545216,
+          "file": 0,
+          "shmem": 0,
+          "kernel": 1269760
+        },
+        "connections": []
+      },
+      {
+        "pid": 1190278,
+        "nice": 19,
+        "rss": 182652928,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 0.44999999999999996,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r05-701e995e.scope",
+        "scope_bytes": 114814976,
+        "memory": {
+          "anon": 113545216,
+          "file": 0,
+          "shmem": 0,
+          "kernel": 1269760
+        },
+        "connections": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "at": "2026-10-31T12:43:13.207543+08:00",
+      "revision": "538efdce868af635572949fb533bd0a5627463b3",
+      "pid": 1392572
+    },
+    "capacity": {
+      "task_bytes": 9690895818,
+      "projected_peak_bytes": 631376637392,
+      "quota_bytes": 644245094400
+    },
+    "events": [],
+    "log_tail": [
+      "Running as unit: guard-rq1m-full-download-r05-701e995e.scope; invocation ID: 9c9e257fbd204d0e994d9a11692a30ff"
+    ],
+    "sse_progress": {
+      "accepted_count": 125,
+      "last_date": "2025-11-27",
+      "updated_epoch": 1793585595.4936392
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "359192068127",
+      "user_usec": "347693058110",
+      "system_usec": "11499010016",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "327957",
+      "nr_throttled": "0",
+      "throttled_usec": "0",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    }
+  },
+  "r05_final_observation": {
+    "at": "2026-11-02T10:30:16.307821+08:00",
+    "segment": "05",
+    "processes": [],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "at": "2026-10-31T12:43:13.207543+08:00",
+      "revision": "538efdce868af635572949fb533bd0a5627463b3",
+      "pid": 1392572
+    },
+    "capacity": {
+      "task_bytes": 9690895818,
+      "projected_peak_bytes": 631376637392,
+      "quota_bytes": 644245094400
+    },
+    "events": [],
+    "log_tail": [
+      "Running as unit: guard-rq1m-full-download-r05-701e995e.scope; invocation ID: 9c9e257fbd204d0e994d9a11692a30ff"
+    ],
+    "guard": {
+      "exit_code": 124,
+      "termination_reason": "no_progress_watchdog",
+      "start_ts": "2026-11-02T02:14:44.816546Z",
+      "end_ts": "2026-11-02T02:29:45.665653Z",
+      "resource_usage": {
+        "average_effective_cores": 0.0008753930982171841,
+        "cpu_system_seconds": 0.214662,
+        "cpu_throttled_seconds": 0.00126,
+        "cpu_usage_seconds": 0.788064,
+        "cpu_user_seconds": 0.573402,
+        "io_read_bytes": 0,
+        "io_read_operations": 2418,
+        "io_write_bytes": 0,
+        "io_write_operations": 2,
+        "memory_current_end_bytes": 115773440,
+        "memory_peak_bytes": 116281344,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 900.2401339523494
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "git_revision": "3d456456ca0646009551bfcfb201c47b27811772"
+    },
+    "sse_progress": {
+      "accepted_count": 129,
+      "last_date": "2025-12-03",
+      "updated_epoch": 1793586592.1085749
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "368749118168",
+      "user_usec": "356959559311",
+      "system_usec": "11789558857",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "336747",
+      "nr_throttled": "0",
+      "throttled_usec": "0",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    }
+  },
+  "cleanup": {
+    "removed_files": 1362,
+    "removed_logical_bytes": 79389349,
+    "remaining": [],
+    "basis": "synthetic payloads; completed local tests; code and bounded evidence retained"
+  },
+  "local_tests": {
+    "native-capacity-tests-r01": {
+      "started_at": "2026-11-02T02:17:58.059398+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/pytest-native-capacity-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 300.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 81256,
+      "exit_code": 0,
+      "wall_seconds": 60.085545699999784
+    },
+    "reused-day-tests-r01": {
+      "started_at": "2026-11-02T02:28:49.729446+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py::test_fully_reused_market_day_has_durable_acceptance",
+        "scripts/tests/test_rqdata_minute_full_history.py::test_date_segments_resume_signed_shards_and_reject_tampering",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/pytest-reused-day-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 180.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 69988,
+      "exit_code": 0,
+      "wall_seconds": 6.833856399999604
+    }
+  },
+  "linux_current_tests": {
+    "passed": 10,
+    "seconds": 21.25,
+    "revision": "29f8c07087e543070e41d8a52155bf72341e1572"
+  },
+  "concurrency": {
+    "SSE_baseline_bytes": 350198229072,
+    "SSE_envelope_bytes": 60000000000,
+    "SSE_additional_account_reserve_bytes": 110000000000,
+    "SSE_migration_peak_bytes": 8589934592,
+    "SSE_fault_reserve_bytes": 64000000000,
+    "conservative_peak_without_unsigned_extra_bytes": 592788163664,
+    "quota_bytes": 644245094400
+  }
+}
