@@ -97,9 +97,11 @@ def scalar_oracle(frame):
                 if not np.isfinite(s) or s==0:return s
                 n=1
                 for j in range(i-2,max(i-11,-1),-1):
-                    if state(j,True)!=s:break
+                    previous=state(j,True)
+                    if not np.isfinite(previous):return np.nan
+                    if previous!=s:return s*n
                     n+=1
-                return s*n
+                return s*n if n==10 else np.nan
         if family=='GAP-STATE-001' and number=='01':return (pos(at('open',i))/pos(at('prev_close',i))-1)*10000
         if family=='VOL-STATE-001':
             if number=='01':return window(ret,i-20,i,15,True)

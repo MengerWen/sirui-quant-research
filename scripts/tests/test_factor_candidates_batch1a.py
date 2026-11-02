@@ -50,7 +50,9 @@ def test_listing_intervals_include_delisting_day_and_preserve_suspension():
 def test_limit_streak_breaks_and_caps_and_unknowns_remain_missing():
     x=pd.Series([1.]*12+[0.,-1.,-1.,np.nan,-1.])
     actual=consecutive(x)
-    assert actual[11]==10 and actual[12]==0 and actual[14]==-2 and np.isnan(actual[15]) and actual[16]==-1
+    assert actual[11]==10 and actual[12]==0 and actual[14]==-2 and np.isnan(actual[15]) and np.isnan(actual[16])
+    assert actual.iloc[:9].isna().all()
+    assert consecutive(pd.Series([np.nan,1.,-1.])).iloc[-1]==-1
 
 
 def test_sse_daily_instrument_membership_matches_formal_reference():

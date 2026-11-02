@@ -19,15 +19,19 @@ def history_z(values, window=60, minimum=40):
 
 def consecutive(states, maximum=10):
     out = np.zeros(len(states), float)
-    run, sign = 0, 0
+    run, sign, uncertain = 0, 0, True
     for i, value in enumerate(states):
         if not np.isfinite(value):
-            run, sign, out[i] = 0, 0, np.nan
+            run, sign, out[i], uncertain = 0, 0, np.nan, True
         elif value == 0:
-            run, sign = 0, 0
+            run, sign, uncertain = 0, 0, False
         else:
-            run = min(run+1, maximum) if value == sign else 1
-            sign, out[i] = value, value*run
+            if value == sign:run = min(run+1, maximum)
+            else:
+                if sign != 0:uncertain = False
+                run = 1
+            sign = value
+            out[i] = np.nan if uncertain and run < maximum else value*run
     return pd.Series(out, index=states.index)
 
 
