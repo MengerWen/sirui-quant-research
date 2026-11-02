@@ -31,16 +31,25 @@ ATLAS_SHA='36b6c082cc96eb2e8d45b4d516ba8d08e4fde5173d5805775f8445f5b282ec31'
 _calendar=[]
 _atlas={}
 _features={}
+_missing={}
+MISSING_REFERENCE_SHA='7ac2e7ab14d0374f10e735c082eaa6a4e5e212d3052b203e86d6e8509cfe8d6f'
 
 
-def reference_frame(day,l1,codes,calendar,names,halts):
+def reference_frame(day,l1,codes,calendar,names,halts,*,missing=()):
     """留在池内的新股与退市证券只增加诊断标记。"""
+    missing=set(missing);all_codes=set(codes)
+    if not missing<=all_codes:raise ContractError('参考缺项不在因子池')
+    codes=[c for c in codes if c not in missing]
     work=l1.loc[l1.code.isin(codes)].copy().set_index('code').reindex(codes)
+    if set(l1.code)&missing:raise ContractError('已排除的参考缺项出现L1记录')
     if work['date'].isna().any() or l1.loc[l1.code.isin(codes),'code'].duplicated().any():
         raise ContractError('L1参考没有唯一完整覆盖因子池')
     if names['code'].duplicated().any() or not set(codes)<=set(names['code']):
         raise ContractError('证券简称没有唯一完整覆盖因子池')
-    if halts['different'].any() or set(halts['code'])!=set(codes):
+    known_halts=halts.loc[halts.code.isin(codes)]
+    if (halts.code.duplicated().any() or set(halts['code'])!=all_codes
+            or known_halts['different'].any() or known_halts.halted_l1.isna().any()
+            or not set(halts.loc[halts.halted_l1.isna(),'code'])==missing):
         raise ContractError('停牌逐值核对未通过，不能接受L1派生标记')
     work['halted']=halts.set_index('code')['halted_l1'].reindex(codes).to_numpy(bool)
     listed=pd.to_datetime(work['listed_date'],errors='coerce')
@@ -54,6 +63,38 @@ def reference_frame(day,l1,codes,calendar,names,halts):
     work['delisting']=names['name'].fillna('').astype(str).str.contains('退',regex=False).to_numpy() | pd.to_datetime(work['de_listed_date'],errors='coerce').eq(pd.Timestamp(day))
     work['name_available']=names['name'].notna().to_numpy()
     return work.reset_index()[['date','code','limit_up','limit_down','halted','new_listing','delisting','name_available']]
+
+
+def complete_label_universe(labels,codes,*,day):
+    """参考未知行只保留证券身份和排除原因，不填补参考状态。"""
+    result={}
+    for horizon,frame in labels.items():
+        known=set(frame.code);out=frame.set_index('code').reindex(codes)
+        missing=~out.index.isin(known)
+        out['date']=day;out['horizon']=horizon;out['common_universe']=True
+        for field in ('selection_eligible','label_valid','entry_trade_present','exit_trade_present','no_long','no_short'):
+            out.loc[missing,field]=False;out[field]=out[field].astype(bool)
+        for field in ('halted','new_listing','delisting'):
+            out[field]=out[field].astype('boolean')
+        out.loc[missing,'exclusion_reason']='missing_reference'
+        out['missing_reference']=missing
+        if int(out.label_valid.sum())<max(1000,int(np.ceil(.5*len(codes)))):
+            raise ContractError(f'{day}/{horizon}: 有效标签数未达到整日门槛')
+        result[horizon]=out.rename_axis('code').reset_index()
+    return result
+
+
+def approved_missing_references(halt,supplements):
+    """U4仅适用于已核对L1和Doris均为空的136个键。"""
+    missing={r['date']:set(r['codes']) for r in supplements['days']}
+    if (len(missing)!=119 or sum(map(len,missing.values()))!=136
+            or supplements['missing_stock_days']!=136
+            or any(supplements['returned_rows'].values())
+            or halt['unknown_l1']!=136 or halt['unknown'] or halt['different']!=136):
+        raise ContractError('U4参考缺项清单或停牌核对不一致')
+    if {r['date']:r['unknown_l1'] for r in halt['days'] if r['unknown_l1']}!={d:len(v) for d,v in missing.items()}:
+        raise ContractError('U4逐日参考缺项数量不一致')
+    return missing
 
 
 def minute_day(day,codes):
@@ -128,25 +169,30 @@ def label_day(task):
     codes=pd.read_parquet(feature['artifacts']['features']['path'],columns=['code']).code
     names=pd.read_parquet(HOT/'names'/(day+'.parquet'))
     halts=pd.read_parquet(HOT/'halts-v2'/(day+'.parquet'))
-    reference=reference_frame(day,l1,codes,_calendar,names,halts)
-    bars,origins=minute_day(day,codes)
-    labels=build_labels(bars,reference,codes,day=day)
-    fallback=build_exit_prices(bars,codes=codes,exits=('09:45','11:29','close')).set_index('code')
+    missing=_missing.get(day,set())
+    reference=reference_frame(day,l1,codes,_calendar,names,halts,missing=missing)
+    known=reference.code.tolist()
+    bars,origins=minute_day(day,known)
+    labels=build_labels(bars,reference,known,day=day)
+    for frame in labels.values():
+        frame['delisting']=reference.set_index('code').delisting.reindex(frame.code).to_numpy(bool)
+    labels=complete_label_universe(labels,codes,day=day)
+    fallback=build_exit_prices(bars,codes=known,exits=('09:45','11:29','close')).set_index('code')
     atlas_path=ATLAS/'labels'/(day+'.parquet')
     if sha256(atlas_path)!=_atlas[day]['sha256']:raise ContractError('atlas逐日价格不同')
     comparisons,differences=compare_atlas(labels,pd.read_parquet(atlas_path))
     artifacts={};audit=[]
     for horizon,frame in labels.items():
-        frame['delisting']=reference.set_index('code').delisting.reindex(frame.code).to_numpy(bool)
         path=HOT/'labels'/horizon/(day+'.parquet');frame.to_parquet(path,index=False,compression='zstd')
         artifacts[horizon]=sources.publish_file(path,'labels/'+horizon+'/'+path.name)
         clock={'m10':'09:45','morning':'11:29','close':'close'}[horizon]
-        used=fallback['fallback_'+clock].reindex(frame.code).to_numpy(bool)
+        used=fallback['fallback_'+clock].reindex(frame.code,fill_value=False).to_numpy(bool)
+        available=~frame.missing_reference
         audit.append(dict(date=day,horizon=horizon,rows=len(frame),valid=int(frame.label_valid.sum()),
-            halted=int(frame.halted.sum()),missing_entry=int((~frame.entry_trade_present).sum()),
-            missing_exit=int((~frame.exit_trade_present).sum()),no_long=int(frame.no_long.sum()),no_short=int(frame.no_short.sum()),
+            halted=int(frame.halted.sum()),missing_entry=int((available & ~frame.entry_trade_present).sum()),
+            missing_exit=int((available & ~frame.exit_trade_present).sum()),no_long=int(frame.no_long.sum()),no_short=int(frame.no_short.sum()),
             new_listing=int(frame.new_listing.sum()),delisting=int(frame.delisting.sum()),
-            missing_name=int((~reference.name_available).sum()),
+            missing_name=int((~reference.name_available).sum())+len(missing),missing_reference=len(missing),
             fallback_affected=int((used & frame.entry_trade_present.to_numpy(bool)).sum())))
     row=dict(date=day,code_sha256=feature['code_sha256'],atlas_sha256=ATLAS_SHA,
         artifacts=artifacts,minute_sources=origins,reference=dict(l1_manifest_sha256=sources.L1_MANIFEST_SHA,
@@ -157,10 +203,13 @@ def label_day(task):
 
 
 def prepare(workers,*,partial=False):
-    global _calendar,_atlas,_features
+    global _calendar,_atlas,_features,_missing
     features=json.loads((HOT/'features.json').read_text());_features={r['date']:r for r in features['days']}
     halt=json.loads((HOT/'halt-audit-v2.json').read_text())
-    blocked={r['date'] for r in halt['days'] if r['different']}
+    supplement_path=HOT/'reference-supplements.json'
+    if sha256(supplement_path)!=MISSING_REFERENCE_SHA:raise ContractError('U4空参考来源签收不同')
+    _missing=approved_missing_references(halt,json.loads(supplement_path.read_text()))
+    blocked={r['date'] for r in halt['days'] if r['different']!=len(_missing.get(r['date'],()))}
     if blocked and not partial:raise ContractError('全期停牌核对未通过；参考来源待决定')
     pub=sources.ObjectPublication.for_path(CALENDAR_ROOT)
     manifest,msha=pub.read_json(CALENDAR_ROOT/'manifest.json',with_sha256=True)
@@ -194,7 +243,7 @@ def prepare(workers,*,partial=False):
     rows.sort(key=lambda r:r['date'])
     if [r['date'] for r in rows]!=[d for d in features['dates'] if d not in blocked]:raise ContractError('标签逐日清单不完整')
     suffix='-partial' if blocked else ''
-    audit=pd.DataFrame([a for r in rows for a in r['audit']]);audit_path=HOT/('label-audit'+suffix+'.parquet')
+    audit=pd.DataFrame([dict(a,missing_reference=a.get('missing_reference',0)) for r in rows for a in r['audit']]);audit_path=HOT/('label-audit'+suffix+'.parquet')
     audit.to_parquet(audit_path,index=False,compression='zstd');sources.publish_file(audit_path,audit_path.name)
     comparison=dict(atlas_sha256=ATLAS_SHA,days=len(rows),blocked_dates=sorted(blocked),
         comparisons=[a for r in rows for a in r['comparisons']],
@@ -202,11 +251,15 @@ def prepare(workers,*,partial=False):
     comparison['passed']=not comparison['differences'] and all(r['both_valid']>0 for r in comparison['comparisons'])
     comparison_path=HOT/('label-comparison'+suffix+'.json')
     immutable_json(comparison_path,comparison);sources.publish_file(comparison_path,comparison_path.name)
+    if not comparison['passed']:raise ContractError('S9逐值核对未通过，不能发布完整输入')
     if blocked:
         sources.emit('labels_partial',days=len(rows),blocked_days=len(blocked),s9_passed=comparison['passed'])
         return
     inventory=[dict(**{k:v for k,v in _features[r['date']].items() if k!='artifacts'},
-        artifacts={**_features[r['date']]['artifacts'],**r['artifacts']},minute=r['minute_sources'],reference=r['reference']) for r in rows]
+        artifacts={**_features[r['date']]['artifacts'],**r['artifacts']},minute=r['minute_sources'],
+        reference={**r['reference'],'missing_reference_codes':sorted(_missing.get(r['date'],())),
+            'missing_reference_source_sha256':MISSING_REFERENCE_SHA,'missing_reference_policy':'exclude_label_selection_evaluation',
+            'delisting_diagnostic':'未完整识别：简称含退或当日为退市日'}) for r in rows]
     document=write_input_document(load_contract(),HOT,columns=features['columns'],dates=features['dates'],rows=inventory,
         calendar=_calendar,calendar_record=calendar_record,factor_dates=features['dates'],minute_dates=sources.source('full').json('calendar.json'),
         minute_import={n:sources.source(n).identity for n in ('full','prior')},test_end=features['dates'][-1],

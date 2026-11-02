@@ -27,6 +27,47 @@ def test_reference_keeps_first_five_trading_days_and_delisting():
     with pytest.raises(labels.ContractError,match='停牌'):labels.reference_frame('2024-01-08',l1,codes,calendar,names,halts)
 
 
+def test_missing_reference_never_uses_sealed_halt_or_unknown_listing_dates():
+    codes=['000001','000002'];day='2024-01-08'
+    l1=pd.DataFrame(dict(date=[day],code=codes[:1],listed_date=['2000-01-01'],
+        de_listed_date=[None],limit_up=[11.],limit_down=[9.]))
+    names=pd.DataFrame(dict(code=codes[:1],name=[None]))
+    halts=pd.DataFrame(dict(code=codes,halted_l1=[False,None],halted_sealed=[False,False],different=[False,True]))
+    actual=labels.reference_frame(day,l1,codes,[day],names,halts,missing=['000002'])
+    assert actual.code.tolist()==['000001'] and not actual.halted.any()
+    with pytest.raises(labels.ContractError,match='完整覆盖'):
+        labels.reference_frame(day,l1,codes,[day],names,halts)
+    halts.loc[0,'different']=True
+    with pytest.raises(labels.ContractError,match='停牌'):
+        labels.reference_frame(day,l1,codes,[day],names,halts,missing=['000002'])
+
+
+def test_missing_reference_stays_in_scaled_cross_section_but_out_of_training_and_selection():
+    from algobench.ml.szse344_data import build_labels,preprocess_features,day_block
+    day='2024-07-01';known=[f'{i:06}' for i in range(1,1001)];codes=known+['001001']
+    panel=pd.DataFrame(dict(date=day,code=codes,f=np.arange(1001,dtype=float)))
+    scaled=preprocess_features(panel,{'f':'stock'})
+    bars=pd.DataFrame([dict(code=c,timestamp=day+' '+clock,volume=100,total_turnover=price*100,
+        low=price-.01,high=price+.01,close=price) for c in known
+        for clock,price in [('09:36',10.),('09:46',11.),('11:30',12.),('15:00',13.)]])
+    ref=pd.DataFrame(dict(code=known,limit_up=20.,limit_down=5.,halted=False,new_listing=False))
+    formal=build_labels(bars,ref,known,day=day)
+    for frame in formal.values():frame['delisting']=False
+    completed=labels.complete_label_universe(formal,codes,day=day)
+    assert len(scaled)==1001
+    for horizon,frame in completed.items():
+        excluded=frame.set_index('code').loc['001001']
+        assert excluded.exclusion_reason=='missing_reference' and excluded.missing_reference
+        assert not excluded.label_valid and not excluded.selection_eligible
+        assert pd.isna(excluded.raw_return) and pd.isna(excluded.halted) and pd.isna(excluded.new_listing)
+        block=day_block(scaled,frame,['f'])
+        assert list(block.stock_codes)==known and len(block.features)==1000
+        np.testing.assert_array_equal(block.features[:,0],scaled.f.iloc[:1000].to_numpy())
+        np.testing.assert_array_equal(frame.raw_return.iloc[:1000],formal[horizon].raw_return)
+    with pytest.raises(labels.ContractError,match='整日门槛'):
+        labels.complete_label_universe({h:f.iloc[:999] for h,f in formal.items()},codes,day=day)
+
+
 def test_coverage_chooses_one_source_per_code_and_checks_rows(monkeypatch):
     coverage=pd.DataFrame(dict(rq_code=['000001.XSHE','000002.XSHE'],run_id=['new','old'],
         path=['new.parquet','old.parquet'],rows=[1,1]))
