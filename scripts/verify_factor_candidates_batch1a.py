@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime, timezone
 from functools import lru_cache
 from itertools import combinations
 import json
 import math
+import multiprocessing as mp
 import subprocess
 from pathlib import Path
 import sys
@@ -24,6 +26,10 @@ from algobench.artifact_io import ObjectPublication
 
 PREFIX='VAR-'
 RTOL,ATOL=1e-6,1e-8
+_AUDIT_RAW=None
+_AUDIT_CALENDAR=None
+_AUDIT_INDICES=None
+_AUDIT_INDUSTRIES=None
 PEERS={
     'ACTIVITY-CAPACITY-001-03':('ACTIVITY-CAPACITY-001-01',True),
     'ACTIVITY-ATTENTION-001-03':('ACTIVITY-ATTENTION-001-01',True),
@@ -193,7 +199,22 @@ def verify_formal_pool(manifest,panel):
                 base_601_day_counts=counts,sse_formal_dates=sse_checked,sse_source_manifest_sha256=frozen['source_manifest_sha256'])
 
 
+def peer_audit_worker(codes):
+    started=time.process_time();rows=[]
+    for code in codes:
+        f=_AUDIT_RAW.loc[code:code].set_index('date').reindex(_AUDIT_CALENDAR)
+        oracle=scalar_oracle(f)
+        for day,i in _AUDIT_INDICES.items():
+            if (day,code) not in _AUDIT_INDUSTRIES:continue
+            row=dict(date=day,code=code,industry=_AUDIT_INDUSTRIES[(day,code)])
+            for source,logged in set(PEERS.values()):
+                x=oracle(source,i);row[source]=float(np.log(x)) if logged and x>0 else np.nan if logged else x
+            rows.append(row)
+    return rows,time.process_time()-started
+
+
 def audit_samples(args,manifest,panel,market):
+    global _AUDIT_RAW,_AUDIT_CALENDAR,_AUDIT_INDICES,_AUDIT_INDUSTRIES
     raw,calendar=runner.load_inputs(args)
     raw=raw.sort_values(['code','date']);raw['previous_volume']=raw.groupby('code').volume.shift(1)
     raw['previous_close']=raw.groupby('code').close.shift(1)
@@ -219,15 +240,15 @@ def audit_samples(args,manifest,panel,market):
     minimal=runner.attach_industry(eligible.loc[eligible.date.isin(dates),['date','code']],args.reference)
     industries=minimal.set_index(['date','code']).industry.to_dict()
     peers=[];oracles={};frames={};cpu_started=time.process_time()
-    for code,g in raw.groupby('code',sort=True):
-        f=g.set_index('date').reindex(calendar);oracle=scalar_oracle(f)
-        if code in {c for _,c,_ in chosen}:oracles[code]=oracle;frames[code]=f
-        for day in dates:
-            if (day,code) not in industries:continue
-            row=dict(date=day,code=code,industry=industries[(day,code)])
-            for source,logged in set(PEERS.values()):
-                x=oracle(source,indices[day]);row[source]=float(np.log(x)) if logged and x>0 else np.nan if logged else x
-            peers.append(row)
+    _AUDIT_RAW=raw.set_index('code',drop=False);_AUDIT_CALENDAR=calendar;_AUDIT_INDICES=indices;_AUDIT_INDUSTRIES=industries
+    for code in {c for _,c,_ in chosen}:
+        frames[code]=_AUDIT_RAW.loc[code:code].set_index('date').reindex(calendar)
+        oracles[code]=scalar_oracle(frames[code])
+    chunks=[list(c) for c in np.array_split(sorted(raw.code.unique()),64) if len(c)]
+    peer_started=time.perf_counter();peer_cpu=0.
+    with ProcessPoolExecutor(max_workers=16,mp_context=mp.get_context('fork')) as pool:
+        for rows,seconds in pool.map(peer_audit_worker,chunks):peers.extend(rows);peer_cpu+=seconds
+    peer_wall=time.perf_counter()-peer_started
     peers=pd.DataFrame(peers);observed=panel.set_index(['date','code']);samples=[];perturb=[]
     for day,code,category in chosen:
         oracle=oracles[code];i=indices[day];industry=industries.get((day,code))
@@ -274,14 +295,20 @@ def audit_samples(args,manifest,panel,market):
     left,lmarket=cross_stock_features(causal,index.reset_index())
     right,rmarket=cross_stock_features(changed,index.reset_index())
     pd.testing.assert_frame_equal(left,right,check_exact=True);pd.testing.assert_frame_equal(lmarket,rmarket,check_exact=True)
-    return dict(samples=samples,selection=chosen,scalar_tolerance=dict(rtol=RTOL,atol=ATOL),future_perturbations=perturb,
+    input_samples=[]
+    for day,code,category in chosen:
+        i=indices[day];cols=['open','prev_close','close','high','low','volume','total_turnover','num_trades','circulation_a','limit_up','limit_down']
+        bars=frames[code].iloc[max(0,i-2):i+1][cols].reset_index().to_dict('records')
+        input_samples.append(dict(date=day,code=code,category=category,last_three_bars=bars))
+    return dict(samples=samples,selection=chosen,input_samples=input_samples,scalar_tolerance=dict(rtol=RTOL,atol=ATOL),future_perturbations=perturb,
         future_cross_section=dict(stock_days=len(causal),dates=len(dates),stock_columns=30,market_columns=3,exact=True),
-        audit_cpu_seconds=time.process_time()-cpu_started)
+        audit_cpu_seconds=time.process_time()-cpu_started+peer_cpu,peer_cpu_seconds=peer_cpu,peer_wall_seconds=peer_wall,peer_workers=16)
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--root',type=Path,required=True);p.add_argument('--reference',type=Path,required=True)
     p.add_argument('--pilot',action='store_true');args=p.parse_args();started=time.perf_counter()
+    runner.pa.set_cpu_count(1);runner.pa.set_io_thread_count(1)
     root=args.root/('pilot' if args.pilot else 'values')
     m,f,market,result=inspect_panel(root)
     result.update(stage='pilot' if args.pilot else 'full',code_sha=m['code_sha'],output_manifest_sha256=runner._sha256_file(root/'manifest.json'),
