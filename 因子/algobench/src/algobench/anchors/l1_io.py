@@ -50,18 +50,34 @@ DAY_TABLE_COLUMNS = {
 }
 
 
-def sql_l1_day_page(table, *, day, lower, upper, exchange='XSHG'):
+DAY_OPTIONAL_COLUMNS = {'share_structure': ('total_a', 'free_circulation')}
+
+
+def day_columns(table, columns=None):
+    if table not in DAY_TABLE_COLUMNS:
+        raise ValueError('unsupported L1 daily table')
+    if columns is None:
+        return DAY_TABLE_COLUMNS[table]
+    selected = tuple(columns)
+    allowed = set(DAY_TABLE_COLUMNS[table]) | set(DAY_OPTIONAL_COLUMNS.get(table, ()))
+    if (not {'order_book_id', 'date'}.issubset(selected) or len(set(selected)) != len(selected)
+            or any(c not in allowed for c in selected)):
+        raise ValueError('invalid L1 raw column projection')
+    return selected
+
+
+def sql_l1_day_page(table, *, day, lower, upper, exchange='XSHG', columns=None):
     if table not in DAY_TABLE_COLUMNS or exchange not in ('XSHE','XSHG'):
         raise ValueError('unsupported L1 daily table or exchange')
     if not all(re.fullmatch(r'\d{6}',str(c)) for c in (lower,upper)) or lower>upper:
         raise ValueError('invalid L1 code interval')
-    fields=', '.join(f'`{c}`' for c in DAY_TABLE_COLUMNS[table])
+    fields=', '.join(f'`{c}`' for c in day_columns(table, columns))
     return (f'SELECT {fields} FROM `{table}` WHERE `date` = \'{_date(day)}\' '
             f"AND order_book_id >= '{lower}.{exchange}' AND order_book_id <= '{upper}.{exchange}'")
 
 
 def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None,
-                     max_bytes=64<<20,max_rows=1_000_000,timeout_s=120.):
+                     max_bytes=64<<20,max_rows=1_000_000,timeout_s=120.,columns=None):
     """Fetch one bounded raw L1 page under the account SQL/window discipline."""
     from ..paths import ensure_reuse_paths
     ensure_reuse_paths()
@@ -71,7 +87,7 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
     import pyarrow as pa
     import pyarrow.csv as csv
     import threading
-    sql=sql_l1_day_page(table,day=day,lower=lower,upper=upper,exchange=exchange)
+    sql=sql_l1_day_page(table,day=day,lower=lower,upper=upper,exchange=exchange,columns=columns)
     if max_bytes>64<<20 or max_rows>1_000_000 or timeout_s>120 or min(max_bytes,max_rows,timeout_s)<=0:
         raise ValueError('L1 page budgets exceed shared policy')
     started=time.perf_counter()
@@ -113,7 +129,7 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
             if expired.is_set(): raise L1QueryError('L1 page query timed out')
             if code: raise L1QueryError(gateway._safe_diagnostic(stderr.text()))
         parse_started=time.perf_counter()
-        columns=DAY_TABLE_COLUMNS[table]
+        columns=day_columns(table, columns)
         if not data:
             frame=pd.DataFrame({c:pd.Series(dtype='string') for c in columns})
         else:
@@ -142,14 +158,15 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
 
 
 def fetch_l1_day(table, *, day, exchange='XSHG',ranges=(('600000','605999'),('688000','689999')),
-                 telemetry=None,reader=read_l1_day_page):
+                 telemetry=None,reader=read_l1_day_page,columns=None):
     """Split over-budget SQL intervals and retain complete pages only."""
     from ..paths import ensure_reuse_paths
     ensure_reuse_paths()
     from snapshot.bounded_page_io import PageBudgetExceeded
+    projection = {} if columns is None else {'columns': day_columns(table, columns)}
     def fetch(lo,hi):
         try:
-            return [reader(table,day=day,lower=lo,upper=hi,exchange=exchange,telemetry=telemetry)]
+            return [reader(table,day=day,lower=lo,upper=hi,exchange=exchange,telemetry=telemetry,**projection)]
         except PageBudgetExceeded:
             if lo==hi: raise
             mid=(int(lo)+int(hi))//2
