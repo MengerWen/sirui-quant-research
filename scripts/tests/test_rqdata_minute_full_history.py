@@ -156,6 +156,28 @@ def test_signed_metadata_rejects_tampering(tmp_path):
         full.signed_json(path)
 
 
+def test_history_verification_registers_completed_dates_with_watchdog(tmp_path, monkeypatch):
+    from run_guarded import ProgressWatchdog
+    clock = [0.0]
+    watchdog = ProgressWatchdog(timeout_seconds=900, check_interval_seconds=60,
+        paths=(tmp_path/"wait.json",), cpu_progress_min_usec=1_000_000, clock=lambda: clock[0])
+    watchdog.observe_cpu_usage(0)
+    days = pd.bdate_range("2024-01-02", periods=24).strftime("%Y-%m-%d").tolist()
+    def accepted(ds, day, records):
+        clock[0] += 61
+        watchdog.observe_cpu_usage(int(clock[0]/61)*300_000)
+        assert not watchdog.poll(), "completed hash checks must remain visible to the guard"
+        return True
+    monkeypatch.setattr(full, "accepted_day", accepted)
+    assert full.resume_pending_dates(None, days, {}, control=tmp_path, revision="a"*40) == []
+    receipt = full.read_json(tmp_path/"wait.json")
+    assert receipt["verified_dates"] == 24 and receipt["last_date"] == days[-1]
+    assert watchdog.snapshot()["cpu_progress"]["marks"] == 0
+    assert not watchdog.poll()
+    clock[0] += 901
+    assert watchdog.poll(), "a stopped verification must still time out"
+
+
 def test_fully_reused_market_day_has_durable_acceptance(tmp_path):
     day = "2025-10-09"
     ds = SimpleNamespace(daily_universes={day: ["000001.XSHE"]},

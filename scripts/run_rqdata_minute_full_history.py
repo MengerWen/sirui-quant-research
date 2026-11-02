@@ -374,6 +374,23 @@ def factor_pool_coverage(args, ds):
                 missing_stock_days=sum(len(r["missing_codes"]) for r in summary))
 
 
+def resume_pending_dates(ds, days, records, *, control=None, revision=None):
+    pending = []
+    for number, day in enumerate(days, 1):
+        if not accepted_day(ds, day, records):
+            pending.append(day)
+        if control is not None:
+            durable_json(Path(control)/"wait.json", dict(status="running", phase="download",
+                stage="history_verified" if number == len(days) else "history_verification",
+                at=now().isoformat(), revision=revision, pid=os.getpid(),
+                verified_dates=number, total_dates=len(days), last_date=day,
+                accepted_dates=number-len(pending), pending_dates=len(pending)))
+        if number % 32 == 0 or number == len(days):
+            emit("resume_verification", verified_dates=number, total_dates=len(days), last_date=day,
+                 accepted_dates=number-len(pending), pending_dates=len(pending))
+    return pending
+
+
 def run_download(args, requests):
     pools = discover(args, requests)
     ds = dataset(args, requests, pools)
@@ -391,7 +408,7 @@ def run_download(args, requests):
     stopped = set(read_json(args.root / "stopped_markets.json")) if (args.root / "stopped_markets.json").exists() else set()
     records = {r.path: r for r in ds.batches.records}
     if args.phase != "pilot":
-        pending = [day for day in days if not accepted_day(ds, day, records)]
+        pending = resume_pending_dates(ds, days, records, control=getattr(args, "control", None), revision=args.revision)
         limit = getattr(args, "max_dates", 16)
         days = pending[:limit]
         emit("resume", accepted_dates=len(ds.dates)-len(pending), pending_dates=len(pending), segment_dates=days)
