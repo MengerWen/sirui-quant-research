@@ -41,19 +41,25 @@ def signed_receipt(receipt, digest, inventory, identity, day, source):
     return receipt
 
 
+def checked_runtime(runtime, identity):
+    science = identity['scientific_identity']
+    if (runtime.get('bundle_content_sha256') != science['runtime_content_sha256']
+            or current_replay_parameter_binding(runtime) != science['replay_parameter_binding']):
+        raise ValueError('Z5 frozen runtime differs from its accepted bundle identity')
+    return runtime['structural_calibration']
+
+
 def load_bank(root, runtime_path, hot):
     pub = ObjectPublication.for_path(root/'run_identity.json')
     identity, identity_sha = pub.read_json(root/'run_identity.json', with_sha256=True)
     progress, progress_sha = pub.read_json(root/'production_progress.json', with_sha256=True)
     runtime, runtime_sha = pub.read_json(runtime_path, with_sha256=True)
-    science = identity['scientific_identity']
-    if (content_hash(runtime) != science['runtime_content_sha256']
-            or current_replay_parameter_binding(runtime) != science['replay_parameter_binding']
-            or progress['columns'] != 344 or progress['completed_dates'] != len(progress['accepted_dates'])
+    structural = checked_runtime(runtime, identity)
+    if (progress['columns'] != 344 or progress['completed_dates'] != len(progress['accepted_dates'])
             or progress['accepted_dates'] != sorted(set(progress['accepted_dates']))):
         raise ValueError('Z5 frozen runtime, scope or coverage differs')
     return SimpleNamespace(root=root, publisher=pub, identity=identity, progress=progress,
-        hot_root=hot, structural=runtime['structural_calibration'], references=dict(
+        hot_root=hot, structural=structural, references=dict(
             identity_sha256=identity_sha, progress_sha256=progress_sha,
             runtime_path=str(runtime_path), runtime_sha256=runtime_sha))
 

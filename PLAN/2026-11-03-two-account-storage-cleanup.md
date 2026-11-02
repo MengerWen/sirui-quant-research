@@ -27,7 +27,7 @@
 - 本地任务根：`D:/MG/_TaskRuntime/sirui/storage-cleanup-20261103-01a19d05`，测试与有界运维载荷预算 512 MiB，验收后释放可重建展开；报告/元数据 gzip 预算 32 MiB，2026-11-10 复查。
 - 服务器持久控制：`/home/<账户>/.local/state/sirui/storage-cleanup-20261103-01a19d05`，每账户 256 MiB，保持个人 ext4 至少 1 GiB；热暂存 `/tmp/<账户>-storage-cleanup-20261103-01a19d05`，每账户 512 MiB。
 - S3 本任务凭证根：`outputs/sirui/storage-cleanup/2026-11-03-production-storage/`。压缩正文位于原键加 `.gz`，每件完整回读与恢复原 SHA；迁移暂时新增上界按原选中字节保守核对，另预留 20 GB 波动/其他任务空间，准入失败即停止新增。
-- Z5 只读旧新面板、冻结来源及已签收审计；按日流式归约，不保存逐单元差异，诊断上限 64 MiB。工作进程最多 16，guard 16 核/16 GiB、swap 0；实际核利用率、吞吐和端到端计时记录在结果。
+- Z5 只读旧新面板、冻结来源及已签收审计；按日流式归约，不保存逐单元差异，诊断上限 64 MiB。IO 工作线程最多 16，guard 最多 2 核/8 GiB、swap 0、nice 19；账户父 cgroup 的 16 核/128 GiB 硬限共同约束现有业务。实际核利用率、吞吐和端到端计时记录在结果。
 - 对象迁移为 IO 重任务，先以完整 prepare/发布/回读/删除/回执小批量记录吞吐，再采用有界并行，账户总 CPU 不超过 16 核。交易日 08:50–09:35 由 guard 冻结，不在 scope 外启动重计算。
 
 ## 执行步骤
@@ -45,3 +45,5 @@
 ## 当前记录
 
 2026-11-03 07:39，两账户无活动业务计算，生产检出均干净。wenjie 为 `bb6794c06ac0983892de380fa8055c0d81a1114f`，wangly 为 `829a43f32d896554c1ceefe36e49ed7b6c68bc3b`；后续同步与运行分别记录。两账户配额和无活动状态仅代表该次快照，删除前重新检查。
+
+07:50 wangly 已有 16 worker 的 B4 标签准备，规范检出存在运行引用，因此保持该检出原版本，不合入或停止其业务。维护使用 `/tmp/wangly-storage-cleanup-20261103-01a19d05/repo` 的 detached sparse worktree，读取已发布的目标 SHA，检出 scripts、algobench、lowlat、clusterlob、factor_lab、snapshot、PLAN、docs 与依赖配置，计入 512 MiB 热预算。账户父 `cpu.max=1600000 100000`、`memory.max=137438953472`，当次 memory.current 约 23.79 GB；Z5 采用 2 核/8 GiB低优先级边界。正在运行的旧代码尚不具备新增压缩读取能力，相关日志删除须等消费者退出并完成读取版本核对；准备与 Z5 只读对照可独立进行。
