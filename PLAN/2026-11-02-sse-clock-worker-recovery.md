@@ -33,7 +33,13 @@ A-r08于2026-11-02 19:49左右退出，19:59的半小时人工检查发现；发
 
 接续代码为`a70ccd0e6d475a487e6b62e0424a9ac09629a334`，通过`023ce9d9`进入GitHub main；远端main已核对。wenjie在无运行引用、工作区干净后快进到该精确提交，分支main、工作区干净。此运行版本与444603a1之间的algobench及快照源码无差异。
 
-Windows相关检查最终72项通过，运行收据保留在本报告同月的`2026-11-02-sse-clock-worker-recovery-evidence/windows-r04.json`。另一次检查因隔离检出未包含无关的完整manifest依赖而失败；该调度单元测试使用最小manifest替身后重跑通过，原始失败日志保留在任务运行目录，不改写记录。Linux检查、三日全列对照及恢复首批尚待完成；当前不报告正式续算已恢复。
+Windows相关检查最终72项通过，运行收据保留在本报告同月的`2026-11-02-sse-clock-worker-recovery-evidence/windows-r04.json`。另一次检查因隔离检出未包含无关的完整manifest依赖而失败；该调度单元测试使用最小manifest替身后重跑通过，原始失败日志保留在任务运行目录，不改写记录。
+
+Linux最终104项检查通过。首轮因pytest入口缺少scripts导入路径，在收集阶段退出；补齐测试环境路径后通过，原日志均保留。三日全新计算正常退出，6836股票日的340列、NaN位置、时钟来源和逐股科学字段与29f2edf9完整逐位一致。业务729.376秒、CPU8328.031秒、有效11.418核、scope峰值51251494912字节；三日guard无max/OOM增量。该计时仅代表这次有界输入，不外推为超大股全期工期。
+
+兼容凭证`comparison/compatibility/2024-10-29.json`原字节SHA为`dc5d5c9e574b50ae6ac974c928a88cc73bd3c7cd6ae3d98057fc63c04c421354`，来自原生产根下的`diagnostics/bounded-compatibility/`。实际guard、对照文件位置和SHA见同月证据目录`validation-summary.json`。
+
+A-r09预检保留564日规范日历。实际29日缺口为2026-05-06至2026-06-29，切分成8个串行子批次；请求、日期和固定计划在恢复控制根`A-r09-parts/`及各`a-r09-pNN-run.request.json`。当前已启动完整预检，正式首批尚未运行，原生崩溃根因仍未闭合。
 
 ## 准入与停止条件
 
