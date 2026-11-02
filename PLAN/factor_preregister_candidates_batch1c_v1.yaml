@@ -1,0 +1,1040 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch1c_v1_20261102
+mutation_policy: versioned_frozen_contract
+review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+decision_time: 09:35
+counts:
+  total: 29
+  market: 13
+  categorical: 7
+  batch_1c_1: 16
+  batch_1c_2: 13
+research_scope:
+  batch_1c_1: 2023-08-31起81交易日热身；正式研究2024-01-02至2026-10-30；与1a相同逐日PIT股票池
+  batch_1c_2: 同一研究日历，期指合同数据等米筐PLAN第10节，未授权本轮计算
+  universe: 沿用两市因子库同一逐日PIT规则；2026-06-30之后继续同规则；不以最新存续名单回填
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  daily:
+    source: DorisL1 l1.daily_bar；优先复用1a已签收月片
+    fields:
+    - prev_close
+    - close
+    - volume
+    - limit_up
+    - limit_down
+    latest: close/volume等完整日字段最晚T−1；T日仅盘前已生效的prev_close与真实涨跌幅限制价格
+    identity: 运行manifest绑定1a输入manifest/月片SHA；补缺只发单日代码范围页
+  shares:
+    source: DorisL1 l1.share_structure；必要投影扩展沿公共单日网关
+    fields:
+    - circulation_a
+    - total_a
+    latest: 截至T−1已知且已生效，稀疏as-of只向前延用，有合法历史锚；单位股
+    identity: total_a等未在1a投影的字段须先核源字段/单位/历史版本，再单日补齐；不能假定已在缓存中
+  instruments:
+    source: DorisL1 l1.instrument_daily
+    fields:
+    - listed_date
+    - de_listed_date
+    - board_type
+    - special_type
+    - status
+    latest: 证券当日开盘前已知且生效的参考属性，不能把当日收盘结果作09:35状态
+    identity: 保留原始类别/未知，名称和上市区间不以最新快照回填；退市整理状态须有明确语义
+  st:
+    source: DorisL1 l1.st_status
+    fields:
+    - is_st
+    latest: T日已生效风险警示状态
+    identity: 字段含义及日期版本按单日参考签收，不用当前ST回填
+  industry:
+    source: RQData get_instrument_industry 申万一级历史月末快照
+    fields:
+    - industry_name
+    - industry_code
+    - snapshot_date
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_industry_dataset.py
+    latest: D-1之前最近一个月末；严格snapshot_date < D-1，不用latest回填
+    dataset_identity: 两市39个月末历史快照，1a参考源manifest SHA=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；逐对象SHA及严格snapshot_date<D−1绑定运行manifest
+    source_code_sha256: 0f496b28ad34594daa1909bb2ae850de2326563c4f06ff090bbbe629b2e242df
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  calendar:
+    source: 第7轮B3同一米筐连接一次取得公共交易日历
+    latest: T日前公布的交易所交易日历
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
+  suspensions:
+    source: 已签收的逐日全天停牌历史及T日09:35前可交易状态/已生效复牌通知
+    fields:
+    - is_suspended
+    - tradable_before_0935
+    - resume_effective_date
+    latest: 全天停牌只取截至T−1；T日必须是09:35前已知状态
+    identity: 本轮不新增RQ停牌下载或L2查询；既有formal参考将volume==0派生is_suspended，不满足本族“不以无成交推断停牌”，不得沿用。若L1无独立证明，停在REOPEN四变体
+  futures_daily:
+    source: 米筐全期取数PLAN第10节实际IC/IM挂牌合约日线及属性
+    fields:
+    - close
+    - volume
+    - open_interest
+    - listed_date
+    - last_trading_date
+    latest: T日开盘前冻结实际n/f；仅用T−1及比较所需T−2/T−3日线
+    identity: 等待签收并传wangly，当前to_check，本轮不下载、不计算1c-2
+deferred_variants:
+- variant_id: VAR-FLOAT-SUPPLY-001-06
+  reason: B3未能确认自由流通历史PIT，保持to_check，不进入本次1c
+- variant_id: VAR-FLOAT-SUPPLY-001-07
+  reason: B3未能确认自由流通历史PIT，保持to_check，不进入本次1c
+records:
+- record_id: VAR-FLOAT-SUPPLY-001-01
+  variant_id: VAR-FLOAT-SUPPLY-001-01
+  family_id: FAM-FLOAT-SUPPLY-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__float_supply_001_01__mkt_szse
+    sse: fc__float_supply_001_01__mkt_sse
+  shared_market_column: null
+  definition: T−1未复权收盘价乘当时已知且生效的流通A股股数，取人民币市值自然对数；价格或股数非正/版本不明则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T−1未复权收盘价
+  - T−1已知且已生效的circulation_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
+    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FLOAT-SUPPLY-001-04
+  variant_id: VAR-FLOAT-SUPPLY-001-04
+  family_id: FAM-FLOAT-SUPPLY-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__float_supply_001_04__mkt_szse
+    sse: fc__float_supply_001_04__mkt_sse
+  shared_market_column: null
+  definition: T−1流通A股股数除以同一版本A股总股本；分母非正或版本不明时缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: other
+  scope: stock
+  inputs:
+  - T−1同一版本circulation_a和total_a，单位股
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - daily
+  - shares
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
+    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FLOAT-SUPPLY-001-08
+  variant_id: VAR-FLOAT-SUPPLY-001-08
+  family_id: FAM-FLOAT-SUPPLY-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__float_supply_001_08__mkt_szse
+    sse: fc__float_supply_001_08__mkt_sse
+  shared_market_column: null
+  definition: 流通A股市值先取自然对数，再减历史申万一级同业剔除本股后的中位数；至少5个其他有效成员，否则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - T−1未复权收盘价与已生效circulation_a
+  - 行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - daily
+  - shares
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FLOAT-SUPPLY-001.yaml
+    sha256: 7ccc488dd685ccc48d66007b6d49e232d5988727ce5a75d1d431d156678d3c2b
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-TICK-DISCRETENESS-001-01
+  variant_id: VAR-TICK-DISCRETENESS-001-01
+  family_id: FAM-TICK-DISCRETENESS-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__tick_discreteness_001_01__mkt_szse
+    sse: fc__tick_discreteness_001_01__mkt_sse
+  shared_market_column: null
+  definition: 100除以有效参考前收，单位bp/tick；用T−1未复权收盘，除权送转优先当日盘前已知有效参考前收，非正/缺失则缺失。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
+  - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - daily
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-TICK-DISCRETENESS-001.yaml
+    sha256: a9238ca595ec6e06c2172dea6cbddd39302475df9df88f4edcc1aa2635ce7619
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-TICK-DISCRETENESS-001-03
+  variant_id: VAR-TICK-DISCRETENESS-001-03
+  family_id: FAM-TICK-DISCRETENESS-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__tick_discreteness_001_03__mkt_szse
+    sse: fc__tick_discreteness_001_03__mkt_sse
+  shared_market_column: null
+  definition: 对主量100/当日有效参考前收先取自然对数，再减历史申万一级同业剔除本股后的中位数；至少5个其他有效成员，否则缺失。行业映射用快照日期早于D−1的最近月末，价格须在09:35前已知且生效，缺失或非正时缺失。正规模量先log、有符号量不log；如需历史汇总用20日/至少15日，ts历史为60个观测/至少40值/样本标准差，本变体不另展开这些形式。依据第6轮审核3.3
+    P09；最小报价单位0.01元（沪3.3.11，深3.3.11）。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - T−1未复权收盘价；除权送转日用T日开盘前已知的有效参考前收
+  - 沪深A股最小报价单位0.01元；官方条款与版本见本轮B4
+  - 行业使用快照日期早于D−1的最近月末申万一级映射；同业值同一时点、剔除本股且至少5个其他有效成员。
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - daily
+  - industry
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-TICK-DISCRETENESS-001.yaml
+    sha256: a9238ca595ec6e06c2172dea6cbddd39302475df9df88f4edcc1aa2635ce7619
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-REGIME-RULESET-001-02
+  variant_id: VAR-REGIME-RULESET-001-02
+  family_id: FAM-REGIME-RULESET-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_ruleset_001_02__mkt_szse
+    sse: fc__regime_ruleset_001_02__mkt_sse
+  shared_market_column: null
+  definition: 按证券和交易日读取09:35前已知且已生效的board，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的board
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - st
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
+    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 主板
+    - 创业板
+    - 科创板
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-RULESET-001-03
+  variant_id: VAR-REGIME-RULESET-001-03
+  family_id: FAM-REGIME-RULESET-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_ruleset_001_03__mkt_szse
+    sse: fc__regime_ruleset_001_03__mkt_sse
+  shared_market_column: null
+  definition: 按证券和交易日读取09:35前已知且已生效的ST/风险警示状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的ST/风险警示状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - st
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
+    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 普通
+    - ST或风险警示
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-RULESET-001-04
+  variant_id: VAR-REGIME-RULESET-001-04
+  family_id: FAM-REGIME-RULESET-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_ruleset_001_04__mkt_szse
+    sse: fc__regime_ruleset_001_04__mkt_sse
+  shared_market_column: null
+  definition: 按证券和交易日读取09:35前已知且已生效的退市整理状态，未知保留未知，不把当前属性回填历史；数量类别也不编码成有序价格强度。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的退市整理状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - st
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
+    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 不在退市整理
+    - 退市整理
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-RULESET-001-06
+  variant_id: VAR-REGIME-RULESET-001-06
+  family_id: FAM-REGIME-RULESET-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_ruleset_001_06__mkt_szse
+    sse: fc__regime_ruleset_001_06__mkt_sse
+  shared_market_column: null
+  definition: 用T日开盘前已知的实际涨跌幅限制价格、有效参考前收及是否不设涨跌幅限制的状态生成涨跌幅限制类别；按实际价格对应制度分类，不从ST名称或板块固定写死比例。未知状态保留未知；类别变量，按原生类别输入，不做截面标准化，不把类别编号解释为有序强度。依据第6轮审核3.2；沪3.3.13、3.3.17、4.3.3、6.6，深3.3.14、3.3.15、3.3.19、4.4.3；2023/2026差异按docs/trading-rules.md第9节。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知证券参考属性及已生效的涨跌幅限制类别
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - st
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-RULESET-001.yaml
+    sha256: 55cc015d228764dbd37afa8e1fb146c7747e31e758da8e6cf3284771f3fd66eb
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 5%
+    - 10%
+    - 20%
+    - 其他有限制
+    - 无涨跌幅限制
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-LISTINGAGE-001-01
+  variant_id: VAR-REGIME-LISTINGAGE-001-01
+  family_id: FAM-REGIME-LISTINGAGE-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_listingage_001_01__mkt_szse
+    sse: fc__regime_listingage_001_01__mkt_sse
+  shared_market_column: null
+  definition: 从原始上市日起数至T日的交易所交易日数，上市首日为1；用开盘前已知上市日及交易日历，不用数据库覆盖起点。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
+    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-REGIME-LISTINGAGE-001-02
+  variant_id: VAR-REGIME-LISTINGAGE-001-02
+  family_id: FAM-REGIME-LISTINGAGE-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_listingage_001_02__mkt_szse
+    sse: fc__regime_listingage_001_02__mkt_sse
+  shared_market_column: null
+  definition: 截至T−1可核实的实际有效交易日数量；全上市历史不足时缺失或未知，不把供应商有效行数当经济年龄。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
+    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-REGIME-LISTINGAGE-001-04
+  variant_id: VAR-REGIME-LISTINGAGE-001-04
+  family_id: FAM-REGIME-LISTINGAGE-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_listingage_001_04__mkt_szse
+    sse: fc__regime_listingage_001_04__mkt_sse
+  shared_market_column: null
+  definition: 按交易所交易日龄划分第1–5日、第6–20日、第21日及以后；原始上市首日记1，T日计入，缺上市日或日历时记未知。类别变量，按原生类别输入，不做截面标准化；不对类别取log、排名或zscore。依据第6轮审核3.3
+    P03；不以该年龄分类替代真实涨跌幅制度状态（沪3.3.13、6.6，深3.3.15，历史差异见docs/trading-rules.md第9节）。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T日开盘前已知原始上市日及当时交易日历
+  - 截至T−1全上市历史的实际有效交易状态；T日仅用09:35前已确认状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-LISTINGAGE-001.yaml
+    sha256: 135579129b4e39b2892b3b165460e9054eb55467bf547706b9ca0caa62fc1412
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 第1–5交易日
+    - 第6–20交易日
+    - 第21交易日及以后
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-REOPEN-001-01
+  variant_id: VAR-REGIME-REOPEN-001-01
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_01__mkt_szse
+    sse: fc__regime_reopen_001_01__mkt_sse
+  shared_market_column: null
+  definition: 在T日09:35已确认可交易的股票上，记录最近复牌之前连续全天停牌的交易日数；从未停牌单独由类别标记，观察起点前历史未知则保留未知。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1完整日的逐日停牌状态；不能以缺成交推断
+  - T日09:35前可核的生效复牌通知或既有股票池已核可交易状态
+  - 当时已知交易日历和全上市历史状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-REGIME-REOPEN-001-02
+  variant_id: VAR-REGIME-REOPEN-001-02
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_02__mkt_szse
+    sse: fc__regime_reopen_001_02__mkt_sse
+  shared_market_column: null
+  definition: 在T日09:35已确认可交易的股票上，从最近复牌日起到T日数有效交易日；前一交易日全天停牌且今日已确认交易时，今日记复牌第1日。不从T日事后全天停牌标志反推。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1完整日的逐日停牌状态；不能以缺成交推断
+  - T日09:35前可核的生效复牌通知或既有股票池已核可交易状态
+  - 当时已知交易日历和全上市历史状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-REGIME-REOPEN-001-03
+  variant_id: VAR-REGIME-REOPEN-001-03
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_03__mkt_szse
+    sse: fc__regime_reopen_001_03__mkt_sse
+  shared_market_column: null
+  definition: 区分已核从未停牌、曾停牌、观察起点前停牌历史未知；不把缺成交或缺数据当成真实停牌。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1完整日的逐日停牌状态；不能以缺成交推断
+  - T日09:35前可核的生效复牌通知或既有股票池已核可交易状态
+  - 当时已知交易日历和全上市历史状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 无历史停牌
+    - 有历史停牌
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-REGIME-REOPEN-001-04
+  variant_id: VAR-REGIME-REOPEN-001-04
+  family_id: FAM-REGIME-REOPEN-001
+  batch: 1c-1
+  market_columns:
+    szse: fc__regime_reopen_001_04__mkt_szse
+    sse: fc__regime_reopen_001_04__mkt_sse
+  shared_market_column: null
+  definition: 区分首个复牌交易日、第2至第5个复牌交易日、其他已知阶段、未有复牌事件及未知；阶段日龄沿复牌有效交易日龄。 类别变量，按原生类别输入，不做截面标准化；不把类别编号解释为有序强度，不对类别取log或zscore。历史依赖如需滚动沿用20日/至少15有效日，类别本身不适用60/40数值标准化。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - 截至T−1完整日的逐日停牌状态；不能以缺成交推断
+  - T日09:35前可核的生效复牌通知或既有股票池已核可交易状态
+  - 当时已知交易日历和全上市历史状态
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - instruments
+  - suspensions
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-REGIME-REOPEN-001.yaml
+    sha256: d5bd678c41d440d30767ddfe488ea0ff10a8105bd2da92df3bedc4cd43a720c5
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+  categorical:
+    values:
+    - 首个复牌交易日
+    - 复牌第2–5个交易日
+    - 其他复牌阶段
+    - 无复牌事件
+    - 未知
+    - 缺失
+    missing: 缺失
+    unknown: 未知
+    ordered: false
+    preprocessing: 按原生类别输入，不做截面标准化，不把类别代码当有序强度；本轮不进入模型
+- record_id: VAR-FUT-EXPIRYCLOCK-001-01
+  variant_id: VAR-FUT-EXPIRYCLOCK-001-01
+  family_id: FAM-FUT-EXPIRYCLOCK-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_expiryclock_001_01__mkt_szse
+    sse: fc__fut_expiryclock_001_01__mkt_sse
+  shared_market_column: fc__fut_expiryclock_001_01
+  definition: 开盘前冻结IC、IM最近仍可交易合约，记录从T日之后至最后交易日的交易日数，到期当日0。实际属性确认两品种日期一致时只输出共同值；若不一致，按未覆盖冲突停止交审，不擅自选一个品种代替。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前公布并冻结的IC/IM实际合约listed_date、last_trading_date和仍可交易状态
+  - T日事前已知交易日历；IC/IM两品种一致时复用共同时钟
+  - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-EXPIRYCLOCK-001.yaml
+    sha256: 9ac0c404a7b53eb86189ca90e7026fc3ef110e6a922313cf3c301877fae00454
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-09
+  variant_id: VAR-FUT-OIMIGRATION-001-09
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_09__mkt_szse
+    sse: fc__fut_oimigration_001_09__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_09
+  definition: IC开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-10
+  variant_id: VAR-FUT-OIMIGRATION-001-10
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_10__mkt_szse
+    sse: fc__fut_oimigration_001_10__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_10
+  definition: IC同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-11
+  variant_id: VAR-FUT-OIMIGRATION-001-11
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_11__mkt_szse
+    sse: fc__fut_oimigration_001_11__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_11
+  definition: IC比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。逐日变化取上述两期迁移比例之差；两期使用T日冻结的同一对合约（第6轮审核3.3 P04），不对可为0的比例取对数差。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: change_vs_prev_day
+  scope: market
+  inputs:
+  - T日开盘前已知IC实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-13
+  variant_id: VAR-FUT-OIMIGRATION-001-13
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_13__mkt_szse
+    sse: fc__fut_oimigration_001_13__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_13
+  definition: IM开盘前固定实际n/f；min(max(OI_n(T−2)−OI_n(T−1),0),max(OI_f(T−1)−OI_f(T−2),0))除以T−2两合约总OI。未减近或未增远时0；缺字段/分母0时缺失；它是日线配对迁移代理，不代表实际账户订单。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-14
+  variant_id: VAR-FUT-OIMIGRATION-001-14
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_14__mkt_szse
+    sse: fc__fut_oimigration_001_14__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_14
+  definition: IM同一事前n/f的T−1总OI减T−2总OI，单位合约张数；有符号量，不取log；用于区分配对迁移与总新增仓位，不跨品种加总。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-OIMIGRATION-001-15
+  variant_id: VAR-FUT-OIMIGRATION-001-15
+  family_id: FAM-FUT-OIMIGRATION-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_oimigration_001_15__mkt_szse
+    sse: fc__fut_oimigration_001_15__mkt_sse
+  shared_market_column: fc__fut_oimigration_001_15
+  definition: IM比较T−1/T−2形成的迁移比例与T−2/T−3形成的前一状态，两期都用本日开盘前选中的同一对实际n/f。逐日变化取上述两期迁移比例之差；两期使用T日冻结的同一对合约（第6轮审核3.3 P04），不对可为0的比例取对数差。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: change_vs_prev_day
+  scope: market
+  inputs:
+  - T日开盘前已知IM实际合约上市/最后交易日及交易日历，冻结最近到期n和下一到期f
+  - T−1和T−2同一对实际合约的收盘持仓量；逐日比较另需T−3
+  - 仅采用09:35:00以前已知版本，历史基准为先前因子日的事前同口径观测
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-OIMIGRATION-001.yaml
+    sha256: 8276170eeb2f4ba5e46019c953a672c3e416998fba023b4b2cbb30d723510f10
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-07
+  variant_id: VAR-FUT-CURVESTATE-001-07
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_07__mkt_szse
+    sse: fc__fut_curvestate_001_07__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_07
+  definition: IC主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-08
+  variant_id: VAR-FUT-CURVESTATE-001-08
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_08__mkt_szse
+    sse: fc__fut_curvestate_001_08__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_08
+  definition: IC对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。逐日变化为T−1对数价差减T−2对数价差，单位bp（第6轮审核3.3 P07）。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: change_vs_prev_day
+  scope: market
+  inputs:
+  - T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-09
+  variant_id: VAR-FUT-CURVESTATE-001-09
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_09__mkt_szse
+    sse: fc__fut_curvestate_001_09__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_09
+  definition: IC对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。历史序列由每个历史日使用其当天冻结的合约对计算的值组成；60个观测、至少40有效值、样本标准差（第6轮审核3.3
+    P08），不固定当前合约对回算历史。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - T日开盘前冻结IC最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-10
+  variant_id: VAR-FUT-CURVESTATE-001-10
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_10__mkt_szse
+    sse: fc__fut_curvestate_001_10__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_10
+  definition: IM主量10000×log(close_n(T−1)/close_f(T−1))，方向近月除远月；一腿缺价、非正或该日无成交则缺失。用未拼接的实际合约日线；最后成交价不保证同步，不称可执行价差。
+    只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: raw
+  scope: market
+  inputs:
+  - T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-11
+  variant_id: VAR-FUT-CURVESTATE-001-11
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_11__mkt_szse
+    sse: fc__fut_curvestate_001_11__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_11
+  definition: IM对同一本日事前n/f比较T−1与T−2日末近远月对数价差，不能用两日期各自连续近月。逐日变化为T−1对数价差减T−2对数价差，单位bp（第6轮审核3.3 P07）。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: change_vs_prev_day
+  scope: market
+  inputs:
+  - T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+- record_id: VAR-FUT-CURVESTATE-001-12
+  variant_id: VAR-FUT-CURVESTATE-001-12
+  family_id: FAM-FUT-CURVESTATE-001
+  batch: 1c-2
+  market_columns:
+    szse: fc__fut_curvestate_001_12__mkt_szse
+    sse: fc__fut_curvestate_001_12__mkt_sse
+  shared_market_column: fc__fut_curvestate_001_12
+  definition: IM对日末近远月对数价差使用当前因子日之前60个同口径观测，至少40有效，样本标准差；该量已有正负号，不再对其取log。历史序列由每个历史日使用其当天冻结的合约对计算的值组成；60个观测、至少40有效值、样本标准差（第6轮审核3.3
+    P08），不固定当前合约对回算历史。 只用09:35:00前已知且生效的版本；历史汇总未另定时为20个交易日且至少15个有效日；自身历史标准化为60个同口径观测且至少40个有效值、样本标准差；正规模量在行业相对或时间标准化前先取自然对数，有符号量不取对数。
+    同日所有股票同值，不做截面标准化；同值的品种时钟/间隔共用一个输出，不制造重复列。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - T日开盘前冻结IM最近到期n、下一到期f及各自最后交易日
+  - T−1两腿未拼接close、volume；逐日变化另需T−2同一对价格/成交量
+  - 历史观测只用先前因子日的事前已知版本，所有信息在09:35:00之前
+  input_contracts:
+  - futures_daily
+  - calendar
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - definition中的逐项时点、有效样本数、零分母及未知状态规则优先；未知不填0
+  - 未签收整项输入时停在该变体，其他可执行项按第7轮停止条件继续；不以全缺失占位宣称计算或验收通过
+  - 数值缺失保留null；类别值缺来源为“缺失”，有来源但语义/起点前历史不明为“未知”，两者分开
+  - 行业相对先对正规模量取log，剔除本股，至少5个其他成员；历史月末快照严格早于D−1
+  source_family:
+    path: research/factor-candidates/families/FAM-FUT-CURVESTATE-001.yaml
+    sha256: da8dbe0531aae4de37d724df4fab306f5278a7cfdad3d31d76c19b031fe619f3
+  review_commit: 8980fe55d8c0239f970c8c519f6776adf648a4eb
+run_binding_required:
+- published_code_sha
+- preregister_sha256
+- input_manifest_and_payload_sha256
+- calendar_sha256
+- pool_rule_and_daily_key_sha256
+- interpreter_and_lock_identity
+- account_resource_and_storage_admission
+- actual_dates
+- categorical_values_and_distributions
+- blocked_variants_and_reasons
+constraints:
+- 仅计算1c-1；1c-2等数据到wangly以后另审，本轮不运行
+- 所有market量不做截面标准化；类别原生输入；本轮不进入模型
+- 实际交易规则按docs/trading-rules.md条款和2023/2026适用日期；涨跌幅按真实价格，不统一写死ST比例
+- 08:50–09:35不查询、不计算；Doris只有单日代码范围页，账户合计不超过16核
+- 不改变冻结1a/1b预注册、1a输出、正式因子引擎或其他任务文件

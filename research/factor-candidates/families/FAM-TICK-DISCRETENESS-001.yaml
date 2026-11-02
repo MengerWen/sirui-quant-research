@@ -205,3 +205,4 @@ variants:
   - 输入仅限事件时刻早于T日09:35:00、当时已知且生效的版本；不使用T日盘后状态。
   computed_form: industry_relative
   basis: 原computed_forms：industry_relative；P1a审核2.5及第3轮统一规则。；第6轮PLAN C和第3轮审核2.1通用规则。
+preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml

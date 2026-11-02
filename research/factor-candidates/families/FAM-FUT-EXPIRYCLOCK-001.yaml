@@ -209,3 +209,4 @@ variants:
   computed_form: raw
   basis: 报告b FAM-FUTTERM-EXPIRY-001 observation：事前固定的主力切换窗口。；第6轮PLAN C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：到期日类别及交割周/切换窗口由剩余交易日确定，不增加信息。
+preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml

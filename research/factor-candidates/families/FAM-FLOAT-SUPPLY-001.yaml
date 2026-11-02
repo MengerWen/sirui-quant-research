@@ -308,3 +308,4 @@ variants:
   basis: 报告a FAM-FLOAT-SUPPLY-001 logic.observation：主量为T−1未复权收盘价乘已生效流通A股股数，取自然对数；总A股、流通A股及其比例为同口径变体；自由流通股本/市值核PIT后加入。；原computed_forms明确ts_zscore_own_history。；第6轮PLAN
     C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：自身历史标准化主要反映近60日价格变化，与PREV-PATH重复，结构控制逻辑未写时间变化。
+preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml

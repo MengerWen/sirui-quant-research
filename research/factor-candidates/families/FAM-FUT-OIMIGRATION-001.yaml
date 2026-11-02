@@ -360,3 +360,4 @@ variants:
   computed_form: ts_zscore_own_history
   basis: 原FAM-FUT-OIMIGRATION-001 computed_forms含ts_zscore_own_history；审核统一60/40。；第6轮PLAN C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：迁移比例自身历史标准化与到期时钟重复。
+preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml

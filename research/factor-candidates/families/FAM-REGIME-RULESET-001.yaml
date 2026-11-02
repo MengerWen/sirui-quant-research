@@ -254,3 +254,4 @@ variants:
   computed_form: raw
   basis: 报告a FAM-REGIME-RULESET-001 logic.observation列交易所、板块、ST/退市及当日规则对应限制/最小数量/步长/笼子；报告b同族列当日规则版本。；第6轮PLAN C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.1节原则3：申报数量/数量步长/有效申报价格范围类别在研究区间由板块决定。
+preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml

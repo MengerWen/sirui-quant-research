@@ -19781,5 +19781,32 @@
       "reason": "未载入已有RQ配置；载入服务器既有600配置后完成"
     },
     "returned_status": "complete"
+  },
+  "C": {
+    "counts": {
+      "total": 29,
+      "market": 13,
+      "categorical": 7,
+      "batch_1c_1": 16,
+      "batch_1c_2": 13
+    },
+    "pre_register": "PLAN/factor_preregister_candidates_batch1c_v1.yaml",
+    "compute_plan": "PLAN/2026-11-02-factor-candidates-batch1c-compute.md",
+    "preregister_sha256": "0b5144ee03b385105a167c97ea8e9e7c955956e433733e316b87b77204c749eb",
+    "B_commits": [
+      "304b210194aed35606884511398ebd0c4f2635b8",
+      "7fd9d750a93fd6bba3023652ae38489be0f42e2c"
+    ],
+    "free_excluded": true,
+    "validation": {
+      "public_loader": "load_preregister_document",
+      "records": 29,
+      "stock": 16,
+      "market": 13,
+      "categorical": 7,
+      "definitions": "exact",
+      "columns": "unique",
+      "source_sha": "matched"
+    }
   }
 }
