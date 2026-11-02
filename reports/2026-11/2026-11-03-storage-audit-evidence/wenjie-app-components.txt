@@ -1,0 +1,26 @@
+320032768	/home/wenjie/.vscode-server/data/agent-host/sdk-cache
+320028672	/home/wenjie/.vscode-server/data/agent-host/sdk-cache/claude
+320024576	/home/wenjie/.vscode-server/data/agent-host/sdk-cache/claude/0.3.220
+320020480	/home/wenjie/.vscode-server/data/agent-host/sdk-cache/claude/0.3.220/linux-x64
+107212800	/home/wenjie/.codex/.tmp
+107188224	/home/wenjie/.codex/.tmp/plugins
+80302080	/home/wenjie/.codex/.tmp/plugins/plugins
+26775552	/home/wenjie/.codex/.tmp/plugins/.git
+25788416	/home/wenjie/.codex/.tmp/plugins/.git/objects
+8773632	/home/wenjie/.codex/.tmp/plugins/plugins/zoom
+6987776	/home/wenjie/.codex/.tmp/plugins/plugins/shopify
+6164480	/home/wenjie/.codex/.tmp/plugins/plugins/codex-security
+5763072	/home/wenjie/.codex/.tmp/plugins/plugins/public-equity-investing
+5685248	/home/wenjie/.codex/.tmp/plugins/plugins/creative-production
+5664768	/home/wenjie/.codex/.tmp/plugins/plugins/data-analytics
+5550080	/home/wenjie/.codex/.tmp/plugins/plugins/nvidia
+3559424	/home/wenjie/.codex/.tmp/plugins/plugins/remotion
+2744320	/home/wenjie/.codex/.tmp/plugins/plugins/cloudflare
+2420736	/home/wenjie/.codex/.tmp/plugins/plugins/vercel
+2084864	/home/wenjie/.codex/.tmp/plugins/plugins/temporal
+1994752	/home/wenjie/.codex/.tmp/plugins/plugins/figma
+1855488	/home/wenjie/.codex/.tmp/plugins/plugins/life-science-research
+1654784	/home/wenjie/.codex/.tmp/plugins/plugins/product-design
+1626112	/home/wenjie/.codex/.tmp/plugins/plugins/dropbox
+1560576	/home/wenjie/.codex/.tmp/plugins/plugins/ngs-analysis
+{"openai.codex-audio-26.917.62051":true,"ms-python.python-2026.4.0-linux-x64":true,"openai.chatgpt-26.917.62051-linux-x64":true,"openai.codex-audio-26.1002.51308":true,"openai.chatgpt-26.1002.51308-linux-x64":true}

@@ -1,0 +1,63 @@
+{
+  "schema_version": "storage-audit-review-v1",
+  "deletion_authorized": false,
+  "executable_delete_plan": false,
+  "server_deleted_bytes": 0,
+  "server_written_bytes": 0,
+  "groups": [
+    {
+      "account": "wangly",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/",
+      "category": "lossless-log-migration",
+      "objects": 4207,
+      "current_source_bytes": 15341116320,
+      "estimated_savings_sample_only": 13586594534,
+      "evidence": "wangly-production-log-heads.jsonl.gz",
+      "conditions": [
+        "preserve original bytes and SHA",
+        "publish and fully restore compressed replacement",
+        "migrate signed inventory and old readers",
+        "verify daily acceptance, reconciliation and resume",
+        "recheck references and conditional delete; deduct all new artifacts"
+      ]
+    },
+    {
+      "account": "wangly",
+      "root": "/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/",
+      "category": "old-output-panels-and-factor-blocks",
+      "objects": 3553,
+      "current_source_bytes": 11057861647,
+      "evidence": "wangly-r05-panel-heads.jsonl.gz",
+      "conditions": [
+        "Z4 accepted and Z5 all common-day comparison and regression gate passed",
+        "diagnostics durably re-read",
+        "preserve identity, receipts, metrics, audits and logs",
+        "recheck reference, content identity and recovery consumers before conditional deletion"
+      ]
+    },
+    {
+      "account": "wangly",
+      "category": "temporary-environments-and-bytecode-review",
+      "filesystem": "tmpfs",
+      "allocated_bytes": 766382080,
+      "paths": [
+        "/tmp/wangly-szse-v6-incremental-inputs-20261101/business-runtime-r01",
+        "/tmp/wangly-szse-v6-incremental-inputs-20261101/quote-runtime-r01",
+        "/tmp/wangly-szse-v6-incremental-inputs-20261101/pycache",
+        "/tmp/wangly-szse-incremental-completion-20261101/pycache"
+      ],
+      "conditions": [
+        "consumer retired",
+        "dependency rebuild and recovery verified",
+        "recheck exact files and process references"
+      ]
+    }
+  ],
+  "protected_support_bytes_wenjie": 41001360156,
+  "limits": [
+    "not a whole-bucket inventory",
+    "HEAD and ETag do not replace full content SHA",
+    "no write probe",
+    "account summary has no scan watermark"
+  ]
+}

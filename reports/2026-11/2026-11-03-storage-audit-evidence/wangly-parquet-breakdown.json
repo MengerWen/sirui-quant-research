@@ -1,0 +1,162 @@
+{
+  "corrected344-production-20261024T1547Z": {
+    "cancel-buy24 / audit.parquet": [
+      323,
+      32808176
+    ],
+    "cancel-buy24 / factors.parquet": [
+      323,
+      223891595
+    ],
+    "cancel-sell24 / audit.parquet": [
+      323,
+      32598860
+    ],
+    "cancel-sell24 / factors.parquet": [
+      323,
+      223765984
+    ],
+    "depth24 / audit.parquet": [
+      323,
+      190493655
+    ],
+    "depth24 / factors.parquet": [
+      323,
+      173911835
+    ],
+    "model328 / date=*.parquet": [
+      323,
+      2934970758
+    ],
+    "old256 / audit.parquet": [
+      323,
+      6387172
+    ],
+    "old256 / factors.parquet": [
+      323,
+      2324723668
+    ],
+    "old256 / panel_invariants.parquet": [
+      323,
+      1756630
+    ],
+    "old256 / block_000.parquet": [
+      323,
+      537102367
+    ],
+    "old256 / block_001.parquet": [
+      323,
+      567187025
+    ],
+    "old256 / block_002.parquet": [
+      323,
+      583027678
+    ],
+    "old256 / block_003.parquet": [
+      323,
+      573708492
+    ],
+    "old256 / block_004.parquet": [
+      323,
+      87846779
+    ],
+    "old256 / availability.parquet": [
+      323,
+      6001585
+    ],
+    "old256 / date=*.parquet": [
+      323,
+      2827725466
+    ],
+    "old256 / stage_metrics.parquet": [
+      323,
+      817285
+    ],
+    "old256 / universe_accounting.parquet": [
+      323,
+      1194131
+    ]
+  },
+  "corrected344-v3-production-20261029T160636Z": {
+    "cancel-buy24 / audit.parquet": [
+      601,
+      64036550
+    ],
+    "cancel-buy24 / factors.parquet": [
+      601,
+      419500408
+    ],
+    "cancel-sell24 / audit.parquet": [
+      601,
+      63235668
+    ],
+    "cancel-sell24 / factors.parquet": [
+      601,
+      419184547
+    ],
+    "depth24 / audit.parquet": [
+      601,
+      366691458
+    ],
+    "depth24 / factors.parquet": [
+      601,
+      327022367
+    ],
+    "model328 / date=*.parquet": [
+      601,
+      5517326733
+    ],
+    "old256 / audit.parquet": [
+      601,
+      11960739
+    ],
+    "old256 / factors.parquet": [
+      601,
+      4372861295
+    ],
+    "old256 / bucket=*.parquet": [
+      673,
+      430440909
+    ],
+    "old256 / panel_invariants.parquet": [
+      601,
+      3268844
+    ],
+    "old256 / block_000.parquet": [
+      601,
+      1016554689
+    ],
+    "old256 / block_001.parquet": [
+      601,
+      1062007663
+    ],
+    "old256 / block_002.parquet": [
+      601,
+      1089721464
+    ],
+    "old256 / block_003.parquet": [
+      601,
+      1073721506
+    ],
+    "old256 / block_004.parquet": [
+      601,
+      176013236
+    ],
+    "old256 / availability.parquet": [
+      601,
+      11224920
+    ],
+    "old256 / date=*.parquet": [
+      601,
+      5309042036
+    ],
+    "old256 / stage_metrics.parquet": [
+      601,
+      1519969
+    ],
+    "old256 / universe_accounting.parquet": [
+      601,
+      2221897
+    ]
+  }
+}

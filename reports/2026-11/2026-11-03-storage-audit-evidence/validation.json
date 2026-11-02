@@ -1,0 +1,14 @@
+{
+  "validated_utc": "2026-11-02T16:37:15.178897+00:00",
+  "source_inventories": 924,
+  "current_log_heads": 4808,
+  "current_r05_payload_heads": 3553,
+  "current_support_heads": 1202,
+  "uid_verified": true,
+  "head_errors": 0,
+  "size_changes": 0,
+  "lossless_samples": 18,
+  "server_released_bytes": 0,
+  "source_group_overlap": false,
+  "model_runtime_verified": true
+}

@@ -1,0 +1,88 @@
+{
+  "task_root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence",
+  "entries": [
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\r05-panel-candidates.json",
+      "retained": "r05-panel-candidates.json.gz",
+      "source_bytes": 882256,
+      "stored_bytes": 34763,
+      "source_sha256": "ab2ce54dd7816e3a142f1f3a191e63ea39816f83d1b9b0927c8b373769633194",
+      "stored_sha256": "affe079d79db11a926c736b5d8f814c0db0e943c65682ce3fbe468e8d6312a4c",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wangly-control-documents.jsonl",
+      "retained": "wangly-control-documents.jsonl.gz",
+      "source_bytes": 636047,
+      "stored_bytes": 87686,
+      "source_sha256": "88f891024b9f65adb3f9410aff05d3fda6835296e90b7cd2aa532e868db6737f",
+      "stored_sha256": "7420bf6cc76a38b10a10671157d5997dc095041064ecff7904f9bf75b8282498",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wangly-day-inventories.jsonl",
+      "retained": "wangly-day-inventories.jsonl.gz",
+      "source_bytes": 18321797,
+      "stored_bytes": 1471250,
+      "source_sha256": "f363d78b41a22143fa28318c9dedc9516462bc957624747168369b652e14489c",
+      "stored_sha256": "c1dcc3ec61fca7733d9536b492f21babe4ad232b94dea5735188e290df4db330",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wangly-filesystem.json",
+      "retained": "wangly-filesystem.json.gz",
+      "source_bytes": 439329,
+      "stored_bytes": 82788,
+      "source_sha256": "a7d94623c34b450886fa084bfef0ab207417cf07728743de5106372839a7f51d",
+      "stored_sha256": "793485b6c3e5a4cfe0e0b55169a3db43ba1aa0ba1525c55121e923b844e59bcb",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wangly-production-log-heads.jsonl",
+      "retained": "wangly-production-log-heads.jsonl.gz",
+      "source_bytes": 3772572,
+      "stored_bytes": 188150,
+      "source_sha256": "2328016db8d5dfab258f962b6e61204aee7d0a352d4854a2698c11331cc32967",
+      "stored_sha256": "5baf083064efc674b57e3ff69d3b3bf937dbf139acf919e6efdc005efce140f0",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wangly-r05-panel-heads.jsonl",
+      "retained": "wangly-r05-panel-heads.jsonl.gz",
+      "source_bytes": 2201669,
+      "stored_bytes": 156957,
+      "source_sha256": "4b388ce8d5f5b23f372f581113ca7504dd7733e32c3f0aee7ec1428dff5a87dd",
+      "stored_sha256": "32465770c01a61d2afc92235090cbef539ed1101cb126553682a54fd7fda741b",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wenjie-control-documents.jsonl",
+      "retained": "wenjie-control-documents.jsonl.gz",
+      "source_bytes": 2158675,
+      "stored_bytes": 417743,
+      "source_sha256": "3bab14dae9b846df58403b55fccb7d39863084412fd9495b7aaffadd37b09dde",
+      "stored_sha256": "f555f4a7fbedaa2a5ed08baff9be540fed9fe4c2083b3134b01b6dbb236db41c",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wenjie-registered-documents.jsonl",
+      "retained": "wenjie-registered-documents.jsonl.gz",
+      "source_bytes": 1077727,
+      "stored_bytes": 336824,
+      "source_sha256": "37b1a5ab1596c54633102aac33baca15e251d6872f05a6ba8929a45b3cc95f52",
+      "stored_sha256": "5e61af5070189a56a5c3f4b99ed74e5a036275b6795665db2313931123a28b69",
+      "full_roundtrip_verified": true
+    },
+    {
+      "source": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-03-storage-audit-evidence\\wenjie-support-heads.jsonl",
+      "retained": "wenjie-support-heads.jsonl.gz",
+      "source_bytes": 370945,
+      "stored_bytes": 42485,
+      "source_sha256": "b86e2e4a4676f567bb077c1f27b049e8cd7343b9558f6bfc531e4e90d9645399",
+      "stored_sha256": "14d2b6a6c99f106b74af8752e2e6884f5dcff751ddc267f9dcea357f0d73c2fb",
+      "full_roundtrip_verified": true
+    }
+  ],
+  "purpose": "retain verifiable scan metadata without duplicate plain expansion",
+  "server_data_deleted": false
+}

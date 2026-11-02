@@ -1,0 +1,69 @@
+{
+  "errors": [],
+  "roots": [
+    {
+      "root": "corrected344-production-20261024T1547Z",
+      "dates": 323,
+      "objects": 20672,
+      "registered_bytes": 20118696821,
+      "categories": {
+        "other": [
+          11951,
+          339993121
+        ],
+        "intermediate-parquet": [
+          5814,
+          8394948383
+        ],
+        "telemetry": [
+          1615,
+          3224066189
+        ],
+        "final-panel": [
+          323,
+          2934970758
+        ],
+        "scheduler-events": [
+          646,
+          1347342698
+        ],
+        "scheduler-progress": [
+          323,
+          3877375672
+        ]
+      }
+    },
+    {
+      "root": "corrected344-v3-production-20261029T160636Z",
+      "dates": 601,
+      "objects": 41557,
+      "registered_bytes": 39475224043,
+      "categories": {
+        "other": [
+          24657,
+          1602307745
+        ],
+        "intermediate-parquet": [
+          11491,
+          16220230165
+        ],
+        "telemetry": [
+          3005,
+          6366748905
+        ],
+        "final-panel": [
+          601,
+          5517326733
+        ],
+        "scheduler-events": [
+          1202,
+          2524576735
+        ],
+        "scheduler-progress": [
+          601,
+          7244033760
+        ]
+      }
+    }
+  ]
+}

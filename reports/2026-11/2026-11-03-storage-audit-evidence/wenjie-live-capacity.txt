@@ -1,0 +1,21 @@
+{
+  "persistent_bytes": 22604960541,
+  "persistent_objects": 31381,
+  "hot_bytes": 377662433,
+  "complete": true,
+  "prefix": "outputs/sirui/sse-factor-production-20261101-01a192e5/",
+  "attempt": "A-r09-p07",
+  "pages": 314,
+  "observed_epoch": 1793635610.2750604,
+  "scan_wall_seconds": 240.91552704945207
+}
+total 51040
+-rw-rw-r--  1 wenjie wenjie    23339 Nov  3 00:25 complete.json
+drwxrwxr-x  2 wenjie wenjie     4096 Nov  3 00:25 days
+drwxrwxr-x  2 wenjie wenjie     4096 Nov  3 00:25 hot_release
+drwxrwxr-x  2 wenjie wenjie     4096 Nov  2 21:15 parameters
+drwxrwxr-x  2 wenjie wenjie     4096 Nov  3 00:25 pools
+-rw-rw-r--  1 wenjie wenjie 52208622 Nov  2 21:15 preflight.json
+-rw-rw-r--  1 wenjie wenjie      620 Nov  3 00:25 progress.json
+-rw-rw-r--  1 wenjie wenjie      310 Nov  3 00:06 storage-capacity.json
+drwxrwxr-x 10 wenjie wenjie     4096 Nov  3 00:19 worker_context

@@ -1,0 +1,11 @@
+{
+  "removed_plain_expansions": 9,
+  "removed_logical_bytes": 29861017,
+  "retained_gzip_bytes": 2818646,
+  "source_content_recoverable": true,
+  "server_released_bytes": 0,
+  "failed_targets": [],
+  "temporary_worktrees": 0,
+  "new_server_directories": 0,
+  "local_metadata_retention_review_date": "2026-11-10"
+}

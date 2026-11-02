@@ -1,0 +1,12 @@
+{
+  "session": "rollout-2026-11-03T00-09-22-01a19d05-c06f-7701-ada0-b48c2eb2899d.jsonl",
+  "contexts": [
+    {
+      "timestamp": "2026-11-02T16:10:10.748Z",
+      "model": "gpt-6.1-sol",
+      "effort": "xhigh"
+    }
+  ],
+  "extra_model_calls": 0,
+  "subagents": 0
+}

@@ -1,0 +1,23 @@
+{
+  "categories": {
+    "telemetry-json": [
+      2404,
+      5572505825
+    ],
+    "scheduler": [
+      1803,
+      9768610495
+    ],
+    "telemetry-gzip": [
+      601,
+      794243080
+    ]
+  },
+  "errors": [],
+  "changed": [],
+  "closeout": {
+    "stage": "head-closeout",
+    "utc": "2026-11-02T16:29:48.467363+00:00",
+    "seconds": 382.6340444944799
+  }
+}
