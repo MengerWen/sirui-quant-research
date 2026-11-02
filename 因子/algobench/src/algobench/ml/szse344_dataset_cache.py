@@ -69,6 +69,8 @@ class DatasetCache:
 
     def bind(self,contract,candidate,blocks,*,threads,seed=None):
         if self.lock.closed:raise ContractError('分箱缓存已关闭')
+        if candidate['family']=='ranking' and threads!=1:
+            raise ContractError('排名分箱复用固定每模型1线程')
         import lightgbm as lgb
         from .szse344_runtime import training_spec,sha256
         admitted=set(training_dates_for_policy([b.trade_date for b in blocks],history_policy_from_method(candidate)))

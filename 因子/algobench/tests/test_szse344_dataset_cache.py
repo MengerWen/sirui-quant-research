@@ -100,7 +100,9 @@ def test_bin_identity_omits_targets_weights_but_binds_rows_threads_and_seed(tmp_
         assert cache.bind(contract,first,data,threads=2,seed=1)['key']!=binding['key']
         changed=[replace(data[0],label_valid=np.ones(5,bool)),*data[1:]]
         assert cache.bind(contract,first,changed,threads=2)['key']!=binding['key']
-        assert cache.bind(contract,candidate(contract,'LONG20'),data,threads=2)['key']!=binding['key']
+        assert cache.bind(contract,candidate(contract,'LONG20'),data,threads=1)['key']!=binding['key']
+        with pytest.raises(ContractError,match='固定每模型1线程'):
+            cache.bind(contract,candidate(contract,'LONG20'),data,threads=2)
     finally:cache.close()
 
 
