@@ -149,7 +149,13 @@ review:
   verdict: pass
   commit: 3815ff97671728657161d6544197d923a044bcaa
   comments: 通过
-status: reviewed
+- round: 5
+  reviewer: Claude
+  date: "2026-11-02"
+  verdict: pass
+  commit: 42a5f8b84d10558511cd848316531526ddaf9c30
+  comments: 1a 验收通过，改为 computed
+status: computed
 variants:
 - variant_id: VAR-PREV-PATH-001-01
   family_id: FAM-PREV-PATH-001

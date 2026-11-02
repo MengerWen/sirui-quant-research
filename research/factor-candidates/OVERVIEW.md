@@ -454,16 +454,16 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-ACTIVITY-ATTENTION-001 | 前日异常换手的注意力延续 | B | reviewed | predictor | stock | C0 |
-| FAM-ACTIVITY-CAPACITY-001 | 历史正常成交容量 | A | reviewed | conditioner | stock | C0 |
-| FAM-ACTIVITY-GRAIN-001 | 历史成交粒度控制 | A | reviewed | control | stock | C0 |
+| FAM-ACTIVITY-ATTENTION-001 | 前日异常换手的注意力延续 | B | computed | predictor | stock | C0 |
+| FAM-ACTIVITY-CAPACITY-001 | 历史正常成交容量 | A | computed | conditioner | stock | C0 |
+| FAM-ACTIVITY-GRAIN-001 | 历史成交粒度控制 | A | computed | control | stock | C0 |
 
 ### DIM-PREV-RETURNS · 前一日及前几日收益路径
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-PREV-CLOSE-001 | 前日收盘竞价价格偏移 | B | reviewed | predictor | stock | C1 |
-| FAM-PREV-PATH-001 | 历史收益与趋势暴露 | A | reviewed | control | stock | C0 |
+| FAM-PREV-PATH-001 | 历史收益与趋势暴露 | A | computed | control | stock | C0 |
 
 ### DIM-PRICE-ANCHORS · 历史成交密集区、成本位置与价格锚
 
@@ -474,7 +474,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-LIMIT-CAGE-003 | 价格笼子边界的机械拆单拥挤 | A | idea | conditioner | stock | C3 |
-| FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | reviewed | predictor | stock | C0 |
+| FAM-PREV-LIMIT-001 | 前日收盘价格约束方向 | A | computed | predictor | stock | C0 |
 | FAM-VOL-LIMITROOM-001 | 价格限制下的剩余移动空间 | A | reviewed | conditioner | stock | C2 |
 
 ### DIM-PRICE-RESPONSE · 已发生订单流的价格响应与吸收
@@ -526,7 +526,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-VOL-STATE-001 | 常态波动尺度与开盘波动偏离 | A | reviewed | conditioner | stock | C2 |
+| FAM-VOL-STATE-001 | 常态波动尺度与开盘波动偏离 | A | computed | conditioner | stock | C2 |
 
 ## 参照族
 

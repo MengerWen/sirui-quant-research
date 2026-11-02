@@ -128,7 +128,13 @@ review:
   comments: '通过
 
     control；和 P1 的 DIM-HIST-TRDSIZE 相近，下一轮注意别重复'
-status: reviewed
+- round: 5
+  reviewer: Claude
+  date: "2026-11-02"
+  verdict: pass
+  commit: 42a5f8b84d10558511cd848316531526ddaf9c30
+  comments: 1a 验收通过，改为 computed
+status: computed
 variants:
 - variant_id: VAR-ACTIVITY-GRAIN-001-01
   family_id: FAM-ACTIVITY-GRAIN-001
@@ -175,4 +181,5 @@ variants:
   inputs: *id001
   computed_form: raw
   basis: 族observation报告b：“前一日及过去若干日的成交额除以成交笔数”。；第3轮审核第2节，用户2026-10-31确认。
+  dropped_reason: "1a 已计算；与 01 全期相关 0.953，偏离信息由 02 覆盖，不进模型（用户 2026-11-02）"
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
