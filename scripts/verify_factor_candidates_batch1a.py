@@ -280,14 +280,19 @@ def audit_samples(args,manifest,panel,market):
     pool=raw.listed_date.le(raw.date) & (raw.de_listed_date.fillna('').eq('') | raw.de_listed_date.ge(raw.date))
     medians=raw.loc[pool,['date']].assign(gap=gap.loc[pool]).groupby('date').gap.median().reindex(calendar)
     index=pd.read_parquet(args.reference/'index-000300.parquet').set_index('date').reindex(calendar)
-    for day,code,category in chosen:
-        i=indices[day];history=medians.iloc[max(0,i-60):i].to_numpy();sd=finite_stat(history,40,True)
+    market_days=list(dates)
+    for day in pd.Series([d for d in calendar if d>='2024-01-02']).sample(20,random_state=20261103):
+        if day not in market_days:market_days.append(day)
+        if len(market_days)==10:break
+    assert len(market_days)==len(set(market_days))==10
+    for day in sorted(market_days):
+        i=calendar.index(day);history=medians.iloc[max(0,i-60):i].to_numpy();sd=finite_stat(history,40,True)
         expected=[medians.loc[day],(medians.loc[day]-finite_stat(history,40))/sd if sd>0 else np.nan,
                   (index.loc[day,'open']/index.iloc[i-1]['close']-1)*10000 if i else np.nan]
         for suffix,x in zip(['01','02','04'],expected):
             c='VAR-MARKET-GAP-001-'+suffix;y=float(market.set_index('date').loc[day,c])
             assert np.isclose(x,y,rtol=RTOL,atol=ATOL,equal_nan=True),(c,day,x,y)
-            samples.append(dict(family='FAM-MARKET-GAP-001',variant=c,date=day,code=code,category=category,expected=x,actual=y,pool_size=int((pool&raw.date.eq(day)).sum())))
+            samples.append(dict(family='FAM-MARKET-GAP-001',variant=c,date=day,unit='market_date',expected=x,actual=y,pool_size=int((pool&raw.date.eq(day)).sum())))
     causal=runner.attach_industry(panel.loc[panel.date.isin(dates)].copy(),args.reference)
     changed=causal.copy()
     for day,code,_ in chosen:
