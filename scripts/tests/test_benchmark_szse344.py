@@ -71,6 +71,31 @@ def test_partition_preserves_rank_boundary_and_all_ties(tail,q):
     for score in (rng.normal(size=3001),rng.integers(-3,4,size=3001).astype(float),
             np.zeros(3),np.array([-0.,0.,1.,-1.]),np.array([1.,np.inf,np.nan])):
         a=bench.select_quantile_group(score,quantile=q,tail=tail)
-        b=bench.partition_selector(score,quantile=q,tail=tail)
-        np.testing.assert_array_equal(a.members,b.members)
-        assert (a.boundary_size,a.tie_inclusions)==(b.boundary_size,b.tie_inclusions)
+        for selector in (bench.partition_selector,bench.SortedSelector()):
+            b=selector(score,quantile=q,tail=tail)
+            np.testing.assert_array_equal(a.members,b.members)
+            assert (a.boundary_size,a.tie_inclusions)==(b.boundary_size,b.tie_inclusions)
+
+
+def test_sorted_selector_checks_reused_array_values():
+    selector=bench.SortedSelector()
+    score=np.arange(20,dtype=float)
+    selector(score,quantile=.1,tail='top')
+    score[:]=score[::-1]
+    for q in (.01,.05,.1,.2):
+        for tail in ('top','bottom'):
+            a=selector(score,quantile=q,tail=tail)
+            b=bench.select_quantile_group(score,quantile=q,tail=tail)
+            np.testing.assert_array_equal(a.members,b.members)
+
+
+def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
+    block=bench.DayBlock(date(2024,1,2),np.zeros((3,1)),np.array([.1,.2,.3]),np.ones(3,bool),
+        np.zeros(3,bool),np.zeros(3,bool),np.array(['000001','000002','000003']))
+    candidate=dict(family='ranking',side='long',quantile=.2)
+    scores=[np.array([-1.,0.,1.])]
+    result=bench.selected_keys(candidate,scores,[block])
+    assert result[0]['groups']['L:0.2']==bench.logical_hash(['000003'])
+    assert result[0]['groups']['S:0.2']==bench.logical_hash(['000001'])
+    def all_members(*args,**kwargs):return bench.QuantileGroup(np.ones(3,bool),1,2)
+    assert bench.selected_keys(candidate,scores,[block],all_members)!=result

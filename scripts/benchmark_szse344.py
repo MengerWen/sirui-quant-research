@@ -45,18 +45,39 @@ def partition_selector(scores, *, quantile, tail):
     return QuantileGroup(members,depth,int(members.sum())-depth)
 
 
+class SortedSelector:
+    """同一截面复用排序；最多保留两条腿，并核对分数未变。"""
+    def __init__(self):
+        self.cache=[]
+
+    def __call__(self,scores,*,quantile,tail):
+        score=np.asarray(scores,dtype=np.float64)
+        if score.ndim!=1 or not score.size or not 0<quantile<1 or tail not in ('top','bottom'):
+            raise ContractError('分位选择参数无效')
+        if not np.isfinite(score).all():
+            return select_quantile_group(score,quantile=quantile,tail=tail)
+        previous=next((r for r in self.cache if r[0] is score and np.array_equal(r[1],score)),None)
+        if previous is None:
+            previous=(score,score.copy(),np.sort(score))
+            self.cache=[r for r in self.cache if r[0] is not score][-1:]+[previous]
+        depth=math.ceil(quantile*score.size)
+        cutoff=previous[2][-depth if tail=='top' else depth-1]
+        members=score>=cutoff if tail=='top' else score<=cutoff
+        return QuantileGroup(members,depth,int(members.sum())-depth)
+
+
 def digest(values):
     return hashlib.sha256(values.tobytes()).hexdigest()
 
 
-def selected_keys(candidate, scores, blocks):
+def selected_keys(candidate, scores, blocks, selector=select_quantile_group):
     result=[]
     for values,block in zip(scores,blocks,strict=True):
         groups={}
         for q in ((.01,.05,.1,.2) if candidate['family']=='regression' else (candidate['quantile'],)):
             for side in ('L','S'):
-                tail='top' if side=='L' or candidate['family']=='ranking' else 'bottom'
-                mask=select_quantile_group(values,quantile=q,tail=tail).members
+                tail='top' if side=='L' or candidate['family']=='ranking' and candidate['side']=='short' else 'bottom'
+                mask=selector(values,quantile=q,tail=tail).members
                 mask &= ~(block.no_long if side=='L' else block.no_short)
                 groups[f'{side}:{q}']=logical_hash(block.stock_codes[mask].tolist())
         result.append(dict(date=str(block.trade_date),groups=groups))
@@ -207,9 +228,10 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
     from algobench.ml import szse344_evaluation as evaluation
-    if selector not in ('reference','partition'):
+    if selector not in ('reference','partition','sorted'):
         raise ContractError('未知测速选择器')
-    evaluation.select_quantile_group=partition_selector if selector=='partition' else select_quantile_group
+    evaluation.select_quantile_group={'reference':select_quantile_group,'partition':partition_selector,
+        'sorted':SortedSelector()}[selector]
     data=Inputs(inputs_path)
     fold=contract.folds(data.doc['dates'])[case['fold']]
     c=case['candidate']
@@ -241,10 +263,12 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
             records,_=evaluate_checkpoint(c,scores,validation)
             summary=checkpoint_summary(records)
             tracked={(r['strategy'],r['q']):r for r in summary if (r['strategy'],r['q']) in stopper.lanes}
-            curve.append(dict(iteration=iteration,records=records,prediction_sha256=[digest(s) for s in scores],
-                selected=selected_keys(c,scores,validation)))
             stop=stopper.update(iteration,tracked)
             timing['evaluation']+=time.perf_counter()-t
+            t=time.perf_counter()
+            curve.append(dict(iteration=iteration,records=records,prediction_sha256=[digest(s) for s in scores],
+                selected=selected_keys(c,scores,validation,evaluation.select_quantile_group)))
+            timing['audit']+=time.perf_counter()-t
             if stop:
                 status='patience'
                 break
@@ -305,6 +329,41 @@ def topology(inputs,output,rounds=100):
     immutable_json(output/'summary.json',dict(purpose=PURPOSE,topologies=rows))
 
 
+def evaluation_probe(inputs_path,baseline,output):
+    """同一正式评价函数交错计时，读取实际模型预测并精确核对累计量。"""
+    from algobench.ml import szse344_evaluation as evaluation
+    contract=load_contract()
+    data=Inputs(inputs_path)
+    source=json.loads((baseline/'result.json').read_text())
+    c=source['case']['candidate']
+    fold=contract.folds(data.doc['dates'])[source['case']['fold']]
+    blocks=[data.block(d) for d in fold.validation_dates]
+    with np.load(baseline/'predictions.npz') as z:scores=[z[str(i)] for i in range(len(blocks))]
+    samples=defaultdict(list)
+    original=evaluation.select_quantile_group
+    reference=None
+    try:
+        for _ in range(10):
+            for name in ('reference','partition','sorted','sorted','partition','reference'):
+                selector={'reference':select_quantile_group,'partition':partition_selector,'sorted':SortedSelector()}[name]
+                evaluation.select_quantile_group=selector
+                start=time.perf_counter()
+                result=evaluate_checkpoint(c,scores,blocks)
+                elapsed=time.perf_counter()-start
+                if reference is None:reference=result
+                if json.dumps(result,sort_keys=True)!=json.dumps(reference,sort_keys=True):
+                    raise ContractError('评价累计量或日结果不等价')
+                if selected_keys(c,scores,blocks,selector)!=selected_keys(c,scores,blocks):
+                    raise ContractError('检查点入选股票集合不等价')
+                samples[name].append(elapsed)
+    finally:
+        evaluation.select_quantile_group=original
+    report=dict(purpose=PURPOSE,case=source['case'],inputs_sha256=sha256(inputs_path),
+        baseline_model_sha256=source['model_sha256'],samples=dict(samples),passed=True)
+    immutable_json(output,report)
+    print(json.dumps({k:float(np.median(v)) for k,v in samples.items()}),flush=True)
+
+
 def compare_runs(left,right):
     left,right=Path(left),Path(right)
     a,b=[json.loads((p/'result.json').read_text()) for p in (left,right)]
@@ -343,7 +402,7 @@ def compare_runs(left,right):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('phase',choices=('prepare','suite','topology','case'))
+    p.add_argument('phase',choices=('prepare','suite','topology','case','evaluation-probe'))
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--inputs',type=Path)
     p.add_argument('--collection',type=Path)
@@ -353,11 +412,13 @@ def main():
     p.add_argument('--case-id')
     p.add_argument('--threads',type=int,default=16)
     p.add_argument('--rounds',type=int)
-    p.add_argument('--selector',choices=('reference','partition'),default='reference')
+    p.add_argument('--baseline',type=Path)
+    p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
     if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
     elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200))
     elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
+    elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
     else:
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
         fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)
