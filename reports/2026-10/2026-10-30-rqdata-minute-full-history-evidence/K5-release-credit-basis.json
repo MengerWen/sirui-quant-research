@@ -1,0 +1,16 @@
+{
+  "original_account_baseline": {
+    "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/account-baseline.json",
+    "sha256": "95d65c44ce1cb6f88991709feefe2b6142cd7df8e34b5f92334d4ef36423a92d"
+  },
+  "original_launch": {
+    "path": "/home/wangly/.local/state/sirui/corrected344-v3-production-20261029T160636Z/launch.json",
+    "sha256": "16d3dd4f4f01442e88ace64c8b7794c51b784c8001f388598ba5aaad9babbb93",
+    "started_utc": "2026-10-29T16:06:36.105917+00:00",
+    "baseline_bytes": 410773425621
+  },
+  "receipt_vector_sha256": "b3d720fa6231049af4fc62978a31ab92c4b4e7fdd9369bb81b72de1e3b23be10",
+  "already_credited_key_overlap": 0,
+  "deletion_started": "2026-10-29T17:31:36.525689+00:00",
+  "deletion_completed": "2026-10-29T18:04:47.225993+00:00"
+}
