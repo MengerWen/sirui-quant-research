@@ -65,3 +65,30 @@ def test_guarded_stage_requires_child_work_directories(tmp_path,monkeypatch,root
         '--hot',str(batch.args.hot/'stock')]
     command[command.index(root_option)+1]=str(batch.args.control if root_option=='--control' else batch.args.hot)
     with pytest.raises(ValueError,match='阶段'):batch.guarded('score',command)
+
+
+def test_formal_batch_bounds_processes_and_accepts_the_full_calendar(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from algobench import formal_factor_run_schedule as schedule
+    days=[f'2026-05-{day:02}' for day in range(6,16)]
+    batch=object.__new__(entry.Batch)
+    batch.args=SimpleNamespace(batch='B',attempt='r01',control=tmp_path,hot=tmp_path/'hot',
+        output=Path('/output'),skip_date=None)
+    batch.schedule=dict(stocks=[],b_dates=days);batch.cache_roots=[];batch.result_roots=[]
+    batch.pub=SimpleNamespace(read_json=lambda path:dict(canonical_dates=days))
+    batch.common=lambda *args,**kwargs:['--attempt','r01']
+    dispatched=[];loaded=[];states=[]
+    def guard(label,command):
+        if label.startswith('batch-run'):
+            selected=json.loads(Path(command[command.index('--date-file')+1]).read_bytes())
+            dispatched.append(selected)
+    batch.guarded=guard;batch.state=lambda *args,**kwargs:states.append((args,kwargs))
+    monkeypatch.setattr(entry.production,'production_manifest',lambda:{})
+    monkeypatch.setattr(schedule,'ReceiptStore',lambda *args,**kwargs:
+        SimpleNamespace(load=lambda day,source:loaded.append((day,source)) or {}))
+    batch.run()
+    assert list(map(len,dispatched))==[4,4,2]
+    assert [day for chunk in dispatched for day in chunk]==days
+    assert set(day for day,source in loaded)==set(days)
+    assert states[-1][1]['accepted_count']==10

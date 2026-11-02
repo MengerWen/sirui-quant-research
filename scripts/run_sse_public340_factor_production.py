@@ -87,9 +87,24 @@ def observed_score_stock(item, phase):
     return value
 
 
+def observed_stock_clock_part(item):
+    context=dict(pid=os.getpid(),date=item.date,code=item.code,input_rows=item.input_rows)
+    def record(stage, **details):
+        durable_json(_WORKER_TRACE,dict(context,stage=stage,epoch=time.time(),details=details))
+    record('clock_running')
+    try:
+        value=stock_clock_part(item)
+    except BaseException as error:
+        record('clock_failed',error_type=type(error).__name__,message=str(error))
+        raise
+    record('clock_completed')
+    return value
+
+
 def worker_failure_context(executor, trace_root):
     exits={str(pid):process.exitcode for pid,process in tuple((executor._processes or {}).items())}
-    traces=[json.loads(path.read_text(encoding='utf-8')) for path in sorted(trace_root.glob('*.json'))]
+    paths=[trace_root/(pid+'.json') for pid in sorted(exits)]
+    traces=[json.loads(path.read_text(encoding='utf-8')) for path in paths if path.is_file()]
     return dict(worker_exitcodes=exits,worker_contexts=traces)
 
 
@@ -500,7 +515,7 @@ def ensure_clock(args, preflight, day, shared=None):
                 stream.consume(item)
                 continue
             while True:
-                future = shared.try_submit(max(16*1024**2,item.input_rows*4096),stock_clock_part,item)
+                future = shared.try_submit(max(16*1024**2,item.input_rows*4096),observed_stock_clock_part,item)
                 if future is not None:
                     parts.append(future)
                     break
@@ -888,6 +903,10 @@ def resumed_production_journal(store,preflight,selected):
     return journal
 
 
+def capacity_inventory_dates(canonical):
+    return set(canonical[:5]) | set(canonical[4::5])
+
+
 def run(args,preflight):
     if args.workers != 16:
         raise ValueError('三日正式配置验收固定总 16 核')
@@ -896,6 +915,7 @@ def run(args,preflight):
         raise ValueError('运行日期超出 preflight')
     resources = preflight['resources']
     canonical=preflight['dates'] if getattr(args,'formal_production',False) else selected
+    capacity_dates=capacity_inventory_dates(canonical)
     skip=getattr(args,'skip_date',None) or []
     if not set(skip)<=set(selected):raise ValueError('跳过日期超出本轮日期清单')
     selected=[day for day in selected if day not in skip]
@@ -996,7 +1016,7 @@ def run(args,preflight):
                         accepted_dates=[row['date'] for row in accepted],gaps=skip,attempt=args.attempt,
                         scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
                     print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
-                    if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
+                    if not getattr(args,'formal_production',False) or day in capacity_dates:
                         stage='capacity_inventory'
                         check_storage(args)
                     current_day=None;stage='pipeline_wait'

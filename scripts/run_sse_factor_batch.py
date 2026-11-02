@@ -154,12 +154,28 @@ class Batch:
         common=self.common(args.batch,[],formal=True)
         common+=['--date-file',str(dates_path)]
         self.guarded('batch-prepare',[sys.executable,'scripts/run_sse_public340_factor_production.py','prepare',*common])
-        for day in args.skip_date or []:common+=['--skip-date',day]
-        self.guarded('batch-run',[sys.executable,'scripts/run_sse_public340_factor_production.py','run',*common])
-        complete=self.pub.read_json(args.output/args.batch/'complete.json')
-        if sorted([row['date'] for row in complete['accepted']]+complete.get('gaps',[]))!=days:
-            raise ValueError('批次完成记录没有覆盖全部日期或登记缺口')
-        self.state('complete',accepted_count=len(complete['accepted']),gaps=complete.get('gaps',[]),
+        for offset in range(0,len(days),4):
+            selected=days[offset:offset+4]
+            part=args.control/f'dates-{args.batch}-{offset//4:03}.json'
+            durable_json(part,selected)
+            bounded=list(common)
+            bounded[bounded.index('--date-file')+1]=str(part)
+            bounded[bounded.index('--attempt')+1]=args.attempt+f'-{offset//4:03}'
+            for day in args.skip_date or []:
+                if day in selected:bounded+=['--skip-date',day]
+            self.guarded(f'batch-run-{offset//4:03}',
+                [sys.executable,'scripts/run_sse_public340_factor_production.py','run',*bounded])
+        from algobench.formal_factor_run_schedule import ReceiptStore, SOURCES
+        root=args.output/args.batch
+        identity=self.pub.read_json(root/'factor-bank/run_identity.json')
+        store=ReceiptStore(root/'factor-bank',args.hot/args.batch/'batch-readback',identity,
+            production.production_manifest(),publisher=self.pub)
+        gaps=args.skip_date or []
+        for day in days:
+            if day in gaps:continue
+            if any(store.load(day,source) is None for source in (*SOURCES,'model328')):
+                raise ValueError('批次完成后缺少完整日期签收：'+day)
+        self.state('complete',accepted_count=len(days)-len(gaps),gaps=gaps,
             next_step='start_batch_B' if args.batch=='A' else 'final_acceptance')
 
 
