@@ -41,3 +41,41 @@
 | `2026-10-31-round2-b.text.md` | `2026-10-31-round2-b.docx`，python-docx 1.2.0 转换；"Source Code" 样式的段落转成代码块，每个族一块；超链接保留为 Markdown 链接；无图片 | 81,767 | `c72d40b76b798371c4fa612615f3fb2e646561c9acc81f55ac5b87402e5ead4e` |
 
 族数按各报告总表计，不含已登记的 `FAM-BASIS-IM-001`（两份总表都列了它）。两份都覆盖了全部 15 个维度；族 ID 各自起名，`FAM-ACTIVITY-CAPACITY-001` 两份重名，合并见第 2 轮对照表。
+
+## P1 第一批：12 个 P1 维度的因子族（2026-11-02 收到）
+
+两份报告都按 [`docs/prompts/2026-10-31-factor-candidates-gpt-p1a.md`](../../../docs/prompts/2026-10-31-factor-candidates-gpt-p1a.md) 的要求，以 [`reviews/2026-10-31-p1a-inputs/`](../reviews/2026-10-31-p1a-inputs/) 的三个文件和 [`reviews/2026-10-30-round2-inputs/existing-factors.md`](../reviews/2026-10-30-round2-inputs/existing-factors.md) 为附件生成，由用户提供，生成工具未记录。用户发出的 prompt 含"数据说明的一处更新"一段（竞价快照字段的 2026-10-31 结论）；这段在收到报告时还没有提交，随本批报告一起提交。
+
+两份报告的标题都写"第二批 12 个维度"，a 的原文件名带 `p1b`，报告内日期为 2026-10-31：这是报告自己的叫法（把 P0 的 15 个维度算作第一批），内容就是 P1a 的 12 个维度。本目录按 P1a PLAN 的规则命名，日期用收到的日期。
+
+原件从用户桌面复制进本目录，逐字节核对一致；桌面文件未动。
+
+| 文件 | 原文件名（用户桌面） | 字节 | SHA-256 | 族数 |
+|---|---|---:|---|---:|
+| `2026-11-02-p1a-a.md` | `a_share_p1b_factor_families_2026-10-31.md` | 96,509 | `f409d59231a27c67e5f299d29632e7fd6b6c21e388a7e6f04780f74f846faefb` | 14 |
+| `2026-11-02-p1a-b.docx` | `A 股 09_35 日内选股：第二批 12 个维度的因子族设计.docx` | 51,453 | `8e338554ea6ff3f1daa2abe81725402e6f0aae56a901f7838fc51ca240b70496` | 26 |
+
+文本副本：
+
+| 文件 | 来源 | 字节 | SHA-256 |
+|---|---|---:|---|
+| `2026-11-02-p1a-b.text.md` | `2026-11-02-p1a-b.docx`，python-docx 1.2.0 转换，规则同第 2 轮："Source Code" 样式的段落转成代码块，每个族一块；超链接保留为 Markdown 链接（69 个）；无图片。逐段核对原件的汉字内容全部保留 | 93,899 | `64aaab478dcc920a82abf6c1ae93dacb1e66c399202aed1461dc765f11dba5e2` |
+
+族数按各报告总表计。各维度的族数：
+
+| 维度 | a | b |
+|---|---:|---:|
+| DIM-AUCTION-CARRY | 0 | 1 |
+| DIM-MARKET-BREADTH | 2 | 3 |
+| DIM-LIQUIDITY-COMMON | 1 | 2 |
+| DIM-FUT-LEAD | 0 | 2 |
+| DIM-FUT-TERM | 3 | 3 |
+| DIM-LEADER-OPEN | 0 | 2 |
+| DIM-TPLUSONE-INVENTORY | 1 | 1 |
+| DIM-HIST-TRDSIZE | 1 | 2 |
+| DIM-FLOAT-CAPACITY | 2 | 3 |
+| DIM-STYLE-STATE | 1 | 1 |
+| DIM-TRADING-REGIME | 3 | 3 |
+| DIM-PRICE-LIMIT | 0 | 3 |
+
+a 对竞价承接、期现领先、事前龙头、涨跌停 4 个维度不新增族，只写对已有族的补充。族 ID 各自起名，`FAM-REGIME-RULESET-001` 两份重名，合并见 P1a 对照表。
