@@ -70,7 +70,7 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
                 row=asdict(metrics);row['code_range']=spec.code_range;telemetry.append(row)
                 if _ROOT is not None:
-                    durable_json(_ROOT/'last-query-progress.json',dict(date=day,start=start,end=end,pages=telemetry,
+                    durable_json(_ROOT/('query-progress-'+str(os.getpid())+'.json'),dict(date=day,start=start,end=end,pages=telemetry,
                         query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
                         bytes_read=sum(r['bytes_read'] for r in telemetry),wall_seconds=time.perf_counter()-started))
                 emit('snapshot_page',date=day,code_range=spec.code_range,rows=metrics.read_rows,bytes=metrics.bytes_read)
