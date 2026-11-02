@@ -1,0 +1,273 @@
+{
+  "launch": {
+    "revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+    "arguments": [
+      "C:\\Python313\\python.exe",
+      "scripts/run_wenjie_with_rqdata.py",
+      "--checkout",
+      "/tmp/wenjie-rq1m-full-01a1901c",
+      "--pycache-prefix",
+      "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+      "--guard-runtime-root",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/guard-runtime",
+      "--launch-log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r10-launch.log",
+      "--",
+      "--name",
+      "rq1m-full-download-r10",
+      "--memory-max",
+      "8G",
+      "--memory-high",
+      "6G",
+      "--cpu-quota",
+      "100%",
+      "--lock-name",
+      "rqdata_full_history",
+      "--manifest-out",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r10-guard.json",
+      "--log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r10.log",
+      "--watchdog-timeout",
+      "900",
+      "--watchdog-cpu-progress",
+      "--watchdog-path",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl",
+      "--watchdog-path",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/wait.json",
+      "--",
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_minute_full_history.py",
+      "download",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+      "--prior-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+      "--revision",
+      "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "200000000000",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "16000000000",
+      "--factor-pool-catalog",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+      "--max-dates",
+      "80",
+      "--wait-for-quota",
+      "--seal-on-complete",
+      "--components-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+      "--reuse-minute-source",
+      "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+      "--reuse-minute-source-sha256",
+      "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+      "--download-clock-offset-seconds",
+      "-78.230439"
+    ],
+    "clock": {
+      "local_before": "2026-11-02T05:25:56.019837+00:00",
+      "local_after": "2026-11-02T05:25:56.514465+00:00",
+      "server_time": "2026-11-02T05:27:14.497590+00:00",
+      "download_clock_offset_seconds": -78.230439
+    },
+    "exit_code": 0,
+    "stdout": "{\"ssh_exit_code\": 0, \"ssh_wall_seconds\": 0.5537691000026825, \"credential_transport\": \"SSH stdin, process memory only\"}\n{\"launched_pid\": 3568391, \"launch_log\": \"/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r10-launch.log\"}\n",
+    "stderr": ""
+  },
+  "linux_tests": {
+    "exit_code": 0,
+    "stdout": "...................                                                      [100%]\n19 passed in 27.72s\n",
+    "stderr": "Running as unit: guard-rq1m-memory-regression-r08-9e77675f.scope; invocation ID: a02a40c74eb64dc19559aef0bf5f8c2b\nGUARD_MANIFEST=/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r08_20261102T052626Z_681526bccada456284eab1982d5452ad.json\n"
+  },
+  "stop_request": {
+    "unit": "guard-rq1m-full-download-r10-9f251408.scope",
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "monitor": {
+    "at": "2026-11-02T13:50:12.560285+08:00",
+    "segment": "10",
+    "processes": [
+      {
+        "pid": 3568391,
+        "nice": 0,
+        "rss": 24707072,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 2.1100000000000003,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 251461632,
+        "scope_peak_bytes": 881790976,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 51085312,
+          "file": 194646016,
+          "shmem": 54059008,
+          "kernel": 4939776
+        },
+        "connections": []
+      },
+      {
+        "pid": 3568462,
+        "nice": 0,
+        "rss": 18440192,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.02,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r10-9f251408.scope",
+        "scope_bytes": 628985856,
+        "scope_peak_bytes": 893218816,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 464101376,
+          "file": 161329152,
+          "shmem": 122880,
+          "kernel": 2830336
+        },
+        "connections": []
+      },
+      {
+        "pid": 3568484,
+        "nice": 19,
+        "rss": 535547904,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 15.05,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r10-9f251408.scope",
+        "scope_bytes": 628985856,
+        "scope_peak_bytes": 893218816,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 464101376,
+          "file": 161329152,
+          "shmem": 122880,
+          "kernel": 2830336
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "CLOSE_WAIT"
+          ]
+        ],
+        "open_data_files": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verification",
+      "at": "2026-11-02T13:50:10.264964+08:00",
+      "revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "pid": 3568484,
+      "verified_dates": 387,
+      "total_dates": 683,
+      "last_date": "2025-08-07",
+      "accepted_dates": 387,
+      "pending_dates": 0
+    },
+    "capacity": {
+      "task_bytes": 9183812546,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T13:43:55.116222+08:00",
+        "accepted_dates": 256,
+        "pending_dates": 0,
+        "verified_dates": 256,
+        "total_dates": 683,
+        "last_date": "2025-01-21"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T13:45:13.890430+08:00",
+        "accepted_dates": 288,
+        "pending_dates": 0,
+        "verified_dates": 288,
+        "total_dates": 683,
+        "last_date": "2025-03-14"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T13:46:21.078140+08:00",
+        "accepted_dates": 320,
+        "pending_dates": 0,
+        "verified_dates": 320,
+        "total_dates": 683,
+        "last_date": "2025-04-30"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T13:48:02.174064+08:00",
+        "accepted_dates": 352,
+        "pending_dates": 0,
+        "verified_dates": 352,
+        "total_dates": 683,
+        "last_date": "2025-06-19"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T13:50:00.813499+08:00",
+        "accepted_dates": 384,
+        "pending_dates": 0,
+        "verified_dates": 384,
+        "total_dates": 683,
+        "last_date": "2025-08-04"
+      }
+    ],
+    "log_tail": [],
+    "sse_progress": {
+      "accepted_count": 171,
+      "last_date": "2026-02-24",
+      "updated_epoch": 1793598564.0012615
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "501051556050",
+      "user_usec": "485071466680",
+      "system_usec": "15980089369",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "456464",
+      "nr_throttled": "1",
+      "throttled_usec": "467",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    },
+    "sse_average_cores": 7.6275674441444625
+  }
+}
