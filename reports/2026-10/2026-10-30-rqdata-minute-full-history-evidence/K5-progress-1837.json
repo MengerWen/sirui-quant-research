@@ -1,0 +1,420 @@
+{
+  "first": {
+    "wenjie": {
+      "at": "2026-11-02T18:12:55.513349+08:00",
+      "processes": [
+        {
+          "pid": 2584139,
+          "script": "result_transfer_contract.py",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 44138496,
+          "cpu_seconds": 0.28,
+          "open_files": [
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks/XSHE/2025-04-08"
+          ]
+        }
+      ],
+      "parent_memory": {
+        "memory.current": "26505134080",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 23010648\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": true,
+        "manifest": true,
+        "success": true,
+        "verified": false
+      },
+      "sse": [
+        {
+          "pid": 1952771,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.119886,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 1958206,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.135882,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533836,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533839,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533840,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533841,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533842,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533843,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533844,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533845,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.263876,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533846,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.279882,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533847,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.279882,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533848,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.279882,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2533849,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.279882,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2557959,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.295936,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2557960,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.295936,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2557962,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.295936,
+          "accepted": 8,
+          "last": "2026-04-02"
+        },
+        {
+          "pid": 2557963,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 29808.295936,
+          "accepted": 8,
+          "last": "2026-04-02"
+        }
+      ]
+    },
+    "wangly": {
+      "at": "2026-11-02T18:12:55.812043+08:00",
+      "processes": [],
+      "parent_memory": {
+        "memory.current": "8703148032",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": false,
+        "manifest": false,
+        "success": false,
+        "verified": false
+      },
+      "sse": []
+    },
+    "local": {
+      "pid": 35044,
+      "live": true,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    }
+  },
+  "last": {
+    "wenjie": {
+      "at": "2026-11-02T18:36:44.666248+08:00",
+      "processes": [
+        {
+          "pid": 2774898,
+          "script": "bash",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4108288,
+          "cpu_seconds": 0.0,
+          "open_files": []
+        },
+        {
+          "pid": 2774910,
+          "script": "serve_wangly_result.py",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 37474304,
+          "cpu_seconds": 0.09,
+          "open_files": []
+        },
+        {
+          "pid": 2776919,
+          "script": "tar",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 3592192,
+          "cpu_seconds": 0.24,
+          "open_files": [
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks/XSHG"
+          ]
+        }
+      ],
+      "parent_memory": {
+        "memory.current": "27429269504",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 23010648\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": true,
+        "manifest": true,
+        "success": true,
+        "verified": false
+      },
+      "sse": [
+        {
+          "pid": 1952771,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 41180.557275,
+          "accepted": 12,
+          "last": "2026-04-09"
+        }
+      ]
+    },
+    "wangly": {
+      "at": "2026-11-02T18:36:44.651062+08:00",
+      "processes": [
+        {
+          "pid": 1484889,
+          "script": "bash",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4214784,
+          "cpu_seconds": 0.0,
+          "open_files": []
+        },
+        {
+          "pid": 1484892,
+          "script": "tar",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4505600,
+          "cpu_seconds": 0.22,
+          "open_files": [
+            "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/checks/XSHG/2024-11-22"
+          ]
+        }
+      ],
+      "parent_memory": {
+        "memory.current": "8054288384",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": true,
+        "manifest": true,
+        "success": true,
+        "verified": false
+      },
+      "sse": []
+    },
+    "local": {
+      "pid": 35044,
+      "live": true,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    }
+  },
+  "first_stream_observed": {
+    "wenjie": {
+      "at": "2026-11-02T18:30:08.270818+08:00",
+      "processes": [
+        {
+          "pid": 2774898,
+          "script": "bash",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4108288,
+          "cpu_seconds": 0.0,
+          "open_files": []
+        },
+        {
+          "pid": 2774910,
+          "script": "serve_wangly_result.py",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 40415232,
+          "cpu_seconds": 0.04,
+          "open_files": []
+        },
+        {
+          "pid": 2776919,
+          "script": "tar",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 3547136,
+          "cpu_seconds": 0.0,
+          "open_files": [
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks",
+            "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/checks/XSHE"
+          ]
+        }
+      ],
+      "parent_memory": {
+        "memory.current": "34658557952",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 23010648\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": true,
+        "manifest": true,
+        "success": true,
+        "verified": false
+      },
+      "sse": [
+        {
+          "pid": 1952771,
+          "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+          "cpu_seconds": 36690.704088,
+          "accepted": 10,
+          "last": "2026-04-07"
+        }
+      ]
+    },
+    "wangly": {
+      "at": "2026-11-02T18:30:08.284250+08:00",
+      "processes": [
+        {
+          "pid": 1484889,
+          "script": "bash",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4214784,
+          "cpu_seconds": 0.0,
+          "open_files": []
+        },
+        {
+          "pid": 1484892,
+          "script": "tar",
+          "nice": 19,
+          "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+          "rss": 4505600,
+          "cpu_seconds": 0.01,
+          "open_files": [
+            "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+            "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl"
+          ]
+        }
+      ],
+      "parent_memory": {
+        "memory.current": "8037965824",
+        "memory.max": "137438953472",
+        "memory.high": "128849018880",
+        "memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "target_state": {
+        "exists": true,
+        "manifest": true,
+        "success": true,
+        "verified": false
+      },
+      "sse": []
+    },
+    "local": {
+      "pid": 35044,
+      "live": true,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0
+    }
+  },
+  "local_launch": {
+    "pid": 35044,
+    "start_epoch": 1793614258.5781753,
+    "argv": [
+      "C:\\Python313\\python.exe",
+      "scripts/transfer_wangly_result.py",
+      "rqdata-1m/rq1m-full-20261031-r01",
+      "32913a3c8cc27ce0909804b61769880986f14d64",
+      "--direction",
+      "wenjie-to-wangly",
+      "--producer-host",
+      "dataserver-1"
+    ]
+  },
+  "old_176_import": {
+    "marker": {
+      "git_revision": "040725c758e58e3d3b8df5b890bce47527f344ba",
+      "manifest_sha256": "51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2",
+      "producer": "wenjie",
+      "producer_host": "dataserver-1",
+      "run_id": "rq1m-szse-signal-20261029-r01",
+      "schema_version": 1,
+      "verified_at_utc": "2026-10-29T02:49:06.112946Z"
+    },
+    "copy_bytes": 1533588453
+  },
+  "source_system_quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6725672  10000000 10000000          132125       0       0        \n"
+}
