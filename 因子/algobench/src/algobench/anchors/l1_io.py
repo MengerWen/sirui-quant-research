@@ -66,18 +66,20 @@ def day_columns(table, columns=None):
     return selected
 
 
-def sql_l1_day_page(table, *, day, lower, upper, exchange='XSHG', columns=None):
+def sql_l1_day_page(table, *, day, lower, upper, exchange='XSHG', columns=None, inspect_all=False):
     if table not in DAY_TABLE_COLUMNS or exchange not in ('XSHE','XSHG'):
         raise ValueError('unsupported L1 daily table or exchange')
     if not all(re.fullmatch(r'\d{6}',str(c)) for c in (lower,upper)) or lower>upper:
         raise ValueError('invalid L1 code interval')
-    fields=', '.join(f'`{c}`' for c in day_columns(table, columns))
+    if inspect_all and (lower!=upper or columns is not None):
+        raise ValueError('L1 field inspection requires one security and no projection')
+    fields='*' if inspect_all else ', '.join(f'`{c}`' for c in day_columns(table, columns))
     return (f'SELECT {fields} FROM `{table}` WHERE `date` = \'{_date(day)}\' '
             f"AND order_book_id >= '{lower}.{exchange}' AND order_book_id <= '{upper}.{exchange}'")
 
 
 def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None,
-                     max_bytes=64<<20,max_rows=1_000_000,timeout_s=120.,columns=None):
+                     max_bytes=64<<20,max_rows=1_000_000,timeout_s=120.,columns=None,inspect_all=False):
     """Fetch one bounded raw L1 page under the account SQL/window discipline."""
     from ..paths import ensure_reuse_paths
     ensure_reuse_paths()
@@ -87,7 +89,7 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
     import pyarrow as pa
     import pyarrow.csv as csv
     import threading
-    sql=sql_l1_day_page(table,day=day,lower=lower,upper=upper,exchange=exchange,columns=columns)
+    sql=sql_l1_day_page(table,day=day,lower=lower,upper=upper,exchange=exchange,columns=columns,inspect_all=inspect_all)
     if max_bytes>64<<20 or max_rows>1_000_000 or timeout_s>120 or min(max_bytes,max_rows,timeout_s)<=0:
         raise ValueError('L1 page budgets exceed shared policy')
     started=time.perf_counter()
@@ -103,6 +105,7 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
             command=['mysql',f'--login-path={_name(default_login_path(),label="login path")}',
                      f'--database={_name(default_database(),label="database")}', '--batch','--quick',
                      '--skip-column-names','--default-character-set=utf8mb4']
+            if inspect_all:command.remove('--skip-column-names')
             process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0)
             stderr=gateway._StderrDrain(process.stderr)
             stderr.start()
@@ -129,7 +132,13 @@ def read_l1_day_page(table, *, day, lower, upper, exchange='XSHG',telemetry=None
             if expired.is_set(): raise L1QueryError('L1 page query timed out')
             if code: raise L1QueryError(gateway._safe_diagnostic(stderr.text()))
         parse_started=time.perf_counter()
-        columns=day_columns(table, columns)
+        if inspect_all and data:
+            header,separator,data=data.partition(b'\n')
+            columns=tuple(header.decode('utf-8').rstrip('\r').split('\t'))
+            if not {'order_book_id','date'}.issubset(columns) or any(not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',c) for c in columns):
+                raise L1QueryError('invalid L1 field inspection header')
+        else:
+            columns=day_columns(table, columns)
         if not data:
             frame=pd.DataFrame({c:pd.Series(dtype='string') for c in columns})
         else:
