@@ -117,12 +117,12 @@ class PreparedInputs:
         if self.document['dates'] != [d for d in self.document['calendar'] if self.document['dates'][0] <= d <= self.document['dates'][-1]]:
             raise ContractError('准备输入缺少独立日历中的交易日')
         self.cache_days=cache_days
-        self.block = lru_cache(maxsize=cache_days)(self._block)
+        self.block = lru_cache(maxsize=cache_days)(self.load)
 
     def subsets(self, days):
         return constituent_subsets(self.document['constituents'], days)
 
-    def _block(self, day):
+    def load(self, day):
         row = self.by_day[str(day)]
         panel = read_bound_shard(row['artifacts']['features'])
         labels = read_bound_shard(row['artifacts'][self.horizon])

@@ -106,7 +106,8 @@ def test_selection_evidence_uses_evaluated_selector_and_strategy_tail():
 
 
 @pytest.mark.parametrize('use_bins',[False,True])
-def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,use_bins):
+@pytest.mark.parametrize('formal',[False,True])
+def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,use_bins,formal):
     days=[date(2024,1,2),date(2024,1,3),date(2024,1,4)]
     folds=[SimpleNamespace(fold_id='first',train_dates=days[:1],validation_dates=days[1:2]),
         SimpleNamespace(fold_id='second',train_dates=days[:2],validation_dates=days[2:])]
@@ -116,10 +117,22 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,us
         return bench.DayBlock(day,np.zeros((2,1)),np.array([.1,.2]),np.ones(2,bool),
             np.zeros(2,bool),np.zeros(2,bool),np.array(['000001','000002']))
     monkeypatch.setattr(bench,'Inputs',lambda path:SimpleNamespace(doc={'dates':days},load=block))
+    subset_days=[]
+    if formal:
+        import algobench.ml.szse344_inputs as inputs_module
+        def prepared(c,path,horizon,*,cache_days):
+            assert c is contract and horizon=='morning' and cache_days==8
+            def subsets(selected):
+                subset_days.extend(selected)
+                return {'zz500':{str(d):{'000001'} for d in selected}}
+            return SimpleNamespace(document={'dates':days,'input_hash':'formal-input'},load=block,subsets=subsets)
+        monkeypatch.setattr(inputs_module,'PreparedInputs',prepared)
     created=[]
     closed_bins=[]
     bins=SimpleNamespace(close=lambda:closed_bins.append(True),summary=lambda:{'hits':2}) if use_bins else None
-    monkeypatch.setattr(bench,'create_dataset_cache',lambda *args:bins)
+    cache_calls=[]
+    def create(*args,**kwargs):cache_calls.append(kwargs);return bins
+    monkeypatch.setattr(bench,'create_dataset_cache',create)
     class PathDouble:
         def __init__(self,contract,candidate,train,validation,*,threads,observer,dataset_cache=None):
             assert dataset_cache is bins
@@ -134,7 +147,8 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,us
     source=tmp_path/'inputs.json';source.write_text('{}')
     case=dict(id='test',candidate=dict(family='regression',learning_rate=.1,max_boost_round=10))
     output=tmp_path/'cohort'
-    bench.cohort_probe(source,case,output,fold_indices=(0,1),dataset_cache=tmp_path/'bins' if use_bins else None)
+    bench.cohort_probe(source,case,output,fold_indices=(0,1),dataset_cache=tmp_path/'bins' if use_bins else None,
+        formal_horizon='morning' if formal else None,temporary_root=tmp_path if formal else None)
     assert all(p.closed for p in created)
     assert len(created)==2
     result=json.loads((output/'cohort.json').read_text())
@@ -143,6 +157,21 @@ def test_cohort_probe_records_each_fold_and_closes_paths(tmp_path,monkeypatch,us
     assert (output/'first/model.txt').is_file() and (output/'second/model.txt').is_file()
     assert bench.compare_runs(output/'first',output/'first')['passed']
     assert bool(closed_bins)==use_bins
+    assert result['purpose']==(bench.FORMAL_TRIAL_PURPOSE if formal else bench.PURPOSE)
+    if formal:
+        assert subset_days==days[1:]
+        assert cache_calls==[dict(input_identity='formal-input',temporary_root=tmp_path)]
+        assert any(r['subset']=='zz500' for r in result['result']['records'])
+
+
+def test_capacity_case_uses_only_registered_tree_and_method():
+    contract=bench.load_contract()
+    tree=next(t for t in bench.tree_catalog(contract) if t['learning_rate']==.1 and t['num_leaves']==7)
+    case=bench.registered_case('tree0-fold0',method_id='LONG20-full_no_decay',tree_id=tree['tree_id'])
+    assert case['candidate']['tree_id']==tree['tree_id'] and case['candidate']['method_id']=='LONG20-full_no_decay'
+    assert case['fold']==0
+    with pytest.raises(bench.ContractError,match='已登记'):
+        bench.registered_case('tree0-fold0',tree_id='unknown')
 
 
 def test_suite_resumes_only_complete_bound_cases(tmp_path,monkeypatch):

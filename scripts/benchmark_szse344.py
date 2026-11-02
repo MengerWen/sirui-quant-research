@@ -32,6 +32,7 @@ from algobench.ml.szse344_search import tree_catalog
 
 COLLECTION_SHA = '3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6'
 PURPOSE = 'timing_and_equivalence_only'
+FORMAL_TRIAL_PURPOSE = 'formal_label_capacity_trial_only'
 
 
 @contextmanager
@@ -243,17 +244,31 @@ def representative_cases(contract):
     return sorted(cases,key=lambda c:(priority.index(c['id']) if c['id'] in priority else len(priority),c['id']))
 
 
+def registered_case(case_id,*,method_id=None,tree_id=None):
+    contract=load_contract()
+    case=next((c for c in representative_cases(contract) if c['id']==case_id),None)
+    if case is None:raise ContractError('未知代表组合')
+    if method_id is None and tree_id is None:return case
+    tree=next((t for t in tree_catalog(contract) if t['tree_id']==(tree_id or case['candidate']['tree_id'])),None)
+    methods=list(contract.science.methods.method_candidates())
+    if tree is None or (method_id or case['candidate']['method_id']) not in {m['method_id'] for m in methods}:
+        raise ContractError('实测只能使用合同已登记的树与方法')
+    selected=next(c for c in build_formal_candidates(contract.science,[tree],methods)
+        if c['method_id']==(method_id or case['candidate']['method_id']))
+    return {**case,'candidate':selected}
+
+
 class TimeLimit(Exception):
     pass
 
 
-def create_dataset_cache(inputs_path,root,bin_threads):
+def create_dataset_cache(inputs_path,root,bin_threads,*,input_identity=None,temporary_root=None):
     if root is None:
         if bin_threads is not None:raise ContractError('独立分箱线程需要显式分箱缓存')
         return None
     from algobench.ml.szse344_dataset_cache import DatasetCache
-    return DatasetCache(root,sha256(inputs_path)+':close',bin_threads=bin_threads,
-        temporary_root=Path(inputs_path).resolve().parents[1])
+    return DatasetCache(root,input_identity or sha256(inputs_path)+':close',bin_threads=bin_threads,
+        temporary_root=Path(temporary_root).resolve() if temporary_root else Path(inputs_path).resolve().parents[1])
 
 
 def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selector='reference',dataset_cache=None,bin_threads=None):
@@ -452,14 +467,29 @@ def evaluation_probe(inputs_path,baseline,output):
     print(json.dumps({k:float(np.median(v)) for k,v in samples.items()}),flush=True)
 
 
-def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fold_indices=(0,7,14),dataset_cache=None,bin_threads=None,feature_order='native'):
+def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fold_indices=(0,7,14),dataset_cache=None,bin_threads=None,
+                 feature_order='native',formal_horizon=None,temporary_root=None):
     """使用正式共同检查点函数测量折初始化、缓存和训练调度。"""
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
-    data=Inputs(inputs_path) if feature_order=='native' else Inputs(inputs_path,feature_order=feature_order)
-    bins=create_dataset_cache(inputs_path,dataset_cache,bin_threads)
+    purpose=FORMAL_TRIAL_PURPOSE if formal_horizon else PURPOSE
+    prepared=None
+    if formal_horizon:
+        if feature_order!='native':raise ContractError('正式标签实测使用正式日块布局')
+        if dataset_cache is not None and temporary_root is None:
+            raise ContractError('正式标签分箱实测需要已登记热目录')
+        from types import SimpleNamespace
+        from algobench.ml.szse344_inputs import PreparedInputs
+        prepared=PreparedInputs(contract,inputs_path,formal_horizon,cache_days=cache_days)
+        data=SimpleNamespace(doc=prepared.document,load=prepared.load)
+        case={**case,'horizon':formal_horizon}
+    else:data=Inputs(inputs_path) if feature_order=='native' else Inputs(inputs_path,feature_order=feature_order)
     folds=contract.folds(data.doc['dates'])
+    if not fold_indices or len(set(fold_indices))!=len(fold_indices) or any(i<0 or i>=len(folds) for i in fold_indices):
+        raise ContractError('实测折必须唯一且在正式折集合内')
     folds=[folds[i] for i in fold_indices]
+    subsets=prepared.subsets([d for f in folds for d in f.validation_dates]) if prepared is not None else None
+    bins=None
     counters=defaultdict(float)
     def load(day):
         t=time.perf_counter()
@@ -494,8 +524,10 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
         return path
     unit=dict(unit_id='benchmark-'+case['id'],candidates=[case['candidate']])
     try:
-        result,states=run_cohort(contract,unit,folds,block_for,manifest_hash=logical_hash(dict(purpose=PURPOSE,case=case)),
-            threads=threads,workers=workers,path_factory=factory,dataset_cache=bins)
+        bins=(create_dataset_cache(inputs_path,dataset_cache,bin_threads,input_identity=data.doc['input_hash'],temporary_root=temporary_root)
+            if prepared is not None else create_dataset_cache(inputs_path,dataset_cache,bin_threads))
+        result,states=run_cohort(contract,unit,folds,block_for,manifest_hash=logical_hash(dict(purpose=purpose,case=case)),
+            threads=threads,workers=workers,path_factory=factory,dataset_cache=bins,subsets=subsets)
         for (fold,_,fold_paths),(path,timing,evidence) in zip(states,paths,strict=True):
             target=output/fold.fold_id
             target.mkdir()
@@ -510,7 +542,8 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
             immutable_json(target/'result.json',dict(status=result['stop_reason'],rounds=result['stopped_iteration'],
                 threads=threads,curve=curve,model=detail,model_sha256=sha256(target/'model.txt'),
                 prediction_sha256=sha256(target/'predictions.npz')))
-        report=dict(purpose=PURPOSE,case=case,threads=threads,workers=workers,cache_days=cache_days,
+        report=dict(purpose=purpose,case=case,threads=threads,workers=workers,cache_days=cache_days,
+            stop_scope='complete_development_oof' if tuple(fold_indices)==tuple(range(15)) else 'representative_folds',
             feature_order=feature_order,
             folds=[f.fold_id for f in folds],inputs_sha256=sha256(inputs_path),
             counters=dict(counters),path_timings=[dict(t) for _,t,_ in paths],
@@ -601,7 +634,7 @@ def equivalent_payload(left,right):
 def compare_cohorts(left,right):
     a,b=[json.loads((Path(p)/'cohort.json').read_text()) for p in (left,right)]
     differences=[]
-    for key in ('case','folds','inputs_sha256'):
+    for key in ('purpose','case','folds','inputs_sha256'):
         if a[key]!=b[key]:differences.append(key)
     if best_checkpoints(a['result']['checkpoint_curve'])!=best_checkpoints(b['result']['checkpoint_curve']):
         differences.append('pooled_best_checkpoints')
@@ -621,18 +654,12 @@ def execute(a):
     elif a.phase=='evaluation-probe':evaluation_probe(a.inputs,a.baseline,a.output)
     elif a.phase=='inventory':inventory(a.inputs,a.output)
     elif a.phase=='cohort':
-        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
-        if a.method_id:
-            contract=load_contract()
-            tree=next(t for t in tree_catalog(contract) if t['tree_id']==case['candidate']['tree_id'])
-            methods=list(contract.science.methods.method_candidates())
-            replacement=next(c for c in build_formal_candidates(contract.science,[tree],methods) if c['method_id']==a.method_id)
-            case={**case,'candidate':replacement}
+        case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
         cohort_probe(a.inputs,case,a.output,threads=a.threads,workers=a.workers,cache_days=a.cache_days,
             fold_indices=tuple(int(i) for i in a.folds.split(',')),dataset_cache=a.dataset_cache,bin_threads=a.bin_threads,
-            feature_order=a.feature_order)
+            feature_order=a.feature_order,formal_horizon=a.formal_horizon,temporary_root=a.temporary_root)
     else:
-        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
+        case=registered_case(a.case_id,method_id=a.method_id,tree_id=a.tree_id)
         fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector,
             dataset_cache=a.dataset_cache,bin_threads=a.bin_threads)
 
@@ -658,9 +685,13 @@ def main():
     p.add_argument('--bin-threads',type=int)
     p.add_argument('--feature-order',choices=('native','C'),default='native')
     p.add_argument('--method-id')
+    p.add_argument('--tree-id')
+    p.add_argument('--formal-horizon',choices=('m10','morning','close'))
+    p.add_argument('--temporary-root',type=Path)
     p.add_argument('--coordination-lock',type=Path)
     p.add_argument('--selector',choices=('reference','partition','sorted'),default='reference')
     a=p.parse_args()
+    if a.formal_horizon and a.phase!='cohort':p.error('正式标签容量实测只使用cohort入口')
     with coordination_lock(a.coordination_lock):
         execute(a)
 
