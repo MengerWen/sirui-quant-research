@@ -116,6 +116,21 @@ def read_marks(records, day):
     return bars, evidence
 
 
+def complete_minute_sources(sources, full_root, universes):
+    """The full-history producer signs 256-name XSHE parts; partial days wait."""
+    result = {}
+    prefix = Path(full_root)/'stocks'/'XSHE'
+    for day, records in sources.items():
+        full = [r for r in records if prefix in Path(r['path']).parents]
+        if full:
+            expected = (sum(c.endswith('.XSHE') for c in universes[day])+255)//256
+            parts = [Path(r['path']).parts[-2] for r in full]
+            if len(full)!=len(records) or sorted(parts)!=[f'{i:03}' for i in range(expected)]:
+                continue
+        result[day]=records
+    return result
+
+
 def fetch_marks(client, requester, day, codes):
     """单日串行读取，至多4096只；只保留四个已登记价格时点。"""
     pieces = []

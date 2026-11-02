@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from szse683_atlas_prices import price_labels, fetch_marks, accepted_day, save_day, CLOCKS, PRICE_BATCH_NAMES
+from szse683_atlas_prices import price_labels, fetch_marks, accepted_day, save_day, complete_minute_sources, CLOCKS, PRICE_BATCH_NAMES
 
 
 def bars():
@@ -59,3 +59,12 @@ def test_resume_requires_same_bytes_and_contract(tmp_path):
     Path(receipt['path']).write_bytes(b'changed')
     with pytest.raises(ValueError, match='内容改变'):
         accepted_day(tmp_path, '2026-10-30')
+
+
+def test_partial_full_history_day_waits_for_all_parts(tmp_path):
+    day='2026-10-30'
+    universes={day:[f'{i:06}.XSHE' for i in range(300)]}
+    a=dict(path=str(tmp_path/'stocks/XSHE/000'/f'{day}.parquet'))
+    b=dict(path=str(tmp_path/'stocks/XSHE/001'/f'{day}.parquet'))
+    assert complete_minute_sources({day:[a]},tmp_path,universes)=={}
+    assert complete_minute_sources({day:[a,b]},tmp_path,universes)=={day:[a,b]}

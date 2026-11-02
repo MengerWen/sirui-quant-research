@@ -91,17 +91,24 @@ def evaluate_day(i):
     binding = dict(panel=STATE['matrix_days'][i]['panel_sha256'], label=label_row['sha256'], contract=CONTRACT)
     binding_sha = sha(json.dumps(binding, sort_keys=True).encode())
     receipt_path = target.with_suffix('.json')
+    n = STATE['matrix_days'][i]['rows']
+    values = np.array(np.load(scratch / 'matrix.npy', mmap_mode='r')[i*SLOTS:i*SLOTS+n])
+    if sha(values.tobytes()) != STATE['matrix_days'][i]['matrix_sha256']:
+        raise ValueError('shared matrix day bytes changed')
     if receipt_path.exists():
         previous = json.loads(receipt_path.read_text())
         if previous['binding_sha256'] != binding_sha or sha(target.read_bytes()) != previous['arrays_sha256']:
             raise ValueError('daily evaluation resume differs')
+        for h in HORIZONS:
+            y = np.array(np.load(scratch / f'labels-{h}.npy', mmap_mode='r')[i*SLOTS:i*SLOTS+n])
+            if sha(y.tobytes()) != previous['shared_label_sha256'][h]:
+                raise ValueError('shared label bytes changed')
         return previous
     key_path = scratch / 'keys' / f'{day}.parquet'
     if sha(key_path.read_bytes()) != STATE['matrix_days'][i]['keys_sha256']:
         raise ValueError('daily keys changed')
     keys = pd.read_parquet(key_path)
     n = len(keys)
-    values = np.array(np.load(scratch / 'matrix.npy', mmap_mode='r')[i*SLOTS:i*SLOTS+n])
     panel = pd.concat([keys, pd.DataFrame(values, columns=STATE['columns'])], axis=1)
     path = STATE['prices'] / 'labels' / f'{day}.parquet'
     raw = path.read_bytes()
@@ -111,7 +118,7 @@ def evaluate_day(i):
     labels['code'] = labels['code'].astype(str).str.zfill(6)
     # The production factor universe controls the report; RQData may contain extra listings.
     labels = keys.merge(labels, on=['date', 'code'], how='left', validate='one_to_one')
-    arrays, valid, checks = {}, {}, {}
+    arrays, valid, checks, shared_label_sha = {}, {}, {}, {}
     # Pairwise complete Pearson correlation measures linear overlap of raw factors.
     # It is independent of the return horizon and is not an incremental-alpha test.
     arrays['factor_correlations'] = panel[STATE['columns']].corr(method='pearson', min_periods=30).to_numpy()
@@ -128,9 +135,10 @@ def evaluate_day(i):
         mmap[i*SLOTS:i*SLOTS+n] = y
         mmap.flush()
         valid[h], checks[h] = int(np.isfinite(y).sum()), check
+        shared_label_sha[h] = sha(y.tobytes())
     np.savez_compressed(target, **arrays)
     result = dict(date=day, rows=n, valid_labels=valid, checks=checks, binding_sha256=binding_sha,
-        arrays_sha256=sha(target.read_bytes()))
+        arrays_sha256=sha(target.read_bytes()), shared_label_sha256=shared_label_sha)
     write(receipt_path, result)
     return result
 
@@ -155,6 +163,7 @@ def main():
     parser.add_argument('--workers', type=int, choices=(4, 8, 16), default=16)
     parser.add_argument('--limit-days', type=int)
     parser.add_argument('--daily-only', action='store_true', help='qualify daily arrays without factor summaries')
+    parser.add_argument('--ready-only', action='store_true', help='evaluate signed price days and retain resumable daily arrays')
     a = parser.parse_args()
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
@@ -190,18 +199,23 @@ def main():
         worker = matrix_day
     else:
         price = json.loads((a.prices / 'labels.json').read_text())
-        if (price['contract'] != CONTRACT or not set(dates) <= set(price['dates'])
-                or not a.limit_days and (not price['complete'] or price['dates'] != collection.dates)):
+        if (price['contract'] != CONTRACT or not set(price['dates']) <= set(collection.dates)
+                or len(price['dates']) != len(set(price['dates']))
+                or not a.ready_only and not set(dates) <= set(price['dates'])
+                or not a.limit_days and not a.ready_only and (not price['complete'] or price['dates'] != collection.dates)):
             raise ValueError('price input incomplete or different')
         STATE.update(prices=a.prices, price_days={r['date']: r for r in price['days']},
             matrix_days=[json.loads((a.scratch / 'matrix-days' / f'{d}.json').read_text()) for d in dates])
         worker = evaluate_day
     rows = []
+    indices = [i for i,d in enumerate(dates) if not a.ready_only or d in STATE.get('price_days',{})]
+    if a.ready_only and (not a.daily_only or a.phase != 'evaluate'):
+        raise ValueError('ready-only requires evaluate daily-only')
     with ProcessPoolExecutor(a.workers, mp_context=context) as pool:
-        for future in as_completed([pool.submit(worker, i) for i in range(len(dates))]):
+        for future in as_completed([pool.submit(worker, i) for i in indices]):
             rows.append(future.result())
-            if len(rows) % 10 == 0 or len(rows) == len(dates):
-                print(json.dumps(dict(phase=a.phase, completed=len(rows), total=len(dates), seconds=time.monotonic()-started)), flush=True)
+            if len(rows) % 10 == 0 or len(rows) == len(indices):
+                print(json.dumps(dict(phase=a.phase, completed=len(rows), total=len(indices), seconds=time.monotonic()-started)), flush=True)
                 if sum(p.stat().st_size for p in a.scratch.rglob('*') if p.is_file()) > 10*1024**3:
                     raise ValueError('scratch storage budget exceeded')
     rows.sort(key=lambda r: r['date'])
@@ -210,7 +224,7 @@ def main():
         print('MATRIX_COMPLETE', sum(r['rows'] for r in rows), flush=True)
         return
     if a.daily_only:
-        write(a.output / 'daily-qualification.json', dict(dates=len(dates), workers=a.workers,
+        write(a.output / 'daily-qualification.json', dict(dates=len(rows), workers=a.workers,
             seconds=time.monotonic()-started, arrays=[(r['date'],r['arrays_sha256']) for r in rows],
             independent_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS}))
         return
