@@ -3,6 +3,7 @@ import json
 import gc
 import tracemalloc
 from dataclasses import asdict
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -186,6 +187,29 @@ def test_fully_reused_market_day_has_durable_acceptance(tmp_path):
     check = full.check_stock_day(SimpleNamespace(root=tmp_path), ds, dict(date=day, market="XSHE"))
     assert check["passed"] and check["reused_only"]
     assert full.signed_json(tmp_path/"checks/XSHE"/day/"summary.json") == check
+
+
+def test_resume_accepts_prior_covered_market_and_verifies_other_shards(tmp_path):
+    day = "2024-01-02"
+    client = Client()
+    client.days = [day]
+    ds = full.MinuteDataset.from_daily_universes(tmp_path, client=client,
+        daily_universes={day: ["000001.XSHE", "600000.XSHG"]},
+        prior_coverage={day: ["000001.XSHE"]}, prior_identity=dict(run_id="old", manifest_sha256="d"*64),
+        revision="a"*40, version="test", window_check=lambda: None)
+    result = ds.stock_day(day, market="XSHG")
+    full.check_stock_day(SimpleNamespace(root=tmp_path), ds, result)
+    ds.market_minutes(days=[day])
+    full.durable_json(tmp_path/"checks/market"/(day+".json"), full.market_day_check(ds, day))
+    records = {r.path: r for r in ds.batches.records}
+    before = list(client.calls)
+    assert full.accepted_day(ds, day, records)
+    check = full.signed_json(tmp_path/"checks/XSHE"/day/"summary.json")
+    assert check["passed"] and check["reused_only"] and check["expected_codes"] == 0
+    assert client.calls == before
+    Path(result["parts"][0]["path"]).write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="signed stock shard"):
+        full.accepted_day(ds, day, records)
 
 
 def test_capacity_counts_other_tasks_and_new_growth_once(tmp_path, monkeypatch):

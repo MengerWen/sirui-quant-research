@@ -87,13 +87,16 @@ def memory_snapshot():
 def accepted_day(ds, day, records):
     """完整日须有检查签收，且每份原始分片仍与批次清单哈希相同。"""
     for market in ("XSHE", "XSHG"):
+        pool = {c for c in ds.daily_universes[day] if c.endswith("."+market)}
+        expected = pool - set(ds.prior_coverage.get(day, []))
         path = ds.root / "checks" / market / day / "summary.json"
         if not path.exists():
-            return False
+            if expected or not pool:
+                return False
+            check_stock_day(argparse.Namespace(root=ds.root), ds, dict(date=day, market=market))
         check = signed_json(path)
         if check["date"] != day or check["market"] != market:
             raise ValueError("stock check identity differs")
-        expected = {c for c in ds.daily_universes[day] if c.endswith("."+market)} - set(ds.prior_coverage.get(day, []))
         if check["expected_codes"] != len(expected):
             raise ValueError("stock check universe differs")
         for part in check.get("parts", []):
