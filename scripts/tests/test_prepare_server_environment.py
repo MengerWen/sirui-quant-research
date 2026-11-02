@@ -3,10 +3,26 @@ import json
 from pathlib import Path
 import sys
 import pytest
+import base64
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import prepare_server_environment as environment
 from run_guarded import _build_parser
+
+
+def test_pip_source_restore_verifies_missing_files(tmp_path):
+    destination = tmp_path / 'site-packages'
+    source = {'pip/__init__.py': b'__version__ = "25.2"\n',
+        'pip/_vendor/pyproject_hooks/_in_process/_in_process.py': b'print("builder")\n'}
+    record = 'pip-25.2.dist-info/RECORD'
+    source[record] = (''.join(f'{name},sha256={base64.urlsafe_b64encode(hashlib.sha256(raw).digest()).decode().rstrip("=")},{len(raw)}\n'
+        for name,raw in source.items()) + f'{record},,\n').encode()
+    environment.restore_pip_sources(tmp_path,destination,source.__getitem__)
+    for name,raw in source.items():
+        assert (destination/name).read_bytes() == raw
+    (destination/'pip/__init__.py').write_bytes(b'corrupt')
+    with pytest.raises(ValueError,match='hash differs'):
+        environment.restore_pip_sources(tmp_path,destination,source.__getitem__)
 
 
 def test_environment_build_satisfies_guard_contract(tmp_path):

@@ -176,6 +176,19 @@ def ensure_venv(environment):
         venv.EnvBuilder(with_pip=False, symlinks=True).create(environment)
 
 
+def restore_pip_sources(root, destination, read):
+    """从持久安装记录恢复 pip 引导文件，逐文件验证来源哈希。"""
+    version = re.search(r'__version__\s*=\s*["\']([^"\']+)', read("pip/__init__.py").decode()).group(1)
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version):
+        raise ValueError("pip 持久来源版本格式不合法")
+    lock = root / "pip-source.lock"
+    lock.write_text(f"pip=={version}\n")
+    receipt = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
+        destination, lock, packages=("pip",), budget_bytes=64 * 1024**2,
+        read_bytes=read, resume=True, prefix_assets=True, workers=16)
+    (root / "pip-runtime-cache.json").write_text(json.dumps(receipt, indent=2))
+
+
 def build(root):
     import fcntl
     import shutil
@@ -204,6 +217,8 @@ def build(root):
             subprocess.run([uv, "pip", "install", "--python", python, "--default-index", INDEX,
                             "--cache-dir", str(root / "bootstrap-cache"), "--only-binary=:all:",
                             "--no-deps", f"pip=={pip_version}"], check=True, stdout=sys.stderr, timeout=120)
+        if not (destination / "pip/_vendor/pyproject_hooks/_in_process/_in_process.py").is_file():
+            restore_pip_sources(root, destination, read)
         cached = cache_runtime(Path.home() / "hdd-store/.venvs/sirui/lib/python3.14/site-packages",
                                destination, LOCK, packages=packages, budget_bytes=BUDGET,
                                read_bytes=read, resume=True, prefix_assets=True, workers=16,
