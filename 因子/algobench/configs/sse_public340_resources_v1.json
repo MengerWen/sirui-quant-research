@@ -56,5 +56,6 @@
   "streaming_day_bucket_bytes": 536870912,
   "record_worker_cpu": true,
   "source_unsigned_backlog_days": 4,
-  "raw_parent_buffer_limit_bytes": 268435456
+  "raw_parent_buffer_limit_bytes": 268435456,
+  "bounded_pool_days": 2
 }

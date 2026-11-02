@@ -58,6 +58,90 @@ def test_shared_stock_scheduler_backfills_light_stock_before_waiting_heavy_stock
     assert shared.snapshot()['active_tasks']==shared.snapshot()['reserved_bytes']==0
 
 
+def test_run_signs_each_day_before_recycling_its_bounded_pool(tmp_path,monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    pools, finalized = [], []
+    def pool_factory(**kwargs):
+        assert all(pool._shutdown for pool in pools)
+        pool=ThreadPoolExecutor(max_workers=2)
+        pools.append(pool)
+        return pool
+    class Store:
+        def __init__(self,*args,**kwargs):pass
+        def write_json(self,*args):pass
+        def load(self,day,source):return dict(completion_timing={})
+        def receipt_hash(self,*args):return 'receipt'
+    def collect(args,preflight,store,shared,day,tail):
+        result=shared.try_submit(1,lambda:day).result()
+        tail()
+        return dict(day=result,started=0,first={},existing={})
+    def save(args,path,value):
+        if str(path).startswith('days'):
+            assert not pools[-1]._shutdown
+            finalized.append(value['date'])
+        return value
+    monkeypatch.setattr(entry,'ProcessPoolExecutor',pool_factory)
+    monkeypatch.setattr(entry.multiprocessing,'get_context',lambda _:None)
+    monkeypatch.setattr(entry,'ResourceLedger',lambda *a:None)
+    monkeypatch.setattr(entry,'ReceiptStore',Store)
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda *a,**k:None))
+    monkeypatch.setattr(entry,'counter',lambda:{})
+    monkeypatch.setattr(entry,'delta',lambda *a:{})
+    monkeypatch.setattr(entry,'observe_scope_resources',lambda:{})
+    monkeypatch.setattr(entry,'check_storage',lambda *a:None)
+    monkeypatch.setattr(entry,'collect_day',collect)
+    monkeypatch.setattr(entry,'save',save)
+    days=['2024-02-22','2024-10-29','2026-03-12']
+    args=SimpleNamespace(workers=16,date=days,hot=tmp_path/'hot',control=tmp_path/'control',
+        output=tmp_path/'output',expected_revision='a'*40,attempt='bounded')
+    resources=dict(production_pair_sharding={},f40_candidate_memory_mib=1,bounded_pool_days=2)
+    value=entry.run(args,dict(dates=days,resources=resources,runtime_sha256='runtime',
+        runtime_path=None,sources={},manifest={'scope_sha256':'scope'},
+        members={day:['600000'] for day in days},content_sha256='preflight'))
+    assert finalized==days and len(pools)==2
+    assert all(pool._shutdown for pool in pools)
+    assert [row['dates'] for row in value['worker_pools']]==[days[:2],days[2:]]
+
+
+def test_sse_execution_proof_binds_source_code_resources_and_frozen_science(monkeypatch):
+    import copy,json
+    from types import SimpleNamespace
+    from algobench.formal_factor_execution_compatibility import certify_comparison
+    profile=json.loads((entry.ROOT/'因子/algobench/configs/sse_public340_resources_v1.json').read_text())
+    before=copy.deepcopy(profile)
+    before.pop('raw_parent_buffer_limit_bytes');before.pop('bounded_pool_days')
+    before['production_pair_sharding'].update(max_shards=15,admission_wait_seconds=3)
+    before['production_pair_sharding'].pop('serialize_heavy_stocks')
+    science=dict(exchange='XSHG',runtime_sha256='runtime',scope_sha256='scope')
+    sample=dict(date='2024-10-29',columns=['factor'],business_correctness_passed=True,
+        resource_passed=True,fresh_process=True,complete_business_timing=True,profile_instrumented=False)
+    old=dict(sample,identity=dict(revision='old',scientific_identity=science,
+        business_code={'scoring_sources_sha256':'old-code','entry_sha256':'old-entry'},resource_configs=before))
+    target_code=dict(scoring_sources_sha256='new-code',entry_sha256='new-entry')
+    new=dict(sample,identity=dict(revision='new',scientific_identity=science,
+        business_code=target_code,resource_configs=profile))
+    comparison=dict(status='accepted',date='2024-10-29',compared_columns=1,
+        values_exact=True,nan_positions_exact=True,old_scientific_evidence_sha256='evidence')
+    proof=certify_comparison(old,new,comparison,source_reference=dict(path='/old',sha256='old'),
+        target_reference=dict(path='/new',sha256='new'))
+    values={'/proof':(proof,'proof'),'/old':(old,'old'),'/new':(new,'new')}
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(read_json=lambda path,**kwargs:values[Path(path).as_posix()]))
+    monkeypatch.setattr(entry,'execution_business_code',lambda:target_code)
+    monkeypatch.setattr(entry,'revision_scoring_sources_identity',lambda revision:'old-code')
+    preflight=dict(revision='new',runtime_sha256='runtime',resource_profile=profile,resources=profile,
+        manifest=dict(scope_sha256='scope',features=[{'model_column':'factor'}]),
+        execution_compatibility=dict(path='/proof',sha256='proof'))
+    assert entry.validate_execution_compatibility(preflight,source_resources=before,
+        source_revision='a'*40,source_scoring_sha256='old-code')==proof
+    with pytest.raises(ValueError,match='原单股签收'):
+        entry.validate_execution_compatibility(preflight,source_scoring_sha256='unverified')
+    with pytest.raises(ValueError,match='凭证'):
+        entry.validate_execution_compatibility(dict(preflight,runtime_sha256='changed'))
+    changed=copy.deepcopy(before);changed['cpu_cores']=32
+    with pytest.raises(ValueError):entry.validate_execution_compatibility(preflight,source_resources=changed)
+
+
 def test_worker_observation_preserves_result_and_failure_context(tmp_path,monkeypatch):
     import json
     from types import SimpleNamespace

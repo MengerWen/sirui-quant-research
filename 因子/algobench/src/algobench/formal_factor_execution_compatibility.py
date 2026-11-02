@@ -3,7 +3,7 @@ from .formal_model328_manifest import content_hash
 
 SCHEMA = 'factor-production-execution-compatibility-v1'
 
-EXECUTION_FIELDS = frozenset({'bounded_day_overlap','bounded_pool_days'})
+EXECUTION_FIELDS = frozenset({'bounded_day_overlap','bounded_pool_days','raw_parent_buffer_limit_bytes'})
 SHARD_EXECUTION_FIELDS = frozenset({'enabled','max_shards','minimum_input_rows','minimum_candidate_pairs',
     'target_pairs_per_shard','memory_mib_per_shard','memory_bytes_per_input_row','memory_reserve_mib',
     'admission_wait_seconds','serialize_heavy_stocks','bbo_side_partition_minimum_pairs'})
@@ -30,6 +30,9 @@ def execution_resource_change(source, target):
         if (type(maximum) is not int or maximum not in (1,2)
                 or type(lifetime) is not int or not maximum<=lifetime<=8):
             raise ValueError('执行兼容的有界工作池配置无效')
+        buffer_bytes=profile.get('raw_parent_buffer_limit_bytes',0)
+        if type(buffer_bytes) is not int or not 0 <= buffer_bytes <= 1024**3:
+            raise ValueError('执行兼容的父缓冲上限必须在一GiB以内')
     changes=[key for key in sorted(EXECUTION_FIELDS) if source.get(key)!=target.get(key)]
     for key in sorted(SHARD_EXECUTION_FIELDS):
         if source.get('production_pair_sharding',{}).get(key)!=target.get('production_pair_sharding',{}).get(key):

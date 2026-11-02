@@ -95,6 +95,8 @@ class Batch:
         for day in days:argv+=['--date',day]
         for root in self.cache_roots:argv+=['--f40-cache-root',str(root)]
         for root in self.result_roots:argv+=['--stock-result-root',str(root)]
+        if getattr(args,'execution_compatibility',None) is not None:
+            argv+=['--execution-compatibility',str(args.execution_compatibility)]
         if formal:argv+=['--formal-production','--batch',args.batch,'--tail-inventory',str(args.output/'tail-schedule.json')]
         return argv
 
@@ -173,6 +175,7 @@ def main():
     p.add_argument('--reuse-bbo-root',type=Path,required=True)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')
+    p.add_argument('--execution-compatibility',type=Path)
     p.add_argument('--skip-date',action='append')
     p.add_argument('--attempt',required=True)
     args=p.parse_args()

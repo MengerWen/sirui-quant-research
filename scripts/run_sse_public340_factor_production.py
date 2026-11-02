@@ -5,6 +5,7 @@ import argparse
 import faulthandler
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
+from copy import deepcopy
 from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import partial
@@ -339,6 +340,7 @@ def prepare(args):
         validate_sse_runtime(runtime)
         acceptance = verify_sse_resolvers(runtime,members)
     resources = json.loads(args.resource_config.read_text(encoding='utf-8'))
+    resource_profile=deepcopy(resources)
     if getattr(args,'bbo_checkpoint_root',None) is not None and not getattr(args,'bbo_side_checkpoints',False):
         raise ValueError('指定 BBO 断点来源时须启用 --bbo-side-checkpoints')
     if getattr(args,'f40_cache_root',None):
@@ -379,12 +381,18 @@ def prepare(args):
         dates=list(selected),members=members,phases={day:catalog['days'][day] for day in selected},
         phase_catalog_sha256=catalog_sha,runtime_path=str(local),runtime_sha256=RUNTIME_SHA,sources=sources,
         resources=resources,resource_config_sha256=sha(args.resource_config),resolver_acceptance=acceptance,native_bbo=native_bbo,
+        resource_profile=resource_profile,
         manifest=production_manifest(),stock_results=stock_results,tail_inventory=tail_inventory,
         formal_production=getattr(args,'formal_production',False),
         workload={k:v for k,v in workload.items() if k in ('proxy','days','full_proxy_total')},
         storage=dict(account_bytes=account['size'],conservative_peak_bytes=peak,quota=account['details']['quota']['quota'],
             campaign_capacity=capacity,
             system=system,retained_limit=output_limit(args),hot_limit=HOT_LIMIT),raw_three_tables_persisted=False)
+    compatibility=getattr(args,'execution_compatibility',None)
+    if compatibility is not None:
+        _,digest=pub.read_json(compatibility,with_sha256=True)
+        value['execution_compatibility']=dict(path=str(compatibility),sha256=digest)
+        validate_execution_compatibility(value)
     value['content_sha256'] = content_hash(value)
     save(args,Path('preflight.json'),value)
     print(json.dumps(dict(event='sse_prepared',dates=selected,stock_days=sum(map(len,members.values())),
@@ -406,6 +414,9 @@ def load_preflight(args):
     requested_f40=getattr(args,'f40_cache_root',None)
     if requested_f40 and [str(path.resolve()) for path in requested_f40]!=value['resources'].get('f40_cache_roots',[]):
         raise ValueError('F40 缓存来源与已冻结 preflight 不一致')
+    requested_compatibility=getattr(args,'execution_compatibility',None)
+    if requested_compatibility is not None and str(requested_compatibility)!=(value.get('execution_compatibility') or {}).get('path'):
+        raise ValueError('执行兼容凭证与已冻结 preflight 不一致')
     if getattr(args,'bbo_side_checkpoints',False) and not value['resources']['production_pair_sharding'].get('bbo_checkpoint_root'):
         raise ValueError('BBO 断点未在 preflight 启用')
     requested_checkpoints=getattr(args,'bbo_checkpoint_root',None)
@@ -416,6 +427,8 @@ def load_preflight(args):
         native = value['native_bbo']
         if NativePairLibrary(native['path']).identity != native['identity']:
             raise ValueError('沪市原生 BBO 构建身份改变')
+    if value.get('execution_compatibility'):
+        validate_execution_compatibility(value)
     return value
 
 
@@ -574,7 +587,8 @@ def stock_probe(args, preflight):
     pub = publication()
     phases = phase_statuses(read_day(pub,preflight['phases'][day],scratch=args.hot),preflight['members'][day])
     ledger = ResourceLedger(str(args.hot/'probe-ledger'/args.attempt),args.workers,80*1024**3)
-    shard_config = dict(preflight['resources']['production_pair_sharding'],max_shards=min(15,args.workers-1))
+    original_shards=preflight['resources']['production_pair_sharding']
+    shard_config = dict(original_shards,max_shards=min(original_shards.get('max_shards',15),args.workers-1))
     if getattr(args, 'stock_bbo_side_partitions', False):
         shard_config['bbo_side_partition_minimum_pairs'] = 1
     if getattr(args,'bbo_native_build',None) is not None:
@@ -653,6 +667,51 @@ def scoring_sources_identity():
     return content_hash({path:sha(ROOT/path) for path in files if (ROOT/path).is_file()})
 
 
+def execution_business_code():
+    return dict(scoring_sources_sha256=scoring_sources_identity(),entry_sha256=sha(__file__))
+
+
+def revision_scoring_sources_identity(revision):
+    import io
+    import tarfile
+    if len(revision)!=40 or any(c not in '0123456789abcdef' for c in revision):
+        raise ValueError('历史评分版本必须为完整Git SHA')
+    payload=subprocess.check_output(['git','archive',revision,'因子/algobench/src',
+        'lv2_snapshot_workspace/src','PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'],cwd=ROOT)
+    with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+        return content_hash({member.name:hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+            for member in archive if member.isfile()})
+
+
+def validate_execution_compatibility(preflight, *, source_resources=None, source_revision=None,
+                                   source_scoring_sha256=None):
+    from algobench.formal_factor_execution_compatibility import validate_compatibility,execution_resource_change
+    reference=preflight.get('execution_compatibility')
+    if reference is None:
+        raise ValueError('跨执行版本复用需要完整逐位对照凭证')
+    pub=publication()
+    def read(reference):
+        value,digest=pub.read_json(Path(reference['path']),with_sha256=True)
+        if digest!=reference['sha256']:
+            raise ValueError('执行兼容凭证或样本原始字节改变')
+        return value
+    document=read(reference)
+    validate_compatibility(document,source_revision=document['source_revision'],
+        target_revision=preflight['revision'],target_business_code=execution_business_code(),
+        scientific_identity=dict(exchange='XSHG',runtime_sha256=preflight['runtime_sha256'],
+            scope_sha256=preflight['manifest']['scope_sha256']),
+        resources=preflight['resource_profile'],source_sample_sha256=document['source_sample']['sha256'],
+        read_reference=read,columns=[row['model_column'] for row in preflight['manifest']['features']])
+    source_hash=document['source_business_code']['scoring_sources_sha256']
+    if source_revision is not None and revision_scoring_sources_identity(source_revision)!=source_hash:
+        raise ValueError('原运行版本不属于已逐位验收的评分来源')
+    if source_scoring_sha256 is not None and source_scoring_sha256!=source_hash:
+        raise ValueError('原单股签收不属于已逐位验收的评分来源')
+    if source_resources is not None:
+        execution_resource_change(source_resources,preflight['resources'])
+    return document
+
+
 def save_stock_result(args,preflight,item,phase,result):
     value=cleaned(dict(schema_version='sse-accepted-stock-result-v1',date=item.date,code=item.code,
         runtime_sha256=preflight['runtime_sha256'],scope_sha256=preflight['manifest']['scope_sha256'],
@@ -673,9 +732,10 @@ def accepted_stock_result(preflight,item,phase):
     if (digest!=reference['sha256'] or value['content_sha256']!=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
             or value['runtime_sha256']!=preflight['runtime_sha256']
             or value['scope_sha256']!=preflight['manifest']['scope_sha256']
-            or value['scoring_sources_sha256']!=scoring_sources_identity()
             or value['input_sha256']!=stock_input_identity(item,phase)):
         raise ValueError('已签收单股的代码、输入、参数或内容身份改变')
+    if value['scoring_sources_sha256']!=scoring_sources_identity():
+        validate_execution_compatibility(preflight,source_scoring_sha256=value['scoring_sources_sha256'])
     result=value['result']
     result['values']=np.array([np.nan if x is None else x for x in result['values']],dtype=np.float64)
     if (len(result['values'])!=340 or hashlib.sha256(result['values'].astype('<f8',copy=False).tobytes()).hexdigest()!=result['factor_values_sha256']):
@@ -802,8 +862,11 @@ def run(args,preflight):
         preflight_sha256=preflight['content_sha256'],resources=resources)
     prior=publication().read_json(args.output/'factor-bank/run_identity.json',optional=True)
     if prior is not None:
-        stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256')}
+        stable=lambda value:{key:value[key] for key in value if key not in ('revision','preflight_sha256','resources')}
         if stable(prior)!=stable(identity):raise ValueError('续跑科学身份或资源合同改变')
+        if prior['resources']!=resources:
+            validate_execution_compatibility(preflight,source_resources=prior['resources'],
+                source_revision=prior['revision'])
         identity=prior
     store = ReceiptStore(args.output/'factor-bank',args.hot/'factor-bank',identity,preflight['manifest'],publisher=publication())
     store.write_json('run_identity.json',identity)
@@ -816,85 +879,95 @@ def run(args,preflight):
     journal=None
     if getattr(args,'formal_production',False):
         journal=resumed_production_journal(store,preflight,selected)
-    pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
-    trace_root=args.control/'worker_context'/args.attempt
-    trace_root.mkdir(parents=True,exist_ok=True)
-    with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
-            initargs=(trace_root,getattr(args,'worker_phase_trace',False),
-                preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
-                resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
-                resources.get('f40_cache_roots',()),
-                resources.get('worker_reclaim_threshold_mib',1536)*1024**2)) as executor:
-        shards=resources['production_pair_sharding']
-        large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
-            if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
-        shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger,
-            large_task_bytes=large_bytes)
-        pipeline.admission = shared
-        def capture_failure(day,error,stage):
-            with failure_lock:
-                if not failures:
-                    first_cause=dict(attempt=args.attempt,date=day,stage=stage,error_type=type(error).__name__,
-                        message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
-                        revision=args.expected_revision,scope=observe_scope_resources(),
-                        preflight_sha256=preflight['content_sha256'],
-                        **worker_failure_context(executor,trace_root))
-                    failures.append(first_cause)
-                    local=args.control/'failures'/(args.attempt+'.json')
-                    durable_json(local,first_cause)
-                    try:save(args,Path('failures')/(args.attempt+'.json'),first_cause)
-                    except Exception:pass
-        def collect(day,tail):
-            try:return collect_day(args,preflight,store,shared,day,tail)
-            except BaseException as error:
-                capture_failure(day,error,'stock_collection')
-                raise
-        current_day=None;stage='pipeline_wait'
-        try:
-            for result in pipeline.map(selected,collect):
-                if result.error is not None:
-                    raise result.error
-                value = result.value
-                day = value['day']
-                current_day=day;stage='day_finalization'
-                if value['existing'] is None:
-                    with shared.publication(1):
-                        receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
-                            started=value['started'],prepare_parent=False)
-                        store.accept_completed_day(receipt,started=value['started'],
-                            fresh_sources=not value.get('recovered_sources',False))
-                receipt = store.load(day,'model328')
-                if journal is not None:journal.record(day)
-                record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
-                    dispatch=value['first'],
-                    completion_timing=receipt['completion_timing'],measurement=delta(value['first']),
-                    worker=value.get('measured'),reused=value['existing'] is not None)
-                accepted.append(record)
-                save(args,Path('days')/(day+'.json'),record)
-                if getattr(args,'formal_production',False):
-                    release_day_hot(args,day,store)
-                save(args,Path('progress.json'),dict(batch=getattr(args,'batch','assessment'),
-                    accepted_dates=[row['date'] for row in accepted],gaps=skip,attempt=args.attempt,
-                    scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
-                print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
-                if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
-                    stage='capacity_inventory'
-                    check_storage(args)
-                current_day=None;stage='pipeline_wait'
-        except BaseException as error:
-            capture_failure(current_day,error,stage)
-            raise
-        finally:
+    pool_days=resources.get('bounded_pool_days',2)
+    if type(pool_days) is not int or not 2 <= pool_days <= 8:
+        raise ValueError('沪市工作池日期上限必须为2至8日')
+    worker_pools=[]
+    for offset in range(0,len(selected),pool_days):
+        batch=selected[offset:offset+pool_days]
+        pipeline = CanonicalFactorPipeline(max_days=2,unsigned_backlog=resources.get('source_unsigned_backlog_days',2))
+        trace_root=args.control/'worker_context'/args.attempt
+        trace_root.mkdir(parents=True,exist_ok=True)
+        with ProcessPoolExecutor(max_workers=16,mp_context=context,initializer=initialize_observed_worker,
+                initargs=(trace_root,getattr(args,'worker_phase_trace',False),
+                    preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
+                    resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
+                    resources.get('f40_cache_roots',()),
+                    resources.get('worker_reclaim_threshold_mib',1536)*1024**2)) as executor:
+            shards=resources['production_pair_sharding']
+            large_bytes=(shards['minimum_input_rows']*resources['scheduler']['streaming_memory_bytes_per_input_row']
+                if shards.get('enabled') and shards.get('serialize_heavy_stocks') else 0)
+            shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger,
+                large_task_bytes=large_bytes)
+            pipeline.admission = shared
+            def capture_failure(day,error,stage):
+                with failure_lock:
+                    if not failures:
+                        first_cause=dict(attempt=args.attempt,date=day,stage=stage,error_type=type(error).__name__,
+                            message=str(error),traceback=traceback.format_exc(),epoch=time.time(),
+                            revision=args.expected_revision,scope=observe_scope_resources(),
+                            preflight_sha256=preflight['content_sha256'],
+                            **worker_failure_context(executor,trace_root))
+                        failures.append(first_cause)
+                        local=args.control/'failures'/(args.attempt+'.json')
+                        durable_json(local,first_cause)
+                        try:save(args,Path('failures')/(args.attempt+'.json'),first_cause)
+                        except Exception:pass
+            def collect(day,tail):
+                try:return collect_day(args,preflight,store,shared,day,tail)
+                except BaseException as error:
+                    capture_failure(day,error,'stock_collection')
+                    raise
+            current_day=None;stage='pipeline_wait'
             try:
-                save(args,Path('pipeline.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
-                    unsigned=pipeline.unaccepted,compute=shared.snapshot()))
-            except Exception as error:
-                if not failures:raise
-                print(json.dumps(dict(event='sse_secondary_evidence_error',error_type=type(error).__name__,
-                    message=str(error))),flush=True)
+                for result in pipeline.map(batch,collect):
+                    if result.error is not None:
+                        raise result.error
+                    value = result.value
+                    day = value['day']
+                    current_day=day;stage='day_finalization'
+                    if value['existing'] is None:
+                        with shared.publication(1):
+                            receipt = merge_factor_sources(store,day,args.attempt,codes=preflight['members'][day],
+                                started=value['started'],prepare_parent=False)
+                            store.accept_completed_day(receipt,started=value['started'],
+                                fresh_sources=not value.get('recovered_sources',False))
+                    receipt = store.load(day,'model328')
+                    if journal is not None:journal.record(day)
+                    record = dict(date=day,receipt_sha256=store.receipt_hash(day,'model328'),
+                        execution_revision=args.expected_revision,execution_resources_sha256=content_hash(resources),
+                        execution_compatibility=preflight.get('execution_compatibility'),
+                        dispatch=value['first'],
+                        completion_timing=receipt['completion_timing'],measurement=delta(value['first']),
+                        worker=value.get('measured'),reused=value['existing'] is not None)
+                    accepted.append(record)
+                    save(args,Path('days')/(day+'.json'),record)
+                    if getattr(args,'formal_production',False):
+                        release_day_hot(args,day,store)
+                    save(args,Path('progress.json'),dict(batch=getattr(args,'batch','assessment'),
+                        accepted_dates=[row['date'] for row in accepted],gaps=skip,attempt=args.attempt,
+                        scope=observe_scope_resources(),updated_epoch=time.time(),next_step='continue_remaining_dates'))
+                    print(json.dumps(dict(event='sse_day_accepted',date=day,**record['measurement'])),flush=True)
+                    if not getattr(args,'formal_production',False) or len(accepted)<=5 or len(accepted)%5==0:
+                        stage='capacity_inventory'
+                        check_storage(args)
+                    current_day=None;stage='pipeline_wait'
+            except BaseException as error:
+                capture_failure(current_day,error,stage)
+                raise
+            finally:
+                try:
+                    save(args,Path('pools')/(args.attempt+f'-{offset//pool_days:03}.json'),dict(dispatched=pipeline.dispatched,delivered=pipeline.delivered,
+                        unsigned=pipeline.unaccepted,compute=shared.snapshot()))
+                except Exception as error:
+                    if not failures:raise
+                    print(json.dumps(dict(event='sse_secondary_evidence_error',error_type=type(error).__name__,
+                        message=str(error))),flush=True)
+        worker_pools.append(dict(dates=batch,scope_after_worker_shutdown=observe_scope_resources(),
+            compute=shared.snapshot()))
     return save(args,Path('complete.json'),dict(passed=True,dates=selected,accepted=accepted,
         gaps=skip,expected_dates=canonical,measurement=delta(first),revision=args.expected_revision,
-        formal_601_started=getattr(args,'formal_production',False)))
+        formal_601_started=getattr(args,'formal_production',False),worker_pools=worker_pools))
 
 
 def parser(*, commands=('prepare','stock','run')):
@@ -911,6 +984,7 @@ def parser(*, commands=('prepare','stock','run')):
     result.add_argument('--hot',type=Path,default=DEFAULT_HOT)
     result.add_argument('--output',type=Path,default=DEFAULT_OUTPUT)
     result.add_argument('--resource-config',type=Path,default=ROOT/'因子/algobench/configs/sse_public340_resources_v1.json')
+    result.add_argument('--execution-compatibility',type=Path,help='已完整回读的跨版本逐位对照凭证')
     result.add_argument('--attempt',default='h4-r01')
     result.add_argument('--workers',type=int,choices=(4,8,16),default=16)
     result.add_argument('--stock-mode',choices=('compare','candidate','bbo-diagnostic'),default='compare')
