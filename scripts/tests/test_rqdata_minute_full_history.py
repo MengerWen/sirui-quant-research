@@ -11,6 +11,25 @@ import pytest
 import run_rqdata_minute_full_history as full
 
 
+@pytest.mark.parametrize("server_clock,closed,limited", [
+    ("2026-11-02T09:35:00+08:00", True, False),
+    ("2026-11-02T09:36:19+08:00", False, True),
+    ("2026-11-02T15:00:00+08:00", False, True),
+    ("2026-11-02T15:01:19+08:00", False, False),
+])
+def test_download_policy_uses_measured_clock_correction(monkeypatch, server_clock, closed, limited):
+    original = full.datetime.fromisoformat(server_clock)
+    monkeypatch.setattr(full, "now", lambda: original)
+    moment = full.download_time(-78.235521)
+    assert full.now() == original
+    if closed:
+        with pytest.raises(full.DownloadWindowClosed):
+            full.assert_download_window(moment, is_trading_day=lambda day: True)
+    else:
+        full.assert_download_window(moment, is_trading_day=lambda day: True)
+        assert full.session_rate_applies(moment, is_trading_day=lambda day: True) == limited
+
+
 class Client:
     def __init__(self):
         self.calls = []

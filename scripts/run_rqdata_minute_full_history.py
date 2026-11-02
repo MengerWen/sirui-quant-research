@@ -47,6 +47,10 @@ def now():
     return datetime.now(ZoneInfo("Asia/Shanghai"))
 
 
+def download_time(offset_seconds=0):
+    return now()+timedelta(seconds=offset_seconds)
+
+
 def read_json(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
@@ -524,11 +528,15 @@ def main(argv=None):
     p.add_argument("--components-root", type=Path)
     p.add_argument("--reuse-minute-source", type=Path)
     p.add_argument("--reuse-minute-source-sha256")
+    p.add_argument("--download-clock-offset-seconds", type=float, default=0,
+                   help="下载时段使用的实测时钟修正秒数，日志保留服务器原始时刻")
     p.add_argument("--task-bytes-upper-bound", type=int,
                    help="仅用于上一完整段正常退出且根目录未再写入的已核对容量上界")
     a = p.parse_args(argv)
     if a.max_dates <= 0:
         p.error("max-dates must be positive")
+    if not np.isfinite(a.download_clock_offset_seconds) or abs(a.download_clock_offset_seconds) > 300:
+        p.error("download clock correction requires a finite measured offset within five minutes")
     if a.components_root:
         if a.components_root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components"):
             p.error("components output is outside the published namespace")
@@ -549,7 +557,8 @@ def main(argv=None):
     set_read_cache_policy(drop_cache=True)
     a.control.mkdir(parents=True, exist_ok=True)
     durable_json(a.control / "wait.json", dict(status="preflight", phase=a.phase,
-        at=now().isoformat(), revision=a.revision, pid=os.getpid()))
+        at=now().isoformat(), revision=a.revision, pid=os.getpid(),
+        download_clock_offset_seconds=a.download_clock_offset_seconds))
     a._initial_capacity = capacity_check(a, task_bytes_upper_bound=a.task_bytes_upper_bound)
     if a.phase == "seal":
         manifest = read_json(a.root / "manifest.json")
@@ -562,9 +571,10 @@ def main(argv=None):
     minute_sealed = (a.root / "_SUCCESS").exists()
     if minute_sealed and not (a.phase == "download" and a.components_root):
         raise ValueError("sealed minute dataset is immutable")
-    window = lambda: assert_download_window(now(), is_trading_day=is_trading_day)
+    clock = lambda: download_time(a.download_clock_offset_seconds)
+    window = lambda: assert_download_window(clock(), is_trading_day=is_trading_day)
     window()
-    budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
+    budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(clock(), is_trading_day=is_trading_day))
     stamp = now().isoformat()
     try:
         cached_client = None
@@ -604,14 +614,14 @@ def main(argv=None):
                 except (QuotaWait, DownloadWindowClosed) as exc:
                     if not a.wait_for_quota:
                         raise
-                    moment = now()
+                    moment = clock()
                     until = ((moment+timedelta(days=1)).replace(hour=0, minute=1, second=0, microsecond=0)
                              if isinstance(exc, QuotaWait) else moment.replace(hour=9, minute=35, second=0, microsecond=0))
-                    while now() < until:
+                    while clock() < until:
                         durable_json(a.control / "wait.json", dict(status="waiting", phase=a.phase,
                             reason=type(exc).__name__, at=now().isoformat(), until=until.isoformat(),
                             revision=a.revision, pid=os.getpid()))
-                        time.sleep(min(30, max(0, (until-now()).total_seconds())))
+                        time.sleep(min(30, max(0, (until-clock()).total_seconds())))
                     capacity_check(a)
                     durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
                         at=now().isoformat(), revision=a.revision, pid=os.getpid()))
@@ -638,7 +648,8 @@ def main(argv=None):
         emit("failed", phase=a.phase, error_type=type(exc).__name__)
         return 2
     finally:
-        receipt = dict(phase=a.phase, started_at=stamp, ended_at=now().isoformat(), revision=a.revision, **budget.snapshot())
+        receipt = dict(phase=a.phase, started_at=stamp, ended_at=now().isoformat(), revision=a.revision,
+                       download_clock_offset_seconds=a.download_clock_offset_seconds, **budget.snapshot())
         with (a.control / "network.jsonl").open("a", encoding="utf-8") as stream:
             stream.write(json.dumps(receipt)+"\n")
 
