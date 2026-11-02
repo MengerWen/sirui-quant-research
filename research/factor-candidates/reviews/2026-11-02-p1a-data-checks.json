@@ -1,0 +1,271 @@
+{
+  "date": "2026-11-02",
+  "local_source_commit": "ec37cb887cbce77db69c8e8227ddfc7ab5f39aec",
+  "probe": {
+    "account": "wenjie",
+    "server_commit": "29f2edf9df501e431a01c1ec3874d72458730143",
+    "interpreter": "/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+    "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+    "at": "2026-11-02T10:50:05.617533+08:00",
+    "source_sha256": {
+      "lv2_snapshot_workspace/src/snapshot/query_plan.py": "60cd34dd90dcb7d2b8f79724b07d54eab05ec747171c8b8ad6b0029f3b7fc689",
+      "lv2_snapshot_workspace/src/snapshot/io.py": "f8b5d01717ac37d722bf33a02cfe36a9f6b15d790f8ea1cffa28cfab45707e2f",
+      "lv2_snapshot_workspace/src/snapshot/external_snapshot.py": "eb00f4e5249b54705a7bb5ba9b106ed5db9056547d180843f3d98364f0b898db",
+      "lv2_snapshot_workspace/src/snapshot/bounded_page_io.py": "da0a44da4781bc90af4bcc87afb1c327dbd720f525cbf9a9b35b351bc09c351f",
+      "lv2_snapshot_workspace/src/snapshot/account_sql.py": "edd6f4766c2393a8dd4ca0bfdc275034bbfa3703841c188c03407ce22c402b7e",
+      "lv2_snapshot_workspace/src/snapshot/page_processing.py": "5add954032378c473f496a010a9f4bc097ec00fed6f90596bdb3292b0b5f8a73"
+    },
+    "account_sql_limit": 3,
+    "policy": {
+      "one_date": "2026-06-30",
+      "codes": [
+        "000001",
+        "600000"
+      ],
+      "max_page_rows": 1000000,
+      "max_page_bytes": 67108864,
+      "query_timeout_seconds": 120,
+      "parser_threads": 4,
+      "raw_rows_persisted": false,
+      "replay_or_factor_run": false
+    },
+    "checks": [
+      {
+        "kind": "silent_order",
+        "date": "2026-06-30",
+        "code": "000001",
+        "table": "order",
+        "window": [
+          "09:25:00",
+          "09:30:00"
+        ],
+        "rows": 0,
+        "status": "readable",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0,
+          "elapsed_seconds": 0.4400470443069935,
+          "peak_rss_bytes": 117719040,
+          "query_count": 1,
+          "drain_seconds": 0.43945666030049324,
+          "sql_lock_wait_seconds": 0.00012848339974880219,
+          "trading_window_wait_seconds": 0.00002823956310749054,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0,
+          "grouping_seconds": 0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "kind": "silent_order",
+        "date": "2026-06-30",
+        "code": "600000",
+        "table": "order",
+        "window": [
+          "09:25:00",
+          "09:30:00"
+        ],
+        "rows": 0,
+        "status": "readable",
+        "telemetry": {
+          "rows": 0,
+          "read_rows": 0,
+          "retained_rows": 0,
+          "discarded_rows": 0,
+          "bytes_read": 0,
+          "first_row_seconds": 0,
+          "elapsed_seconds": 0.5249980390071869,
+          "peak_rss_bytes": 117719040,
+          "query_count": 1,
+          "drain_seconds": 0.5247666370123625,
+          "sql_lock_wait_seconds": 0.00012624450027942657,
+          "trading_window_wait_seconds": 0.000021686777472496033,
+          "sql_first_byte_seconds": 0,
+          "transfer_after_first_byte_seconds": 0,
+          "parse_seconds": 0,
+          "grouping_seconds": 0,
+          "max_completed_query_rows": 0,
+          "max_completed_query_bytes": 0
+        }
+      },
+      {
+        "kind": "closing_trade",
+        "date": "2026-06-30",
+        "code": "600000",
+        "table": "trade",
+        "window": [
+          "14:57:00",
+          "15:01:00"
+        ],
+        "rows": 272,
+        "min_time": "2026-06-30 15:00:00.170000",
+        "max_time": "2026-06-30 15:00:00.170000",
+        "at_or_after_1500_rows": 272,
+        "single_side_qty_sum": 1996300,
+        "status": "readable",
+        "telemetry": {
+          "rows": 272,
+          "read_rows": 272,
+          "retained_rows": 272,
+          "discarded_rows": 0,
+          "bytes_read": 11670,
+          "first_row_seconds": 1.0158118158578873,
+          "elapsed_seconds": 1.0238921586424112,
+          "peak_rss_bytes": 129482752,
+          "query_count": 1,
+          "drain_seconds": 1.0173091012984514,
+          "sql_lock_wait_seconds": 0.00012721121311187744,
+          "trading_window_wait_seconds": 0.000020451843738555908,
+          "sql_first_byte_seconds": 1.0148487240076065,
+          "transfer_after_first_byte_seconds": 0.0012736208736896515,
+          "parse_seconds": 0.004243930801749229,
+          "grouping_seconds": 0.0020321812480688095,
+          "max_completed_query_rows": 272,
+          "max_completed_query_bytes": 11670
+        }
+      },
+      {
+        "kind": "closing_snapshot",
+        "date": "2026-06-30",
+        "code": "000001",
+        "table": "snapshot",
+        "window": [
+          "14:56:55",
+          "15:01:00"
+        ],
+        "rows": 22,
+        "min_time": "2026-06-30 14:56:57",
+        "max_time": "2026-06-30 15:00:00",
+        "at_or_after_1500_frames": 1,
+        "last_bounded_fields": {
+          "bid_price_1": "10.050000",
+          "ask_price_1": "10.060000",
+          "bid_qty_1": "490490.000000",
+          "ask_qty_1": "7600.000000",
+          "bid_qty_2": "968300.000000",
+          "ask_qty_2": "94700.000000"
+        },
+        "status": "readable",
+        "telemetry": {
+          "rows": 22,
+          "read_rows": 22,
+          "retained_rows": 22,
+          "discarded_rows": 0,
+          "bytes_read": 2269,
+          "first_row_seconds": 0.2532556354999542,
+          "elapsed_seconds": 0.25715193152427673,
+          "peak_rss_bytes": 132685824,
+          "query_count": 1,
+          "drain_seconds": 0.25417742878198624,
+          "sql_lock_wait_seconds": 0.00014169514179229736,
+          "trading_window_wait_seconds": 0.000023439526557922363,
+          "sql_first_byte_seconds": 0.2522116918116808,
+          "transfer_after_first_byte_seconds": 0.000009940937161445618,
+          "parse_seconds": 0.0011027082800865173,
+          "grouping_seconds": 0.0015516076236963272,
+          "max_completed_query_rows": 22,
+          "max_completed_query_bytes": 2269
+        }
+      },
+      {
+        "kind": "closing_snapshot",
+        "date": "2026-06-30",
+        "code": "600000",
+        "table": "snapshot",
+        "window": [
+          "14:56:55",
+          "15:01:00"
+        ],
+        "rows": 73,
+        "min_time": "2026-06-30 14:56:56",
+        "max_time": "2026-06-30 15:00:56",
+        "at_or_after_1500_frames": 11,
+        "last_bounded_fields": {
+          "bid_price_1": "8.600000",
+          "ask_price_1": "8.610000",
+          "bid_qty_1": "37700.000000",
+          "ask_qty_1": "252050.000000",
+          "bid_qty_2": "8100.000000",
+          "ask_qty_2": "1255500.000000"
+        },
+        "status": "readable",
+        "telemetry": {
+          "rows": 73,
+          "read_rows": 73,
+          "retained_rows": 73,
+          "discarded_rows": 0,
+          "bytes_read": 7414,
+          "first_row_seconds": 0.29671739414334297,
+          "elapsed_seconds": 0.3006835803389549,
+          "peak_rss_bytes": 134787072,
+          "query_count": 1,
+          "drain_seconds": 0.2982360813766718,
+          "sql_lock_wait_seconds": 0.00013533048331737518,
+          "trading_window_wait_seconds": 0.000018339604139328003,
+          "sql_first_byte_seconds": 0.2957603204995394,
+          "transfer_after_first_byte_seconds": 0.0012892913073301315,
+          "parse_seconds": 0.0009391214698553085,
+          "grouping_seconds": 0.0012176893651485443,
+          "max_completed_query_rows": 73,
+          "max_completed_query_bytes": 7414
+        }
+      }
+    ],
+    "wall_seconds": 2.5552120935171843,
+    "cpu_seconds": 0.029171220999999997,
+    "finished_at": "2026-11-02T10:50:08.172919+08:00"
+  },
+  "probe_source": "import os,sys,json,hashlib,subprocess,time,traceback\nfrom pathlib import Path\nfrom dataclasses import asdict\nfrom datetime import datetime\nfrom zoneinfo import ZoneInfo\nrepo=Path('/home/wenjie/src/sirui-quant-research');os.chdir(repo);sys.dont_write_bytecode=True\nsys.path[:0]=[str(repo/'lv2_snapshot_workspace/src'),str(repo/'scripts')]\nroot=Path('/tmp/wenjie-sirui-server-environment/ca84a8498b019bf0')\nreceipt=json.loads((root/'COMPLETE.json').read_text());assert receipt.get('complete') is True\nassert receipt['lock_sha256']==hashlib.sha256((repo/'requirements/server-py314.lock').read_bytes()).hexdigest()\nassert receipt['venv']==str(root/'venv')\nfrom snapshot.query_plan import QueryPlan\nfrom snapshot.io import DataTimeInterval,StreamMetrics,load_table_code_range,seconds_until_doris_allowed\nfrom snapshot.external_snapshot import external_gateway\nfrom snapshot.account_sql import account_sql_limit\nassert seconds_until_doris_allowed()==0\nhead=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()\nsource_files=['lv2_snapshot_workspace/src/snapshot/'+n+'.py' for n in ['query_plan','io','external_snapshot','bounded_page_io','account_sql','page_processing']]\nhashes={p:hashlib.sha256((repo/p).read_bytes()).hexdigest() for p in source_files}\nfor p in source_files:assert hashes[p]==hashlib.sha256(subprocess.check_output(['git','show',head+':'+p])).hexdigest(),p\nout={'account':'wenjie','server_commit':head,'interpreter':sys.executable,'environment_lock_sha256':receipt['lock_sha256'],'at':datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),'source_sha256':hashes,'account_sql_limit':account_sql_limit(),'policy':{'one_date':'2026-06-30','codes':['000001','600000'],'max_page_rows':1000000,'max_page_bytes':67108864,'query_timeout_seconds':120,'parser_threads':4,'raw_rows_persisted':False,'replay_or_factor_run':False},'checks':[]}\nstarted=time.perf_counter();cpu=time.process_time();day='2026-06-30'\ndef probe(kind,code,table,columns,start,end):\n metrics=StreamMetrics();row={'kind':kind,'date':day,'code':code,'table':table,'window':[start,end]}\n try:\n  plan=QueryPlan.for_research(day,[code],tables=[table],columns_by_table={table:tuple(columns)},data_time_intervals_by_table={table:[DataTimeInterval(day+' '+start,day+' '+end)]})\n  spec=plan.code_range_spec(table,[code]);parts=load_table_code_range(spec,arrow_threads=4,metrics=metrics)\n  import pandas as pd\n  frame=parts.get(code,pd.DataFrame(columns=columns));row['rows']=len(frame)\n  if len(frame):\n   ts='source_event_time' if table=='snapshot' else 'data_time';clock=pd.to_datetime(frame[ts]);row.update(min_time=str(clock.min()),max_time=str(clock.max()))\n   if kind=='silent_order':\n    row['after_092502_rows']=int((clock>=pd.Timestamp(day+' 09:25:02')).sum());row['distinct_order_ids']=int(frame['order_id'].nunique());row['all_order_id_nonnull']=bool(frame['order_id'].notna().all())\n   if kind=='closing_trade':\n    row['at_or_after_1500_rows']=int((clock>=pd.Timestamp(day+' 15:00:00')).sum());row['single_side_qty_sum']=int(pd.to_numeric(frame['qty']).sum())\n   if kind=='closing_snapshot':\n    row['at_or_after_1500_frames']=int((clock>=pd.Timestamp(day+' 15:00:00')).sum());last=frame.loc[clock.idxmax()];row['last_bounded_fields']={k:str(last[k]) for k in columns if k not in ['code',ts]}\n  row['status']='readable'\n except Exception as e:row.update(status='to_check',error_type=type(e).__name__,reason=str(e)[:1200])\n row['telemetry']=asdict(metrics);out['checks'].append(row)\nfor code in ['000001','600000']:probe('silent_order',code,'order',['code','data_time','order_id','qty','side'],'09:25:00','09:30:00')\nprobe('closing_trade','600000','trade',['code','data_time','price','qty'],'14:57:00','15:01:00')\ncols=['code','source_event_time','bid_price_1','ask_price_1','bid_qty_1','ask_qty_1','bid_qty_2','ask_qty_2']\nwith external_gateway(day,cols,history=False,date_column='date',physical={}):\n for code in ['000001','600000']:probe('closing_snapshot',code,'snapshot',cols,'14:56:55','15:01:00')\nout.update(wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,finished_at=datetime.now(ZoneInfo('Asia/Shanghai')).isoformat());print(json.dumps(out,ensure_ascii=False,default=str))\n",
+  "reuse": [
+    {
+      "function": "QueryPlan.for_research / code_range_spec",
+      "decision": "直接复用",
+      "reason": "单日单证券有界计划、字段投影和时间窗口已由现有实现提供，不另造SQL入口"
+    },
+    {
+      "function": "snapshot.io.load_table_code_range / bounded_page_io",
+      "decision": "直接复用",
+      "reason": "逐页读取、行/字节/超时上限、账号SQL槽与禁查时段已有实现"
+    },
+    {
+      "function": "external_gateway(history=False)",
+      "decision": "直接复用",
+      "reason": "现有快照读取支持source_event_time及小字段投影，无需修改网关"
+    },
+    {
+      "function": "validate_factor_candidates.load_catalog / CandidateLoader",
+      "decision": "直接复用",
+      "reason": "来源YAML和最终目录沿用同一枚举、重复键和yes/no语义校验"
+    },
+    {
+      "function": "render_factor_candidates.render",
+      "decision": "直接复用",
+      "reason": "总览由既有生成器产生"
+    },
+    {
+      "function": "run_windows_pytest.py",
+      "decision": "直接复用",
+      "reason": "沿用Windows测试环境，不修改1a代码或测试运行器"
+    }
+  ],
+  "reused_evidence": [
+    "research/factor-candidates/data-inventory-20261027.md",
+    "research/factor-candidates/reviews/2026-10-30-round1-data-checks.json",
+    "research/factor-candidates/reviews/2026-10-30-round2-data-checks.json",
+    "research/factor-candidates/reviews/2026-10-31-round3-feasibility.json",
+    "research/factor-candidates/reviews/2026-10-31-round4-checks.json"
+  ],
+  "conclusions": {
+    "silent_order": "to_check：两市样本均0行，未取得可验证时间戳/订单生命周期的样本，不等于全历史无订单，也不等于需求为零",
+    "closing_trade": "verified仅限沪市2026-06-30/600000读取及字段；深市复用第1轮000001同日成交证据；历史交易阶段仍to_check",
+    "closing_residual": "to_check：快照入口可读；普通bid/ask及收盘后挂单不自动等于最终竞价未成交残余/限价队列",
+    "research_cutoff": "以README的事件时刻早于09:35:00为准，实盘到达延迟不改变研究窗口"
+  },
+  "execution_scope": "只运行授权的5次最小数据核对；没有服务器同步、回放、因子、预注册、训练、批处理或新下载"
+}

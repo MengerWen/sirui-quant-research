@@ -1,0 +1,3061 @@
+{
+  "date": "2026-11-02",
+  "method": "出版社/作者/交易所/供应商官方页面及Crossref出版社存档元数据；Exa免费额度限制后停止，未调用付费学术接口",
+  "crossref": [
+    {
+      "requested_doi": "10.1093/rfs/hhn098",
+      "status": "retrieved",
+      "doi": "10.1093/rfs/hhn098",
+      "title": [
+        "Market Liquidity and Funding Liquidity"
+      ],
+      "author": [
+        {
+          "given": "Markus K.",
+          "family": "Brunnermeier",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Lasse Heje",
+          "family": "Pedersen",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Review of Financial Studies"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2008,
+            11,
+            26
+          ]
+        ]
+      },
+      "publisher": "Oxford University Press (OUP)",
+      "url": "https://doi.org/10.1093/rfs/hhn098"
+    },
+    {
+      "requested_doi": "10.1016/S0304-405X(99)00057-4",
+      "status": "unverified",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "requested_doi": "10.1111/0022-1082.00072",
+      "status": "retrieved",
+      "doi": "10.1111/0022-1082.00072",
+      "title": [
+        "Are Investors Reluctant to Realize Their Losses?"
+      ],
+      "author": [
+        {
+          "given": "Terrance",
+          "family": "Odean",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "The Journal of Finance"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            1998,
+            10
+          ]
+        ]
+      },
+      "publisher": "Wiley",
+      "url": "https://doi.org/10.1111/0022-1082.00072"
+    },
+    {
+      "requested_doi": "10.1016/S1386-4181(99)00012-9",
+      "status": "unverified",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "requested_doi": "10.1093/rfs/7.1.149",
+      "status": "retrieved",
+      "doi": "10.1093/rfs/7.1.149",
+      "title": [
+        "Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes"
+      ],
+      "author": [
+        {
+          "given": "Lawrence E.",
+          "family": "Harris",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Review of Financial Studies"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            1994,
+            1
+          ]
+        ]
+      },
+      "publisher": "Oxford University Press (OUP)",
+      "url": "https://doi.org/10.1093/rfs/7.1.149"
+    },
+    {
+      "requested_doi": "10.1016/0304-405X(93)90023-5",
+      "status": "retrieved",
+      "doi": "10.1016/0304-405x(93)90023-5",
+      "title": [
+        "Common risk factors in the returns on stocks and bonds"
+      ],
+      "author": [
+        {
+          "given": "Eugene F.",
+          "family": "Fama",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Kenneth R.",
+          "family": "French",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Financial Economics"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            1993,
+            2
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/0304-405x(93)90023-5"
+    },
+    {
+      "requested_doi": "10.1111/irfi.12047",
+      "status": "retrieved",
+      "doi": "10.1111/irfi.12047",
+      "title": [
+        "Call Auction Transparency and Market Liquidity: Evidence from <scp>C</scp>hina"
+      ],
+      "author": [
+        {
+          "given": "Dionigi",
+          "family": "Gerace",
+          "sequence": "first",
+          "affiliation": [
+            {
+              "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Qigui",
+          "family": "Liu",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Gary Gang",
+          "family": "Tian",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Willa",
+          "family": "Zheng",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "International Review of Finance"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2015,
+            3,
+            18
+          ]
+        ]
+      },
+      "publisher": "Wiley",
+      "url": "https://doi.org/10.1111/irfi.12047"
+    },
+    {
+      "requested_doi": "10.1016/S1386-4181(03)00044-2",
+      "status": "unverified",
+      "error": "HTTP Error 404: Not Found"
+    },
+    {
+      "requested_doi": "10.1017/S0022109009990123",
+      "status": "retrieved",
+      "doi": "10.1017/s0022109009990123",
+      "title": [
+        "Commonality in Liquidity: A Global Perspective"
+      ],
+      "author": [
+        {
+          "given": "Paul",
+          "family": "Brockman",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Dennis Y.",
+          "family": "Chung",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Christophe",
+          "family": "Pérignon",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Financial and Quantitative Analysis"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2009,
+            8
+          ]
+        ]
+      },
+      "publisher": "Cambridge University Press (CUP)",
+      "url": "https://doi.org/10.1017/s0022109009990123"
+    },
+    {
+      "requested_doi": "10.1093/rfs/5.1.123",
+      "status": "retrieved",
+      "doi": "10.1093/rfs/5.1.123",
+      "title": [
+        "A Further Analysis of the Lead–Lag Relationship Between the Cash Market and Stock Index Futures Market"
+      ],
+      "author": [
+        {
+          "given": "Kalok",
+          "family": "Chan",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Review of Financial Studies"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            1992,
+            1
+          ]
+        ]
+      },
+      "publisher": "Oxford University Press (OUP)",
+      "url": "https://doi.org/10.1093/rfs/5.1.123"
+    },
+    {
+      "requested_doi": "10.1093/revfin/hhm003",
+      "status": "retrieved",
+      "doi": "10.1093/revfin/hhm003",
+      "title": [
+        "Industry Information Diffusion and the Lead-lag Effect in Stock Returns"
+      ],
+      "author": [
+        {
+          "given": "Kewei",
+          "family": "Hou",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Review of Financial Studies"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2007,
+            1,
+            22
+          ]
+        ]
+      },
+      "publisher": "Oxford University Press (OUP)",
+      "url": "https://doi.org/10.1093/revfin/hhm003"
+    },
+    {
+      "requested_doi": "10.1016/j.finmar.2020.100534",
+      "status": "retrieved",
+      "doi": "10.1016/j.finmar.2020.100534",
+      "title": [
+        "The overnight return puzzle and the “T+1” trading rule in Chinese stock markets"
+      ],
+      "author": [
+        {
+          "given": "Kenan",
+          "family": "Qiao",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Lammertjan",
+          "family": "Dam",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Financial Markets"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2020,
+            9
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/j.finmar.2020.100534"
+    },
+    {
+      "requested_doi": "10.1016/j.jbankfin.2011.09.002",
+      "status": "retrieved",
+      "doi": "10.1016/j.jbankfin.2011.09.002",
+      "title": [
+        "A unique “T+1 trading rule” in China: Theory and evidence"
+      ],
+      "author": [
+        {
+          "given": "Ming",
+          "family": "Guo",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Zhan",
+          "family": "Li",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Zhiyong",
+          "family": "Tu",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Banking &amp; Finance"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2012,
+            2
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/j.jbankfin.2011.09.002"
+    },
+    {
+      "requested_doi": "10.1016/j.jempfin.2026.101784",
+      "status": "retrieved",
+      "doi": "10.1016/j.jempfin.2026.101784",
+      "title": [
+        "Selling at the Opening: The “T+1” Rule, Short-term Speculation, and Stock Returns"
+      ],
+      "author": [
+        {
+          "given": "Jing-Zhi",
+          "family": "Huang",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0001-9407-3857",
+          "authenticated-orcid": false,
+          "given": "Zhijian",
+          "family": "Huang",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Zhuo",
+          "family": "Li",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Fenghua",
+          "family": "Wen",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Empirical Finance"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2026,
+            10
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/j.jempfin.2026.101784"
+    },
+    {
+      "requested_doi": "10.1080/14697688.2020.1849782",
+      "status": "retrieved",
+      "doi": "10.1080/14697688.2020.1849782",
+      "title": [
+        "Call auction, continuous trading and closing price formation"
+      ],
+      "author": [
+        {
+          "ORCID": "https://orcid.org/0000-0001-5486-2018",
+          "authenticated-orcid": false,
+          "given": "Jiayi",
+          "family": "Li",
+          "sequence": "first",
+          "affiliation": [
+            {
+              "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0001-6400-8093",
+          "authenticated-orcid": false,
+          "given": "Sumei",
+          "family": "Luo",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "School of Finance, Shanghai University of Finance and Economics, Shanghai 200433, People’s Republic of China"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "ORCID": "https://orcid.org/0000-0001-9466-1851",
+          "authenticated-orcid": false,
+          "given": "Guangyou",
+          "family": "Zhou",
+          "sequence": "additional",
+          "affiliation": [
+            {
+              "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+            }
+          ],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Quantitative Finance"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2021,
+            2,
+            2
+          ]
+        ]
+      },
+      "publisher": "Informa UK Limited",
+      "url": "https://doi.org/10.1080/14697688.2020.1849782"
+    },
+    {
+      "requested_doi": "10.1016/j.jfi.2011.03.002",
+      "status": "retrieved",
+      "doi": "10.1016/j.jfi.2011.03.002",
+      "title": [
+        "The effect of a closing call auction on market quality and trading strategies"
+      ],
+      "author": [
+        {
+          "given": "Eugene",
+          "family": "Kandel",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Barbara",
+          "family": "Rindi",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Luisella",
+          "family": "Bosetti",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Financial Intermediation"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            2012,
+            1
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/j.jfi.2011.03.002"
+    },
+    {
+      "requested_doi": "10.1016/0304-405X(93)90003-T",
+      "status": "retrieved",
+      "doi": "10.1016/0304-405x(93)90003-t",
+      "title": [
+        "Institutional trades and intraday stock price behavior"
+      ],
+      "author": [
+        {
+          "given": "Louis K.C.",
+          "family": "Chan",
+          "sequence": "first",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        },
+        {
+          "given": "Josef",
+          "family": "Lakonishok",
+          "sequence": "additional",
+          "affiliation": [],
+          "role": [
+            {
+              "vocabulary": "crossref",
+              "role": "author"
+            }
+          ]
+        }
+      ],
+      "container_title": [
+        "Journal of Financial Economics"
+      ],
+      "published": {
+        "date-parts": [
+          [
+            1993,
+            4
+          ]
+        ]
+      },
+      "publisher": "Elsevier BV",
+      "url": "https://doi.org/10.1016/0304-405x(93)90003-t"
+    }
+  ],
+  "items": [
+    {
+      "report": "a",
+      "family_id": "FAM-BREADTH-CONSTRAINT-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "authors": "Brunnermeier, Markus K.; Pedersen, Lasse Heje",
+        "year": 2009,
+        "title": "Market Liquidity and Funding Liquidity",
+        "journal": "Review of Financial Studies 22(6): 2201–2238",
+        "doi": "10.1093/rfs/hhn098",
+        "note": "理论模型支持资金约束跨证券传播；不直接证明A股09:35跌停宽度方向，本族应用为推测。"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/rfs/hhn098",
+        "status": "retrieved",
+        "doi": "10.1093/rfs/hhn098",
+        "title": [
+          "Market Liquidity and Funding Liquidity"
+        ],
+        "author": [
+          {
+            "given": "Markus K.",
+            "family": "Brunnermeier",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Lasse Heje",
+            "family": "Pedersen",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2008,
+              11,
+              26
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/rfs/hhn098"
+      },
+      "verified_url": "https://doi.org/10.1093/rfs/hhn098",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-BREADTH-CONSTRAINT-001",
+      "index": 1,
+      "reported": {
+        "type": "hypothesis",
+        "note": "未核到直接证明本族日内负向条件效应的文献，不沿用附件里未核实的强实证表述。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-BREADTH-SECTOR-001",
+      "index": 0,
+      "reported": {
+        "type": "hypothesis",
+        "note": "基于行业组合再平衡的控制项推测；未核到直接匹配A股09:35及本离散度定义的实证，不声称方向性收益效应。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-LIQUIDITY-COMMON-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "authors": "Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar",
+        "year": 2000,
+        "title": "Commonality in liquidity",
+        "journal": "Journal of Financial Economics 56(1): 3–28",
+        "doi": "10.1016/S0304-405X(99)00057-4",
+        "note": "美国NYSE，1992年逐笔成交和报价聚合为日频；支持流动性共变，不证明本族A股开盘倒U关系。"
+      },
+      "checked": "no",
+      "evidence": {
+        "requested_doi": "10.1016/S0304-405X(99)00057-4",
+        "status": "unverified",
+        "error": "HTTP Error 429: Too Many Requests"
+      },
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-LIQUIDITY-COMMON-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "authors": "Brunnermeier, Markus K.; Pedersen, Lasse Heje",
+        "year": 2009,
+        "title": "Market Liquidity and Funding Liquidity",
+        "journal": "Review of Financial Studies 22(6): 2201–2238",
+        "doi": "10.1093/rfs/hhn098",
+        "note": "理论模型；本族开盘测量和方向为推测。"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/rfs/hhn098",
+        "status": "retrieved",
+        "doi": "10.1093/rfs/hhn098",
+        "title": [
+          "Market Liquidity and Funding Liquidity"
+        ],
+        "author": [
+          {
+            "given": "Markus K.",
+            "family": "Brunnermeier",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Lasse Heje",
+            "family": "Pedersen",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2008,
+              11,
+              26
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/rfs/hhn098"
+      },
+      "verified_url": "https://doi.org/10.1093/rfs/hhn098",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "institution": "中国金融期货交易所",
+        "date": "2022-07-18",
+        "title": "中证1000股指期货合约交易细则",
+        "url": "https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf",
+        "note": "第9条规定最后交易日，第15—16条规定交割结算价及现金交割；制度依据，无因子收益实证"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-EXPIRYCLOCK-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：到期窗口可能改变股票腿算法任务；没有直接证明本研究 09:35 之后收益方向的证据"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "index": 0,
+      "reported": {
+        "type": "documentation",
+        "institution": "米筐科技",
+        "title": "RQData金融与商品期货文档",
+        "url": "https://www.ricequant.com/doc/rqdata/python/futures-mod",
+        "note": "支持实际合约数据与按到期排序的可交易合约列表；接口存在不等于本地全历史签收"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.ricequant.com/doc/rqdata/python/futures-mod",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-OIMIGRATION-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：减近增远形态作为移仓环境代理；缺账户级配对信息，不能声称已识别实际移仓订单或股票方向"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "institution": "中国金融期货交易所",
+        "date": "2022-07-18",
+        "title": "中证1000股指期货合约交易细则",
+        "url": "https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf",
+        "note": "不同到期合约及到期安排的制度依据，不是期限结构预测股票收益的实证"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.cffex.com.cn/u/cms/www/202207/182020307zry.pdf",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FUT-CURVESTATE-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：同标的跨期限报价可能影响套保期限选择及相关股票任务；利率、预期分红和投资者身份未识别，故仅登记control"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "index": 0,
+      "reported": {
+        "id": "SSE-2026",
+        "type": "rule",
+        "author": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+        "note": "2026-07-06生效；交收前不得卖出及回转交易例外为制度背景，历史样本必须使用当时版本。"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "index": 1,
+      "reported": {
+        "id": "ODEAN-1998",
+        "type": "paper",
+        "author": "Terrance Odean",
+        "year": 1998,
+        "title": "Are Investors Reluctant to Realize Their Losses?",
+        "venue": "The Journal of Finance, 53(5), 1775-1798",
+        "doi": "10.1111/0022-1082.00072",
+        "url": "https://faculty.haas.berkeley.edu/odean/papers/disposition/disposit.pdf",
+        "note": "美国折扣券商10000账户，1987—1993年账户交易记录、按账户-股票-日聚合；支持获利实现倾向的行为背景，不是中国T+1或09:35后收益的实证。"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1111/0022-1082.00072",
+        "status": "retrieved",
+        "doi": "10.1111/0022-1082.00072",
+        "title": [
+          "Are Investors Reluctant to Realize Their Losses?"
+        ],
+        "author": [
+          {
+            "given": "Terrance",
+            "family": "Odean",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "The Journal of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1998,
+              10
+            ]
+          ]
+        },
+        "publisher": "Wiley",
+        "url": "https://doi.org/10.1111/0022-1082.00072"
+      },
+      "verified_url": "https://doi.org/10.1111/0022-1082.00072",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "index": 2,
+      "reported": {
+        "type": "hypothesis",
+        "note": "将昨日公开成交成本分布映射为A股09:35后获利卖压及负向收益，是推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "index": 0,
+      "reported": {
+        "id": "CUSHING-MADHAVAN-2000",
+        "type": "paper",
+        "author": "David Cushing and Ananth Madhavan",
+        "year": 2000,
+        "title": "Stock returns and trading at the close",
+        "venue": "Journal of Financial Markets, 3(1), 45-67",
+        "doi": "10.1016/S1386-4181(99)00012-9",
+        "url": "https://www.sciencedirect.com/science/article/pii/S1386418199000129",
+        "note": "美国Russell 1000股票，1997—1998年逐笔成交和MOC失衡公告（摘要与数据节起止月份不一致，精确月份不确定）；只支持末盘交易可含共同流动性需求的机制背景，不把美股反转结论搬作本族A股日内方向。"
+      },
+      "checked": "no",
+      "evidence": {
+        "requested_doi": "10.1016/S1386-4181(99)00012-9",
+        "status": "unverified",
+        "error": "HTTP Error 429: Too Many Requests"
+      },
+      "verified_url": "https://www.sciencedirect.com/science/article/pii/S1386418199000129",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "index": 1,
+      "reported": {
+        "id": "SSE-2026",
+        "type": "rule",
+        "author": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+        "note": "各日期收盘集合竞价、盘后固定价格交易须按当时有效条款分开；制度只规定阶段，不识别交易者身份。"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "index": 2,
+      "reported": {
+        "type": "hypothesis",
+        "note": "收盘成交集中度作为次日算法识别环境/执行偏好的控制用途，是推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "index": 0,
+      "reported": {
+        "type": "documentation",
+        "institution": "米筐科技",
+        "title": "RQData A股文档—get_shares",
+        "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+        "note": "明确区分total、total_a、circulation_a、free_circulation；字段本身不提供账户可售库存"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.ricequant.com/doc/rqdata/python/stock-mod.html",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-FLOAT-SUPPLY-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：结构供给规模作为算法需求解释的暴露控制；不引用外部市值溢价作为A股日内收益依据"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "institution": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+        "note": "第3.3.11条给出A股人民币最小报价单位；历史日期应读取当时版本"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "authors": "Lawrence E. Harris",
+        "year": 1994,
+        "title": "Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes",
+        "venue": "The Review of Financial Studies 7(1), 149–178",
+        "doi": "10.1093/rfs/7.1.149",
+        "note": "美国NYSE/AMEX普通股，1989年第一、第二季度的两个不重叠样本，ISSM逐笔报价；只支持tick影响价差与报价规模的机制，不外推A股09:35后的收益方向"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/rfs/7.1.149",
+        "status": "retrieved",
+        "doi": "10.1093/rfs/7.1.149",
+        "title": [
+          "Minimum Price Variations, Discrete Bid–Ask Spreads, and Quotation Sizes"
+        ],
+        "author": [
+          {
+            "given": "Lawrence E.",
+            "family": "Harris",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1994,
+              1
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/rfs/7.1.149"
+      },
+      "verified_url": "https://doi.org/10.1093/rfs/7.1.149",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-TICK-DISCRETENESS-001",
+      "index": 2,
+      "reported": {
+        "type": "inference",
+        "note": "推测：相对tick作为现有算法识别的价格单位控制"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "authors": "Fama, Eugene F.; French, Kenneth R.",
+        "year": 1993,
+        "title": "Common risk factors in the returns on stocks and bonds",
+        "journal": "Journal of Financial Economics 33(1): 3–56",
+        "doi": "10.1016/0304-405X(93)90023-5",
+        "note": "美国股票与债券，1963年7月至1991年12月月频；只借鉴共同风格暴露控制，不引用为A股开盘规律。"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/0304-405X(93)90023-5",
+        "status": "retrieved",
+        "doi": "10.1016/0304-405x(93)90023-5",
+        "title": [
+          "Common risk factors in the returns on stocks and bonds"
+        ],
+        "author": [
+          {
+            "given": "Eugene F.",
+            "family": "Fama",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Kenneth R.",
+            "family": "French",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1993,
+              2
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/0304-405x(93)90023-5"
+      },
+      "verified_url": "https://doi.org/10.1016/0304-405x(93)90023-5",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "index": 1,
+      "reported": {
+        "type": "documentation",
+        "author": "Kenneth R. French",
+        "title": "Description of Fama/French Factors / Detail for Monthly Momentum Factor",
+        "url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html",
+        "note": "作者数据说明；借鉴事前排序组合差。本族市场、行业中性排序及分钟窗口均为自定义。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/Data_Library/f-f_factors.html",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "index": 2,
+      "reported": {
+        "type": "hypothesis",
+        "note": "A股09:35风格状态用途及条件解释为推测，无预设收益方向。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "institution": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）及发布通知",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+        "note": "2026-07-06生效；须连同暂缓实施条文读取"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "index": 1,
+      "reported": {
+        "type": "official",
+        "institution": "深圳证券交易所",
+        "date": "2026-04-24",
+        "title": "深圳证券交易所交易规则（2026年修订）修订说明",
+        "url": "https://docs.static.szse.cn/www/lawrules/rule/allrules/bussiness/W020260424690713346617.pdf",
+        "note": "明确主板风险警示股票限幅由5%调整为10%；生效日按发布通知为2026-07-06"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://docs.static.szse.cn/www/lawrules/rule/allrules/bussiness/W020260424690713346617.pdf",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "index": 2,
+      "reported": {
+        "type": "inference",
+        "note": "推测：规则类别可能改变算法识别条件关系；没有直接预测收益方向"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "institution": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+        "note": "上市阶段适用规则的制度依据；不据此推出新股收益方向"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/exchange/c/c_20260424_10816482.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-LISTINGAGE-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：上市初始需求和有限交易历史改变算法痕迹的解释"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "index": 0,
+      "reported": {
+        "type": "documentation",
+        "institution": "米筐科技",
+        "title": "RQData A股文档—is_suspended",
+        "url": "https://www.ricequant.com/doc/rqdata/python/stock-mod",
+        "note": "该接口判断全天停牌，不能用T日最终值声称09:35已知是否盘中临停"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.ricequant.com/doc/rqdata/python/stock-mod.html",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "a",
+      "family_id": "FAM-REGIME-REOPEN-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "推测：交易中断使积压信息和订单在恢复交易时集中释放；不声称已核A股该时点的收益效应"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-AUCCARRY-SILENT-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Gerace et al.",
+        "year": 2015,
+        "title": "Call Auction Transparency and Market Liquidity: Evidence from China",
+        "journal": "International Review of Finance",
+        "doi": "10.1111/irfi.12047",
+        "market_sample_frequency": "中国上交所，开盘集合竞价制度变化；日内行情"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1111/irfi.12047",
+        "status": "retrieved",
+        "doi": "10.1111/irfi.12047",
+        "title": [
+          "Call Auction Transparency and Market Liquidity: Evidence from <scp>C</scp>hina"
+        ],
+        "author": [
+          {
+            "given": "Dionigi",
+            "family": "Gerace",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Qigui",
+            "family": "Liu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Gary Gang",
+            "family": "Tian",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Willa",
+            "family": "Zheng",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "International Review of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              3,
+              18
+            ]
+          ]
+        },
+        "publisher": "Wiley",
+        "url": "https://doi.org/10.1111/irfi.12047"
+      },
+      "verified_url": "https://doi.org/10.1111/irfi.12047",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-AUCCARRY-SILENT-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Zhou et al.",
+        "year": 2008,
+        "title": "Empirical regularities of order placement in the Chinese stock market",
+        "journal": "Physica A",
+        "note": "深交所23只股票、2003年、超高频委托；研究竞价、cool period和连续竞价订单"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-AUCCARRY-SILENT-001",
+      "index": 2,
+      "reported": {
+        "type": "inference",
+        "note": "静默期新增订单可代理跨阶段母单剩余量属于本研究推测，未找到直接验证母单身份的A股文献。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-BREADTH-ONESIDED-001",
+      "index": 0,
+      "reported": {
+        "type": "inference",
+        "note": "市场宽度作为09:35算法信号Q3/Q4条件变量为机制推测；不声称已有A股研究验证这一具体定义。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-BREADTH-LIMITDIFF-002",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Goldstein, Michael A.; Kavajecz, Kenneth A.",
+        "year": 2004,
+        "title": "Trading strategies during circuit breakers and extreme market movements",
+        "journal": "Journal of Financial Markets 7(3):301-333",
+        "doi": "10.1016/S1386-4181(03)00044-2",
+        "market_sample_frequency": "NYSE 1997极端行情、订单级/日内；非A股"
+      },
+      "checked": "failed",
+      "evidence": {
+        "requested_doi": "10.1016/S1386-4181(03)00044-2",
+        "status": "unverified",
+        "error": "HTTP Error 404: Not Found"
+      },
+      "verified_url": "",
+      "scope": "报告把PII式编号当作DOI，返回404；同名论文正确DOI为10.1016/j.finmar.2003.11.003，原报告保留"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-BREADTH-LIMITDIFF-002",
+      "index": 1,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "link": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-BREADTH-WEIGHTGAP-003",
+      "index": 0,
+      "reported": {
+        "type": "inference",
+        "note": "作为组合再平衡/风格分化的Q3-Q4代理为推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIQCOMMON-MARKET-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar",
+        "year": 2000,
+        "title": "Commonality in liquidity",
+        "journal": "Journal of Financial Economics 56(1):3-28",
+        "doi": "10.1016/S0304-405X(99)00057-4",
+        "market_sample_frequency": "NYSE，1992年；价差和深度的日度共同变化"
+      },
+      "checked": "no",
+      "evidence": {
+        "requested_doi": "10.1016/S0304-405X(99)00057-4",
+        "status": "unverified",
+        "error": "HTTP Error 429: Too Many Requests"
+      },
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIQCOMMON-MARKET-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Brockman, Paul; Chung, Dennis Y.; Pérignon, Christophe",
+        "year": 2009,
+        "title": "Commonality in Liquidity: A Global Perspective",
+        "journal": "Journal of Financial and Quantitative Analysis 44(4):851-882",
+        "doi": "10.1017/S0022109009990123",
+        "market_sample_frequency": "47个交易所，日内价差/深度；跨市场"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1017/S0022109009990123",
+        "status": "retrieved",
+        "doi": "10.1017/s0022109009990123",
+        "title": [
+          "Commonality in Liquidity: A Global Perspective"
+        ],
+        "author": [
+          {
+            "given": "Paul",
+            "family": "Brockman",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Dennis Y.",
+            "family": "Chung",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Christophe",
+            "family": "Pérignon",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Financial and Quantitative Analysis"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2009,
+              8
+            ]
+          ]
+        },
+        "publisher": "Cambridge University Press (CUP)",
+        "url": "https://doi.org/10.1017/s0022109009990123"
+      },
+      "verified_url": "https://doi.org/10.1017/s0022109009990123",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIQCOMMON-INDUSTRY-002",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Chordia, Tarun; Roll, Richard; Subrahmanyam, Avanidhar",
+        "year": 2000,
+        "title": "Commonality in liquidity",
+        "journal": "Journal of Financial Economics",
+        "doi": "10.1016/S0304-405X(99)00057-4",
+        "note": "论文记录市场和行业层面的流动性共同性；美股"
+      },
+      "checked": "no",
+      "evidence": {
+        "requested_doi": "10.1016/S0304-405X(99)00057-4",
+        "status": "unverified",
+        "error": "HTTP Error 429: Too Many Requests"
+      },
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIQCOMMON-INDUSTRY-002",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "把行业共同流动性冲击用于A股09:35算法母单Q2为推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Chan, Kalok",
+        "year": 1992,
+        "title": "A Further Analysis of the Lead-Lag Relationship Between the Cash Market and Stock Index Futures Market",
+        "journal": "Review of Financial Studies 5(1):123-152",
+        "doi": "10.1093/rfs/5.1.123",
+        "market_sample_frequency": "美国MMI/S&P500，日内5分钟；非A股"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/rfs/5.1.123",
+        "status": "retrieved",
+        "doi": "10.1093/rfs/5.1.123",
+        "title": [
+          "A Further Analysis of the Lead–Lag Relationship Between the Cash Market and Stock Index Futures Market"
+        ],
+        "author": [
+          {
+            "given": "Kalok",
+            "family": "Chan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1992,
+              1
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/rfs/5.1.123"
+      },
+      "verified_url": "https://doi.org/10.1093/rfs/5.1.123",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTLEAD-RESIDUAL-002",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Chan, Kalok",
+        "year": 1992,
+        "title": "A Further Analysis of the Lead-Lag Relationship Between the Cash Market and Stock Index Futures Market",
+        "journal": "Review of Financial Studies",
+        "doi": "10.1093/rfs/5.1.123"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/rfs/5.1.123",
+        "status": "retrieved",
+        "doi": "10.1093/rfs/5.1.123",
+        "title": [
+          "A Further Analysis of the Lead–Lag Relationship Between the Cash Market and Stock Index Futures Market"
+        ],
+        "author": [
+          {
+            "given": "Kalok",
+            "family": "Chan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1992,
+              1
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/rfs/5.1.123"
+      },
+      "verified_url": "https://doi.org/10.1093/rfs/5.1.123",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTLEAD-RESIDUAL-002",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "将历史传导模型压缩成A股09:35未吸收残差属于推测，应避免用当天五个观测重新拟合。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTTERM-EXPIRY-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "中国金融期货交易所",
+        "title": "Detailed Trading Rules of China Financial Futures Exchange / Stock Index Futures Contract",
+        "link": "https://www.cffex.com.cn/u/cms/www/oldsys/P020160419656350283533.pdf",
+        "note": "合约月份和最后交易日规则；实现时以交易日当时生效版本为准"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.cffex.com.cn/u/cms/www/oldsys/P020160419656350283533.pdf",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTTERM-ROLL-002",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "中国金融期货交易所",
+        "title": "股指期货合约及交易规则",
+        "note": "合约月份和交割日；具体移仓指标为本研究推测"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTTERM-ROLL-002",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "OI迁移代表实际roll activity合理，但其对A股09:35算法单留存方向需实证证伪。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTTERM-CURVE-003",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "中国金融期货交易所",
+        "title": "股指期货合约规则"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FUTTERM-CURVE-003",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "期限斜率异常作为主力基差解释污染变量为推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LEADER-ALGO-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Hou, Kewei",
+        "year": 2007,
+        "title": "Industry Information Diffusion and the Lead-Lag Effect in Stock Returns",
+        "journal": "Review of Financial Studies 20(4):1113-1138",
+        "doi": "10.1093/revfin/hhm003",
+        "market_sample_frequency": "美国1963-2001，行业内大小公司收益；低频于本研究"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/revfin/hhm003",
+        "status": "retrieved",
+        "doi": "10.1093/revfin/hhm003",
+        "title": [
+          "Industry Information Diffusion and the Lead-lag Effect in Stock Returns"
+        ],
+        "author": [
+          {
+            "given": "Kewei",
+            "family": "Hou",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2007,
+              1,
+              22
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/revfin/hhm003"
+      },
+      "verified_url": "https://doi.org/10.1093/revfin/hhm003",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LEADER-ALGO-001",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "把A股09:30–09:35 leader算法流解释为行业母单确认是推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LEADER-AUCTION-002",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Hou, Kewei",
+        "year": 2007,
+        "title": "Industry Information Diffusion and the Lead-Lag Effect in Stock Returns",
+        "journal": "Review of Financial Studies",
+        "doi": "10.1093/revfin/hhm003"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1093/revfin/hhm003",
+        "status": "retrieved",
+        "doi": "10.1093/revfin/hhm003",
+        "title": [
+          "Industry Information Diffusion and the Lead-lag Effect in Stock Returns"
+        ],
+        "author": [
+          {
+            "given": "Kewei",
+            "family": "Hou",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Review of Financial Studies"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2007,
+              1,
+              22
+            ]
+          ]
+        },
+        "publisher": "Oxford University Press (OUP)",
+        "url": "https://doi.org/10.1093/revfin/hhm003"
+      },
+      "verified_url": "https://doi.org/10.1093/revfin/hhm003",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LEADER-AUCTION-002",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Gerace et al.",
+        "year": 2015,
+        "title": "Call Auction Transparency and Market Liquidity: Evidence from China",
+        "journal": "International Review of Finance",
+        "doi": "10.1111/irfi.12047",
+        "note": "支持开盘竞价具有独立价格发现内容，不直接验证行业leader的10分钟扩散。"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1111/irfi.12047",
+        "status": "retrieved",
+        "doi": "10.1111/irfi.12047",
+        "title": [
+          "Call Auction Transparency and Market Liquidity: Evidence from <scp>C</scp>hina"
+        ],
+        "author": [
+          {
+            "given": "Dionigi",
+            "family": "Gerace",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Qigui",
+            "family": "Liu",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Gary Gang",
+            "family": "Tian",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Willa",
+            "family": "Zheng",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Accounting, Economics and Finance University of Wollongong  Wollongong NSW Australia"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "International Review of Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2015,
+              3,
+              18
+            ]
+          ]
+        },
+        "publisher": "Wiley",
+        "url": "https://doi.org/10.1111/irfi.12047"
+      },
+      "verified_url": "https://doi.org/10.1111/irfi.12047",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-T1-PROFITINV-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Qiao, Kenan; Dam, Lammertjan",
+        "year": 2020,
+        "title": "The overnight return puzzle and the ‘T+1’ trading rule in Chinese stock markets",
+        "journal": "Journal of Financial Markets 50",
+        "doi": "10.1016/j.finmar.2020.100534",
+        "market_sample_frequency": "中国A股，日频隔夜收益"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/j.finmar.2020.100534",
+        "status": "retrieved",
+        "doi": "10.1016/j.finmar.2020.100534",
+        "title": [
+          "The overnight return puzzle and the “T+1” trading rule in Chinese stock markets"
+        ],
+        "author": [
+          {
+            "given": "Kenan",
+            "family": "Qiao",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Lammertjan",
+            "family": "Dam",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Financial Markets"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2020,
+              9
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/j.finmar.2020.100534"
+      },
+      "verified_url": "https://doi.org/10.1016/j.finmar.2020.100534",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-T1-PROFITINV-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Guo, Ming; Li, Zhan; Tu, Zhiyong",
+        "year": 2012,
+        "title": "A unique ‘T+1 trading rule’ in China: Theory and evidence",
+        "journal": "Journal of Banking & Finance 36(2):575-583",
+        "doi": "10.1016/j.jbankfin.2011.09.002",
+        "market_sample_frequency": "中国B股制度变化；日频/制度证据"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/j.jbankfin.2011.09.002",
+        "status": "retrieved",
+        "doi": "10.1016/j.jbankfin.2011.09.002",
+        "title": [
+          "A unique “T+1 trading rule” in China: Theory and evidence"
+        ],
+        "author": [
+          {
+            "given": "Ming",
+            "family": "Guo",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Zhan",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Zhiyong",
+            "family": "Tu",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Banking &amp; Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2012,
+              2
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/j.jbankfin.2011.09.002"
+      },
+      "verified_url": "https://doi.org/10.1016/j.jbankfin.2011.09.002",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-T1-PROFITINV-001",
+      "index": 2,
+      "reported": {
+        "type": "paper",
+        "author": "Huang, Jing-Zhi; Huang, Zhijian; Li, Zhuo; Wen, Fenghua",
+        "year": 2026,
+        "title": "Selling at the Opening: The ‘T+1’ Rule, Short-term Speculation, and Stock Returns",
+        "journal": "Journal of Empirical Finance, article 101784, in press",
+        "doi": "10.1016/j.jempfin.2026.101784",
+        "market_sample_frequency": "中国股票；以次日开盘作为短线投机者首次卖出机会"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/j.jempfin.2026.101784",
+        "status": "retrieved",
+        "doi": "10.1016/j.jempfin.2026.101784",
+        "title": [
+          "Selling at the Opening: The “T+1” Rule, Short-term Speculation, and Stock Returns"
+        ],
+        "author": [
+          {
+            "given": "Jing-Zhi",
+            "family": "Huang",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-9407-3857",
+            "authenticated-orcid": false,
+            "given": "Zhijian",
+            "family": "Huang",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Zhuo",
+            "family": "Li",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Fenghua",
+            "family": "Wen",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Empirical Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              10
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/j.jempfin.2026.101784"
+      },
+      "verified_url": "https://doi.org/10.1016/j.jempfin.2026.101784",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-T1-PROFITINV-001",
+      "index": 3,
+      "reported": {
+        "type": "inference",
+        "note": "用T-1逐笔成交价格分布恢复‘新库存成本分布’仍只是代理，因为无法识别买卖账户和原有底仓。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CLOSEAUC-PART-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+        "year": 2021,
+        "title": "Call auction, continuous trading and closing price formation",
+        "journal": "Quantitative Finance 21(6):1037-1065",
+        "doi": "10.1080/14697688.2020.1849782",
+        "market_sample_frequency": "沪深A股2017-2019，分钟/日内；上海2018年收盘竞价改革自然实验"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1080/14697688.2020.1849782",
+        "status": "retrieved",
+        "doi": "10.1080/14697688.2020.1849782",
+        "title": [
+          "Call auction, continuous trading and closing price formation"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0001-5486-2018",
+            "authenticated-orcid": false,
+            "given": "Jiayi",
+            "family": "Li",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-6400-8093",
+            "authenticated-orcid": false,
+            "given": "Sumei",
+            "family": "Luo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Finance, Shanghai University of Finance and Economics, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-9466-1851",
+            "authenticated-orcid": false,
+            "given": "Guangyou",
+            "family": "Zhou",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2021,
+              2,
+              2
+            ]
+          ]
+        },
+        "publisher": "Informa UK Limited",
+        "url": "https://doi.org/10.1080/14697688.2020.1849782"
+      },
+      "verified_url": "https://doi.org/10.1080/14697688.2020.1849782",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CLOSEAUC-PART-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Kandel, Eugene; Rindi, Barbara; Bosetti, Luisella",
+        "year": 2012,
+        "title": "The effect of a closing call auction on market quality and trading strategies",
+        "journal": "Journal of Financial Intermediation 21(1):23-49",
+        "doi": "10.1016/j.jfi.2011.03.002",
+        "market_sample_frequency": "意大利/巴黎；日内，非A股"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/j.jfi.2011.03.002",
+        "status": "retrieved",
+        "doi": "10.1016/j.jfi.2011.03.002",
+        "title": [
+          "The effect of a closing call auction on market quality and trading strategies"
+        ],
+        "author": [
+          {
+            "given": "Eugene",
+            "family": "Kandel",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Barbara",
+            "family": "Rindi",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Luisella",
+            "family": "Bosetti",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Financial Intermediation"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2012,
+              1
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/j.jfi.2011.03.002"
+      },
+      "verified_url": "https://doi.org/10.1016/j.jfi.2011.03.002",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CLOSEAUC-RESID-002",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Li, Jiayi; Luo, Sumei; Zhou, Guangyou",
+        "year": 2021,
+        "title": "Call auction, continuous trading and closing price formation",
+        "journal": "Quantitative Finance",
+        "doi": "10.1080/14697688.2020.1849782"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1080/14697688.2020.1849782",
+        "status": "retrieved",
+        "doi": "10.1080/14697688.2020.1849782",
+        "title": [
+          "Call auction, continuous trading and closing price formation"
+        ],
+        "author": [
+          {
+            "ORCID": "https://orcid.org/0000-0001-5486-2018",
+            "authenticated-orcid": false,
+            "given": "Jiayi",
+            "family": "Li",
+            "sequence": "first",
+            "affiliation": [
+              {
+                "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-6400-8093",
+            "authenticated-orcid": false,
+            "given": "Sumei",
+            "family": "Luo",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Finance, Shanghai University of Finance and Economics, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "ORCID": "https://orcid.org/0000-0001-9466-1851",
+            "authenticated-orcid": false,
+            "given": "Guangyou",
+            "family": "Zhou",
+            "sequence": "additional",
+            "affiliation": [
+              {
+                "name": "School of Economics, Fudan University, Shanghai 200433, People’s Republic of China"
+              }
+            ],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Quantitative Finance"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2021,
+              2,
+              2
+            ]
+          ]
+        },
+        "publisher": "Informa UK Limited",
+        "url": "https://doi.org/10.1080/14697688.2020.1849782"
+      },
+      "verified_url": "https://doi.org/10.1080/14697688.2020.1849782",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-CLOSEAUC-RESID-002",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "收盘未成交残余跨日续做是执行逻辑推测，未找到账户级A股直接验证。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FLOAT-SIZE-001",
+      "index": 0,
+      "reported": {
+        "type": "paper",
+        "author": "Chan, Louis K.C.; Lakonishok, Josef",
+        "year": 1993,
+        "title": "Institutional trades and intraday stock price behavior",
+        "journal": "Journal of Financial Economics 33(2):173-199",
+        "doi": "10.1016/0304-405X(93)90003-T",
+        "market_sample_frequency": "美国37家机构交易，逐笔/交易包；非A股"
+      },
+      "checked": "yes",
+      "evidence": {
+        "requested_doi": "10.1016/0304-405X(93)90003-T",
+        "status": "retrieved",
+        "doi": "10.1016/0304-405x(93)90003-t",
+        "title": [
+          "Institutional trades and intraday stock price behavior"
+        ],
+        "author": [
+          {
+            "given": "Louis K.C.",
+            "family": "Chan",
+            "sequence": "first",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          },
+          {
+            "given": "Josef",
+            "family": "Lakonishok",
+            "sequence": "additional",
+            "affiliation": [],
+            "role": [
+              {
+                "vocabulary": "crossref",
+                "role": "author"
+              }
+            ]
+          }
+        ],
+        "container_title": [
+          "Journal of Financial Economics"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              1993,
+              4
+            ]
+          ]
+        },
+        "publisher": "Elsevier BV",
+        "url": "https://doi.org/10.1016/0304-405x(93)90003-t"
+      },
+      "verified_url": "https://doi.org/10.1016/0304-405x(93)90003-t",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FLOAT-FREEFRAC-002",
+      "index": 0,
+      "reported": {
+        "type": "inference",
+        "note": "自由流通占比作为实际供给结构控制为常识性控制设计，不声称有A股09:35直接实证。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-FLOAT-TICK-003",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "title": "Trading Mechanism",
+        "link": "https://english.sse.com.cn/start/trading/mechanism/",
+        "note": "A股最小报价单位规则；历史实现仍需按日期核对"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://english.sse.com.cn/start/trading/mechanism/",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-STYLE-EXPOSURE-001",
+      "index": 0,
+      "reported": {
+        "type": "inference",
+        "note": "本族是风险暴露控制设计，不对任一风格在09:35后的收益方向作经验性主张。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "link": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-REGIME-RULESET-001",
+      "index": 1,
+      "reported": {
+        "type": "official",
+        "who": "深圳证券交易所",
+        "date": "2026-07-08",
+        "title": "Trading Rules of Shenzhen Stock Exchange (2026 Revision)",
+        "link": "https://www.szse.cn/English/rules/siteRule/index.html"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.szse.cn/English/rules/siteRule/index.html",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-REGIME-LISTAGE-002",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "note": "IPO上市后前5个交易日不实行普通涨跌幅限制"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-REGIME-LISTAGE-002",
+      "index": 1,
+      "reported": {
+        "type": "official",
+        "who": "深圳证券交易所",
+        "date": "2023-05-09",
+        "title": "关于全面注册制新股上市首五日交易机制",
+        "link": "https://www.szse.cn/www/investor/knowledge/t20230509_600303.html"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.szse.cn/www/investor/knowledge/t20230509_600303.html",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-REGIME-RESUME-003",
+      "index": 0,
+      "reported": {
+        "type": "inference",
+        "note": "复牌首日的信息积压与流动性重建机制清楚，但本轮不引用未经核实的A股日内收益结论。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-BREAK-001",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-BREAK-001",
+      "index": 1,
+      "reported": {
+        "type": "paper",
+        "author": "Goldstein, Michael A.; Kavajecz, Kenneth A.",
+        "year": 2004,
+        "title": "Trading strategies during circuit breakers and extreme market movements",
+        "journal": "Journal of Financial Markets",
+        "doi": "10.1016/S1386-4181(03)00044-2",
+        "market_sample_frequency": "NYSE极端行情；支持刚性价格边界附近交易行为改变，非A股"
+      },
+      "checked": "failed",
+      "evidence": {
+        "requested_doi": "10.1016/S1386-4181(03)00044-2",
+        "status": "unverified",
+        "error": "HTTP Error 404: Not Found"
+      },
+      "verified_url": "",
+      "scope": "报告把PII式编号当作DOI，返回404；同名论文正确DOI为10.1016/j.finmar.2003.11.003，原报告保留"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-BREAK-001",
+      "index": 2,
+      "reported": {
+        "type": "inference",
+        "note": "炸板后T+1库存次日释放这一具体09:35机制为推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-QUEUE-002",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "title": "上海证券交易所交易规则（2026年修订）"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-QUEUE-002",
+      "index": 1,
+      "reported": {
+        "type": "inference",
+        "note": "封板队列作为跨夜未满足需求代理符合限价机制，但其可持续性需本地数据证伪。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-CAGE-003",
+      "index": 0,
+      "reported": {
+        "type": "official",
+        "who": "上海证券交易所",
+        "date": "2026-04-24",
+        "title": "上海证券交易所交易规则（2026年修订）",
+        "link": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+        "note": "连续竞价限价申报102%/98%及十个最小变动单位规则"
+      },
+      "checked": "yes",
+      "evidence": null,
+      "verified_url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+      "scope": "标题、作者/机构与文献身份核对；不代表已验证报告的样本、实证结论或本族预测"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-CAGE-003",
+      "index": 1,
+      "reported": {
+        "type": "official",
+        "who": "深圳证券交易所",
+        "year": 2020,
+        "title": "Special Rules on Trading on the ChiNext Market",
+        "link": "https://www.szse.cn/English/rules/siteRule/P020200811392728112984.pdf",
+        "note": "创业板连续竞价有效申报价格范围历史规则；实现须按当日版本"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "https://www.szse.cn/English/rules/siteRule/P020200811392728112984.pdf",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    },
+    {
+      "report": "b",
+      "family_id": "FAM-LIMIT-CAGE-003",
+      "index": 2,
+      "reported": {
+        "type": "inference",
+        "note": "价格笼子边界聚集会污染算法拆单识别是本研究推测。"
+      },
+      "checked": "no",
+      "evidence": null,
+      "verified_url": "",
+      "scope": "未抽查或访问受限；不得作为唯一入库依据"
+    }
+  ],
+  "limits": [
+    "Crossref两条429未重试，保留no；CFFEX原PDF超时，未声称已读全文。",
+    "2026年论文10.1016/j.jempfin.2026.101784为2026-10-27在线预发表，身份核对通过，不将新近发表当成不存在。",
+    "Brunnermeier/Pedersen为2008在线、2009卷期，两种年份须区分。"
+  ]
+}
