@@ -132,6 +132,10 @@ S9消费者已登记：对方保留`/tmp/wangly-szse683-atlas-prices`至本任�
 
 现场FD核对显示1a使用`/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock`（inode426851），本任务与atlas约定的ext4锁为`/home/wangly/src/sirui-quant-research/.local-output/scratch/locks/heavy_task.lock`（inode3563530）。测速入口增加显式兼容协调锁，复用公共guard的非阻塞锁函数，在业务开始前持有已存在的旧锁，正常或异常结束均释放；不改其他任务配置。Windows20项验收通过，7.73秒。后续实测同时保留两把锁并继续检查外部CPU。
 
+完整15折基线r04已正常退出，共同OOF在550轮停止，核心墙钟648.62秒、CPU3312.77秒、平均5.11核；其中15折装配合计23.01秒、分箱288.64秒，训练路径CPU观察累计约2906.58秒。按日加载4209次、读取33.32秒。它使用现有1线程模型和16路advance，包含35.28秒核对证据开销；初始化仍是逐折串行。两把锁已通过实际FD确认同时持有，未发现重叠、swap或OOM。r03及C布局首轮均被忙碌的兼容锁挡在业务入口之前，未计入有效测量。
+
+`execution_resources`统一验证正整数线程与并发、总额不超过16核。Development的execution.json和完成凭证绑定模型线程数及advance并发，改变配置不能复用原断点。Windows40项验收通过，95.16秒，包含完整合成Development恢复后改线程被拒绝的检查；没有运行B6。
+
 热目录包络调整为16GiB：B3有3.3GB左右测速输入、4GiB分箱及2GiB写入峰值、有界模型/预测；B4前释放已完成对照的可重建分箱，B5前在持久回读及S9完成后处置已无活跃消费者的测速副本。tmpfs连同共享环境、atlas源及原生训练驻留共同计入100GiB；不修改任何用户第0节决定。
 
 ## 正式运行前验收

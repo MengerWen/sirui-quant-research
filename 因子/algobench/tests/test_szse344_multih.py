@@ -20,10 +20,28 @@ from algobench.ml.szse344_evaluation import (portfolio_day, accumulator, metrics
     evaluate_checkpoint, CohortStopper, tracked_lanes, split_test_report)
 from algobench.ml.szse344_search import (tree_catalog, build_stage_manifest, training_units,
     summarize_development, select_results, validate_stage_manifest)
-from algobench.ml.szse344_runtime import run_cohort, run_development, training_spec, final_refit, check_memory
+from algobench.ml.szse344_runtime import (run_cohort,run_development,training_spec,final_refit,check_memory,
+    execution_identity,execution_resources)
 from algobench.ml.szse344_inputs import PreparedInputs
 
 REPO = CONFIG.parents[3]
+
+
+@pytest.mark.parametrize('threads,workers',[(0,16),(2,9),(1.5,8),(True,8),(1,None)])
+def test_execution_rejects_invalid_resource_identity(threads,workers):
+    with pytest.raises(ContractError,match='正整数'):
+        execution_resources(threads,workers)
+
+
+def test_execution_identity_binds_model_threads_and_advance_workers():
+    from types import SimpleNamespace
+    contract=SimpleNamespace(contract_hash=lambda:'same-science')
+    first=execution_identity(contract,dict,threads=1,workers=16)
+    second=execution_identity(contract,dict,threads=2,workers=8)
+    assert first['contract_hash']==second['contract_hash']=='same-science'
+    assert first['resources']==dict(model_threads=1,advance_workers=16)
+    assert second['resources']==dict(model_threads=2,advance_workers=8)
+    assert first!=second
 
 
 @pytest.fixture(scope='module')
@@ -343,6 +361,9 @@ def test_development_completes_stops_resumes_and_rejects_tampering(contract,tmp_
     assert all(r['expected_days']==308 for r in result['rows'])
     again=run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,path_factory=FakePath)
     assert result==again
+    with pytest.raises(ContractError,match='不可变'):
+        run_development(toy,manifest,folds,varying,tmp_path,authorization=run_authorization,
+            path_factory=FakePath,threads=2,workers=8)
     selected=select_results(result,0)
     selected['horizon']='morning'
     with pytest.raises(ContractError,match='独立选优结果'):

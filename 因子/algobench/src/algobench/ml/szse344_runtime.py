@@ -29,15 +29,25 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def execution_identity(contract, path_factory):
+def execution_resources(threads,workers):
+    if (type(threads) is not int or type(workers) is not int
+            or min(threads,workers)<1 or threads*workers>16):
+        raise ContractError('原生线程与并发总额不能超过16核，且必须为正整数')
+    return dict(model_threads=threads,advance_workers=workers)
+
+
+def execution_identity(contract, path_factory, *, threads=None,workers=None):
     versions = {}
     for name in ('numpy','pandas','pyarrow','lightgbm'):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             versions[name] = 'not-installed'
-    return dict(contract_hash=contract.contract_hash(), python=platform.python_version(), dependencies=versions,
+    identity=dict(contract_hash=contract.contract_hash(), python=platform.python_version(), dependencies=versions,
         engine=f'{path_factory.__module__}.{path_factory.__qualname__}')
+    if threads is not None or workers is not None:
+        identity['resources']=execution_resources(threads,workers)
+    return identity
 
 
 def training_spec(contract, candidate, *, threads, maximum, seed=None):
@@ -143,8 +153,7 @@ class NativePath:
 
 
 def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, workers=16, path_factory=NativePath, subsets=None):
-    if threads < 1 or workers < 1 or threads * workers > 16:
-        raise ContractError('原生线程与并发总额不能超过16核')
+    execution_resources(threads,workers)
     candidates = unit['candidates']
     lead, pair = candidates[0], len(candidates) == 2
     states = []
@@ -184,6 +193,7 @@ def run_cohort(contract, unit, folds, block_for, *, manifest_hash, threads=1, wo
 
 def run_development(contract, manifest, folds, block_for, output, *, authorization, path_factory=NativePath, threads=1, workers=16, subsets=None):
     """全部单元完成后返回；不会调用选优、最终重训或 test。"""
+    execution_resources(threads,workers)
     require_authorization(authorization, phase='development', contract_hash=contract.contract_hash(), input_hash=manifest['input_hash'])
     validate_stage_manifest(contract, manifest)
     if manifest['contract_hash'] != contract.contract_hash() or not folds:
@@ -196,7 +206,7 @@ def run_development(contract, manifest, folds, block_for, output, *, authorizati
         raise ContractError('正式 Development 必须完整覆盖15折')
     output = Path(output)
     immutable_json(output / 'manifest.json', manifest)
-    execution = execution_identity(contract, path_factory)
+    execution = execution_identity(contract, path_factory, threads=threads,workers=workers)
     immutable_json(output / 'execution.json', execution)
     results = {}
     for unit in training_units(manifest):
