@@ -111,10 +111,29 @@ def accepted_day(ds, day, records):
 
 
 def capacity_check(args, *, task_bytes_upper_bound=None):
-    account = storage_client("wenjie").account()
+    objects = storage_client("wenjie")
+    account = objects.account()
     quota = int(account["details"]["quota"]["quota"])
-    existing = (sum(p.stat().st_size for p in args.root.rglob("*") if p.is_file()) if args.root.exists() else 0
-                ) if task_bytes_upper_bound is None else task_bytes_upper_bound
+    if task_bytes_upper_bound is not None:
+        existing = task_bytes_upper_bound
+    elif args.root.is_relative_to(Path("/home/wenjie/hdd-store")):
+        prefix = args.root.relative_to(Path("/home/wenjie/hdd-store")).as_posix()+"/"
+        existing, token, seen = 0, None, set()
+        for _ in range(128):
+            page = objects.page(prefix, token=token, limit=1000)
+            if any(not row["key"].startswith(prefix) for row in page["rows"]):
+                raise ValueError("capacity inventory escaped dataset prefix")
+            existing += sum(row["bytes"] for row in page["rows"])
+            if page["complete"]:
+                break
+            token = page["next_token"]
+            if not token or token in seen:
+                raise ValueError("capacity inventory did not advance")
+            seen.add(token)
+        else:
+            raise ValueError("capacity inventory exceeded 128000 objects")
+    else:
+        existing = sum(p.stat().st_size for p in args.root.rglob("*") if p.is_file()) if args.root.exists() else 0
     if not 0 <= existing <= args.output_budget_bytes:
         raise ValueError("minute dataset exceeded its admitted output budget")
     peak = max(account["size"], args.account_baseline_bytes + existing) + (
@@ -513,6 +532,12 @@ def main(argv=None):
     budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
     stamp = now().isoformat()
     try:
+        # 复用 1a 的实际连接核对；该模块仅在调用 main 时执行取数。
+        from fetch_factor_candidates_references import active_rqdata_peers
+        while peers := active_rqdata_peers():
+            durable_json(a.control / "wait.json", dict(status="waiting", reason="RQDataPeer",
+                at=now().isoformat(), revision=a.revision, pid=os.getpid(), peers=peers))
+            time.sleep(5)
         rq = load_paced_client(budget)
         requests = RQDataRequests(a.root, client=rq, revision=a.revision, window_check=window,
                                   adaptive_quota_estimates=False)

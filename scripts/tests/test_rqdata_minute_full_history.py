@@ -151,6 +151,21 @@ def test_capacity_counts_other_tasks_and_new_growth_once(tmp_path, monkeypatch):
         full.capacity_check(args)
 
 
+def test_server_capacity_uses_bounded_native_prefix_pages(tmp_path, monkeypatch):
+    calls = []
+    root = full.Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/test")
+    def page(prefix, *, token, limit):
+        calls.append((prefix, token, limit))
+        return dict(rows=[dict(key=prefix+str(token), bytes=10)], complete=token == "next", next_token="next")
+    monkeypatch.setattr(full, "storage_client", lambda name: SimpleNamespace(page=page,
+        account=lambda: dict(size=100, details=dict(quota=dict(quota=250)))))
+    args = SimpleNamespace(root=root, control=tmp_path, account_baseline_bytes=100,
+        output_budget_bytes=50, other_pending_bytes=40, failure_reserve_bytes=20)
+    result = full.capacity_check(args)
+    assert result["task_bytes"] == 20 and result["projected_peak_bytes"] == 210
+    assert [c[1] for c in calls] == [None, "next"]
+
+
 def test_factor_pool_catalog_uses_native_signed_control_read(tmp_path, monkeypatch):
     day = "2024-01-02"
     catalog = tmp_path/"not-in-mount-cache.json"
