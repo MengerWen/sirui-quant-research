@@ -5,28 +5,28 @@
   "files": [
     {
       "file": "candidate-assessment.json",
-      "bytes": 2530,
-      "sha256": "9370bfc6ea5101adf89ec9dde7bac973b7b2da95aec5c23f8fdffbed0c1d371a"
+      "bytes": 2468,
+      "sha256": "f22106dd6ee3c8f86a53c3f902c4e26d361e42bcdeacc48f9a87b93eaa557397"
     },
     {
       "file": "compression-summary.json",
-      "bytes": 779,
-      "sha256": "c9323d49ab201de76f22c54420bb83a76138b9e22769b7fb09f0025a64af9bc1"
+      "bytes": 755,
+      "sha256": "913bf0c72720d04969163cee47012ffea8b01388aab31c20614ef1c16853672e"
     },
     {
       "file": "local-artifact-closeout.json",
-      "bytes": 323,
-      "sha256": "3e30dee6ab5abe3d40a94a1e4c582c7cfe6486ecf704aeb444ad62aa09a86d31"
+      "bytes": 313,
+      "sha256": "5ff2526cb7e5dbc8b7e11d0012c453a254e77dbdf9df8dbc44e15c4545d549ef"
     },
     {
       "file": "local-metadata-compression.json",
-      "bytes": 5264,
-      "sha256": "688a8b5d7ade1f1b34aafdd9469e25446a87f6cefc9d560ac8ea13f5ce8ca7d4"
+      "bytes": 5177,
+      "sha256": "6b5437bf99139af7f1aa584aeeddaaa63e94ec80a3760f372b052dff6a96c678"
     },
     {
       "file": "model-runtime-audit.json",
-      "bytes": 278,
-      "sha256": "1fcbe0985430206e499c535f869a6327062931df18f23aadec1bbe75296123a2"
+      "bytes": 267,
+      "sha256": "001c9b52e264833f5b137f397560c2bf58ae758eaa0b4385abcdc01207cb3d07"
     },
     {
       "file": "r05-panel-candidates.json.gz",
@@ -35,13 +35,13 @@
     },
     {
       "file": "TASK.txt",
-      "bytes": 948,
-      "sha256": "3e2fd6e10af412c3c2f0b4c160a8121df98e37586c4264161d0d33042bed1082"
+      "bytes": 947,
+      "sha256": "7bc48382769475a6477d50daa6274f75189b3f6c9f5438cf0e9cafbef00a6fc7"
     },
     {
       "file": "validation.json",
-      "bytes": 386,
-      "sha256": "e46d192e0996f144d9456cf874ab5b9a2ab1006e00436f9794979c1090559a02"
+      "bytes": 373,
+      "sha256": "e177e64fb841acaa54a43ff04480245a6ab184aabe187f5dafa1550556d57f2a"
     },
     {
       "file": "wangly-control-documents.jsonl.gz",
@@ -55,8 +55,8 @@
     },
     {
       "file": "wangly-discovery.jsonl",
-      "bytes": 6555,
-      "sha256": "334ab300021e0d527c1b54b45410162a29eb35567ca605803e7680edde880d9b"
+      "bytes": 6549,
+      "sha256": "36244af72da1c58030b6307d9998b15c42445a495bc5e9dbea26b626a9135f2a"
     },
     {
       "file": "wangly-filesystem.json.gz",
@@ -65,33 +65,33 @@
     },
     {
       "file": "wangly-final-filesystem.json",
-      "bytes": 1526,
-      "sha256": "e1156e81ca99ef58985f1be844017ba704164ce4352f70a08dea6246b9c5187d"
+      "bytes": 1525,
+      "sha256": "4d176bbbd34ee5841b979f490dddb4d0f614aae29f5e258f3f73ecb2966a5ea8"
     },
     {
       "file": "wangly-lossless-samples.jsonl",
-      "bytes": 8141,
-      "sha256": "feb3a53aa0e7db0adc42e8b74cd4dc4ea792246b1bf54b4c0b5b165aa0e3105e"
+      "bytes": 8122,
+      "sha256": "92fcaba046bc6de337f40a4c81d61c591a7da64a830a33ee6720a34edadb6518"
     },
     {
       "file": "wangly-multipart-probe.json",
-      "bytes": 173,
-      "sha256": "fd987ded9043b1d0d456d5b900de4d59bf139e4168b6aa68afd9f6dd43632828"
+      "bytes": 172,
+      "sha256": "601d215114eb46b4fa7b6b994f1714b585fdd16c9639f3ccd998a47281c5ef69"
     },
     {
       "file": "wangly-page-profile.jsonl",
-      "bytes": 36377,
-      "sha256": "ed91bebc0d17a098c35c99a7f726bf1a08023dc3d03ee8cb01f895da3f8aaebd"
+      "bytes": 36375,
+      "sha256": "1ba7ad44674be5a395362c401a0be3001211edb0cf808f6cd0c554793f59c03c"
     },
     {
       "file": "wangly-parquet-breakdown.json",
-      "bytes": 3031,
-      "sha256": "4780947f203ff3a9cc85873230b11616e1793de6bac03658c3e68197d51751f0"
+      "bytes": 2870,
+      "sha256": "3fd08758aa9102657460659d4210562c6190931090e04e707915818ffc1ec751"
     },
     {
       "file": "wangly-production-discovery.jsonl",
-      "bytes": 6880,
-      "sha256": "eca8c912072bdf112d0212f2a7f9995cdddb295536b6a514a33a35ed8e5dad9c"
+      "bytes": 6877,
+      "sha256": "313dd0112a13d1f56c2fb7a0d8e0ad0c8a2bd6ca2f62f8f490af19df02104b70"
     },
     {
       "file": "wangly-production-log-heads.jsonl.gz",
@@ -100,8 +100,8 @@
     },
     {
       "file": "wangly-production-log-summary.json",
-      "bytes": 383,
-      "sha256": "b075f8c350c291f8bbeeefcb4b501f63bfb8d334ce93fe13d1335c3ef420b133"
+      "bytes": 361,
+      "sha256": "5d919ffcbb09252c37aa1b73a38b80ba85c2b3b207db92980c9a4f3468150825"
     },
     {
       "file": "wangly-r05-panel-heads.jsonl.gz",
@@ -110,43 +110,43 @@
     },
     {
       "file": "wangly-r05-panel-summary.json",
-      "bytes": 244,
-      "sha256": "0d3a09f449b10a813cf87a099e89e1ff7d4b5898abc207083f5ecc28a03af818"
+      "bytes": 233,
+      "sha256": "ce2af44f3f779eeac75bcb6b21a326d4960334d89a05f4549ad75ba47e63f907"
     },
     {
       "file": "wangly-registered-breakdown.json",
-      "bytes": 1370,
-      "sha256": "0b675d3377606000356cdda18ab25ca16f864f93d9834ac678b33080e521df12"
+      "bytes": 1302,
+      "sha256": "a7b325871bbfa2c00116156dd5273579f034612e4fdea617560ecf149bcd07e7"
     },
     {
       "file": "wangly-registered-documents.jsonl",
-      "bytes": 42195,
-      "sha256": "8a96c7daf055e4723a173ac8d368daa09cccc641ad6329cd7a020bc4c70aa51d"
+      "bytes": 42193,
+      "sha256": "bbc65c5beef8d9e365cda4ff87d2aa2d007e2d7945b340d2ad7394060d8f6978"
     },
     {
       "file": "wangly-s3-references.json",
-      "bytes": 811,
-      "sha256": "0c6f28f8408be7a56b8d00052e71f9cc816c27e254f0bfe0d7e6782000c21b65"
+      "bytes": 810,
+      "sha256": "51873e01145ff7b660aad9b09dcbc06653b0f2d6984cd171d9da0ab1a5db5876"
     },
     {
       "file": "wangly-task-inventories.jsonl",
-      "bytes": 10980,
-      "sha256": "fef8bc3e6859a7455a8dfaa8a50443a204ccf9fa9e5610eb61099723395e91d6"
+      "bytes": 10965,
+      "sha256": "0991463730820dd4bd00ce841e8728f4cc6751d4b2fec4807b818f9b3ad9fc86"
     },
     {
       "file": "wangly-tmp-components.txt",
-      "bytes": 2905,
-      "sha256": "e43d1fb5f93cc5218fd16f73c4d953d66e0526b2b966b3c6879aa465cdc02160"
+      "bytes": 2870,
+      "sha256": "27d0cca2e77ff70fd213dbf0000f8943934c085c3259f22e7498301198479c78"
     },
     {
       "file": "wenjie-account.json",
-      "bytes": 1620,
-      "sha256": "a4dd350b5e302c6839cd39a1e603f3fcf31713e92717e07eb2afadd4102e869b"
+      "bytes": 1619,
+      "sha256": "daa76248e29159ce7bc224f1fd453aa863a91e8f06f9497007649a681fcd2bc0"
     },
     {
       "file": "wenjie-app-components.txt",
-      "bytes": 1752,
-      "sha256": "965e50ae41840bca640f628ebb25aa5ada460c25edfc660debdc629ddc67d74b"
+      "bytes": 1726,
+      "sha256": "cc1636e807edbe934b050b9587649feb4309c479ea944c547b9ae33d9174ce89"
     },
     {
       "file": "wenjie-control-documents.jsonl.gz",
@@ -155,38 +155,38 @@
     },
     {
       "file": "wenjie-discovery.jsonl",
-      "bytes": 6604,
-      "sha256": "bc80f2b6c7d702930fd6b15cb6ddd14e24fe3eaea40b180647ed5288e4f13369"
+      "bytes": 6598,
+      "sha256": "d8710abf8e1272dccbec47abcb722945ca09bc86037f8a287ad8dd37231b99e9"
     },
     {
       "file": "wenjie-filesystem.json",
-      "bytes": 176853,
-      "sha256": "540223f4152ede0b5e03c692eac6057662139de1ec2056b26a1befd21a22618b"
+      "bytes": 176852,
+      "sha256": "de2eac9d468cfcb4d03d957bcd4133fdf1a979f8e226a6d45450deb345dd623f"
     },
     {
       "file": "wenjie-final-filesystem.json",
-      "bytes": 28018,
-      "sha256": "98bc893d5203d89110e62c15ae5a8d44da084c41b4d99229e66b06c3a21e280b"
+      "bytes": 28017,
+      "sha256": "3e3f03f052c9d26d621ab27af7f4791034fba0a52eec3e473520deb55a3eabe6"
     },
     {
       "file": "wenjie-live-capacity.txt",
-      "bytes": 907,
-      "sha256": "6298c755b850a60e9f858ad6ec8a2f1558e4ef59623b6b45ce964d3906d2008f"
+      "bytes": 886,
+      "sha256": "04a6af334a0c0fc7688c2c21ed0e100d476b548ed0a212225886fdcf1a1a08ac"
     },
     {
       "file": "wenjie-multipart-probe.json",
-      "bytes": 173,
-      "sha256": "911eff023b7e52a97f7504ca7f727e07293ede02f0ff2bf1b8fc1f0e92bb5c8f"
+      "bytes": 172,
+      "sha256": "244b2add0a634c9efe2a9d3554ef75e1af3e82b7052898301f467f937847e185"
     },
     {
       "file": "wenjie-outputs-discovery.jsonl",
-      "bytes": 17249,
-      "sha256": "3c6dd5f5615ffd3113b237387844d2ce2058bfcef6b3e31e0ad292256cdbaee9"
+      "bytes": 17247,
+      "sha256": "5a896ccab0a4c68144af11808863a42bc7fd812acf4e7bd500e084e860ba1c3a"
     },
     {
       "file": "wenjie-page-profile.jsonl",
-      "bytes": 40242,
-      "sha256": "2508ea89cb753fd76317ea63195fd40daa7bce7ca9dce4c4568f9268dbb3ebd4"
+      "bytes": 40240,
+      "sha256": "ebd89b7a16c74b5eed71429a712eb75b78a5f97c6d119ce872b77fa333533f94"
     },
     {
       "file": "wenjie-registered-documents.jsonl.gz",
@@ -200,20 +200,20 @@
     },
     {
       "file": "wenjie-support-summary.json",
-      "bytes": 291,
-      "sha256": "4399ac0a113d87380d5717323da827aa424b90d2536338438a74c46a58064add"
+      "bytes": 274,
+      "sha256": "06592825ed2c4dd5279b7a52d3ac70916d16a0f6882d23fb50377982f2f7a23e"
     },
     {
       "file": "wenjie-task-components.jsonl",
-      "bytes": 23239,
-      "sha256": "e110a0ba1afdc56b79bbef1431bc0c5c5391d56b299f53116da587d8fed22f19"
+      "bytes": 23234,
+      "sha256": "92087468906e37fe1f5484a56ded182015eed0ccd8d3cac71bcf2a9afcd9134d"
     },
     {
       "file": "wenjie-task-inventories.jsonl",
-      "bytes": 19806,
-      "sha256": "da0bca429fb6c598fb951dab1224c2e0770a6fd4460baee18ab27ecafd4752d0"
+      "bytes": 19791,
+      "sha256": "c30d4bc2d06b83266555276fb58a7405e92c5e14cef6634260c9dd3706ea9a52"
     }
   ],
-  "retained_bytes_excluding_this_index": 3267479,
+  "retained_bytes_excluding_this_index": 3266826,
   "restoration": "For *.json.gz and *.jsonl.gz, gzip-decompress and compare the source_sha256 recorded in local-metadata-compression.json; no research payload bodies are included."
 }
