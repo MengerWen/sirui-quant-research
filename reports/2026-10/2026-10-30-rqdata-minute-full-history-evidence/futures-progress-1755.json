@@ -1,0 +1,177 @@
+{
+  "last_observation": {
+    "at": "2026-11-02T17:55:15.568490+08:00",
+    "processes": [
+      {
+        "pid": 2029568,
+        "business": false,
+        "nice": 0,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 3.9799999999999995,
+        "rss": 24670208,
+        "scope": "/user.slice/user-1005.slice/session-297539.scope",
+        "current": 17387520,
+        "peak": 23838720,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 15351808,
+          "file": 913408,
+          "shmem": 0,
+          "kernel": 339968
+        },
+        "connections": []
+      },
+      {
+        "pid": 2029578,
+        "business": false,
+        "nice": 0,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.02,
+        "rss": 18345984,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq-futures-contracts-download-r01-399f1889.scope",
+        "current": 337305600,
+        "peak": 356634624,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 322990080,
+          "file": 6488064,
+          "shmem": 143360,
+          "kernel": 5066752
+        },
+        "connections": []
+      },
+      {
+        "pid": 2029584,
+        "business": true,
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 179.14000000000001,
+        "rss": 408834048,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq-futures-contracts-download-r01-399f1889.scope",
+        "current": 337305600,
+        "peak": 356634624,
+        "events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 322990080,
+          "file": 6488064,
+          "shmem": 143360,
+          "kernel": 5066752
+        },
+        "connections": [
+          {
+            "address": "212.64.120.155",
+            "port": 16011,
+            "status": "ESTABLISHED"
+          }
+        ]
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "at": "2026-11-02T17:55:15.555489+08:00",
+      "pid": 2029584,
+      "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+      "date": "2026-04-24",
+      "completed_dates": 578,
+      "total_dates": 704
+    },
+    "capacity": {
+      "projected_peak_bytes": 632517488080,
+      "quota_bytes": 644245094400,
+      "task_bytes": 0
+    },
+    "events": [
+      {
+        "event": "futures_day",
+        "at": "2026-11-02T17:55:11.635973+08:00",
+        "date": "2026-04-22",
+        "completed_dates": 577,
+        "total_dates": 704,
+        "contract_days": 8,
+        "issues": 0,
+        "memory": {
+          "pid": 2029584,
+          "rss_bytes": 408309760,
+          "arrow_live_bytes": 0,
+          "cgroup_current_bytes": 336416768,
+          "cgroup_stat": {
+            "anon": 323530752,
+            "file": 6488064,
+            "shmem": 143360,
+            "kernel": 5054464,
+            "slab": 3712440
+          }
+        }
+      },
+      {
+        "event": "futures_day",
+        "at": "2026-11-02T17:55:15.555426+08:00",
+        "date": "2026-04-23",
+        "completed_dates": 578,
+        "total_dates": 704,
+        "contract_days": 8,
+        "issues": 0,
+        "memory": {
+          "pid": 2029584,
+          "rss_bytes": 408326144,
+          "arrow_live_bytes": 0,
+          "cgroup_current_bytes": 336822272,
+          "cgroup_stat": {
+            "anon": 322990080,
+            "file": 6488064,
+            "shmem": 143360,
+            "kernel": 5066752,
+            "slab": 3727536
+          }
+        }
+      }
+    ],
+    "sse_processes": [
+      {
+        "pid": 1952771,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+        "cpu_seconds": 359.9,
+        "scope_cpu_seconds": 18991.444119,
+        "control": "/home/wenjie/.local/state/sirui/sse-factor-production-20261101-01a192e5/A-optimized-r08",
+        "progress": {
+          "next_step": "continue_remaining_dates",
+          "updated_epoch": 1793613064.7497997,
+          "accepted_count": 5,
+          "last_date": "2026-03-30"
+        }
+      }
+    ]
+  },
+  "wait_profile": {
+    "last_completed_requests": 89,
+    "mean_api_wall_seconds": 0.17680726290335147,
+    "max_api_wall_seconds": 2.0056995786726475,
+    "last_completed_at": "2026-11-02T17:47:42.648463+08:00",
+    "wchan": "request_wait_answer",
+    "open_files": []
+  }
+}
