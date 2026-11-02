@@ -2,6 +2,7 @@ import importlib.metadata
 import json
 import gc
 import tracemalloc
+from dataclasses import asdict
 from types import SimpleNamespace
 
 import pandas as pd
@@ -243,3 +244,43 @@ def test_month_end_components_share_client_and_keep_both_markets(tmp_path):
     full.monthly_components(args, client, lambda: None)
     assert len(calls) == 70
     assert minute_files == {p.name: p.read_bytes() for p in root.iterdir()}
+
+
+def test_signed_minute_source_reuses_covered_codes_and_fetches_only_missing(tmp_path):
+    from algobench.anchors.rqdata_fetch import normalize_price_bars
+    root, day = tmp_path/"source", "2024-01-02"
+    source_client = Client()
+    frame = normalize_price_bars(source_client.get_price(["000001.XSHE"], day, day), frequency="1m")
+    batches = full.BatchManifest(root/"batch_manifest.jsonl")
+    record = batches.run(dataset="minute_price", batch_key="source-day", path=root/"stocks"/(day+".parquet"),
+        fetcher=lambda: frame, force=False)
+    (root/"requests.jsonl").write_text('{"parameters":{"codes":["000001.XSHE"]}}\n')
+    full.durable_json(root/"checks"/(day+".json"), dict(passed=True, native_verified=True,
+        requested_codes=["000001.XSHE"], content_sha256=record.content_sha256))
+    identity = dict(schema="szse683-atlas-minute-source-v1", frequency="1m", adjust_type="none",
+        skip_suspended=True, fields=list(full.MINUTE_FIELDS), rqdatac_version="test", dates=[day],
+        request_universes_sha256="d"*64, producer_code_revision="a"*40)
+    full.durable_json(root/"manifest.json", dict(complete=True, identity=identity, records=[asdict(record)],
+        requests_sha256=full._sha256_file(root/"requests.jsonl"),
+        batch_manifest_sha256=full._sha256_file(root/"batch_manifest.jsonl"), executed_code_revision="a"*40))
+    client = Client()
+    wrapped = full.SignedMinuteSourceClient(client, root=root, audit_path=tmp_path/"reuse.jsonl",
+        version="test", universes_sha256="d"*64)
+    codes = ["000001.XSHE", "000002.XSHE"]
+    kwargs = dict(frequency="1m", fields=list(full.MINUTE_FIELDS), adjust_type="none", skip_suspended=True)
+    actual = normalize_price_bars(wrapped.get_price(codes, day, day, **kwargs), frequency="1m")
+    expected = normalize_price_bars(Client().get_price(codes, day, day, **kwargs), frequency="1m")
+    pd.testing.assert_frame_equal(actual, expected)
+    assert client.calls == [(["000002.XSHE"], day)]
+    wrapped.get_price(["000001.XSHE"], day, day, **kwargs)
+    assert len(client.calls) == 1
+    events = [json.loads(line) for line in (tmp_path/"reuse.jsonl").read_text().splitlines()]
+    assert events[0]["network_codes"] == ["000002.XSHE"] and events[1]["network_codes"] == []
+    with pytest.raises(ValueError, match="identity"):
+        full.SignedMinuteSourceClient(client, root=root, audit_path=tmp_path/"reuse.jsonl",
+            version="wrong", universes_sha256="d"*64)
+    broken = full.SignedMinuteSourceClient(client, root=root, audit_path=tmp_path/"reuse.jsonl",
+        version="test", universes_sha256="d"*64)
+    (root/"stocks"/(day+".parquet")).write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="signed minute source content"):
+        broken.get_price(codes, day, day, **kwargs)

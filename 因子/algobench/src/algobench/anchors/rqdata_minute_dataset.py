@@ -13,11 +13,12 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from ..durable_control import durable_json
-from .rqdata_fetch import (BatchManifest, CIRCULATING_CAP_FACTOR, REFERENCE_FIELDS, SCHEMAS,
+from .rqdata_fetch import (BatchManifest, CIRCULATING_CAP_FACTOR, MINUTE_FIELDS, REFERENCE_FIELDS, SCHEMAS,
                            _atomic_write_parquet, _chunks, _sha256_file, fetch_minute_prices,
                            normalize_circulating_market_cap, normalize_price_bars,
                            normalize_suspension_status, to_rq_code)
 from .rqdata_network import DownloadWindowClosed, assert_download_window  # 旧调用方从本模块导入
+from ..read_cache import release_read_cache
 
 
 class QuotaWait(RuntimeError):
@@ -123,6 +124,83 @@ class RQDataRequests:
                          wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu,
                          revision=self.revision))
         return value
+
+
+class SignedMinuteSourceClient:
+    """调用方先验证发布合同；此适配仅复用已签收原始分钟，单日驻留。"""
+
+    def __init__(self, client, *, root, audit_path, version, universes_sha256):
+        self.client, self.root, self.audit_path = client, Path(root), Path(audit_path)
+        document = json.loads((self.root/"manifest.json").read_text())
+        identity = document["identity"]
+        if (document.get("complete") is not True or identity.get("schema") != "szse683-atlas-minute-source-v1"
+                or identity.get("frequency") != "1m" or identity.get("adjust_type") != "none"
+                or identity.get("skip_suspended") is not True or set(identity.get("fields", [])) != set(MINUTE_FIELDS)
+                or identity.get("rqdatac_version") != version
+                or identity.get("request_universes_sha256") != universes_sha256):
+            raise ValueError("minute source identity differs")
+        for name, field in (("requests.jsonl", "requests_sha256"), ("batch_manifest.jsonl", "batch_manifest_sha256")):
+            if _sha256_file(self.root/name) != document[field]:
+                raise ValueError("minute source audit signature differs")
+        self.provenance = dict(root=str(self.root), manifest_sha256=_sha256_file(self.root/"manifest.json"),
+            identity=identity, records=document["records"], requests_sha256=document["requests_sha256"],
+            batch_manifest_sha256=document["batch_manifest_sha256"], executed_code_revision=document["executed_code_revision"])
+        self.days = {}
+        for record in document["records"]:
+            day = record["date_min"]
+            path = self.root/"stocks"/(day+".parquet")
+            if (record["dataset"] != "minute_price" or record["provider"] != "RQData"
+                    or record["status"] not in {"fetched", "cached", "reused"}
+                    or day != record["date_max"] or Path(record["path"]) != path or day in self.days):
+                raise ValueError("minute source batch identity differs")
+            check = json.loads((self.root/"checks"/(day+".json")).read_text())
+            codes = frozenset(map(minute_stock_code, check["requested_codes"]))
+            if (not codes or any(not c.endswith(".XSHE") for c in codes) or not check["passed"]
+                    or not check["native_verified"] or check["content_sha256"] != record["content_sha256"]):
+                raise ValueError("minute source day acceptance differs")
+            self.days[day] = dict(path=path, codes=codes, record=record)
+        if set(self.days) != set(identity["dates"]):
+            raise ValueError("minute source date coverage differs")
+        self._day, self._frame = None, None
+
+    def __getattr__(self, name):
+        return getattr(self.client, name)
+
+    def get_price(self, codes, start, end, **kwargs):
+        source = self.days.get(start)
+        if (source is None or start != end or kwargs.get("frequency") != "1m"
+                or kwargs.get("adjust_type") != "none" or kwargs.get("skip_suspended") is not True
+                or set(kwargs.get("fields", [])) != set(MINUTE_FIELDS)):
+            return self.client.get_price(codes, start, end, **kwargs)
+        covered = sorted(set(codes) & source["codes"])
+        if not covered:
+            return self.client.get_price(codes, start, end, **kwargs)
+        if self._day != start:
+            path = source["path"]
+            if _sha256_file(path) != source["record"]["content_sha256"]:
+                raise ValueError("signed minute source content differs")
+            frame = pd.read_parquet(path)
+            if (len(frame) != source["record"]["rows"] or not frame.date.eq(start).all()
+                    or not frame.rq_code.isin(source["codes"]).all()
+                    or frame.duplicated(["rq_code", "timestamp"]).any()):
+                raise ValueError("minute source content keys differ")
+            self._frame, self._day = frame[["rq_code", "timestamp", *MINUTE_FIELDS]], start
+            release_read_cache(path)
+        cached = self._frame.loc[self._frame.rq_code.isin(covered)].rename(
+            columns=dict(rq_code="order_book_id", timestamp="datetime")).set_index(["order_book_id", "datetime"])
+        missing = sorted(set(codes)-source["codes"])
+        pieces = [cached]
+        if missing:
+            response = self.client.get_price(missing, start, end, **kwargs)
+            if response is not None:
+                pieces.append(response)
+        result = pd.concat(pieces).sort_index()
+        self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.audit_path.open("a", encoding="utf-8") as stream:
+            stream.write(json.dumps(dict(date=start, requested_codes=list(codes), reused_codes=covered,
+                network_codes=missing, source_path=str(source["path"]),
+                source_sha256=source["record"]["content_sha256"], source_manifest_sha256=self.provenance["manifest_sha256"]))+"\n")
+        return result
 
 
 class MinuteDataset(RQDataRequests):

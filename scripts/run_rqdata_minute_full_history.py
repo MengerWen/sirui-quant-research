@@ -26,7 +26,7 @@ sys.path.insert(0, str(REPO / "lv2_snapshot_workspace/src"))
 
 from algobench.anchors.rqdata_fetch import (MINUTE_FIELDS, BatchManifest, _atomic_write_parquet,
     _sha256_file, fetch_index_components, normalize_price_bars)
-from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait, RQDataRequests,
+from algobench.anchors.rqdata_minute_dataset import (MinuteDataset, QuotaWait, RQDataRequests, SignedMinuteSourceClient,
     canonical_hash, daily_a_share_codes)
 from algobench.anchors.rqdata_network import (DownloadWindowClosed, SocketBudget,
     assert_download_window, load_paced_client, session_rate_applies)
@@ -510,6 +510,7 @@ def main(argv=None):
     p.add_argument("--seal-on-complete", action="store_true")
     p.add_argument("--max-dates", type=int, default=16)
     p.add_argument("--components-root", type=Path)
+    p.add_argument("--reuse-minute-source", type=Path)
     a = p.parse_args(argv)
     if a.max_dates <= 0:
         p.error("max-dates must be positive")
@@ -517,6 +518,9 @@ def main(argv=None):
         if a.components_root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components"):
             p.error("components output is outside the published namespace")
         a.other_pending_bytes += 64*1024**2
+    if a.reuse_minute_source and (not a.reuse_minute_source.is_relative_to(Path("/home/wenjie/hdd-store/outputs/sirui/published"))
+                                  or a.reuse_minute_source == a.root):
+        p.error("minute source must be a separate published wenjie dataset")
     if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
         p.error("revision differs from executing checkout")
     if a.root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m") or a.root.name == PRIOR_RUN:
@@ -546,6 +550,17 @@ def main(argv=None):
     budget = SocketBudget(window=window, throttle=lambda: session_rate_applies(now(), is_trading_day=is_trading_day))
     stamp = now().isoformat()
     try:
+        cached_client = None
+        if a.reuse_minute_source and not minute_sealed:
+            source_contract = verify(a.reuse_minute_source, expected_producer="wenjie",
+                                     expected_run_id=a.reuse_minute_source.name)
+            if source_contract["total_bytes"] > 1.5*1024**3:
+                raise ValueError("minute source exceeded its 1.5 GiB handoff budget")
+            cached_client = SignedMinuteSourceClient(None, root=a.reuse_minute_source,
+                audit_path=a.root/"source_reuse.jsonl", version=importlib.metadata.version("rqdatac"),
+                universes_sha256=_sha256_file(a.root/"daily_universes.json"))
+            signed_json(a.root/"reused_source.json", dict(**cached_client.provenance,
+                transfer_manifest_sha256=source_contract["manifest_sha256"]))
         # 复用 1a 的实际连接核对；该模块仅在调用 main 时执行取数。
         from fetch_factor_candidates_references import active_rqdata_peers
         while peers := active_rqdata_peers():
@@ -553,6 +568,8 @@ def main(argv=None):
                 at=now().isoformat(), revision=a.revision, pid=os.getpid(), peers=peers))
             time.sleep(5)
         rq = load_paced_client(budget)
+        if cached_client is not None:
+            cached_client.client, rq = rq, cached_client
         requests = RQDataRequests(a.root, client=rq, revision=a.revision, window_check=window,
                                   adaptive_quota_estimates=False)
         durable_json(a.control / "wait.json", dict(status="running", phase=a.phase,
