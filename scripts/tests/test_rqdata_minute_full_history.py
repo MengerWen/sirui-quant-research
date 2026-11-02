@@ -276,6 +276,12 @@ def test_signed_minute_source_reuses_covered_codes_and_fetches_only_missing(tmp_
     full.durable_json(root/"manifest.json", dict(complete=True, identity=identity, records=[asdict(record)],
         requests_sha256=full._sha256_file(root/"requests.jsonl"),
         batch_manifest_sha256=full._sha256_file(root/"batch_manifest.jsonl"), executed_code_revision="a"*40))
+    publication = full.publish(root, producer="wenjie", producer_host="dataserver-1", git_revision="a"*40,
+        run_id="independent-minute-source")
+    verified = full.verify_reused_source(root, publication["manifest_sha256"])
+    assert verified["run_id"] == "independent-minute-source"
+    with pytest.raises(ValueError, match="publication signature"):
+        full.verify_reused_source(root, "f"*64)
     client = Client()
     wrapped = full.SignedMinuteSourceClient(client, root=root, audit_path=tmp_path/"reuse.jsonl",
         version="test", universes_sha256="d"*64)

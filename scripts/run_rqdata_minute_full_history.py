@@ -169,6 +169,15 @@ def signed_json(path, value=None):
     return document["value"]
 
 
+def verify_reused_source(root, expected_manifest_sha256):
+    if _sha256_file(root/"TRANSFER_MANIFEST.json") != expected_manifest_sha256:
+        raise ValueError("minute source publication signature differs")
+    result = verify(root, expected_producer="wenjie", expected_host="dataserver-1")
+    if result["total_bytes"] > 1.5*1024**3:
+        raise ValueError("minute source exceeded its 1.5 GiB handoff budget")
+    return result
+
+
 def discover(args, requests):
     calendar_path = args.root / "calendar.json"
     if calendar_path.exists():
@@ -511,6 +520,7 @@ def main(argv=None):
     p.add_argument("--max-dates", type=int, default=16)
     p.add_argument("--components-root", type=Path)
     p.add_argument("--reuse-minute-source", type=Path)
+    p.add_argument("--reuse-minute-source-sha256")
     p.add_argument("--task-bytes-upper-bound", type=int,
                    help="仅用于上一完整段正常退出且根目录未再写入的已核对容量上界")
     a = p.parse_args(argv)
@@ -523,6 +533,8 @@ def main(argv=None):
     if a.reuse_minute_source and (not a.reuse_minute_source.is_relative_to(Path("/home/wenjie/hdd-store/outputs/sirui/published"))
                                   or a.reuse_minute_source == a.root):
         p.error("minute source must be a separate published wenjie dataset")
+    if a.reuse_minute_source and not a.reuse_minute_source_sha256:
+        p.error("minute source requires its handed-off publication SHA-256")
     if subprocess.check_output(["git", "-C", str(REPO), "rev-parse", "HEAD"], text=True).strip() != a.revision:
         p.error("revision differs from executing checkout")
     if a.root.parent != Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m") or a.root.name == PRIOR_RUN:
@@ -554,15 +566,13 @@ def main(argv=None):
     try:
         cached_client = None
         if a.reuse_minute_source and not minute_sealed:
-            source_contract = verify(a.reuse_minute_source, expected_producer="wenjie",
-                                     expected_run_id=a.reuse_minute_source.name)
-            if source_contract["total_bytes"] > 1.5*1024**3:
-                raise ValueError("minute source exceeded its 1.5 GiB handoff budget")
+            source_contract = verify_reused_source(a.reuse_minute_source, a.reuse_minute_source_sha256)
             cached_client = SignedMinuteSourceClient(None, root=a.reuse_minute_source,
                 audit_path=a.root/"source_reuse.jsonl", version=importlib.metadata.version("rqdatac"),
                 universes_sha256=_sha256_file(a.root/"daily_universes.json"))
             signed_json(a.root/"reused_source.json", dict(**cached_client.provenance,
-                transfer_manifest_sha256=source_contract["manifest_sha256"]))
+                transfer_manifest_sha256=source_contract["manifest_sha256"],
+                transfer_run_id=source_contract["run_id"], transfer_git_revision=source_contract["git_revision"]))
         # 复用 1a 的实际连接核对；该模块仅在调用 main 时执行取数。
         from fetch_factor_candidates_references import active_rqdata_peers
         while peers := active_rqdata_peers():
