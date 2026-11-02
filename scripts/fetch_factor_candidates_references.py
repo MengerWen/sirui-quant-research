@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from zoneinfo import ZoneInfo
 
 REPO = Path(__file__).resolve().parents[1]
@@ -46,9 +47,10 @@ def active_rqdata_peers():
             script = any(arg.endswith('run_rqdata_minute_full_history.py') for arg in argv)
             mapped = 'rqdatac' in (Path('/proc') / str(proc.pid) / 'maps').read_text(errors='replace')
             if script or mapped:
-                peers.append(dict(pid=proc.pid, full_history_script=script,
-                    established_tcp=sum(c.status == 'ESTABLISHED' and bool(c.raddr)
-                                        for c in proc.net_connections(kind='tcp'))))
+                connected=sum(c.status == 'ESTABLISHED' and bool(c.raddr)
+                              for c in proc.net_connections(kind='tcp'))
+                if connected:
+                    peers.append(dict(pid=proc.pid, full_history_script=script, established_tcp=connected))
         except (OSError, psutil.NoSuchProcess):
             continue
     return peers
@@ -77,8 +79,16 @@ def main(argv=None):
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
     root = args.root
-    if root.exists():
-        raise ValueError('use a fresh admitted reference run; existing results must be reviewed before reuse')
+    previous = json.loads((root/'manifest.json').read_text()) if (root/'manifest.json').exists() else None
+    if root.exists() and previous is None:
+        raise ValueError('existing reference root has no recovery identity')
+    if previous:
+        for row in previous['files']:
+            if _sha256_file(root/row['path'])!=row['sha256']:
+                raise ValueError('completed reference shard changed before resume')
+        if previous['complete']:
+            print(json.dumps(dict(status='already_complete',root=str(root),manifest_sha256=_sha256_file(root/'manifest.json'))))
+            return 0
     peers = active_rqdata_peers()
     if peers:
         print(json.dumps(dict(status='deferred', at=moment().isoformat(), peers=peers,
@@ -99,10 +109,14 @@ def main(argv=None):
     full_root = Path('/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01')
     cutoff_path = full_root / 'cutoff.json'
     cutoff = signed_json(cutoff_path)['date']
+    last_peer_check=[0.]
     def window():
         assert_download_window(moment(), is_trading_day=is_trading_day)
-        if active_rqdata_peers():
-            raise RuntimeError('full-history RQData peer appeared; stop reference requests')
+        if time.monotonic()-last_peer_check[0]>=1.:
+            peers=active_rqdata_peers();last_peer_check[0]=time.monotonic()
+            if peers:
+                print(json.dumps(dict(event='peer_connected',at=moment().isoformat(),peers=peers)),flush=True)
+                raise RuntimeError('full-history RQData connection appeared; stop reference requests')
     window()
     if active_rqdata_peers():
         print(json.dumps(dict(status='deferred', at=moment().isoformat(), opened_connection=False,
@@ -139,8 +153,16 @@ def main(argv=None):
         storage=dict(budget_bytes=budget_bytes, concurrent_admission_sha256=_sha256_file(admission_path),
                      projected_peak_bytes=estimated_peak, quota_bytes=int(account['details']['quota']['quota']),
                      reference_budget_already_in_other_pending=True), quota_before=quota_before)
+    if previous:
+        if previous['warmup_start']!=warmup or previous['cutoff']!=cutoff:
+            raise ValueError('reference resume date contract differs')
+        manifest=previous
+    revisions=manifest.setdefault('execution_revisions',[manifest['revision']])
+    if args.revision not in revisions:revisions.append(args.revision)
     durable_json(root / 'manifest.json', manifest)
     for day in snapshots:
+        if any(row.get('snapshot_date')==day for row in manifest['files']):
+            continue
         raw = requests.request('all_instruments', lambda: rq.all_instruments(type='CS', date=day),
             parameters=dict(type='CS', date=day), estimated_rows=6000)
         codes = daily_a_share_codes(raw, day)
