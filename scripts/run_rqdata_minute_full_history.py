@@ -259,7 +259,9 @@ def check_stock_day(args, ds, result):
     expected = sorted(code for code in set(ds.daily_universes[day])-set(ds.prior_coverage.get(day, []))
                       if code.endswith("."+market))
     if not expected:
-        return dict(date=day, market=market, passed=True, expected_codes=0, reused_only=True)
+        check = dict(date=day, market=market, passed=True, expected_codes=0, reused_only=True)
+        signed_json(args.root / "checks" / market / day / "summary.json", check)
+        return check
     frame = pd.concat([pd.read_parquet(part["path"]) for part in result["parts"]], ignore_index=True)
     audit, anomalies = audit_minute_bars(frame, expected_codes=[c.split(".")[0] for c in expected])
     _, by_clock, _ = minute_price_diagnostics(frame)

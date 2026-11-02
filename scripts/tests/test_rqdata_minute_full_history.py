@@ -136,6 +136,15 @@ def test_signed_metadata_rejects_tampering(tmp_path):
         full.signed_json(path)
 
 
+def test_fully_reused_market_day_has_durable_acceptance(tmp_path):
+    day = "2025-10-09"
+    ds = SimpleNamespace(daily_universes={day: ["000001.XSHE"]},
+        prior_coverage={day: ["000001.XSHE"]})
+    check = full.check_stock_day(SimpleNamespace(root=tmp_path), ds, dict(date=day, market="XSHE"))
+    assert check["passed"] and check["reused_only"]
+    assert full.signed_json(tmp_path/"checks/XSHE"/day/"summary.json") == check
+
+
 def test_capacity_counts_other_tasks_and_new_growth_once(tmp_path, monkeypatch):
     monkeypatch.setattr(full, "storage_client", lambda account: SimpleNamespace(account=lambda:
         dict(size=100, details=dict(quota=dict(quota=250)))))
