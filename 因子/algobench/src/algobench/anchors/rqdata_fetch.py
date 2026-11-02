@@ -58,6 +58,20 @@ class DatasetSchema:
 
 COMMON_COLUMNS = ("source", "provider", "schema_version", "fetched_at")
 SCHEMAS: dict[str, DatasetSchema] = {
+    "futures_daily": DatasetSchema(
+        ("rq_code", "date", "open", "high", "low", "close", "volume", "total_turnover",
+         "open_interest", "settlement") + COMMON_COLUMNS,
+        ("rq_code", "date"), {"volume": "contract", "open_interest": "contract", "total_turnover": "CNY"},
+    ),
+    "futures_minute": DatasetSchema(
+        ("rq_code", "date", "timestamp", "open", "high", "low", "close", "volume",
+         "total_turnover", "open_interest") + COMMON_COLUMNS,
+        ("rq_code", "timestamp"), {"volume": "contract", "open_interest": "contract", "total_turnover": "CNY"},
+    ),
+    "futures_open_interest": DatasetSchema(
+        ("rq_code", "date", "timestamp", "open_interest") + COMMON_COLUMNS,
+        ("rq_code", "timestamp"), {"open_interest": "contract"},
+    ),
     "minute_price": DatasetSchema(
         ("rq_code", "date", "timestamp", "open", "high", "low", "close", "volume", "total_turnover")
         + COMMON_COLUMNS,
