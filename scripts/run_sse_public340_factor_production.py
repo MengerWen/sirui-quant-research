@@ -819,11 +819,13 @@ def accepted_stock_result(preflight,item,phase):
     return result
 
 
-def release_day_hot(args,day,store):
-    """最后日消费者结束后，完整核验已发布时钟再释放热字节。"""
-    if store.load(day,'model328') is None:raise ValueError('未签收日不能释放时钟')
+def release_clock_hot_files(args,day):
+    """核验全部持久保留源后释放本任务的时钟热副本。"""
     root=args.hot/'clocks'/day
     released=[]
+    if (args.hot.is_symlink() or root.parent.is_symlink() or root.is_symlink()
+            or not root.resolve().is_relative_to(args.hot.resolve())):
+        raise ValueError('时钟热释放目录不能是链接或越出任务根')
     if root.exists():
         files=sorted(root.iterdir())
         for path in files:
@@ -835,6 +837,13 @@ def release_day_hot(args,day,store):
             released.append(dict(name=path.name,bytes=path.stat().st_size,sha256=digest))
         for path in files:path.unlink()
         root.rmdir()
+    return released
+
+
+def release_day_hot(args,day,store):
+    """最后日消费者结束后，完整核验已发布时钟再释放热字节。"""
+    if store.load(day,'model328') is None:raise ValueError('未签收日不能释放时钟')
+    released=release_clock_hot_files(args,day)
     save(args,Path('hot_release')/(day+'.json'),dict(date=day,files=released,
         released_logical_bytes=sum(row['bytes'] for row in released),persistent_source=str(args.output/'clocks'/day)))
 

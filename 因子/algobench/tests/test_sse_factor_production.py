@@ -61,6 +61,18 @@ def test_f40_reuse_inventory_is_scoped_before_ordinary_stock_scoring(tmp_path):
     assert grouped.get('2024-10-29/600839',{})=={}
 
 
+def test_stock_keeps_exact_f40_counts_without_retaining_matching_histograms():
+    from copy import deepcopy
+    from algobench.formal_sse_production import f40_candidate_workload
+    assert f40_candidate_workload({}) is None
+    row=dict(candidates=11,retained_candidates=7,positive_candidate_degree_by_side=[
+        dict(episode=dict(edge_count=3)),dict(episode=dict(edge_count=4))])
+    assert f40_candidate_workload(dict(f40_matching=[row,deepcopy(row)]))==dict(
+        candidate_edges=11,positive_edges=7,maximum_side_edges=4)
+    changed=deepcopy(row);changed['retained_candidates']=8
+    with pytest.raises(ValueError):f40_candidate_workload(dict(f40_matching=[row,changed]))
+
+
 @pytest.fixture
 def runtime(tmp_path):
     root = Path(__file__).resolve().parents[3]

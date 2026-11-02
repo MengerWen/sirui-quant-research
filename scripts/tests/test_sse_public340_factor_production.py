@@ -207,6 +207,31 @@ def test_stock_reuses_only_existing_clocks_inside_the_same_task_hot_root(tmp_pat
     with pytest.raises(ValueError,match='自身时钟'):entry.clock_root(args)
 
 
+def test_clock_hot_release_preserves_every_file_when_any_retained_source_differs(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    args=SimpleNamespace(hot=tmp_path/'hot',output=tmp_path/'persistent')
+    root=args.hot/'clocks'/'2026-07-01';root.mkdir(parents=True)
+    for name in ('equity.npz','clock.json'):(root/name).write_bytes(name.encode())
+    monkeypatch.setattr(entry.os,'getuid',lambda:(root/'clock.json').stat().st_uid,raising=False)
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(readback_sha256=lambda path:
+        'changed' if path.name=='equity.npz' else entry.sha(root/path.name)))
+    with pytest.raises(ValueError,match='保留源'):entry.release_clock_hot_files(args,'2026-07-01')
+    assert sorted(path.name for path in root.iterdir())==['clock.json','equity.npz']
+    monkeypatch.setattr(entry,'publication',lambda:SimpleNamespace(readback_sha256=lambda path:entry.sha(root/path.name)))
+    result=entry.release_clock_hot_files(args,'2026-07-01')
+    assert len(result)==2 and not root.exists()
+
+
+def test_clock_hot_release_refuses_linked_directories_before_readback(tmp_path,monkeypatch):
+    from types import SimpleNamespace
+    root=tmp_path/'hot'/'clocks'/'2026-07-01'
+    original=type(root).is_symlink
+    monkeypatch.setattr(type(root),'is_symlink',lambda path:path==root or original(path))
+    monkeypatch.setattr(entry,'publication',lambda:pytest.fail('linked directory must be rejected first'))
+    with pytest.raises(ValueError,match='链接'):
+        entry.release_clock_hot_files(SimpleNamespace(hot=tmp_path/'hot'),'2026-07-01')
+
+
 def test_abrupt_worker_exit_keeps_the_actual_stock_context(tmp_path):
     import json
     import subprocess

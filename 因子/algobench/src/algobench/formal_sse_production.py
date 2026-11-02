@@ -157,6 +157,18 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     return value
 
 
+def f40_candidate_workload(telemetry):
+    records=telemetry.get('f40_matching',[])
+    if not records:return None
+    counts={(int(row['candidates']),int(row['retained_candidates']),
+        max((int(side['episode']['edge_count']) for side in row['positive_candidate_degree_by_side']),default=0))
+        for row in records}
+    if len(counts)!=1:
+        raise ValueError('F40正式评分存在不同候选门，需分别核对内存准入')
+    candidates,retained,maximum=next(iter(counts))
+    return dict(candidate_edges=candidates,positive_edges=retained,maximum_side_edges=maximum)
+
+
 def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                  f40_memo=None, on_phase=None):
     """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
@@ -275,6 +287,7 @@ def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             shard_admission=result.pair_reduction_telemetry.get('production_pair_admission'),
             special_positive_gap_edges=gap,
             f40_matching_cache=f40_cache_telemetry,
+            f40_candidate_workload=f40_candidate_workload(result.proxy_bank_telemetry),
             censoring=result.proxy_bank_telemetry.get('aggressive_censoring'),
             adapter_phases=diagnostic.get('phases',{}))
     finally:
