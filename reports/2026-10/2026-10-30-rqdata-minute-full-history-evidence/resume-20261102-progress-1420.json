@@ -1,0 +1,823 @@
+{
+  "clean_segment": {
+    "guard_path": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/rq1m-full-download-r10_20261102T052715Z_976a808eecc04f00a454b6ead1562f44.json",
+    "guard": {
+      "argv": [
+        "nice",
+        "-n",
+        "19",
+        "ionice",
+        "-c3",
+        "python",
+        "scripts/run_rqdata_minute_full_history.py",
+        "download",
+        "--root",
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+        "--control",
+        "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+        "--prior-root",
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+        "--revision",
+        "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+        "--account-baseline-bytes",
+        "351376637392",
+        "--other-pending-bytes",
+        "200000000000",
+        "--failure-reserve-bytes",
+        "64000000000",
+        "--output-budget-bytes",
+        "16000000000",
+        "--factor-pool-catalog",
+        "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+        "--max-dates",
+        "80",
+        "--wait-for-quota",
+        "--seal-on-complete",
+        "--components-root",
+        "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+        "--reuse-minute-source",
+        "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+        "--reuse-minute-source-sha256",
+        "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+        "--download-clock-offset-seconds",
+        "-78.230439"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 2177.752328671515,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "nice",
+          "-n",
+          "19",
+          "ionice",
+          "-c3",
+          "python",
+          "scripts/run_rqdata_minute_full_history.py",
+          "download",
+          "--root",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+          "--control",
+          "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+          "--prior-root",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+          "--revision",
+          "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+          "--account-baseline-bytes",
+          "351376637392",
+          "--other-pending-bytes",
+          "200000000000",
+          "--failure-reserve-bytes",
+          "64000000000",
+          "--output-budget-bytes",
+          "16000000000",
+          "--factor-pool-catalog",
+          "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+          "--max-dates",
+          "80",
+          "--wait-for-quota",
+          "--seal-on-complete",
+          "--components-root",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+          "--reuse-minute-source",
+          "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+          "--reuse-minute-source-sha256",
+          "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+          "--download-clock-offset-seconds",
+          "-78.230439"
+        ],
+        "end_epoch": 1793599413.3198128,
+        "exit_code": 0,
+        "raw_wall_seconds": 2177.7523166798055,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793597235.5674949
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "100%",
+      "end_ts": "2026-11-02T06:03:33.620188Z",
+      "exit_code": 0,
+      "git_revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "guard_error": null,
+      "hostname": "dataserver-1",
+      "killed_by_guard": false,
+      "lock_name": "rqdata_full_history",
+      "memory_high": "6G",
+      "memory_max": "8G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "rq1m-full-download-r10",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 23010648,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+        "peak_bytes": 43735572480
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.02 avg60=0.06 avg300=0.01 total=22957644542\nfull avg10=0.02 avg60=0.06 avg300=0.01 total=22761288742",
+        "start": "some avg10=0.02 avg60=0.05 avg300=0.01 total=22956445470\nfull avg10=0.02 avg60=0.05 avg300=0.01 total=22760095313"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.022153683893370503,
+        "cpu_system_seconds": 12.525806,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 48.249711,
+        "cpu_user_seconds": 35.723905,
+        "io_read_bytes": 12288,
+        "io_read_operations": 142013,
+        "io_write_bytes": 8323232,
+        "io_write_operations": 7800,
+        "memory_current_end_bytes": 168951808,
+        "memory_peak_bytes": 893218816,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 2177.954295648262
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 893218816,
+      "scope_unit": "guard-rq1m-full-download-r10-9f251408.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-02T05:27:15.243479Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 2177.954295648262,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-02T08:57:00+08:00",
+            "missing_started": "2026-11-02T08:52:00+08:00",
+            "thaw": "2026-11-02T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/guard-runtime/trading-events/guard-rq1m-full-download-r10-9f251408.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.00017,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": true,
+          "last_observed_delta_usec": 3937605,
+          "marks": 15,
+          "min_delta_usec": 1000000,
+          "usage_baseline_usec": 47532648
+        },
+        "enabled": true,
+        "idle_seconds": 0.4984919037669897,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-02T06:03:33.101818Z",
+        "paths": [
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl",
+          "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/wait.json"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 900.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    },
+    "wait": {
+      "status": "phase_complete",
+      "phase": "download",
+      "at": "2026-11-02T14:03:33.102720+08:00",
+      "revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "pid": 3568484
+    },
+    "capacity": {
+      "at": "2026-11-02T14:03:32.942300+08:00",
+      "account": {
+        "name": "wenjie",
+        "size": 218848659186,
+        "objects": 294793,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 157102,
+          "BETWEEN_1024_B_AND_64_KB": 107924,
+          "BETWEEN_10_MB_AND_64_MB": 3088,
+          "BETWEEN_128_MB_AND_512_MB": 77,
+          "BETWEEN_1_MB_AND_10_MB": 20527,
+          "BETWEEN_256_KB_AND_512_KB": 5922,
+          "BETWEEN_512_KB_AND_1_MB": 20277,
+          "BETWEEN_64_KB_AND_256_KB": 22979,
+          "BETWEEN_64_MB_AND_128_MB": 370,
+          "GREATER_THAN_512_MB": 8,
+          "LESS_THAN_1024_B": 113621
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 294793
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 644245094400,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".cache": 0,
+          ".cache/": 0,
+          ".venvs": 5702372844,
+          ".venvs/": 0,
+          "bin": 66144008,
+          "bin/": 0,
+          "data/": 0,
+          "outputs": 212585024810,
+          "outputs/": 0,
+          "python-envs": 163568796,
+          "python-envs/": 0,
+          "scratch": 59134966,
+          "scratch/": 0,
+          "sirui-quant-research": 190880428,
+          "sirui-quant-research-a4f9d35": 32379764,
+          "sirui-quant-research-a4f9d35/": 0,
+          "sirui-quant-research-zero-pair": 29054485,
+          "sirui-quant-research-zero-pair/": 0,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+          "sirui-quant-research/": 0,
+          "tmp/": 0
+        },
+        "created": "2026-07-13T07:29:58.833312257Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "baseline_bytes": 351376637392,
+      "task_bytes": 9267698626,
+      "task_bytes_are_upper_bound": true,
+      "output_budget_bytes": 16000000000,
+      "other_pending_bytes": 200067108864,
+      "failure_reserve_bytes": 64000000000,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400,
+      "passed": true
+    },
+    "result": {
+      "segment_complete": true,
+      "processed_dates": [
+        "2025-10-09",
+        "2025-10-10",
+        "2025-10-13",
+        "2025-10-14",
+        "2025-10-15",
+        "2025-10-16",
+        "2025-10-17",
+        "2025-10-20",
+        "2025-10-21",
+        "2025-10-22",
+        "2025-10-23",
+        "2025-10-24",
+        "2025-10-27",
+        "2025-10-28",
+        "2025-10-29",
+        "2025-10-30",
+        "2025-10-31",
+        "2025-11-03",
+        "2025-11-04",
+        "2025-11-05",
+        "2025-11-06",
+        "2025-11-07",
+        "2025-11-10",
+        "2025-11-11",
+        "2025-11-12",
+        "2025-11-13",
+        "2025-11-14",
+        "2025-11-17",
+        "2025-11-18",
+        "2025-11-19",
+        "2025-11-20",
+        "2025-11-21",
+        "2025-11-24",
+        "2025-11-25",
+        "2025-11-26",
+        "2025-11-27",
+        "2025-11-28",
+        "2025-12-01",
+        "2025-12-02",
+        "2025-12-03",
+        "2025-12-04",
+        "2025-12-05",
+        "2025-12-08",
+        "2025-12-09",
+        "2025-12-10",
+        "2025-12-11",
+        "2025-12-12",
+        "2025-12-15",
+        "2025-12-16",
+        "2025-12-17",
+        "2025-12-18",
+        "2025-12-19",
+        "2025-12-22",
+        "2025-12-23",
+        "2025-12-24",
+        "2025-12-25",
+        "2025-12-26",
+        "2025-12-29",
+        "2025-12-30",
+        "2025-12-31",
+        "2026-01-05",
+        "2026-01-06",
+        "2026-01-07",
+        "2026-01-08",
+        "2026-01-09",
+        "2026-01-12",
+        "2026-01-13",
+        "2026-01-14",
+        "2026-01-15",
+        "2026-01-16",
+        "2026-01-19",
+        "2026-01-20",
+        "2026-01-21",
+        "2026-01-22",
+        "2026-01-23",
+        "2026-01-26",
+        "2026-01-27",
+        "2026-01-28",
+        "2026-01-29",
+        "2026-01-30"
+      ],
+      "remaining_dates": 162
+    },
+    "scope_empty_now": true,
+    "network": {
+      "phase": "download",
+      "started_at": "2026-11-02T13:31:23.084717+08:00",
+      "ended_at": "2026-11-02T14:03:33.108386+08:00",
+      "revision": "be8db8c8318e35e5a4b5d76d5a83ea3d54193813",
+      "download_clock_offset_seconds": -78.230439,
+      "rate_limit_Bps": 625000,
+      "received_payload_bytes": 91,
+      "sent_payload_bytes": 409,
+      "throttled_received_bytes": 91,
+      "throttled_sent_bytes": 409,
+      "receive_calls": 2,
+      "send_calls": 2,
+      "pacing_wait_seconds": 0.0,
+      "elapsed_seconds": 1930.0236870516092,
+      "requested_receive_buffer_bytes": 262144,
+      "actual_receive_buffer_bytes": [
+        524288
+      ]
+    },
+    "exclusive_writer_confirmed": true
+  },
+  "launch": {
+    "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+    "arguments": [
+      "C:\\Python313\\python.exe",
+      "scripts/run_wenjie_with_rqdata.py",
+      "--checkout",
+      "/tmp/wenjie-rq1m-full-01a1901c",
+      "--pycache-prefix",
+      "/tmp/wenjie-rq1m-full-01a1901c-pycache",
+      "--guard-runtime-root",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/guard-runtime",
+      "--launch-log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r11-launch.log",
+      "--",
+      "--name",
+      "rq1m-full-download-r11",
+      "--memory-max",
+      "8G",
+      "--memory-high",
+      "6G",
+      "--cpu-quota",
+      "100%",
+      "--lock-name",
+      "rqdata_full_history",
+      "--manifest-out",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r11-guard.json",
+      "--log",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r11.log",
+      "--watchdog-timeout",
+      "900",
+      "--watchdog-cpu-progress",
+      "--watchdog-cpu-min-delta-seconds",
+      "0.01",
+      "--watchdog-path",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/batch_manifest.jsonl",
+      "--watchdog-path",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/wait.json",
+      "--",
+      "nice",
+      "-n",
+      "19",
+      "ionice",
+      "-c3",
+      "python",
+      "scripts/run_rqdata_minute_full_history.py",
+      "download",
+      "--root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01",
+      "--control",
+      "/home/wenjie/.local/state/sirui/rq1m-full-01a1901c",
+      "--prior-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01",
+      "--revision",
+      "32913a3c8cc27ce0909804b61769880986f14d64",
+      "--account-baseline-bytes",
+      "351376637392",
+      "--other-pending-bytes",
+      "200000000000",
+      "--failure-reserve-bytes",
+      "64000000000",
+      "--output-budget-bytes",
+      "16000000000",
+      "--factor-pool-catalog",
+      "/home/wenjie/hdd-store/outputs/sirui/sse-public340-calibration-20261026/phases/catalog.json",
+      "--max-dates",
+      "80",
+      "--wait-for-quota",
+      "--seal-on-complete",
+      "--components-root",
+      "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-index-components/rq-components-202312-202610-r01",
+      "--reuse-minute-source",
+      "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101/minute-source",
+      "--reuse-minute-source-sha256",
+      "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+      "--task-bytes-upper-bound",
+      "9267698626",
+      "--download-clock-offset-seconds",
+      "-78.284456"
+    ],
+    "clock": {
+      "local_before": "2026-11-02T06:05:17.935005+00:00",
+      "local_after": "2026-11-02T06:05:18.536085+00:00",
+      "server_time": "2026-11-02T06:06:36.520001+00:00",
+      "download_clock_offset_seconds": -78.284456
+    },
+    "exit_code": 0,
+    "stdout": "{\"ssh_exit_code\": 0, \"ssh_wall_seconds\": 0.6350535999990825, \"credential_transport\": \"SSH stdin, process memory only\"}\n{\"launched_pid\": 53929, \"launch_log\": \"/home/wenjie/.local/state/sirui/rq1m-full-01a1901c/download-r11-launch.log\"}\n",
+    "stderr": ""
+  },
+  "linux_tests": {
+    "exit_code": 0,
+    "stdout": "....................                                                     [100%]\n20 passed in 22.96s\n",
+    "stderr": "Running as unit: guard-rq1m-memory-regression-r09-a982756b.scope; invocation ID: 45a5059f27b34425af79a3bf607dacdb\nGUARD_MANIFEST=/tmp/wenjie-rq1m-full-01a1901c/.local-output/outputs/algobench/reports/guard/rq1m-memory-regression-r09_20261102T060516Z_be91798b65a34c818f9054e0a08bfc38.json\n"
+  },
+  "monitor": {
+    "at": "2026-11-02T14:19:37.507615+08:00",
+    "segment": "11",
+    "processes": [
+      {
+        "pid": 53929,
+        "nice": 0,
+        "rss": 24707072,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 1.29,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 252317696,
+        "scope_peak_bytes": 881790976,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 50823168,
+          "file": 195899392,
+          "shmem": 54247424,
+          "kernel": 5009408
+        },
+        "connections": []
+      },
+      {
+        "pid": 53938,
+        "nice": 0,
+        "rss": 18513920,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 519847936,
+        "scope_peak_bytes": 890564608,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 465182720,
+          "file": 51625984,
+          "shmem": 69632,
+          "kernel": 2842624
+        },
+        "connections": []
+      },
+      {
+        "pid": 53944,
+        "nice": 19,
+        "rss": 536801280,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 15.100000000000001,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 519847936,
+        "scope_peak_bytes": 890564608,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 465182720,
+          "file": 51625984,
+          "shmem": 69632,
+          "kernel": 2842624
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "CLOSE_WAIT"
+          ]
+        ],
+        "open_data_files": [
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/indices/2025-09-22.parquet"
+        ]
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verification",
+      "at": "2026-11-02T14:19:36.350859+08:00",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "pid": 53944,
+      "verified_dates": 418,
+      "total_dates": 683,
+      "last_date": "2025-09-19",
+      "accepted_dates": 418,
+      "pending_dates": 0
+    },
+    "capacity": {
+      "task_bytes": 9267698626,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T14:16:13.866744+08:00",
+        "accepted_dates": 288,
+        "pending_dates": 0,
+        "verified_dates": 288,
+        "total_dates": 683,
+        "last_date": "2025-03-14"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T14:17:07.546053+08:00",
+        "accepted_dates": 320,
+        "pending_dates": 0,
+        "verified_dates": 320,
+        "total_dates": 683,
+        "last_date": "2025-04-30"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T14:17:59.513378+08:00",
+        "accepted_dates": 352,
+        "pending_dates": 0,
+        "verified_dates": 352,
+        "total_dates": 683,
+        "last_date": "2025-06-19"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T14:18:45.597525+08:00",
+        "accepted_dates": 384,
+        "pending_dates": 0,
+        "verified_dates": 384,
+        "total_dates": 683,
+        "last_date": "2025-08-04"
+      },
+      {
+        "event": "resume_verification",
+        "at": "2026-11-02T14:19:33.545047+08:00",
+        "accepted_dates": 416,
+        "pending_dates": 0,
+        "verified_dates": 416,
+        "total_dates": 683,
+        "last_date": "2025-09-17"
+      }
+    ],
+    "log_tail": [],
+    "sse_progress": {
+      "accepted_count": 176,
+      "last_date": "2026-03-04",
+      "updated_epoch": 1793600216.1702833
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "520683561158",
+      "user_usec": "504046861795",
+      "system_usec": "16636699362",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "474079",
+      "nr_throttled": "1",
+      "throttled_usec": "467",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    },
+    "sse_average_cores": 12.05574599517071
+  },
+  "regression": {
+    "prior-receipt-red-r01": {
+      "started_at": "2026-11-02T05:53:51.025565+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "-k",
+        "resume_accepts_prior_covered_market_and_verifies_other_shards",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/prior-receipt-red-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 80656,
+      "exit_code": 1,
+      "wall_seconds": 9.886485899998661
+    },
+    "prior-receipt-green-r01": {
+      "started_at": "2026-11-02T05:54:37.070485+00:00",
+      "command": [
+        "C:\\Python313\\python.exe",
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+        "--worker",
+        "scripts/tests/test_rqdata_minute_full_history.py",
+        "-k",
+        "resume_accepts_prior_covered_market_and_verifies_other_shards or fully_reused_market_day_has_durable_acceptance or date_segments_resume_signed_shards_and_reject_tampering",
+        "--basetemp",
+        "D:/MG/_TaskRuntime/sirui/rq1m-resume-20261102-01a1901c/prior-receipt-green-r01",
+        "-q",
+        "--tb=short"
+      ],
+      "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+      "timeout_seconds": 120.0,
+      "timed_out": false,
+      "creation_flags": [
+        "CREATE_NO_WINDOW",
+        "CREATE_NEW_PROCESS_GROUP"
+      ],
+      "pid": 70620,
+      "exit_code": 0,
+      "wall_seconds": 7.332343800000672
+    }
+  }
+}
