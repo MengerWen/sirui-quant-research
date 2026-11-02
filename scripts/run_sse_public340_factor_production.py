@@ -519,7 +519,8 @@ def stock_probe(args, preflight):
         shard_config.update(bbo_side_partition_minimum_pairs=1,bbo_first_batch_diagnostic=True,
             bbo_diagnostic_backend=getattr(args,'bbo_diagnostic_backend','range_index'))
     initialize_worker(preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,shard_config,
-        preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()))
+        preflight['resources']['f40_candidate_memory_mib']*1024**2,preflight['resources'].get('f40_cache_roots',()),
+        preflight['resources'].get('worker_reclaim_threshold_mib',1536)*1024**2)
     records,queries = [],[]
     diagnostic = None
     items = read_stocks(day,sorted(args.code),queries)
@@ -781,7 +782,8 @@ def run(args,preflight):
             initargs=(trace_root,getattr(args,'worker_phase_trace',False),
                 preflight['runtime_path'],preflight['sources'],args.hot/'clocks',ledger,
                 resources['production_pair_sharding'],resources['f40_candidate_memory_mib']*1024**2,
-                resources.get('f40_cache_roots',()))) as executor:
+                resources.get('f40_cache_roots',()),
+                resources.get('worker_reclaim_threshold_mib',1536)*1024**2)) as executor:
         shared = SharedCompute(executor,workers=16,memory_bytes=80*1024**3,resource_ledger=ledger)
         pipeline.admission = shared
         def capture_failure(day,error,stage):

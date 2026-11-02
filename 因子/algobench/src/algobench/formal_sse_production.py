@@ -104,8 +104,11 @@ def f40_cache_entries_by_stock(roots):
 
 
 def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings, candidate_memory_bytes=1024**3,
-                      f40_cache_roots=()):
+                      f40_cache_roots=(), worker_reclaim_threshold_bytes=1536*1024**2):
     from .formal_runtime_corrected344 import local_parameter_sources
+    from .formal_worker_memory import freeze_shared_runtime
+    if type(worker_reclaim_threshold_bytes) is not int or worker_reclaim_threshold_bytes < 0:
+        raise ValueError('沪市worker回收阈值必须为非负整数字节')
     runtime = json.loads(Path(runtime_path).read_text(encoding='utf-8'))
     with local_parameter_sources(sources):
         engine = build_production_engine(runtime, clock_root)
@@ -113,12 +116,43 @@ def initialize_worker(runtime_path, sources, clock_root, ledger, shard_settings,
     _WORKER.update(runtime=runtime, sources=sources, engine=engine, clock_root=Path(clock_root),
         ledger=ledger, shard_settings=shard_settings, candidate_memory_bytes=candidate_memory_bytes,clocks={}, proofs={})
     _WORKER['f40_cache_by_stock']=f40_cache_entries_by_stock(f40_cache_roots)
+    _WORKER['worker_reclaim_threshold_bytes']=worker_reclaim_threshold_bytes
+    _WORKER['startup']=freeze_shared_runtime()
 
 
 def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
                 f40_memo=None, on_phase=None):
-    """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
+    """股票临时对象退出作用域后回收，完整计时覆盖回收与子进程收尾。"""
     import gc
+    import resource
+    from .formal_worker_memory import begin_worker_stock, reclaim_worker_memory
+    started, cpu = timing.perf_counter(), timing.process_time()
+    child_cpu = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
+    lifecycle = begin_worker_stock(item.date)
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        value = _score_stock(item, phase, reference=reference, shards=shards,
+            audit_root=audit_root, f40_memo=f40_memo, on_phase=on_phase)
+    finally:
+        if enabled:
+            gc.enable()
+        if item.input_rows and not phase.excluded:
+            reclaimed = reclaim_worker_memory(minimum_resident_bytes=
+                _WORKER.get('worker_reclaim_threshold_bytes',1536*1024**2))
+            lifecycle.update(allocator_reclaim_attempted=True,
+                allocator_reclaimed=reclaimed['reclaimed'], **reclaimed)
+            if on_phase:
+                on_phase('worker_memory_reclaim', **reclaimed)
+    value.update(worker_lifecycle=lifecycle, wall_seconds=timing.perf_counter()-started,
+        cpu_seconds=timing.process_time()-cpu+
+            sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])-child_cpu)
+    return value
+
+
+def _score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
+                 f40_memo=None, on_phase=None):
+    """同一公开生命周期用于主因子、撤单和深度来源；原始输入不返回父进程。"""
     import resource
     import numpy as np
     from .formal_sse_clock_stream import clock_source_identity
@@ -133,7 +167,6 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     from .formal_pair_shard_execution import PairShardExecution, pair_shard_execution
     from .formal_f40_execution import F40Execution, f40_execution
     from .formal_runtime_corrected344 import local_parameter_sources
-    from .formal_worker_memory import reclaim_worker_memory
     start, cpu = timing.perf_counter(), timing.process_time()
     child_cpu = sum(resource.getrusage(resource.RUSAGE_CHILDREN)[:2])
     state = _WORKER
@@ -162,8 +195,6 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
             engine = build_production_engine(state['runtime'],state['clock_root'],scoring_mode='reference')
     settings = dict(state['shard_settings'] if shards is None else shards)
     settings = PairShardExecution(**settings,ledger=state['ledger'],input_rows=item.input_rows)
-    enabled = gc.isenabled()
-    gc.disable()
     result = None
     try:
         if on_phase: on_phase('public_input_begin')
@@ -241,6 +272,3 @@ def score_stock(item, phase, *, reference=False, shards=None, audit_root=None,
     finally:
         if result is not None and result.pair_candidates is not None:
             result.pair_candidates.close()
-        if enabled:
-            gc.enable()
-        reclaim_worker_memory()

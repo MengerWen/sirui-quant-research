@@ -7,6 +7,48 @@ from algobench.formal_sse_production import production_manifest, production_wind
 from algobench.formal_structural_binding import structural_content_hash
 
 
+@pytest.mark.parametrize('failed', [False, True])
+def test_stock_reclaims_after_local_arrays_leave_scope_with_configured_threshold(monkeypatch, failed):
+    import gc
+    import weakref
+    import sys
+    import numpy as np
+    from types import SimpleNamespace
+    from algobench import formal_sse_production as production
+    from algobench import formal_worker_memory as memory
+    references, calls = [], []
+    result = dict(values=np.array([1., -0., np.nan]))
+    def consume(*args, **kwargs):
+        temporary = np.ones(32)
+        references.append(weakref.ref(temporary))
+        assert not gc.isenabled()
+        if failed:
+            raise ValueError('stock failure')
+        return result
+    def reclaim(*, minimum_resident_bytes):
+        calls.append(minimum_resident_bytes)
+        if not failed:
+            assert references[0]() is None
+        return dict(reclaimed=False, reclaim_seconds=.01)
+    monkeypatch.setattr(production, '_score_stock', consume)
+    monkeypatch.setattr(production, '_WORKER', dict(worker_reclaim_threshold_bytes=1536*1024**2))
+    monkeypatch.setattr(memory, 'reclaim_worker_memory', reclaim)
+    monkeypatch.setitem(sys.modules, 'resource', SimpleNamespace(RUSAGE_CHILDREN=0,
+        getrusage=lambda _: (0.,0.)))
+    enabled = gc.isenabled()
+    item = SimpleNamespace(date='2026-03-12', code='601868', input_rows=3)
+    if failed:
+        with pytest.raises(ValueError, match='stock failure'):
+            production.score_stock(item, SimpleNamespace(excluded=False))
+    else:
+        value = production.score_stock(item, SimpleNamespace(excluded=False))
+        assert value is result
+        assert value['worker_lifecycle']['allocator_reclaimed'] is False
+        assert value['wall_seconds'] >= 0 and value['cpu_seconds'] >= 0
+    assert calls == [1536*1024**2]
+    assert gc.isenabled() == enabled
+
+
 def test_f40_reuse_inventory_is_scoped_before_ordinary_stock_scoring(tmp_path):
     from algobench.formal_sse_production import f40_cache_entries_by_stock
     cache=tmp_path/'matches'/'aa'
