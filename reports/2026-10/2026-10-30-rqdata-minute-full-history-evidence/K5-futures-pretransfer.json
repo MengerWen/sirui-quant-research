@@ -1,0 +1,179 @@
+{
+  "observed": {
+    "wenjie": {
+      "at": "2026-11-02T20:33:30.940723+08:00",
+      "account": {
+        "name": "wenjie",
+        "size": 218848659186,
+        "objects": 294793,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 157102,
+          "BETWEEN_1024_B_AND_64_KB": 107924,
+          "BETWEEN_10_MB_AND_64_MB": 3088,
+          "BETWEEN_128_MB_AND_512_MB": 77,
+          "BETWEEN_1_MB_AND_10_MB": 20527,
+          "BETWEEN_256_KB_AND_512_KB": 5922,
+          "BETWEEN_512_KB_AND_1_MB": 20277,
+          "BETWEEN_64_KB_AND_256_KB": 22979,
+          "BETWEEN_64_MB_AND_128_MB": 370,
+          "GREATER_THAN_512_MB": 8,
+          "LESS_THAN_1024_B": 113621
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 294793
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 644245094400,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".cache": 0,
+          ".cache/": 0,
+          ".venvs": 5702372844,
+          ".venvs/": 0,
+          "bin": 66144008,
+          "bin/": 0,
+          "data/": 0,
+          "outputs": 212585024810,
+          "outputs/": 0,
+          "python-envs": 163568796,
+          "python-envs/": 0,
+          "scratch": 59134966,
+          "scratch/": 0,
+          "sirui-quant-research": 190880428,
+          "sirui-quant-research-a4f9d35": 32379764,
+          "sirui-quant-research-a4f9d35/": 0,
+          "sirui-quant-research-zero-pair": 29054485,
+          "sirui-quant-research-zero-pair/": 0,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+          "sirui-quant-research/": 0,
+          "tmp/": 0
+        },
+        "created": "2026-07-13T07:29:58.833312257Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 6728468  10000000 10000000          132710       0       0        \n",
+      "parent_memory": {
+        "memory.current": "2740088832",
+        "memory.high": "128849018880",
+        "memory.max": "137438953472",
+        "memory.events.local": "low 0\nhigh 23010648\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "processes": [],
+      "target": {
+        "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+        "exists": true,
+        "verified": false
+      },
+      "contract_sha256": "c3a66649881877e53dcc5a0ad6f822316d2ac493c51e35e8ba5cd76fef01afb6"
+    },
+    "wangly": {
+      "at": "2026-11-02T20:33:31.023069+08:00",
+      "account": {
+        "name": "wangly",
+        "size": 289819207187,
+        "objects": 354370,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 146087,
+          "BETWEEN_1024_B_AND_64_KB": 100246,
+          "BETWEEN_10_MB_AND_64_MB": 5269,
+          "BETWEEN_128_MB_AND_512_MB": 106,
+          "BETWEEN_1_MB_AND_10_MB": 35600,
+          "BETWEEN_256_KB_AND_512_KB": 3581,
+          "BETWEEN_512_KB_AND_1_MB": 19759,
+          "BETWEEN_64_KB_AND_256_KB": 22501,
+          "BETWEEN_64_MB_AND_128_MB": 135,
+          "GREATER_THAN_512_MB": 4,
+          "LESS_THAN_1024_B": 167169
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 354370
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 500000000000,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".venvs": 5701454722,
+          ".venvs/": 0,
+          "_write_test": 0,
+          "build_snapshot_100ms.py": 16623,
+          "home": 0,
+          "home/": 0,
+          "outputs": 284099945429,
+          "outputs/": 0,
+          "read_day_parquet.py": 5896,
+          "scratch": 17784517,
+          "scratch/": 0
+        },
+        "created": "2026-07-13T10:39:32.326832512Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "quota": "Disk quotas for user wangly (uid 1007): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 5791072  10000000 10000000           68707       0       0        \n",
+      "parent_memory": {
+        "memory.current": "18725732352",
+        "memory.high": "128849018880",
+        "memory.max": "137438953472",
+        "memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "processes": [],
+      "target": {
+        "path": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+        "exists": false,
+        "verified": false
+      },
+      "contract_sha256": "c3a66649881877e53dcc5a0ad6f822316d2ac493c51e35e8ba5cd76fef01afb6"
+    }
+  },
+  "capacity": {
+    "existing_ledger_floor": 433484498760,
+    "all_new_copies_and_markers": 10465840763,
+    "other_pending_bytes": 18253611008,
+    "failure_reserve": 20000000000,
+    "peak": 482203950531,
+    "limit": 500000000000,
+    "headroom": 17796049469
+  },
+  "transfer_resource": {
+    "read_cache_and_pipeline_upper_bytes": 12884901888
+  }
+}
