@@ -1,0 +1,150 @@
+{
+  "wenjie": {
+    "at": "2026-11-02T19:06:38.108690+08:00",
+    "processes": [
+      {
+        "pid": 2774898,
+        "script": "bash",
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "rss": 4108288,
+        "cpu_seconds": 0.0,
+        "created_epoch": 1793615399.12,
+        "io": {
+          "read_count": 731,
+          "write_count": 965,
+          "read_bytes": 1155072,
+          "write_bytes": 0,
+          "read_chars": 394616,
+          "write_chars": 4782
+        },
+        "open_files": []
+      },
+      {
+        "pid": 2774910,
+        "script": "serve_wangly_result.py",
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "rss": 45862912,
+        "cpu_seconds": 0.75,
+        "created_epoch": 1793615399.18,
+        "io": {
+          "read_count": 114141,
+          "write_count": 77473,
+          "read_bytes": 147456,
+          "write_bytes": 0,
+          "read_chars": 1269423571,
+          "write_chars": 1266013187
+        },
+        "open_files": []
+      },
+      {
+        "pid": 2776919,
+        "script": "tar",
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "rss": 3641344,
+        "cpu_seconds": 1.24,
+        "created_epoch": 1793615405.08,
+        "io": {
+          "read_count": 130663,
+          "write_count": 123706,
+          "read_bytes": 0,
+          "write_bytes": 0,
+          "read_chars": 1260101210,
+          "write_chars": 1266749440
+        },
+        "open_files": [
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/002",
+          "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/002/2025-03-04.parquet"
+        ]
+      }
+    ],
+    "parent_memory": {
+      "memory.current": "30294777856",
+      "memory.max": "137438953472",
+      "memory.high": "128849018880",
+      "memory.events.local": "low 0\nhigh 23010648\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    },
+    "target_state": {
+      "exists": true,
+      "manifest": true,
+      "success": true,
+      "verified": false
+    },
+    "sse": [
+      {
+        "pid": 1952771,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-a-r08-run-40247a30.scope",
+        "cpu_seconds": 61158.719745,
+        "accepted": 18,
+        "last": "2026-04-17"
+      }
+    ]
+  },
+  "wangly": {
+    "at": "2026-11-02T19:06:38.111419+08:00",
+    "processes": [
+      {
+        "pid": 1484889,
+        "script": "bash",
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "rss": 4214784,
+        "cpu_seconds": 0.0,
+        "created_epoch": 1793615404.94,
+        "io": {
+          "read_count": 72,
+          "write_count": 0,
+          "read_bytes": 0,
+          "write_bytes": 0,
+          "read_chars": 60859,
+          "write_chars": 0
+        },
+        "open_files": []
+      },
+      {
+        "pid": 1484892,
+        "script": "tar",
+        "nice": 19,
+        "ionice": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "rss": 4505600,
+        "cpu_seconds": 1.81,
+        "created_epoch": 1793615405.07,
+        "io": {
+          "read_count": 128031,
+          "write_count": 129912,
+          "read_bytes": 24576,
+          "write_bytes": 1252670266,
+          "read_chars": 1259348557,
+          "write_chars": 1252670266
+        },
+        "open_files": [
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+          "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01/stocks/XSHE/002"
+        ]
+      }
+    ],
+    "parent_memory": {
+      "memory.current": "9329074176",
+      "memory.max": "137438953472",
+      "memory.high": "128849018880",
+      "memory.events.local": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+    },
+    "target_state": {
+      "exists": true,
+      "manifest": true,
+      "success": true,
+      "verified": false
+    },
+    "sse": []
+  },
+  "local": {
+    "pid": 35044,
+    "live": true,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0
+  }
+}
