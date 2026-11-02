@@ -37,6 +37,7 @@ R01_SHA='480988fbf42ebdc55ab908060d4132a37afcc33e61bcb9ed0f93ccec9fc93d45'
 _POOL=None
 _ROOT=None
 _METHOD=None
+_PROGRESS_ROOT=None
 
 
 def emit(stage,**kw):print(json.dumps(dict(stage=stage,**kw),default=str),flush=True)
@@ -101,11 +102,11 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
                 row=asdict(metrics);row['code_range']=spec.code_range;row['time_basis_counts']=f.source_time_basis.value_counts().to_dict();telemetry.append(row)
                 if _ROOT is not None:
-                    durable_json(_ROOT/('query-progress-'+str(os.getpid())+'.json'),dict(date=day,start=start,end=end,pages=telemetry,
+                    durable_json((_PROGRESS_ROOT or _ROOT)/('query-progress-'+str(os.getpid())+'.json'),dict(date=day,start=start,end=end,pages=telemetry,
                         query_count=sum(r['query_count'] for r in telemetry),read_rows=sum(r['read_rows'] for r in telemetry),
                         bytes_read=sum(r['bytes_read'] for r in telemetry),wall_seconds=time.perf_counter()-started))
                 emit('snapshot_page',date=day,code_range=spec.code_range,rows=metrics.read_rows,bytes=metrics.bytes_read)
-                limits=[512,width*2]
+                limits=[4096 if start>='09:34:00' else 512,width*2]
                 if metrics.bytes_read:limits.append(int((48<<20)*len(selected)/metrics.bytes_read))
                 if metrics.read_rows:limits.append(int(800000*len(selected)/metrics.read_rows))
                 width=max(1,min(limits))
@@ -122,7 +123,7 @@ def fetch_day(day,method=None):
     if method=='full':last,row=fetch_window(day,codes,'00:00:00','09:35:00');events.append(row)
     else:
         start='09:34:00' if method=='minute' else '09:34:55'
-        last,row=fetch_window(day,codes,start,'09:35:00');events.append(row)
+        last,row=fetch_window(day,codes,start,'09:35:00',initial_width=2048 if method=='minute' else 128);events.append(row)
         absent=sorted(set(codes)-set(last.code))
         if absent:
             extra,row=fetch_window(day,absent,'00:00:00',start);events.append(row)
@@ -236,11 +237,14 @@ def schema(args):
 
 
 def main():
+    global _PROGRESS_ROOT
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check','method-check']);p.add_argument('--root',type=Path,required=True)
-    p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');p.add_argument('--month');args=p.parse_args()
+    p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');p.add_argument('--month');p.add_argument('--control',type=Path);args=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:raise ValueError('checkout revision differs')
     pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
+    _PROGRESS_ROOT=args.control
+    if _PROGRESS_ROOT is not None:_PROGRESS_ROOT.mkdir(parents=True,exist_ok=True)
     dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check,'method-check':method_check})[args.stage](args)
 
 

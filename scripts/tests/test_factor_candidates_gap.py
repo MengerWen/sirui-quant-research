@@ -110,7 +110,7 @@ def test_minute_window_restores_auction_only_and_absent_stocks(monkeypatch):
     import run_factor_candidates_gap as runner
     raw=snapshots();pool=pd.DataFrame(dict(date=['2026-10-30']*3,code=['000001','000002','000004']))
     calls=[]
-    def fetch(day,codes,start,end):
+    def fetch(day,codes,start,end,**kwargs):
         calls.append((tuple(codes),start,end))
         f=raw.loc[raw.code.isin(codes)&raw.source_event_time.ge(day+' '+start)&raw.source_event_time.lt(day+' '+end)]
         return last_snapshots(f,day),dict(read_rows=len(f),bytes_read=0,query_count=1)
