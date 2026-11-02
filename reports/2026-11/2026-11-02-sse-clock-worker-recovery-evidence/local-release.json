@@ -1,0 +1,11 @@
+{
+  "manifest_sha256": "1aaa564aad645adcfb7cb5a9e15d4ff16c654c94c6d313eb17d7d7fe43e9a966",
+  "files_removed": 227,
+  "directories_removed": 326,
+  "logical_bytes_removed": 105406,
+  "failed": [],
+  "retained_roots": [],
+  "physical_blocks_measured": false,
+  "source_commit": "a70ccd0e6d475a487e6b62e0424a9ac09629a334",
+  "retained": "Original test logs, exit receipts, exact SHA manifest, and frozen production worktree retained for original 601-day recovery."
+}
