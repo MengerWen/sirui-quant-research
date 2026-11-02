@@ -1,0 +1,80 @@
+{
+  "targets": [
+    {
+      "path": "/tmp/wenjie-szse683-atlas-pycache",
+      "exists": true,
+      "files": 1258,
+      "bytes": 32860201,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-atlas-guard",
+      "exists": true,
+      "files": 0,
+      "bytes": 0,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-source-contract-tests",
+      "exists": true,
+      "files": 2,
+      "bytes": 378,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-package-tests",
+      "exists": true,
+      "files": 4,
+      "bytes": 895,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-620.tar.gz",
+      "exists": true,
+      "files": 1,
+      "bytes": 99107523,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-final.zip",
+      "exists": true,
+      "files": 1,
+      "bytes": 15532338,
+      "device": 37
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-final.zip.json",
+      "exists": true,
+      "files": 1,
+      "bytes": 173,
+      "device": 37
+    }
+  ],
+  "references": [],
+  "retained_source": "/home/wenjie/hdd-store/outputs/sirui/published/szse683-atlas-20261101",
+  "consumer_import_verified_files": 685,
+  "wenjie_worktree_removed": true,
+  "worktree_removed_bytes_not_measured": true,
+  "bounded_pytest_links": [
+    {
+      "path": "/tmp/wenjie-szse683-source-contract-tests/test_partial_full_history_day_current",
+      "target": "/tmp/wenjie-szse683-source-contract-tests/test_partial_full_history_day_0",
+      "resolved": "/tmp/wenjie-szse683-source-contract-tests/test_partial_full_history_day_0"
+    },
+    {
+      "path": "/tmp/wenjie-szse683-source-contract-tests/test_resume_requires_same_bytecurrent",
+      "target": "/tmp/wenjie-szse683-source-contract-tests/test_resume_requires_same_byte0",
+      "resolved": "/tmp/wenjie-szse683-source-contract-tests/test_resume_requires_same_byte0"
+    },
+    {
+      "path": "/tmp/wenjie-szse683-package-tests/test_price_delta_rejects_unsafcurrent",
+      "target": "/tmp/wenjie-szse683-package-tests/test_price_delta_rejects_unsaf2",
+      "resolved": "/tmp/wenjie-szse683-package-tests/test_price_delta_rejects_unsaf2"
+    },
+    {
+      "path": "/tmp/wenjie-szse683-package-tests/test_price_delta_reuses_only_hcurrent",
+      "target": "/tmp/wenjie-szse683-package-tests/test_price_delta_reuses_only_h0",
+      "resolved": "/tmp/wenjie-szse683-package-tests/test_price_delta_reuses_only_h0"
+    }
+  ]
+}

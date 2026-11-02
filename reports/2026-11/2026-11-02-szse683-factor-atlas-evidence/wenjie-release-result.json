@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "removed": [
+    {
+      "path": "/tmp/wenjie-szse683-atlas-pycache",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-atlas-guard",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-source-contract-tests",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-package-tests",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-620.tar.gz",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-final.zip",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-prices-final.zip.json",
+      "absent": true
+    },
+    {
+      "path": "/tmp/wenjie-szse683-atlas-20261102",
+      "absent": true
+    }
+  ],
+  "retained_prices": 683,
+  "retained_minute_dates": 63,
+  "source_transfer_sha256": "b8fc52e091adafa21eed3748d515391c4a60e8e3cb6dafec1ec79899908f8986",
+  "logical_files_removed": 1267.0,
+  "logical_bytes_removed": 147501508.0,
+  "worktree_bytes_not_measured": true
+}
