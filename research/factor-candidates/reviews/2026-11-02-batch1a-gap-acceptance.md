@@ -89,6 +89,8 @@ r02：`/home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a
 
 函数级复用：保留公共external_gateway的字段注册、QueryPlan及load_table_code_range的共享SQL名额、分页二分和解析；任务内event_time_gateway仅增加各来源对应的原生时间范围，SQL不转换或聚合时间。normalized_snapshots在Python恢复vendor事件钟，未知source_time_basis返回后明确拒绝，不能静默漏掉。last_snapshots、opening_table及r01的签收读写函数继续复用。先在06-30与10-30核对，再进入月断点采集；06-30须与原签收结果逐位一致。所有日期来源仍为snapshot，r01不变。
 
+时间映射的身份为source_time_basis与run_id的组合：10-08、10-09同名vendor基准与原始事件钟相同，不能沿用10-30批次的8小时偏移。全日历补查每个市场的原始钟和导入批次，逐条测得0/8小时差，并拒绝同批次冲突；正式分页必须命中核实的批次，未知批次返回Python后报错。完整月准入发现该差异时已终止本任务scope，未发布月断点；该轮实际资源成本单独保留，不计作完整月签收。
+
 用户已授权继续，PLAN小节单独发布07a30414。先用无事件时间条件的单日、小区间LIMIT 5探测764日两市；复用`audits.server_inputs.bounded_snapshot_sql`的共享SQL、交易窗口、单页行字节和超时约束。旧`Budget`的1200次SSE试验上限不足1528次，按明确任务规模将本次探测总预算设为5000次、256 MiB，账户共享SQL上限保持不变；查询账写ext4，月段摘要持久化S3，避免每次小查询更新S3大日志。空小区间再用普通A股板块范围LIMIT 5确认，不以局部缺帧代替全市场缺日。SQL不做COUNT/MAX/OFFSET、聚合或排序。区间汇总在Python按冻结交易日历连续性生成。新增只读探测SQL及交易日历区间压缩已有独立用例；后续trade仍复用`QueryPlan.for_research`和有界页，而不是另造取数器。
 
 现场wangly有atlas统计16进程；覆盖探测以nice19、idle IO、CPU1核、内存2 GiB运行，不加载全期面板，不中断其scope。账户cpu.max为16核、memory.max128 GiB，实际memory.current约34.9 GB；atlas业务guard100 GiB加本探测2 GiB及环境/账户余量仍在128 GiB内。后续全市场读取/重算另过资源准入。S3原生摘要仍为289.82 GB/500 GB，计既有r01滞后增量、本任务4 GiB、其他100 GiB与故障20 GiB后仍通过；atlas计划的其他待写和1 GiB统计包络包含在其他100 GiB中。本机新任务目录`D:/MG/_TaskRuntime/sirui/fc-gap-coverage-20261102/`预算30 MiB，控制/探测证据供本轮验收，结束后清理，复查2026-11-09。

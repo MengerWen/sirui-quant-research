@@ -44,10 +44,47 @@ def intervals(calendar,selected):
     return result
 
 
+def clock_offset(row,day):
+    basis=row['source_time_basis']
+    if basis=='OFFICIAL_MDDATE_MDTIME':return 0,None
+    if basis not in ('SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP','SSE_VENDOR_RECEIVE_DATE_PLUS_HHMMSS'):raise ValueError('unknown source time basis '+str(basis))
+    fields={x['name']:x['value'] for x in json.loads(row['raw_fields_json'])['fields']}
+    stamp=fields['timeStamp']
+    if basis.startswith('SZ_'):event=pd.to_datetime(stamp,format='%Y%m%d%H%M%S%f')
+    else:event=pd.to_datetime(day+' '+str(stamp).zfill(6),format='%Y-%m-%d %H%M%S')
+    hours=(pd.Timestamp(row['source_event_time'])-event).total_seconds()/3600
+    if hours not in (0.,8.):raise ValueError('unconfirmed event clock offset '+str(hours))
+    return int(hours),str(event)
+
+
+def clock_census(a,calendar,budget):
+    path=a.root/'clock-map.json';state=json.loads(path.read_text()) if path.exists() else dict(complete=False,probes=[],rules={},revision=a.revision)
+    seen={(r['date'],r['market']) for r in state['probes']}
+    cols=['code','source_event_time','source_time_basis','run_id','raw_fields_json']
+    def probe(task):
+        day,market=task;lo,hi=SMALL[market]
+        sql=f"SELECT {','.join(cols)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' LIMIT 5"
+        f=bounded_snapshot_sql(sql,cols,budget,stage='snapshot-event-clock-census',day=day);samples=[]
+        for row in f.to_dict('records'):
+            hours,event=clock_offset(row,day);row.pop('raw_fields_json');row.update(offset_hours=hours,raw_event_clock=event);samples.append(row)
+        if not samples:raise ValueError('clock probe unexpectedly empty '+day+' '+market)
+        return dict(date=day,market=market,samples=samples,sql_sha256=hashlib.sha256(sql.encode()).hexdigest())
+    with ThreadPoolExecutor(max_workers=min(2,account_sql_limit())) as pool:
+        for row in pool.map(probe,[(d,m) for d in calendar for m in SMALL if (d,m) not in seen]):
+            for sample in row['samples']:
+                key=sample['source_time_basis']+'|'+sample['run_id'];hours=sample['offset_hours']
+                if key in state['rules'] and state['rules'][key]!=hours:raise ValueError('conflicting event clocks within ingestion batch '+key)
+                state['rules'][key]=hours
+            state['probes'].append(row)
+            if len(state['probes'])%40==0:durable_json(path,state);print(json.dumps(dict(stage='clock_census',completed=len(state['probes']),rules=len(state['rules']))),flush=True)
+    state['complete']=len(state['probes'])==len(calendar)*2;durable_json(path,state);print(json.dumps(dict(stage='clock_census_complete',probes=len(state['probes']),rules=len(state['rules']))),flush=True)
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,required=True);p.add_argument('--control',type=Path,required=True)
     p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True)
+    p.add_argument('--clock-map',action='store_true')
     a=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('coverage runs on wangly')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=a.revision:raise ValueError('execution SHA differs')
@@ -58,6 +95,7 @@ def main():
     budget=Budget(a.control/'query-budget')
     # This is a total probe budget, independent of the unchanged shared SQL slots.
     budget.value['XSHG'].update(max_queries=5000,max_bytes=256<<20)
+    if a.clock_map:return clock_census(a,calendar,budget)
     path=a.root/'coverage-census.json';state=json.loads(path.read_text()) if path.exists() else dict(complete=False,probes=[],confirmations=[],started_at=datetime.now(timezone.utc).isoformat(),
         r01_manifest_sha256=hashlib.sha256(r01.read_bytes()).hexdigest(),revision=a.revision)
     assert state['r01_manifest_sha256']==hashlib.sha256(r01.read_bytes()).hexdigest()

@@ -11,6 +11,7 @@ import inspect
 import json
 import multiprocessing as mp
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +25,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 from algobench.durable_control import durable_json
-from algobench.factor_candidates_gap import SNAPSHOT_COLUMNS,SNAPSHOT_SOURCE_COLUMNS,TIME_OFFSETS,normalized_snapshots,last_snapshots,opening_table
+from algobench.factor_candidates_gap import SNAPSHOT_COLUMNS,SNAPSHOT_SOURCE_COLUMNS,TIME_BASES,normalized_snapshots,last_snapshots,opening_table
 from algobench.formal_exactness import frame_exactness_identity
 from algobench.formal_model328_manifest import content_hash
 from snapshot.account_sql import account_sql_limit
@@ -38,6 +39,9 @@ _POOL=None
 _ROOT=None
 _METHOD=None
 _PROGRESS_ROOT=None
+_CLOCK_OFFSETS={}
+_CLOCK_DAY_RULES={}
+_CLOCK_MAP_SHA=None
 
 
 def emit(stage,**kw):print(json.dumps(dict(stage=stage,**kw),default=str),flush=True)
@@ -58,22 +62,24 @@ def sources(args):
 
 
 @contextmanager
-def event_time_gateway(day):
+def event_time_gateway(day,rules=None):
     """Push down separate native clock ranges without SQL timestamp conversion."""
     from snapshot import io as gateway
     def sql(spec):
         if spec.table!='snapshot' or spec.date!=day or spec.code_range is None:raise ValueError('single-day snapshot range required')
-        lo,hi=spec.code_range;branches=[]
-        for basis,hours in TIME_OFFSETS.items():
+        lo,hi=spec.code_range;branches=[];known=[]
+        for key,hours in (rules or _CLOCK_DAY_RULES[day]).items():
+            basis,run_id=key.split('|',1)
+            if basis not in TIME_BASES or not re.fullmatch(r'[A-Za-z0-9_-]+',run_id) or hours not in (0,8):raise ValueError('unverified native clock mapping')
+            identity=f"(source_time_basis = '{basis}' AND run_id = '{run_id}')";known.append(identity)
             ranges=[]
             for interval in spec.data_time_intervals:
                 start=str(pd.Timestamp(interval.start_inclusive)+pd.Timedelta(hours=hours))
                 end=str(pd.Timestamp(interval.end_exclusive)+pd.Timedelta(hours=hours))
                 ranges.append(f"(source_event_time >= '{start}' AND source_event_time < '{end}')")
-            branches.append(f"(source_time_basis = '{basis}' AND ({' OR '.join(ranges)}))")
+            branches.append(f"({identity} AND ({' OR '.join(ranges)}))")
         # Unknown mappings are returned for explicit rejection, never silently dropped.
-        unknown=' AND '.join(f"source_time_basis <> '{basis}'" for basis in TIME_OFFSETS)
-        branches.append(f'(source_time_basis IS NULL OR ({unknown}))')
+        branches.append(f"(source_time_basis IS NULL OR run_id IS NULL OR NOT ({' OR '.join(known)}))")
         return f"SELECT {','.join(spec.columns)} FROM l2.snapshot WHERE date = '{day}' AND code >= '{lo}' AND code <= '{hi}' AND ({' OR '.join(branches)})"
     with external_gateway(day,SNAPSHOT_SOURCE_COLUMNS,history=False,date_column='date',physical={}):
         with patch.object(gateway,'build_select_sql',sql):yield
@@ -83,7 +89,7 @@ def input_contract(calendar):
     return dict(r01_manifest_sha256=R01_SHA,calendar_sha256=content_hash(calendar),
         reducer_sha256=hashlib.sha256(inspect.getsource(last_snapshots).encode()).hexdigest(),
         normalizer_sha256=hashlib.sha256(inspect.getsource(normalized_snapshots).encode()).hexdigest(),
-        time_offsets_hours=TIME_OFFSETS,projection=SNAPSHOT_SOURCE_COLUMNS)
+        clock_map_sha256=_CLOCK_MAP_SHA,projection=SNAPSHOT_SOURCE_COLUMNS)
 
 
 def fetch_window(day,codes,start,end,*,initial_width=128):
@@ -98,7 +104,7 @@ def fetch_window(day,codes,start,end,*,initial_width=128):
                 spec=plan.code_range_spec('snapshot',selected);metrics=StreamMetrics()
                 frames=load_table_code_range(spec,arrow_threads=4,metrics=metrics)
                 f=pd.concat(list(frames.values()),ignore_index=True) if frames else pd.DataFrame(columns=SNAPSHOT_SOURCE_COLUMNS)
-                reduced.append(last_snapshots(normalized_snapshots(f),day))
+                reduced.append(last_snapshots(normalized_snapshots(f,_CLOCK_OFFSETS),day))
                 page_identities.append(dict(code_range=spec.code_range,identity=frame_exactness_identity(f)))
                 row=asdict(metrics);row['code_range']=spec.code_range;row['time_basis_counts']=f.source_time_basis.value_counts().to_dict();telemetry.append(row)
                 if _ROOT is not None:
@@ -223,6 +229,7 @@ def method_check(args):
         checks.append(dict(date=row['date'],equivalent=True,stats=stats))
         emit('method_check_day',date=row['date'],method='minute',equivalent=True,wall_seconds=stats['wall_seconds'],queries=stats['query_count'],rows=stats['raw_rows'],bytes=stats['bytes_read'])
     evidence['method_checks']=checks
+    evidence['identity']=input_contract(calendar)
     evidence['chosen_method']='minute' if sum(r['stats']['wall_seconds'] for r in checks)<sum(r['stats']['wall_seconds'] for r in evidence['days']) else 'full'
     evidence['method_revision']=args.revision;durable_json(args.root/'time-check.json',evidence)
 
@@ -237,7 +244,7 @@ def schema(args):
 
 
 def main():
-    global _PROGRESS_ROOT
+    global _PROGRESS_ROOT,_CLOCK_OFFSETS,_CLOCK_DAY_RULES,_CLOCK_MAP_SHA
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check','method-check']);p.add_argument('--root',type=Path,required=True)
     p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');p.add_argument('--month');p.add_argument('--control',type=Path);args=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
@@ -245,6 +252,13 @@ def main():
     pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
     _PROGRESS_ROOT=args.control
     if _PROGRESS_ROOT is not None:_PROGRESS_ROOT.mkdir(parents=True,exist_ok=True)
+    if args.stage!='schema':
+        cp=args.root/'coverage/clock-map.json';cm=json.loads(cp.read_text());assert cm['complete']
+        _CLOCK_MAP_SHA=base._sha256_file(cp);_CLOCK_OFFSETS=cm['rules']
+        for row in cm['probes']:
+            rules=_CLOCK_DAY_RULES.setdefault(row['date'],{})
+            for sample in row['samples']:
+                key=sample['source_time_basis']+'|'+sample['run_id'];rules[key]=_CLOCK_OFFSETS[key]
     dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check,'method-check':method_check})[args.stage](args)
 
 

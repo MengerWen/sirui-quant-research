@@ -81,13 +81,14 @@ def test_snapshot_sql_is_single_day_code_bounded_and_uses_event_time():
 
 
 def test_source_clock_normalization_preserves_official_and_restores_vendor_events():
-    from algobench.factor_candidates_gap import normalized_snapshots,TIME_OFFSETS
+    from algobench.factor_candidates_gap import normalized_snapshots,TIME_BASES
     raw=pd.concat([snapshots().iloc[[0]]]*3,ignore_index=True)
-    raw['source_time_basis']=list(TIME_OFFSETS)
+    raw['source_time_basis']=list(TIME_BASES);raw['run_id']='verified'
+    rules={basis+'|verified':hours for basis,hours in zip(TIME_BASES,[0,8,8])}
     raw['source_event_time']=['2026-10-30 09:25:01','2026-10-30 17:25:01','2026-10-30 17:25:01']
-    assert normalized_snapshots(raw).source_event_time.eq(pd.Timestamp('2026-10-30 09:25:01')).all()
+    assert normalized_snapshots(raw,rules).source_event_time.eq(pd.Timestamp('2026-10-30 09:25:01')).all()
     raw.loc[0,'source_time_basis']='UNCONFIRMED'
-    with pytest.raises(ValueError,match='unknown snapshot event time basis'):normalized_snapshots(raw)
+    with pytest.raises(ValueError,match='unknown snapshot event time basis'):normalized_snapshots(raw,rules)
 
 
 def test_native_clock_sql_filters_each_known_basis_and_returns_unknown_for_rejection():
@@ -95,14 +96,15 @@ def test_native_clock_sql_filters_each_known_basis_and_returns_unknown_for_rejec
     from algobench.factor_candidates_gap import SNAPSHOT_SOURCE_COLUMNS
     from snapshot import io as gateway
     from snapshot.query_plan import QueryPlan
-    with event_time_gateway('2026-10-30'):
+    rules={'OFFICIAL_MDDATE_MDTIME|official':0,'SZ_VENDOR_EVENT_TIMESTAMP_AND_RECEIVE_TIMESTAMP|vendor':8}
+    with event_time_gateway('2026-10-30',rules):
         plan=QueryPlan.for_research('2026-10-30',['000001'],tables=['snapshot'],columns_by_table={'snapshot':SNAPSHOT_SOURCE_COLUMNS},
             data_time_intervals_by_table={'snapshot':(gateway.DataTimeInterval('2026-10-30 09:34:55','2026-10-30 09:35:00'),)})
         sql=gateway.build_select_sql(plan.code_range_spec('snapshot',plan.codes))
     assert "date = '2026-10-30'" in sql and "code >= '000001'" in sql
     assert "source_event_time < '2026-10-30 09:35:00'" in sql
     assert "source_event_time >= '2026-10-30 17:34:55'" in sql and "source_event_time < '2026-10-30 17:35:00'" in sql
-    assert 'source_time_basis IS NULL' in sql and 'source_time_basis <>' in sql
+    assert 'source_time_basis IS NULL' in sql and 'NOT (' in sql and "run_id = 'vendor'" in sql
     assert not any(x in sql for x in ['COUNT(', 'MAX(', 'OFFSET', 'ORDER BY'])
 
 
