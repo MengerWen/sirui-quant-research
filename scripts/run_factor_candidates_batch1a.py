@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
@@ -63,7 +64,7 @@ def fetch_day(task):
     f['de_listed_date']=f.de_listed_date.fillna('').replace({'0000-00-00':'','None':''})
     for table in TABLES[1:]:
         work=frames[table].set_index('order_book_id').drop(columns='date')
-        for col in work:work[col]=pd.to_numeric(work[col],errors='coerce')
+        for col in work:work[col]=pd.to_numeric(work[col],errors='coerce').astype('float64')
         f=f.join(work,how='left',validate='one_to_one')
     f['date']=day;f['market']=market
     return f.reset_index(drop=True),telemetry,time.process_time()-cpu
@@ -85,7 +86,9 @@ def fetch(args):
     root=args.root/'inputs';root.mkdir(parents=True,exist_ok=True)
     path=root/'manifest.json'
     manifest=json.loads(path.read_text()) if path.exists() else dict(complete=False,files=[],days=days,
-        provider='DorisL1',tables=TABLES,sql_limit=account_sql_limit(),reference_manifest_sha256=_sha256_file(args.reference/'manifest.json'))
+        provider='DorisL1',tables=TABLES,sql_limit=account_sql_limit(),
+        fetched_at=datetime.now(timezone.utc).isoformat(),code_sha=args.revision,
+        reference_manifest_sha256=_sha256_file(args.reference/'manifest.json'))
     if manifest['days']!=days:raise ValueError('candidate input calendar changed')
     total_queries=manifest.get('query_count',0);total_bytes=manifest.get('query_bytes',0)
     with ProcessPoolExecutor(max_workers=min(2,account_sql_limit())) as pool:

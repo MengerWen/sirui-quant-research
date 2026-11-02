@@ -1,0 +1,33 @@
+{
+  "schema": "factor_candidates_batch1a_acceptance_v1",
+  "status": "running",
+  "cutoff": "2026-10-30",
+  "authorization": {"account": "wangly", "variants": 33, "batch": "1a", "max_cores": 16, "model": false},
+  "preflight": {
+    "at": "2026-11-02T10:11:37+08:00",
+    "scientific_contract": "frozen preregistration; six numerical/causality regression tests passed; real pilot and full acceptance pending",
+    "identity": "published detached 16f743a473ceb27f6ed114e6d5185de4e99520ff; server-env ca84a8498b019bf0; native threads 1; shared account SQL limit 2",
+    "scale": "2023-08-31 through 2026-10-30; 764 trading days; two markets; 30 stock and 3 shared market columns",
+    "stability": "full input/compute/write sequence not yet verified; stage checkpoint and complete readback enabled",
+    "capacity": {"s3_native_used_bytes": 289819207187, "s3_limit_bytes": 500000000000, "own_increment_gib": 8, "other_pending_gib": 100, "failure_reserve_gib": 20, "projected_bytes": 427258160659, "ext4_used_kib": 6507220, "ext4_limit_kib": 10000000, "ext4_task_increment_mib": 100, "ext4_reserve_gib": 1, "hot_stage_gib": 2, "compute_memory_limit_gib": 100, "swap_gib": 0},
+    "schedule": "expected remaining formal computation within 30 minutes; record complete runtime; no speed gate",
+    "occupancy": "no wangly compute or mysql processes; SZSE production and catch-up exited; existing runtime main not updated"
+  },
+  "references": {
+    "source": "/home/wenjie/hdd-store/outputs/sirui/published/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+    "target": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+    "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+    "transfer_manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+    "industry_months": 39, "industry_missing": 0, "index_days": 764, "warmup_start": "2023-08-31",
+    "value_bytes": 1298478, "transfer_payload_files": 43, "transfer_payload_bytes": 1909513,
+    "source_complete_at": "2026-11-02T10:06:13+08:00", "target_verified_at": "2026-11-02T10:08:17.393663+08:00",
+    "quota_used_bytes": 12910878, "quota_limit_bytes": 10737418240, "rate_limit_bytes_per_second": 625000,
+    "execution_revisions": ["7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb", "16f743a473ceb27f6ed114e6d5185de4e99520ff"]
+  },
+  "failures": [
+    {"stage": "reference-r01", "cause": "signed cutoff wrapper read before data request", "resolved": true},
+    {"stage": "reference-r02", "cause": "connection checker stopped after 38 completed months; triggering peer not preserved", "resolved": "peer absence rechecked; completed shard hashes reused; actual established TCP peer check used in r03"},
+    {"stage": "fetch-r01", "at": "2026-11-02T10:11:47+08:00", "guard": "/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/fc1a-fetch-r01_20261102T021147Z_e0eba82a10a34a1c9d06903fb0cd4bda.json", "cause": "ModuleNotFoundError pandas.core.arrays.arrow._arrow_utils on nullable numeric parquet readback; no completed input manifest", "resolution": "L1 numeric columns normalized to numpy float64 before write"}
+  ],
+  "local_artifacts": {"root": "D:/MG/_TaskRuntime/sirui/fc-batch1a-20261102", "budget_mib": 20, "test_log": "core-tests.log", "tests_passed": 6, "tests_seconds": 3.495}
+}
