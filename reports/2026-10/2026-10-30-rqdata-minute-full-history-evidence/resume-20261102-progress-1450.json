@@ -1,0 +1,410 @@
+{
+  "summary": {
+    "active_rqdata_connections": [
+      {
+        "pid": 53944,
+        "full_history_script": true,
+        "established_tcp": 1
+      }
+    ],
+    "capacity": {
+      "at": "2026-11-02T14:50:33.428038+08:00",
+      "account": {
+        "name": "wenjie",
+        "size": 218848659186,
+        "objects": 294793,
+        "objectHistogram": {
+          "BETWEEN_1024B_AND_1_MB": 157102,
+          "BETWEEN_1024_B_AND_64_KB": 107924,
+          "BETWEEN_10_MB_AND_64_MB": 3088,
+          "BETWEEN_128_MB_AND_512_MB": 77,
+          "BETWEEN_1_MB_AND_10_MB": 20527,
+          "BETWEEN_256_KB_AND_512_KB": 5922,
+          "BETWEEN_512_KB_AND_1_MB": 20277,
+          "BETWEEN_64_KB_AND_256_KB": 22979,
+          "BETWEEN_64_MB_AND_128_MB": 370,
+          "GREATER_THAN_512_MB": 8,
+          "LESS_THAN_1024_B": 113621
+        },
+        "objectsVersionsHistogram": {
+          "BETWEEN_1000_AND_10000": 0,
+          "BETWEEN_100_AND_1000": 0,
+          "BETWEEN_10_AND_100": 0,
+          "BETWEEN_2_AND_10": 0,
+          "GREATER_THAN_10000": 0,
+          "SINGLE_VERSION": 0,
+          "UNVERSIONED": 294793
+        },
+        "details": {
+          "versioning": false,
+          "versioningSuspended": false,
+          "locking": false,
+          "replication": false,
+          "tags": null,
+          "quota": {
+            "quota": 644245094400,
+            "size": 0,
+            "rate": 0,
+            "requests": 0,
+            "quotatype": "hard"
+          }
+        },
+        "prefixUsage": {
+          ".cache": 0,
+          ".cache/": 0,
+          ".venvs": 5702372844,
+          ".venvs/": 0,
+          "bin": 66144008,
+          "bin/": 0,
+          "data/": 0,
+          "outputs": 212585024810,
+          "outputs/": 0,
+          "python-envs": 163568796,
+          "python-envs/": 0,
+          "scratch": 59134966,
+          "scratch/": 0,
+          "sirui-quant-research": 190880428,
+          "sirui-quant-research-a4f9d35": 32379764,
+          "sirui-quant-research-a4f9d35/": 0,
+          "sirui-quant-research-zero-pair": 29054485,
+          "sirui-quant-research-zero-pair/": 0,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085,
+          "sirui-quant-research.git-s3fs-backup-20260716-152902/": 0,
+          "sirui-quant-research/": 0,
+          "tmp/": 0
+        },
+        "created": "2026-07-13T07:29:58.833312257Z",
+        "access": {
+          "read": true,
+          "write": true
+        }
+      },
+      "baseline_bytes": 351376637392,
+      "task_bytes": 9603833820,
+      "task_bytes_are_upper_bound": true,
+      "output_budget_bytes": 16000000000,
+      "other_pending_bytes": 200067108864,
+      "failure_reserve_bytes": 64000000000,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400,
+      "passed": true
+    },
+    "memory": {
+      "completed_dates": 18,
+      "first": {
+        "date": "2026-07-22",
+        "at": "2026-11-02T14:23:58.042349+08:00",
+        "pid": 53944,
+        "rss_bytes": 782745600,
+        "arrow_live_bytes": 0,
+        "cgroup_current_bytes": 763543552,
+        "cgroup_stat": {
+          "anon": 694673408,
+          "file": 47026176,
+          "shmem": 69632,
+          "kernel": 3792896,
+          "slab": 1679480
+        }
+      },
+      "last": {
+        "date": "2026-08-14",
+        "at": "2026-11-02T14:50:33.424864+08:00",
+        "pid": 53944,
+        "rss_bytes": 881766400,
+        "arrow_live_bytes": 0,
+        "cgroup_current_bytes": 837206016,
+        "cgroup_stat": {
+          "anon": 793628672,
+          "file": 28438528,
+          "shmem": 69632,
+          "kernel": 4804608,
+          "slab": 2479216
+        }
+      },
+      "min_day_end_bytes": 746237952,
+      "max_day_end_bytes": 840101888,
+      "arrow_live_bytes": [
+        0
+      ]
+    },
+    "source_reuse": {
+      "batches": 190,
+      "dates": 16,
+      "last_date": "2026-08-17",
+      "reused_stock_days": 45971,
+      "network_stock_days_in_reuse": 0
+    },
+    "requests": {
+      "count": 462,
+      "methods": {
+        "is_suspended": 32,
+        "get_price": 430
+      },
+      "statuses": {
+        "complete": 462
+      },
+      "quota_bytes_delta": 178522189,
+      "last_quota": {
+        "bytes_used": 1096527049,
+        "bytes_limit": 10737418240.0
+      }
+    }
+  },
+  "first_resumed_day": {
+    "active_rqdata_connections": [
+      {
+        "pid": 53944,
+        "full_history_script": true,
+        "established_tcp": 1
+      }
+    ],
+    "checks": [
+      {
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2892,
+        "rows": 693840,
+        "parts": 12,
+        "part_statuses": {
+          "cached": 12
+        }
+      },
+      {
+        "market": "XSHG",
+        "passed": true,
+        "expected_codes": 2309,
+        "rows": 553680,
+        "parts": 10,
+        "part_statuses": {
+          "fetched": 10
+        }
+      }
+    ],
+    "current_revision_requests": {
+      "count": 72,
+      "methods": {
+        "is_suspended": 6,
+        "get_price": 66
+      },
+      "quota_bytes_delta": 51683200,
+      "last_quota": {
+        "bytes_used": 960478280,
+        "bytes_limit": 10737418240.0,
+        "remaining_days": 369,
+        "license_type": "TRIAL"
+      }
+    }
+  },
+  "monitor": {
+    "at": "2026-11-02T14:52:33.097289+08:00",
+    "segment": "11",
+    "processes": [
+      {
+        "pid": 53929,
+        "nice": 0,
+        "rss": 24907776,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 4.2299999999999995,
+        "scope": "/user.slice/user-1005.slice/session-295685.scope",
+        "scope_bytes": 251109376,
+        "scope_peak_bytes": 881790976,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 51163136,
+          "file": 193785856,
+          "shmem": 54247424,
+          "kernel": 4927488
+        },
+        "connections": []
+      },
+      {
+        "pid": 53938,
+        "nice": 0,
+        "rss": 18513920,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_NONE: 0>, value=0)",
+        "cpu_seconds": 0.03,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 915206144,
+        "scope_peak_bytes": 1473855488,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 873648128,
+          "file": 28483584,
+          "shmem": 69632,
+          "kernel": 4935680
+        },
+        "connections": []
+      },
+      {
+        "pid": 53944,
+        "nice": 19,
+        "rss": 961789952,
+        "io_priority": "pionice(ioclass=<IOPriority.IOPRIO_CLASS_IDLE: 3>, value=7)",
+        "cpu_seconds": 178.83999999999997,
+        "scope": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-rq1m-full-download-r11-49d67cd2.scope",
+        "scope_bytes": 915206144,
+        "scope_peak_bytes": 1473855488,
+        "memory_events": {
+          "low": "0",
+          "high": "0",
+          "max": "0",
+          "oom": "0",
+          "oom_kill": "0",
+          "oom_group_kill": "0",
+          "sock_throttled": "0"
+        },
+        "memory": {
+          "anon": 873648128,
+          "file": 28483584,
+          "shmem": 69632,
+          "kernel": 4935680
+        },
+        "connections": [
+          [
+            "212.64.120.155",
+            16011,
+            "ESTABLISHED"
+          ]
+        ],
+        "open_data_files": []
+      }
+    ],
+    "wait": {
+      "status": "running",
+      "phase": "download",
+      "stage": "history_verified",
+      "at": "2026-11-02T14:23:09.518426+08:00",
+      "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+      "pid": 53944,
+      "verified_dates": 683,
+      "total_dates": 683,
+      "last_date": "2026-10-30",
+      "accepted_dates": 617,
+      "pending_dates": 66
+    },
+    "capacity": {
+      "task_bytes": 9622961229,
+      "projected_peak_bytes": 631443746256,
+      "quota_bytes": 644245094400
+    },
+    "events": [
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T14:50:33.424864+08:00",
+        "date": "2026-08-14",
+        "rss_bytes": 881766400,
+        "cgroup_current_bytes": 837206016,
+        "cgroup_stat": {
+          "anon": 793628672,
+          "file": 28438528,
+          "shmem": 69632,
+          "kernel": 4804608,
+          "slab": 2479216
+        }
+      },
+      {
+        "event": "stock_day",
+        "bytes": 9847276,
+        "at": "2026-11-02T14:51:14.232384+08:00",
+        "date": "2026-08-17",
+        "market": "XSHE",
+        "passed": true,
+        "expected_codes": 2896,
+        "rows": 694320
+      },
+      {
+        "event": "stock_day",
+        "bytes": 8231557,
+        "at": "2026-11-02T14:52:06.601044+08:00",
+        "date": "2026-08-17",
+        "market": "XSHG",
+        "passed": true,
+        "expected_codes": 2312,
+        "rows": 554400
+      },
+      {
+        "event": "market_day",
+        "at": "2026-11-02T14:52:11.085329+08:00",
+        "date": "2026-08-17",
+        "passed": true
+      },
+      {
+        "event": "day_memory",
+        "at": "2026-11-02T14:52:11.659547+08:00",
+        "date": "2026-08-17",
+        "rss_bytes": 859869184,
+        "cgroup_current_bytes": 808660992,
+        "cgroup_stat": {
+          "anon": 771727360,
+          "file": 28475392,
+          "shmem": 69632,
+          "kernel": 4780032,
+          "slab": 2496200
+        }
+      }
+    ],
+    "log_tail": [],
+    "stopped_markets": [],
+    "sse_progress": {
+      "accepted_count": 182,
+      "last_date": "2026-03-12",
+      "updated_epoch": 1793602274.4352806
+    },
+    "sse_cpu_stat": {
+      "usage_usec": "542600164767",
+      "user_usec": "525152737300",
+      "system_usec": "17447427467",
+      "nice_usec": "0",
+      "core_sched.force_idle_usec": "0",
+      "nr_periods": "493822",
+      "nr_throttled": "2",
+      "throttled_usec": "1405",
+      "nr_bursts": "0",
+      "burst_usec": "0"
+    },
+    "sse_average_cores": 10.165163710580494
+  },
+  "sse_comparison": [
+    {
+      "phase": "before_price_fetch",
+      "start": "2026-11-02T14:06:39.945143+08:00",
+      "end": "2026-11-02T14:23:13.767147+08:00",
+      "sse_completed_dates": 3,
+      "sse_average_cores": 11.158876385675196,
+      "seconds_per_accepted_date": 331.27400133333333
+    },
+    {
+      "phase": "during_price_fetch",
+      "start": "2026-11-02T14:23:13.767147+08:00",
+      "end": "2026-11-02T14:52:33.097289+08:00",
+      "sse_completed_dates": 5,
+      "sse_average_cores": 11.118366969921443,
+      "seconds_per_accepted_date": 351.8660284
+    }
+  ],
+  "cleanup": {
+    "at": "2026-11-02T14:42:02.7942612+08:00",
+    "inventory_sha256": "d222f4fb214541cd68260584a352eda92b90bc2d2f8a8b0101f0f834bdede890",
+    "deleted_directories": 16,
+    "deleted_file_count": 1891,
+    "deleted_logical_bytes": 70273427,
+    "remaining": [],
+    "retained": "测试日志、代码基线、监控与运行收据；当前会话仍使用的操作脚本"
+  }
+}
