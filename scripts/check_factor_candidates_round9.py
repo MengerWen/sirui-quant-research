@@ -72,7 +72,7 @@ def run(args):
     original=source_manifest(args.source)
     signed=json.loads((base.REPO/'research/factor-candidates/reviews/2026-11-02-batch1c-ruleset06-acceptance.json').read_text())
     bpath=args.ruleset/'values/manifest.json'
-    expected=next(r['sha256'] for r in signed['native_manifest_readback'] if r['path']==str(bpath))
+    expected=next(r['sha256'] for r in signed['acceptance']['native_manifest_readback'] if r['path']==str(bpath))
     bands=checked_manifest(bpath,expected);parts=[]
     for a,b in zip(original['files'],bands['files']):
         f=read_part(a,original['records'])[['date','code','market',ST]]
