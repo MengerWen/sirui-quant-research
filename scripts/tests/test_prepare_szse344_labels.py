@@ -56,3 +56,17 @@ def test_s9_compares_only_both_valid_and_retains_exact_cause():
     rows,differences=labels.compare_atlas(formal,atlas)
     assert rows[0]['different']==1 and differences[0]['cause']=='exit_price'
     assert differences[0]['code']=='000001'
+
+
+def test_prior_coverage_unknown_count_requires_signed_prior_and_complete_actual_day(monkeypatch):
+    coverage=pd.DataFrame(dict(rq_code=['000001.XSHE'],run_id=['prior'],
+        path=['old.parquet'],rows=[np.nan],status=['prior']))
+    bars=pd.DataFrame(dict(rq_code=['000001.XSHE']*240,close=[10.]*240))
+    def source(name):
+        return SimpleNamespace(root=Path(name),frame=lambda relative:coverage if relative.startswith('coverage/') else bars,
+            record=lambda relative:dict(path=relative,sha256='sealed-prior'))
+    monkeypatch.setattr(labels.sources,'source',source)
+    actual,origins=labels.minute_day('2024-01-02',['000001'])
+    assert len(actual)==240 and origins[0]['actual_selected_rows']==240
+    bars.drop(bars.index[-1],inplace=True)
+    with pytest.raises(labels.ContractError,match='完整日'):labels.minute_day('2024-01-02',['000001'])

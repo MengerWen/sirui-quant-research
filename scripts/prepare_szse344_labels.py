@@ -74,9 +74,17 @@ def minute_day(day,codes):
         keys=bars['code'] if 'code' in bars else bars['rq_code'].str[:6]
         bars=bars.loc[keys.isin(group.code)].copy()
         counts=keys.loc[keys.isin(group.code)].value_counts().reindex(group.code,fill_value=0)
-        if not np.array_equal(counts.to_numpy(),group['rows'].to_numpy()):
+        unknown=group['rows'].isna().to_numpy()
+        if unknown.any() and (provider.root.name!=sources.source('prior').root.name
+                or not group.loc[group['rows'].isna(),'status'].eq('prior').all()
+                or not counts.iloc[np.flatnonzero(unknown)].isin([0,240]).all()):
+            raise ContractError('旧分钟来源的实际行数未通过完整日核对')
+        if not np.array_equal(counts.to_numpy()[~unknown],group['rows'].to_numpy()[~unknown]):
             raise ContractError('分钟coverage行数与实际来源不同')
-        frames.append(bars);origins.append(provider.record(relative))
+        origin=provider.record(relative)
+        if unknown.any():origin={**origin,'actual_selected_rows':int(counts.sum()),
+            'actual_code_counts_sha256':sources.logical_hash({str(c):int(n) for c,n in counts.items()})}
+        frames.append(bars);origins.append(origin)
     if not frames:raise ContractError('本日分钟线为空')
     return pd.concat(frames,ignore_index=True),origins
 
