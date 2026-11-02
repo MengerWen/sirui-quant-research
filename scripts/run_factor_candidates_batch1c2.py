@@ -133,13 +133,35 @@ def audit(market,selection,daily,info,days,full):
     return dict(samples=picked,coverage=coverage,comparisons=comparisons,selection_boundary=boundary,future_information=future)
 
 
+def check_lag_coverage(selection,daily,information,days):
+    lookup=daily.set_index(['rq_code','date']);first=daily.date.min();positions={d:i for i,d in enumerate(days)}
+    expected=[]
+    for row in selection.itertuples():
+        for lag in (1,2,3):
+            i=positions[row.date]-lag
+            previous=days[i] if i>=0 else None
+            for code in (row.near,row.far):
+                if previous is None or previous<first or previous<information[code]['listed_date']:
+                    expected.append(dict(date=row.date,symbol=row.symbol,contract=code,lag=lag,input_date=previous,
+                        reason='签收数据起点之前' if previous is None or previous<first else '该实际合约尚未挂牌'))
+                    continue
+                if (code,previous) not in lookup.index:raise ValueError('active contract lag row missing: '+str((row.date,code,previous)))
+                source=lookup.loc[(code,previous)]
+                if not np.isfinite(source.open_interest) or source.open_interest<0 or not np.isfinite(source.volume) or source.volume<0:
+                    raise ValueError('active contract lag field missing: '+str((row.date,code,previous)))
+                if source.volume>0 and (not np.isfinite(source.close) or source.close<=0):
+                    raise ValueError('traded contract close invalid: '+str((row.date,code,previous)))
+    return expected
+
+
 def run(args):
     wall=time.perf_counter();cpu=time.process_time();start=datetime.now(BEIJING).isoformat();pa.set_cpu_count(1);pa.set_io_thread_count(1)
     old=source_manifest(args.pool);days=old['calendar'];daily,info,source=read_source(args.futures)
     pre=load_preregister_document(PRE);records=[r for r in pre['records'] if r['batch']=='1c-2']
     if set(r['variant_id'] for r in records)!=set(COLUMNS):raise ValueError('13-column frozen inventory differs')
     full=expiry_days(days,info);calc_start=time.perf_counter();market,selection=features(daily,info,days,full)
-    calc_wall=time.perf_counter()-calc_start;manual=audit(market,selection,daily,info,days,full)
+    calc_wall=time.perf_counter()-calc_start;expected_lag_gaps=check_lag_coverage(selection,daily,info,days)
+    manual=audit(market,selection,daily,info,days,full)
     broadcast=[]
     for row in old['files']:
         pool=read_part(row,old['records'])[['date','code','market']]
@@ -157,7 +179,7 @@ def run(args):
             both=market.loc[market.date.ge('2024-01-02'),[a,b]].dropna();correlation=both[a].corr(both[b])
             if abs(correlation)>.95:high.append(dict(family=family,left=a,right=b,correlation=float(correlation),rows=len(both)))
     formal=market.loc[market.date.ge('2024-01-02')]
-    if formal[EXPIRY].isna().any() or formal[[*OI['IC'],*OI['IM'],CURVE['IC'][0],CURVE['IC'][1],CURVE['IM'][0],CURVE['IM'][1]]].isna().any().any():raise ValueError('unexpected formal daily input missing')
+    if formal[EXPIRY].isna().any():raise ValueError('unexpected formal expiry missing')
     for s in ('IC','IM'):
         expected=market[CURVE[s][0]].shift(1).rolling(60,min_periods=1).count().lt(40)
         if not market[CURVE[s][2]].isna().equals(market[CURVE[s][0]].isna()|expected):raise ValueError('unexpected standardized missingness')
@@ -172,7 +194,7 @@ def run(args):
         missing_contract='pre-2023-12-01 warmup has no signed futures data; null; initial lags and 60/40 history requirements propagate null')
     durable_json(root/'manifest.json',manifest);readback=native_readback(args.root,files+[dict(path=str(root/'manifest.json'),sha256=_sha256_file(root/'manifest.json'))])
     receipt=dict(status='verified',account='wangly',revision=args.revision,start=start,end=datetime.now(BEIJING).isoformat(),manifest=manifest,
-        manual=manual,broadcast=broadcast,distributions=descriptions,high_correlation=high,
+        manual=manual,broadcast=broadcast,distributions=descriptions,high_correlation=high,expected_lag_gaps=expected_lag_gaps,
         aggregate_missing={c:dict(all=int(market[c].isna().sum()),formal=int(formal[c].isna().sum()),formal_rate=float(formal[c].isna().mean())) for c in COLUMNS},
         native_readback=readback,workers=1,native_threads=1,compute_wall_seconds=calc_wall,cpu_seconds=time.process_time()-cpu,wall_seconds=time.perf_counter()-wall)
     durable_json(args.root/'acceptance.json',receipt)

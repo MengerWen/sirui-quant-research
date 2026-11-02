@@ -45,3 +45,18 @@ def test_no_trade_and_zero_oi_propagate_missing_without_using_today():
     empty,_=features(bad,info,days,full)
     assert pd.isna(empty.loc[25,OI['IC'][0]])
     with pytest.raises(ValueError,match='duplicate'):features(pd.concat([daily,daily.iloc[:1]]),info,days,full)
+
+
+def test_newly_listed_next_expiry_has_no_history_before_listing():
+    daily,info,days,full=fixture()
+    for s in ('IC','IM'):
+        info[s+'2']['listed_date']=days[41]
+        daily=daily.loc[~(daily.rq_code.eq(s+'2')&daily.date.lt(days[41]))]
+    actual,selection=features(daily,info,days,full)
+    assert actual.loc[41,OI['IC']+CURVE['IC'][:2]].isna().all()
+    assert np.isfinite(actual.loc[42,CURVE['IC'][0]])
+    assert np.isfinite(actual.loc[44,OI['IC'][2]])
+    gaps=runner.check_lag_coverage(selection,daily,info,days)
+    assert any(r['date']==days[41] and r['contract']=='IC2' and r['reason']=='该实际合约尚未挂牌' for r in gaps)
+    with pytest.raises(ValueError,match='lag row missing'):
+        runner.check_lag_coverage(selection,daily.loc[~(daily.rq_code.eq('IC1')&daily.date.eq(days[50]))],info,days)
