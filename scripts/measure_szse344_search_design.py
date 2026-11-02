@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 import time
 
 import _bootstrap
@@ -84,7 +85,7 @@ def cases(contract):
         for name,tree,methods,horizon,folds in plan]
 
 
-def measure(case,output,*,deadline):
+def measure(case,output,*,deadline,max_seconds=1800):
     contract=load_contract();started=time.perf_counter();cpu=time.process_time()
     output.mkdir(parents=True,exist_ok=False)
     data=PreparedInputs(contract,inputs.HOT/'inputs.json',case['horizon'],cache_days=425)
@@ -106,7 +107,7 @@ def measure(case,output,*,deadline):
                 if counters['rounds']%100==0:
                     event=dict(path=index,round=int(counters['rounds']),train_seconds=counters['round'])
                     round_progress.append(event);inputs.emit('measurement_round',case=case['id'],**event)
-                if time.perf_counter()>=deadline or time.perf_counter()-started>=1800:raise TimeLimit('B5时间上限')
+                if time.perf_counter()>=deadline or time.perf_counter()-started>=max_seconds:raise TimeLimit('B5时间上限')
         path=NativePath(*args,**kwargs,observer=observe)
         evidence=[];advance=path.advance
         def measured(iteration):
@@ -119,7 +120,7 @@ def measure(case,output,*,deadline):
     cache=create_dataset_cache(inputs.HOT/'inputs.json',inputs.HOT/'b5-bins',16,
         input_identity=data.document['input_hash'],temporary_root=inputs.HOT)
     record=dict(purpose=PURPOSE,case=case,input_hash=data.document['input_hash'],contract_hash=contract.contract_hash(),
-        model_threads=1,workers=16,bin_threads=16,approved_search=False,
+        model_threads=1,workers=16,bin_threads=16,approved_search=False,max_seconds=max_seconds,
         folds=[dict(id=f.fold_id,train_start=str(f.train_dates[0]),train_end=str(f.train_dates[-1]),
             validation_start=str(f.validation_dates[0]),validation_end=str(f.validation_dates[-1])) for f in folds])
     result=None
@@ -160,12 +161,37 @@ def measure(case,output,*,deadline):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--revision',required=True)
-    parser.add_argument('--case',required=True);parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
+    group=parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--case');group.add_argument('--suite',action='store_true')
+    parser.add_argument('--max-seconds',type=int,default=1800)
+    parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
     if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=9:raise ContractError('只能在wangly受限运行实测')
+    if not 60<=args.max_seconds<=1800:raise ContractError('单项测量必须在60至1800秒内')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=inputs.REPO,text=True).strip()!=args.revision:
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
-    contract=load_contract();case=next((r for r in cases(contract) if r['id']==args.case),None)
+    contract=load_contract()
+    if args.suite:
+        plan=cases(contract);completed=[]
+        inputs.emit('measurement_suite',cases=plan,first_four_limit_seconds=600,other_limit_seconds=300)
+        for i,row in enumerate(plan):
+            remaining=remaining_budget(inputs.CONTROL/'b5-budget.json',now=time.monotonic(),
+                boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+            if remaining<120:
+                inputs.emit('measurement_budget_exhausted',remaining=remaining,unmeasured=[r['id'] for r in plan[i:]])
+                break
+            maximum=min(600 if i<4 else 300,int(remaining-60))
+            subprocess.run([sys.executable,str(Path(__file__).resolve()),'--revision',args.revision,
+                '--case',row['id'],'--attempt',str(args.attempt),'--max-seconds',str(maximum)],check=True)
+            measured=inputs.HOT/'b5'/(row['id']+f'-r{args.attempt:02}')/'measurement.json'
+            value=json.loads(measured.read_text())
+            completed.append(dict(case=row['id'],status=value['status'],wall_seconds=value['wall_seconds'],
+                measurement=str(measured),sha256=sha256(measured)))
+        immutable_json(inputs.CONTROL/f'b5-suite-r{args.attempt:02}.json',dict(purpose=PURPOSE,
+            execution_revision=args.revision,cases=completed,planned_count=len(plan),approved=False))
+        inputs.emit('measurement_suite_complete',completed=len(completed),planned=len(plan))
+        return
+    case=next((r for r in cases(contract) if r['id']==args.case),None)
     if case is None:raise ContractError('未知预先指定测量项')
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
         inputs.capacity()
@@ -173,7 +199,8 @@ def main():
         if kept+6*1024**3>16*1024**3:raise ContractError('热暂存没有预留分箱与模型发布峰值')
         remaining=remaining_budget(inputs.CONTROL/'b5-budget.json',now=time.monotonic(),
             boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
-        result=measure(case,inputs.HOT/'b5'/(args.case+f'-r{args.attempt:02}'),deadline=time.perf_counter()+remaining-30)
+        result=measure(case,inputs.HOT/'b5'/(args.case+f'-r{args.attempt:02}'),
+            deadline=time.perf_counter()+remaining-30,max_seconds=args.max_seconds)
         inputs.emit('measurement_complete',case=case['id'],status=result['status'],wall=result['wall_seconds'],cpu=result['cpu_seconds'])
 
 
