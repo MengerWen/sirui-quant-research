@@ -1,4 +1,5 @@
 import sys
+import json
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
@@ -31,3 +32,13 @@ def test_segment_scatter_and_distribution_use_same_rows(tmp_path):
     np.testing.assert_allclose(result['details']['ols']['beta'], 10.)
     np.testing.assert_allclose(result['details']['distribution']['mean'], .2)
     assert result['details']['scatter']['full']['included'] == 3
+
+
+def test_daily_correlation_export_keeps_missing_pairs(tmp_path):
+    correlations=np.array([[[1.,.2],[.2,np.nan]],[[1.,.6],[.6,np.nan]]])
+    path=tmp_path/'overlap.json'
+    atlas.write(path,{'segments':{'full':atlas.mean_daily_correlation(correlations)}})
+    result=json.loads(path.read_text())['segments']['full']
+    assert result['valid_days']==[[2,2],[2,0]]
+    assert result['mean'][1][1] is None
+    np.testing.assert_allclose(result['mean'][0],[1.,.4])

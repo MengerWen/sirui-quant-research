@@ -46,6 +46,13 @@ def period_list(dates):
     return result
 
 
+def mean_daily_correlation(correlations):
+    count=np.isfinite(correlations).sum(axis=0)
+    mean=np.divide(np.nansum(correlations,axis=0),count,
+        out=np.full(count.shape,np.nan),where=count>0)
+    return dict(mean=mean.tolist(),valid_days=count.tolist())
+
+
 def matrix_day(i):
     day = STATE['dates'][i]
     collection, scratch = STATE['collection'], STATE['scratch']
@@ -241,10 +248,7 @@ def main():
     overlap = dict(columns=collection.columns, method='daily_equal_pairwise_complete_Pearson_min30', segments={})
     for segment in ('full', 'base', 'increment'):
         selected = np.array([segment == 'full' or (d <= '2026-06-30' if segment == 'base' else d >= '2026-07-01') for d in dates])
-        current = correlations[selected]
-        count = np.isfinite(current).sum(axis=0)
-        mean = np.divide(np.nansum(current, axis=0), count, out=np.full((344,344), np.nan), where=count>0)
-        overlap['segments'][segment] = dict(mean=mean, valid_days=count)
+        overlap['segments'][segment] = mean_daily_correlation(correlations[selected])
     write(a.output / 'factor-overlap.json', overlap)
     del correlations
     datasets = []
