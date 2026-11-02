@@ -1,0 +1,89 @@
+[
+  {
+    "name": "incremental-final-r01",
+    "exit_code": 0,
+    "timed_out": false,
+    "wall_seconds": 19.92239569999947,
+    "result": "72 passed in 18.15s",
+    "log_sha256": "55e8dae62e29b6bbb8e42adcbd15a34da9cd1e02cc9499539724786a25249ffa",
+    "receipt_sha256": "67bc413cf1eaffba60241e76d24acd5601f08e09221d53426a54183e9ea9822c",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "因子/algobench/tests/test_sse_factor_production.py",
+      "因子/algobench/tests/test_sse_incremental_inputs.py",
+      "scripts/tests/test_sse_public340_factor_production.py",
+      "scripts/tests/test_prepare_corrected344_incremental_inputs.py",
+      "scripts/tests/test_prepare_sse_incremental_inputs.py",
+      "--basetemp",
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\pytest-final-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "console_isolated": true
+  },
+  {
+    "name": "input-binding-final-r01",
+    "exit_code": 0,
+    "timed_out": false,
+    "wall_seconds": 13.77147419999892,
+    "result": "33 passed in 12.23s",
+    "log_sha256": "1d7ec2cf5213e4a3b387a49101b5bfc29597897b603b2b77f2e7219c72c5bd98",
+    "receipt_sha256": "bc9f2c630a96c98183fd6ac4a50db16d308c1dc25b03739e86e303f7c8be77cb",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_prepare_sse_incremental_inputs.py",
+      "scripts/tests/test_sse_public340_factor_production.py",
+      "--basetemp",
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\pytest-binding-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "console_isolated": true
+  },
+  {
+    "name": "bank-verifier-r02",
+    "exit_code": 0,
+    "timed_out": false,
+    "wall_seconds": 22.790243200000987,
+    "result": "15 passed in 21.17s",
+    "log_sha256": "824d433212bf43679569754a945f3ca3cfd7d3c3323d3bcd71361addaab0c25a",
+    "receipt_sha256": "d2c76982426bdbd045c5ce4284699e2cc5893ab802fd75bc46723c0161b529c6",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_verify_sse_factor_bank.py",
+      "scripts/tests/test_verify_sse_factor_campaign.py",
+      "因子/algobench/tests/test_factor_bank_collection.py",
+      "--basetemp",
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\pytest-bank-r02",
+      "-q",
+      "--tb=short"
+    ],
+    "console_isolated": true
+  },
+  {
+    "name": "completion-calendar-r01",
+    "exit_code": 0,
+    "timed_out": false,
+    "wall_seconds": 6.500050100003136,
+    "result": "1 passed in 5.08s",
+    "log_sha256": "aebfc1e99bd888dca399184754cfcf604bc2eaa00141a18bac29aee0c8c0547a",
+    "receipt_sha256": "8ae08b72d5ad4387b8a200b3b6ddd25aa0aef68e13a09f433f908fae730978f7",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_sse_public340_factor_production.py::test_run_signs_each_day_before_recycling_its_bounded_pool",
+      "--basetemp",
+      "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a\\pytest-complete-r01",
+      "-q",
+      "--tb=short"
+    ],
+    "console_isolated": true
+  }
+]

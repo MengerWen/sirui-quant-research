@@ -1,0 +1,19 @@
+{
+  "task": "sse683-production-01a19b6a",
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\sse683-production-01a19b6a",
+  "plan_sha256": "31dd41483d6e31750d2490913975c74e41fcad0578ea3dda5ed8cf04de857664",
+  "removed_files": 1156,
+  "removed_directories": 811,
+  "released_logical_bytes": 42932084,
+  "failures": [],
+  "all_targets_absent": true,
+  "physical_allocation_change": "not_measured",
+  "retained_purpose": "Test logs and run receipts, source identities and release manifest; synthetic data reproducible from Git",
+  "retained_files_before_receipt": 19,
+  "retained_bytes_before_receipt": 469903.0,
+  "review_date": "2026-11-09",
+  "source_commits": [
+    "184b313b9c01e3b1010a736f77f637f0a59355a3",
+    "8486ab522cbefc1806a4eb8d0c277d54d9c01bc7"
+  ]
+}
