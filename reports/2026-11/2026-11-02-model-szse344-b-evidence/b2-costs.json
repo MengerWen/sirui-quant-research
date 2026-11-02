@@ -26,7 +26,14 @@
         "prediction": 0.015000483021140099,
         "round": 7.702375736087561,
         "write": 0.020516153424978256
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 12.626845468996,
+      "effective_cores": 8.905287520460863,
+      "stopped_iteration": 610,
+      "model_trees": 610,
+      "terminal": false
     },
     {
       "id": "tree1-fold7",
@@ -51,7 +58,14 @@
         "prediction": 0.011104606091976166,
         "round": 164.3486985862255,
         "write": 0.28810109198093414
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 37.35197695141489,
+      "effective_cores": 15.30175415837608,
+      "stopped_iteration": 4400,
+      "model_trees": 4400,
+      "terminal": false
     },
     {
       "id": "tree2-fold14",
@@ -76,7 +90,14 @@
         "prediction": 0.015080559998750687,
         "round": 39.19328968040645,
         "write": 0.010730477049946785
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 24.19338869160892,
+      "effective_cores": 9.165232993533767,
+      "stopped_iteration": 1620,
+      "model_trees": 1620,
+      "terminal": false
     },
     {
       "id": "tree3-fold0",
@@ -101,7 +122,14 @@
         "prediction": 0.023069556802511215,
         "round": 268.0685585755855,
         "write": 0.0711068119853735
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 82.99336178810697,
+      "effective_cores": 15.37048402773136,
+      "stopped_iteration": 3230,
+      "model_trees": 3230,
+      "terminal": false
     },
     {
       "id": "tree4-fold7",
@@ -127,7 +155,14 @@
         "prediction": 0.021313631907105446,
         "round": 1014.56792383641,
         "write": 0.09877324476838112
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 123.7277955898061,
+      "effective_cores": 15.243907137020196,
+      "stopped_iteration": 8200,
+      "model_trees": 8200,
+      "terminal": false
     },
     {
       "id": "tree5-fold14",
@@ -153,7 +188,14 @@
         "prediction": 0.00888090580701828,
         "round": 159.90460922196507,
         "write": 0.029611418023705482
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 216.08730975941225,
+      "effective_cores": 13.438411470286539,
+      "stopped_iteration": 740,
+      "model_trees": 740,
+      "terminal": false
     },
     {
       "id": "rolling120-last",
@@ -179,7 +221,14 @@
         "prediction": 0.004971466958522797,
         "round": 3.9611446131020784,
         "write": 0.008153269067406654
-      }
+      },
+      "admitted_train_days": 120,
+      "admitted_train_rows": 342526,
+      "mean_train_round_ms": 13.659119355524409,
+      "effective_cores": 6.820342924827252,
+      "stopped_iteration": 290,
+      "model_trees": 290,
+      "terminal": false
     },
     {
       "id": "tree0-fold14",
@@ -205,7 +254,14 @@
         "prediction": 0.008074598386883736,
         "round": 24.909299848601222,
         "write": 0.020470846444368362
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 48.841764409022005,
+      "effective_cores": 9.010458990686933,
+      "stopped_iteration": 510,
+      "model_trees": 510,
+      "terminal": false
     },
     {
       "id": "tree0-fold7",
@@ -231,7 +287,14 @@
         "prediction": 0.005668921396136284,
         "round": 64.03640541248024,
         "write": 0.006569107994437218
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 173.0713659796763,
+      "effective_cores": 12.593499744620415,
+      "stopped_iteration": 370,
+      "model_trees": 370,
+      "terminal": false
     },
     {
       "id": "tree1-fold0",
@@ -257,7 +320,14 @@
         "prediction": 0.02150324545800686,
         "round": 798.9376525711268,
         "write": 0.6183628756552935
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 97.43142104525937,
+      "effective_cores": 15.495322100024742,
+      "stopped_iteration": 8200,
+      "model_trees": 8200,
+      "terminal": false
     },
     {
       "id": "tree1-fold14",
@@ -283,7 +353,14 @@
         "prediction": 0.009260986000299454,
         "round": 1121.4798245634884,
         "write": 0.3223712407052517
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 320.4228070181395,
+      "effective_cores": 14.991471375876612,
+      "stopped_iteration": 3500,
+      "model_trees": 3500,
+      "terminal": false
     },
     {
       "id": "tree2-fold0",
@@ -309,7 +386,14 @@
         "prediction": 0.01851295679807663,
         "round": 15.359945397824049,
         "write": 0.011417225003242493
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 7.6799726989120245,
+      "effective_cores": 10.664637242889096,
+      "stopped_iteration": 2000,
+      "model_trees": 2000,
+      "terminal": false
     },
     {
       "id": "tree2-fold7",
@@ -335,7 +419,14 @@
         "prediction": 0.014637626707553864,
         "round": 225.79648882709444,
         "write": 0.008791236206889153
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 182.0939426024955,
+      "effective_cores": 15.251487014266841,
+      "stopped_iteration": 1240,
+      "model_trees": 1240,
+      "terminal": false
     },
     {
       "id": "tree3-fold14",
@@ -361,7 +452,14 @@
         "prediction": 0.007159467786550522,
         "round": 329.2841041982174,
         "write": 0.02452891692519188
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 284.84784100191814,
+      "effective_cores": 14.945323118577582,
+      "stopped_iteration": 1156,
+      "model_trees": 1156,
+      "terminal": false
     },
     {
       "id": "tree3-fold7",
@@ -387,7 +485,14 @@
         "prediction": 0.009919518604874611,
         "round": 38.55457645654678,
         "write": 0.04277331568300724
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 17.4455097088447,
+      "effective_cores": 9.731945785633071,
+      "stopped_iteration": 2210,
+      "model_trees": 2210,
+      "terminal": false
     },
     {
       "id": "tree4-fold0",
@@ -413,7 +518,14 @@
         "prediction": 0.018264077603816986,
         "round": 56.429210091009736,
         "write": 0.13188659586012363
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 5.642921009100974,
+      "effective_cores": 13.975361604333097,
+      "stopped_iteration": 10000,
+      "model_trees": 10000,
+      "terminal": false
     },
     {
       "id": "tree4-fold14",
@@ -439,7 +551,14 @@
         "prediction": 0.009718697518110275,
         "round": 82.53761296533048,
         "write": 0.052359599620103836
-      }
+      },
+      "admitted_train_days": 403,
+      "admitted_train_rows": 1143488,
+      "mean_train_round_ms": 19.194793712867554,
+      "effective_cores": 12.022889011655904,
+      "stopped_iteration": 4300,
+      "model_trees": 4300,
+      "terminal": false
     },
     {
       "id": "tree5-fold0",
@@ -465,7 +584,14 @@
         "prediction": 0.010878054425120354,
         "round": 72.61751639284194,
         "write": 0.03667732886970043
-      }
+      },
+      "admitted_train_days": 117,
+      "admitted_train_rows": 331140,
+      "mean_train_round_ms": 71.19364352239405,
+      "effective_cores": 14.694128437926057,
+      "stopped_iteration": 1020,
+      "model_trees": 1020,
+      "terminal": false
     },
     {
       "id": "tree5-fold7",
@@ -491,7 +617,17 @@
         "prediction": 0.009171418845653534,
         "round": 21.501943727955222,
         "write": 0.02579708956182003
-      }
+      },
+      "admitted_train_days": 260,
+      "admitted_train_rows": 735476,
+      "mean_train_round_ms": 20.67494589226464,
+      "effective_cores": 12.660443536954636,
+      "stopped_iteration": 1040,
+      "model_trees": 1040,
+      "terminal": false
     }
-  ]
+  ],
+  "inputs_sha256": "dad979653d16ef8d3c13976dd2637375f9a9f5ed22d4777102a46129b424908b",
+  "inventory_source": "/tmp/wangly-szse344-b-20261102-01a1901d/b2-inventory-r01.json",
+  "summary_sha256": "13d489b6a107cc749e87b0d8dec89c4695ee9ea1606ff160bcbbd8cae14c6b81"
 }
