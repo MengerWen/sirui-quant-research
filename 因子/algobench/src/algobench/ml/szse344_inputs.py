@@ -85,13 +85,30 @@ def prepare_inputs(contract, history_store, incremental_store, minute_shards, re
         store = collection.store_for(day)
         rows.append(dict(date=day, artifacts=artifacts, production_identity=store.identity_hash,
             receipt_sha256=store.receipt_hash(day, 'model328'), minute=minute_shards[day], reference=reference_shards[day]))
-    document = dict(schema='szse344-input-v1', contract_hash=contract.contract_hash(),
-        metadata=metadata, columns=list(columns), dates=list(dates), days=rows,
-        calendar=calendar, calendar_source=calendar_record, factor_dates=factor_dates,
+    return write_input_document(contract, output, columns=columns, dates=dates, rows=rows,
+        calendar=calendar, calendar_record=calendar_record, factor_dates=factor_dates,
         minute_dates=sorted(minute_shards), minute_import=minute_import, test_end=test_end,
         completed_through=completed_through, constituents=constituents)
+
+
+def write_input_document(contract, output, *, columns, dates, rows, calendar, calendar_record,
+                         factor_dates, minute_dates, minute_import, test_end, completed_through, constituents):
+    """统一签收一次完整prepare；逐日恢复入口与原串行入口共用。"""
+    if (not dates or dates[0]!='2024-01-02' or dates[-1]!=test_end
+            or len(columns)!=344 or len(set(columns))!=344 or dates!=sorted(set(dates))
+            or [r['date'] for r in rows]!=dates
+            or dates!=[d for d in calendar if dates[0]<=d<=dates[-1]]
+            or test_end!=common_test_end(factor_dates,minute_dates,calendar,completed_through=completed_through)):
+        raise ContractError('完整prepare的日期、列或截止身份不一致')
+    contract.folds(dates)
+    constituent_subsets(constituents,[d for d in dates if d>='2024-07-01'])
+    document = dict(schema='szse344-input-v1', contract_hash=contract.contract_hash(),
+        metadata={name:'stock' for name in columns}, columns=list(columns), dates=list(dates), days=rows,
+        calendar=calendar, calendar_source=calendar_record, factor_dates=factor_dates,
+        minute_dates=minute_dates, minute_import=minute_import, test_end=test_end,
+        completed_through=completed_through, constituents=constituents)
     document['input_hash'] = logical_hash(document)
-    immutable_json(output / 'inputs.json', document)
+    immutable_json(Path(output) / 'inputs.json', document)
     return document
 
 

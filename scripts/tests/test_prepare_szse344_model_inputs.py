@@ -1,0 +1,53 @@
+"""正式输入来源与日级恢复边界，使用合成载荷。"""
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import prepare_szse344_model_inputs as prepare
+from algobench.ml.szse344_inputs import write_input_document,PreparedInputs
+
+
+def test_feature_receipt_preserves_values_and_rejects_source_or_payload_changes(tmp_path,monkeypatch):
+    for n in ('features','receipts'):(tmp_path/n).mkdir()
+    monkeypatch.setattr(prepare,'HOT',tmp_path)
+    columns=[f'f{i:03}' for i in range(344)]
+    panel=pd.DataFrame({'date':['2024-01-02']*3,'code':['000001','000002','000003'],
+        **{c:np.array([1.,2.,3.]) for c in columns}})
+    origin=['source-receipt']
+    store=SimpleNamespace(identity_hash='production',receipt_hash=lambda *args:origin[0])
+    reads=[]
+    collection=SimpleNamespace(columns=columns,store_for=lambda day:store,
+        read_day=lambda day:reads.append(day) or panel)
+    monkeypatch.setattr(prepare,'_collection',collection)
+    monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),
+        sha256=prepare.sha256(path),bytes=path.stat().st_size,persistent_path='signed/'+relative))
+    first=prepare.feature_day('2024-01-02')
+    assert prepare.feature_day('2024-01-02')==first
+    assert reads==['2024-01-02']
+    expected=prepare.preprocess_features(panel,{c:'stock' for c in columns})
+    pd.testing.assert_frame_equal(pd.read_parquet(first['artifacts']['features']['path']),expected)
+    origin[0]='different-source'
+    with pytest.raises(prepare.ContractError,match='改变'):prepare.feature_day('2024-01-02')
+    origin[0]='source-receipt'
+    Path(first['artifacts']['features']['path']).write_bytes(b'changed')
+    with pytest.raises(prepare.ContractError,match='改变'):prepare.feature_day('2024-01-02')
+
+
+def test_input_document_uses_same_schema_and_binds_complete_day_inventory(tmp_path,monkeypatch):
+    import algobench.ml.szse344_inputs as inputs
+    dates=['2024-01-02','2025-10-09'];columns=[f'f{i:03}' for i in range(344)]
+    contract=SimpleNamespace(contract_hash=lambda:'fixed-contract',folds=lambda dates:None)
+    monkeypatch.setattr(inputs,'constituent_subsets',lambda *args:{})
+    kwargs=dict(columns=columns,dates=dates,rows=[dict(date=d,artifacts={}) for d in dates],
+        calendar=dates,calendar_record={'sha256':'calendar'},factor_dates=dates,minute_dates=dates,
+        minute_import={'roots':['sealed']},test_end=dates[-1],completed_through=dates[-1],constituents={})
+    document=write_input_document(contract,tmp_path,**kwargs)
+    assert PreparedInputs(contract,tmp_path/'inputs.json','m10').document==document
+    with pytest.raises(prepare.ContractError,match='日期'):
+        write_input_document(contract,tmp_path/'incomplete',**{**kwargs,'rows':kwargs['rows'][:1]})

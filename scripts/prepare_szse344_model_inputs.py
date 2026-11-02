@@ -1,0 +1,243 @@
+"""读取已封存来源，准备B4日级输入和旧预测复现；不连接米筐。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from algobench.artifact_io import ObjectPublication
+from algobench.ml.contracts import ContractError, logical_hash
+from algobench.ml.szse344_contract import immutable_json, load_contract
+from algobench.ml.szse344_data import preprocess_features
+from algobench.ml.szse344_runtime import sha256
+from algobench.signal_horizon import build_exit_prices, evaluate_day, summarize_daily
+from algobench.signal_horizon_study import read_signal
+from build_factor_result_collection import load_collection
+from cleanup_s3_retired_trials import client
+from result_transfer_contract import _validate_relative_path
+from _system_storage_policy import SYSTEM_FREE_RESERVE_BYTES
+
+REPO=Path(__file__).resolve().parents[1]
+HOT=Path('/tmp/wangly-szse344-b45-20261103-01a1901d')
+CONTROL=Path('/home/wangly/.local/state/sirui/szse344-b45-20261103-01a1901d')
+PARENT=Path('/home/wangly/hdd-store/outputs/sirui/model-szse344-b/20261102-01a1901d')
+OUTPUT=PARENT/'b45-20261103'
+IMPORTS=Path('/home/wangly/hdd-store/outputs/sirui/imported/wenjie')
+COLLECTION=Path('/home/wangly/hdd-store/outputs/sirui/published/szse-model328-factor-bank/szse-incremental-completion-20261101/result-collection-final.json')
+COLLECTION_SHA='3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6'
+SOURCE_SPECS={
+    'full':('rqdata-1m/rq1m-full-20261031-r01','1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f'),
+    'prior':('rqdata-1m/rq1m-szse-signal-20261029-r01','51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2'),
+    'components':('rqdata-index-components/rq-components-202312-202610-r01','c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2'),
+    'futures':('rqdata-futures-contracts/rq-futures-contracts-20261102-r01','121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee'),
+    'prediction':('model-szse344-b45/szse344-old-predictions-20261103-r01','bc395f329b0b54ecaafd0eae92aaa80bbafd0bee6978d7c873029c9e18969650'),
+}
+_collection=None
+_sources={}
+
+
+def emit(event,**values):
+    print(json.dumps(dict(event=event,utc=datetime.now(timezone.utc).isoformat(),**values),ensure_ascii=False),flush=True)
+
+
+def read_frame(record,*,columns=None):
+    """逐个完整签收后解码，日间不保留原始分钟副本。"""
+    path=Path(record['path'])
+    with TemporaryDirectory(prefix='source-',dir=HOT/'reads') as temporary:
+        local=Path(temporary)/'part.parquet'
+        publication=ObjectPublication.for_path(path)
+        if publication is None:raise ContractError('正式来源须位于已登记服务器存储')
+        publication.stage_verified(path,local,expected_sha256=record['sha256'],maximum_bytes=64*1024**2)
+        return pq.ParquetFile(local).read(columns=columns).to_pandas()
+
+
+def unwrap(value):
+    return value['value'] if isinstance(value,dict) and set(value)=={'value'} else value
+
+
+class SealedImport:
+    def __init__(self,name):
+        relative,expected=SOURCE_SPECS[name]
+        self.root=IMPORTS/relative
+        self.publication=ObjectPublication.for_path(self.root)
+        self.manifest,digest=self.publication.read_json(self.root/'TRANSFER_MANIFEST.json',with_sha256=True)
+        marker,marker_sha=self.publication.read_json(self.root/'_IMPORT_VERIFIED',with_sha256=True)
+        if (digest!=expected or marker['manifest_sha256']!=digest or marker['run_id']!=self.root.name
+                or self.manifest['run_id']!=self.root.name or marker['producer']!='wenjie'
+                or marker['producer_host']!='dataserver-1'):
+            raise ContractError('封存来源身份不一致：'+name)
+        self.files={_validate_relative_path(r['path']):r for r in self.manifest['files']}
+        if len(self.files)!=len(self.manifest['files']):raise ContractError('封存来源路径重复')
+        self.identity=dict(root=str(self.root),manifest_sha256=digest,marker_sha256=marker_sha)
+
+    def record(self,relative):
+        row=self.files[_validate_relative_path(relative)]
+        return dict(path=str(self.root/relative),sha256=row['sha256'],bytes=row['bytes'])
+
+    def json(self,relative):
+        value,digest=self.publication.read_json(self.root/relative,with_sha256=True)
+        if digest!=self.files[relative]['sha256']:raise ContractError('封存JSON内容不同')
+        return unwrap(value)
+
+    def frame(self,relative,*,columns=None):
+        return read_frame(self.record(relative),columns=columns)
+
+
+def source(name):
+    if name not in _sources:_sources[name]=SealedImport(name)
+    return _sources[name]
+
+
+def listing(objects,prefix):
+    rows=[];token=None
+    while True:
+        page=objects.page(prefix,token=token,limit=1000);rows.extend(page['rows'])
+        if page['complete']:return rows
+        if page['next_token']==token or not page['next_token']:raise ContractError('有界清单未推进')
+        token=page['next_token']
+        if len(rows)>12000:raise ContractError('任务对象数超过登记上限')
+
+
+def capacity():
+    """沿生产原基数及已核实退役记录准入，不用较低摘要重置基数。"""
+    objects=client('wangly');account=objects.account()
+    pub=ObjectPublication.for_path(PARENT)
+    retired=Path('/home/wangly/hdd-store/outputs/sirui/storage-cleanup/2026-10-30-z3-retirement')
+    receipt,digest=pub.read_json(retired/'receipt.json',with_sha256=True)
+    if digest!='d37619bde0544dd80f0c942b7f2e6445d0ecb5d19fe3f8a11d8b6a7d6eddd943':
+        raise ContractError('原退役回执改变')
+    plan,plan_sha=pub.read_json(retired/'plan.json',with_sha256=True)
+    if plan_sha!='0cd86770ca37efbfef2a9c03431d6ed8e0eed4289699e2a48904f8edd8fe1c76':
+        raise ContractError('原退役计划改变')
+    targets=[entry['target'] for entry in plan['entries']]
+    with ThreadPoolExecutor(max_workers=16) as pool:absent=list(pool.map(lambda r:objects.absent(r['key']),targets))
+    if len(targets)!=516 or not all(absent):raise ContractError('退役抵扣对象并非全部缺失')
+    cert=listing(objects,'outputs/sirui/storage-cleanup/2026-10-30-z3-retirement/')
+    credit=sum(r['bytes'] for r in targets)-sum(r['bytes'] for r in cert)
+    fixed=410_773_425_621+44_997_199_835+40_661_468+13_252_556-credit
+    own=listing(objects,PARENT.relative_to('/home/wangly/hdd-store').as_posix()+'/')
+    kept=sum(r['bytes'] for r in own)+source('prediction').files['test_predictions.parquet']['bytes']
+    received=sum(sum(r['bytes'] for r in source(n).files.values())+
+        sum(source(n).publication.object_size(source(n).root/f) for f in ('TRANSFER_MANIFEST.json','_SUCCESS','_IMPORT_VERIFIED'))
+        for n in ('full','components','futures'))
+    projected=max(account['size'],fixed+received+kept)+7*1024**3+10*1024**3+20_000_000_000
+    quota=subprocess.check_output(['quota','-w'],text=True,stderr=subprocess.DEVNULL)
+    row=next(line.split() for line in quota.splitlines() if '/dev/' in line)
+    if (int(row[3])-int(row[1]))*1024<SYSTEM_FREE_RESERVE_BYTES+32*1024**2:
+        raise ContractError('系统盘余量不足')
+    if projected>account['details']['quota']['quota']:raise ContractError('S3容量准入未通过')
+    report=dict(account=account,quota=quota,fixed_production_baseline=410_773_425_621,
+        release_credit=credit,receiving_existing_floor=fixed,own_kept_bytes=kept,imported_bytes=received,
+        projected_bytes=projected,own_envelope_bytes=10*1024**3,covered_credit=0,
+        other_pending_bytes=7*1024**3,failure_reserve_bytes=20_000_000_000)
+    immutable_json(CONTROL/('capacity-'+datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%f')+'.json'),report)
+    return report
+
+
+def publish_file(path,relative):
+    target=OUTPUT/relative;pub=ObjectPublication.for_path(target);objects=client('wangly')
+    if objects.absent(target.relative_to('/home/wangly/hdd-store').as_posix()):pub.upload(path,target)
+    digest=sha256(path)
+    if pub.readback_sha256(target)!=digest:raise ContractError('已发布输入字节不同')
+    return dict(path=str(path),sha256=digest,bytes=path.stat().st_size,persistent_path=str(target))
+
+
+def feature_day(day):
+    receipt=HOT/'receipts'/('features-'+day+'.json')
+    store=_collection.store_for(day)
+    origin=store.receipt_hash(day,'model328')
+    if receipt.exists():
+        row=json.loads(receipt.read_text())
+        if row['receipt_sha256']!=origin or sha256(row['artifacts']['features']['path'])!=row['artifacts']['features']['sha256']:
+            raise ContractError('已签收特征或来源改变')
+        return row
+    panel=_collection.read_day(day)
+    scaled=preprocess_features(panel,{c:'stock' for c in _collection.columns})
+    path=HOT/'features'/(day+'.parquet');scaled.to_parquet(path,index=False,compression='zstd')
+    row=dict(date=day,rows=len(panel),production_identity=store.identity_hash,receipt_sha256=origin,
+        code_sha256=logical_hash(panel['code'].tolist()),artifacts={'features':publish_file(path,'features/'+path.name)})
+    immutable_json(receipt,row)
+    publish_file(receipt,'receipts/'+receipt.name)
+    return row
+
+
+def prepare_features(workers):
+    global _collection
+    if sha256(COLLECTION)!=COLLECTION_SHA:raise ContractError('683日因子集合SHA不同')
+    _collection=load_collection(COLLECTION,hot_root=HOT/'collection')
+    if len(_collection.dates)!=683 or len(_collection.columns)!=344:raise ContractError('因子集合规模不同')
+    load_contract().folds(_collection.dates)
+    rows=[]
+    with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as pool:
+        for row in pool.map(feature_day,_collection.dates,chunksize=1):
+            rows.append(row)
+            if sum(r['artifacts']['features']['bytes'] for r in rows)>7*1024**3:raise ContractError('正式特征包络超限')
+            emit('feature_day',date=row['date'],completed=len(rows),total=683)
+    document=dict(collection_sha256=COLLECTION_SHA,columns=_collection.columns,dates=_collection.dates,days=rows)
+    immutable_json(HOT/'features.json',document);publish_file(HOT/'features.json','features.json')
+
+
+def reproduce_day(item):
+    day,scores=item;bars=source('prior').frame('stocks/'+day+'.parquet')
+    prices=build_exit_prices(bars,codes=scores['code'],exits=('09:45','close'))
+    daily,diagnostic,_=evaluate_day(scores,prices,quantiles=(.1,.2),exits=('09:45','close'))
+    return daily,dict(date=day,**diagnostic)
+
+
+def reproduce(workers):
+    record=source('prediction').record('test_predictions.parquet')
+    with TemporaryDirectory(prefix='prediction-',dir=HOT/'reads') as temporary:
+        local=Path(temporary)/'predictions.parquet'
+        source('prediction').publication.stage_verified(Path(record['path']),local,
+            expected_sha256=record['sha256'],maximum_bytes=64*1024**2)
+        panel=read_signal(local)
+    work=[];audit=[]
+    with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as pool:
+        for daily,row in pool.map(reproduce_day,list(panel.groupby('date',sort=True)),chunksize=1):
+            work.append(daily);audit.append(row);emit('reproduce_day',date=row['date'],completed=len(work),total=176)
+    actual=summarize_daily(pd.concat(work,ignore_index=True),metrics=('L','S','A'))
+    expected=pd.read_csv(REPO/'reports/2026-10/2026-10-29-signal-horizon-decay-evidence/summary.csv',float_precision='round_trip')
+    expected=expected.loc[expected['exit'].isin(('09:45','close')) & expected.q.isin((.1,.2)) & expected.metric.isin(('L','S','A'))]
+    keys=['exit','minutes','q','metric'];joined=actual.merge(expected,on=keys,suffixes=('_actual','_expected'),validate='one_to_one')
+    differences=[]
+    for _,r in joined.iterrows():
+        if np.float64(r['mean_actual']).view(np.uint64)!=np.float64(r['mean_expected']).view(np.uint64):
+            differences.append({**{k:r[k] for k in keys},'actual':r['mean_actual'],'expected':r['mean_expected']})
+    report=dict(passed=len(joined)==12 and not differences,prediction=record,
+        prior_import=source('prior').identity,days=len(work),differences=differences,summary=actual.to_dict('records'),daily_audit=audit)
+    immutable_json(HOT/'reproduction.json',report);publish_file(HOT/'reproduction.json','reproduction.json')
+    emit('reproduction',passed=report['passed'],differences=len(differences))
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('phase',choices=('features','reproduce'))
+    parser.add_argument('--workers',type=int,default=16)
+    parser.add_argument('--revision',required=True)
+    args=parser.parse_args()
+    if os.name!='posix' or os.getuid()!=1007 or not 1<=args.workers<=16:raise ContractError('只能在wangly受限运行')
+    if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:
+        raise ContractError('执行版本不同')
+    pa.set_cpu_count(1);pa.set_io_thread_count(1)
+    for name in ('reads','features','receipts'):(HOT/name).mkdir(parents=True,exist_ok=True)
+    CONTROL.mkdir(parents=True,exist_ok=True)
+    from benchmark_szse344 import coordination_lock
+    with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
+        admitted=capacity();emit('admitted',projected_bytes=admitted['projected_bytes'])
+        (prepare_features if args.phase=='features' else reproduce)(args.workers)
+
+
+if __name__=='__main__':main()
