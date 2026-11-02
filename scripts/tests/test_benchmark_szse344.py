@@ -1,0 +1,64 @@
+"""测速覆盖、用途隔离及输入完整性的本地验收。"""
+from datetime import date
+import importlib.util
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+SCRIPTS=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(SCRIPTS))
+import benchmark_szse344 as bench
+
+
+def test_representative_cases_cover_extremes_and_windows():
+    cases=bench.representative_cases(bench.load_contract())
+    first=cases[:7]
+    candidates=[r['candidate'] for r in first]
+    assert {r['learning_rate'] for r in candidates}>={.01,.1}
+    assert {r['num_leaves'] for r in candidates}>={3,63}
+    assert {r['max_bin'] for r in candidates}>={63,255}
+    assert any(r['feature_fraction']<1 for r in candidates)
+    assert any(r['bagging_fraction']<1 for r in candidates)
+    assert {r['family'] for r in candidates}=={'regression','ranking'}
+    assert {r['fold'] for r in first}=={0,7,14}
+    assert any(r['history_id']=='rolling_120' for r in candidates)
+    assert len({r['id'] for r in cases})==19
+
+
+def test_timing_inputs_check_hash_and_keep_missing_returns(tmp_path):
+    path=tmp_path/'day.npz'
+    np.savez(path,x=np.array([[1.,2.],[3.,4.]]),codes=np.array(['000001','000002']),close=np.array([.1,np.nan]))
+    document=dict(schema='szse344-benchmark-input-v1',purpose=bench.PURPOSE,
+        days=[dict(date='2024-01-02',path=str(path),sha256=bench.sha256(path))])
+    manifest=tmp_path/'inputs.json'
+    manifest.write_text(json.dumps(document))
+    block=bench.Inputs(manifest).block(date(2024,1,2))
+    assert block.label_valid.tolist()==[True,False]
+    assert np.isnan(block.raw_return[1])
+    path.write_bytes(b'corrupt')
+    with pytest.raises(bench.ContractError,match='字节'):
+        bench.Inputs(manifest).block('2024-01-02')
+    document['purpose']='research'
+    manifest.write_text(json.dumps(document))
+    with pytest.raises(bench.ContractError,match='测速输入'):
+        bench.Inputs(manifest)
+
+
+def test_equivalence_checks_model_and_relative_prediction_error(tmp_path):
+    def run(name,threads,prediction,tree='split_feature=2'):
+        root=tmp_path/name
+        root.mkdir()
+        (root/'model.txt').write_text(f'{tree}\n[num_threads: {threads}]\n')
+        np.savez(root/'predictions.npz',**{'0':np.array([prediction])})
+        (root/'result.json').write_text(json.dumps(dict(status='patience',rounds=200,curve=[],threads=threads,
+            model_sha256=bench.sha256(root/'model.txt'))))
+        return root
+    first=run('first',16,.1)
+    equivalent=run('equivalent',8,.1*(1+1e-13))
+    report=bench.compare_runs(first,equivalent)
+    assert report['passed'] and not report['raw_model_identical']
+    assert not bench.compare_runs(first,run('drift',8,.1*(1+1e-8)))['passed']
+    assert not bench.compare_runs(first,run('tree',8,.1,tree='split_feature=3'))['passed']

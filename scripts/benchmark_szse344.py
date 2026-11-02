@@ -1,0 +1,347 @@
+"""B2/B3 有界实测：只消费 Development 的已签收因子和 atlas 收益。"""
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from datetime import date
+import hashlib
+import json
+import multiprocessing as mp
+import os
+from pathlib import Path
+import time
+
+import _bootstrap
+import numpy as np
+import pandas as pd
+
+from algobench.ml.contracts import ContractError, logical_hash
+from algobench.ml.open5m_330_candidates import build_formal_candidates
+from algobench.ml.open5m_330_runtime import DayBlock
+from algobench.ml.open5m_330_evaluation import select_quantile_group
+from algobench.ml.szse344_contract import load_contract, checkpoints, immutable_json
+from algobench.ml.szse344_data import preprocess_features
+from algobench.ml.szse344_evaluation import CohortStopper, checkpoint_summary, evaluate_checkpoint, tracked_lanes
+from algobench.ml.szse344_runtime import NativePath, sha256
+from algobench.ml.szse344_search import tree_catalog
+
+COLLECTION_SHA = '3837fdfe461bf053eeb1f59d6aef8f6e2d550dfe3c11aac2875cd802b11549f6'
+PURPOSE = 'timing_and_equivalence_only'
+
+
+def digest(values):
+    return hashlib.sha256(values.tobytes()).hexdigest()
+
+
+def selected_keys(candidate, scores, blocks):
+    result=[]
+    for values,block in zip(scores,blocks,strict=True):
+        groups={}
+        for q in ((.01,.05,.1,.2) if candidate['family']=='regression' else (candidate['quantile'],)):
+            for side in ('L','S'):
+                tail='top' if side=='L' or candidate['family']=='ranking' else 'bottom'
+                mask=select_quantile_group(values,quantile=q,tail=tail).members
+                mask &= ~(block.no_long if side=='L' else block.no_short)
+                groups[f'{side}:{q}']=logical_hash(block.stock_codes[mask].tolist())
+        result.append(dict(date=str(block.trade_date),groups=groups))
+    return result
+
+
+def prepare(collection_path, atlas, prices, output):
+    """复用 atlas 原生因子缓存，逐日回到生产 COMMIT/receipt 核对绑定。"""
+    from build_factor_result_collection import load_collection
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    if sha256(collection_path) != COLLECTION_SHA:
+        raise ContractError('683日集合身份不符')
+    collection = load_collection(collection_path, hot_root=output/'collection-hot')
+    identity = json.loads((atlas/'identity.json').read_text())
+    labels = json.loads((prices/'labels.json').read_text())
+    transfer = json.loads((prices/'ATLAS_TRANSFER.json').read_text())
+    transferred = {r['path']: r for r in transfer['files']}
+    if transferred['labels.json']['sha256'] != sha256(prices/'labels.json'):
+        raise ContractError('atlas标签清单未通过传输核对')
+    if (identity['collection_sha256'] != COLLECTION_SHA or identity['columns'] != collection.columns
+            or identity['dates'] != collection.dates or len(collection.dates) != 683):
+        raise ContractError('atlas因子缓存与原生集合不同')
+    dates = [d for d in collection.dates if d <= '2025-09-30']
+    load_contract().folds(dates)
+    by_day = {r['date']: r for r in labels['days']}
+    raw_matrix = np.load(atlas/'matrix.npy', mmap_mode='r')
+    slots = identity['slots']
+    output.mkdir(parents=True, exist_ok=False)
+    started = time.perf_counter()
+
+    def one(day):
+        t = time.perf_counter()
+        i = identity['dates'].index(day)
+        cached = json.loads((atlas/'matrix-days'/f'{day}.json').read_text())
+        store = collection.store_for(day)
+        base = store._base(day, 'model328')
+        marker = store.read_json(base/'COMMIT.json')
+        receipt, receipt_sha = store.publisher.read_json(store.root/base/'receipt.json', with_sha256=True)
+        panel, = [r for r in receipt['artifacts'] if r['role'] == 'panel']
+        if (receipt_sha != marker['receipt_sha256'] or receipt_sha != cached['receipt_sha256']
+                or marker['run_identity_sha256'] != store.identity_hash
+                or receipt['run_identity_sha256'] != store.identity_hash
+                or receipt['status'] != 'accepted' or receipt['date'] != day
+                or receipt['columns'] != collection.columns or not receipt['business_correctness_passed']
+                or not receipt['resource_passed'] or panel['sha256'] != cached['panel_sha256']):
+            raise ContractError('生产签收与因子缓存绑定不同：'+day)
+        x = np.array(raw_matrix[i*slots:i*slots+cached['rows']])
+        key_path = atlas/'keys'/f'{day}.parquet'
+        if digest(x) != cached['matrix_sha256'] or sha256(key_path) != cached['keys_sha256']:
+            raise ContractError('因子缓存字节不同：'+day)
+        keys = pd.read_parquet(key_path)
+        label_path = prices/'labels'/f'{day}.parquet'
+        if (sha256(label_path) != by_day[day]['sha256']
+                or transferred[f'labels/{day}.parquet']['sha256'] != by_day[day]['sha256']):
+            raise ContractError('测速收益未签收：'+day)
+        frame = keys.merge(pd.read_parquet(label_path), on=['date','code'], how='left', validate='one_to_one')
+        read_seconds = time.perf_counter()-t
+        t = time.perf_counter()
+        panel = pd.concat([keys,pd.DataFrame(x,columns=collection.columns)],axis=1)
+        scaled = preprocess_features(panel, dict.fromkeys(collection.columns,'stock'))
+        scale_seconds = time.perf_counter()-t
+        t = time.perf_counter()
+        destination = output/f'{day}.npz'
+        np.savez(destination, x=scaled[collection.columns].to_numpy(float), codes=keys['code'].to_numpy(dtype='U6'),
+            m10=frame['ret_10m'].to_numpy(float), morning=frame['ret_lunch'].to_numpy(float), close=frame['ret_close'].to_numpy(float))
+        return dict(date=day,path=str(destination),sha256=sha256(destination),rows=len(keys),read_seconds=read_seconds,
+            scale_seconds=scale_seconds,write_seconds=time.perf_counter()-t,source=cached,label_sha256=by_day[day]['sha256'])
+
+    rows=[]
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for row in pool.map(one, dates):
+            rows.append(row)
+            if len(rows)%25==0 or len(rows)==len(dates):
+                print(json.dumps(dict(phase='prepare',completed=len(rows),total=len(dates),seconds=time.perf_counter()-started)),flush=True)
+    result=dict(schema='szse344-benchmark-input-v1',purpose=PURPOSE,collection_sha256=COLLECTION_SHA,
+        atlas_labels_sha256=sha256(prices/'labels.json'),columns=collection.columns,dates=dates,days=rows,
+        wall_seconds=time.perf_counter()-started,execution_filters=False)
+    immutable_json(output/'inputs.json',result)
+    return result
+
+
+class Inputs:
+    def __init__(self,path,horizon='close'):
+        self.doc=json.loads(Path(path).read_text())
+        if self.doc['schema']!='szse344-benchmark-input-v1' or self.doc['purpose']!=PURPOSE:
+            raise ContractError('不是测速输入')
+        self.horizon=horizon
+        self.rows={r['date']:r for r in self.doc['days']}
+        self.cache={}
+
+    def block(self,day):
+        key=str(day)
+        if key not in self.cache:
+            row=self.rows[key]
+            if sha256(row['path'])!=row['sha256']:
+                raise ContractError('测速输入字节不同')
+            with np.load(row['path']) as z:
+                y=z[self.horizon]
+                # atlas无执行参考字段；所有实验均只用于成本和等价核对。
+                self.cache[key]=DayBlock(date.fromisoformat(key),z['x'],y,np.isfinite(y),
+                    np.zeros(len(y),bool),np.zeros(len(y),bool),z['codes'])
+        return self.cache[key]
+
+
+def representative_cases(contract):
+    trees=tree_catalog(contract)
+    criteria=[lambda t:t['learning_rate']==.1,
+        lambda t:t['learning_rate']==.01 and t['num_leaves']==max(x['num_leaves'] for x in trees),
+        lambda t:t['num_leaves']==3,
+        lambda t:t['learning_rate']==.03,
+        lambda t:t['max_bin']==63 and t['feature_fraction']<1,
+        lambda t:t['max_bin']==255 and t['bagging_fraction']<1]
+    selected=[]
+    for predicate in criteria:
+        options=[t for t in trees if predicate(t) and t['tree_id'] not in {x['tree_id'] for x in selected}]
+        if not options:
+            raise ContractError('代表树覆盖不足')
+        selected.append(options[0])
+    methods=list(contract.science.methods.method_candidates())
+    regression=next(m for m in methods if m['target_id']=='R1' and m['history_id']=='full_no_decay' and m['date_weight_alpha']==0)
+    ranker=next(m for m in methods if m['family']=='ranking' and m['history_id']=='full_no_decay')
+    rolling=next(m for m in methods if m['target_id']=='R1' and m['history_id']=='rolling_120' and m['date_weight_alpha']==0)
+    cases=[]
+    for i,t in enumerate(selected):
+        for fold in (0,7,14):
+            method=regression if (i+fold)%2==0 else ranker
+            candidate=next(c for c in build_formal_candidates(contract.science,[t],methods) if c['method_id']==method['method_id'])
+            cases.append(dict(id=f'tree{i}-fold{fold}',candidate=candidate,fold=fold))
+    c=next(c for c in build_formal_candidates(contract.science,[selected[0]],methods) if c['method_id']==rolling['method_id'])
+    cases.append(dict(id='rolling120-last',candidate=c,fold=14))
+    # 先完成跨度覆盖，再补齐每套树的首、中、末折。
+    priority=[f'tree{i}-fold{(0,7,14)[i%3]}' for i in range(6)]+['rolling120-last']
+    return sorted(cases,key=lambda c:(priority.index(c['id']) if c['id'] in priority else len(priority),c['id']))
+
+
+class TimeLimit(Exception):
+    pass
+
+
+def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800):
+    """单折成本诊断；停止指标与正式路径相同，OOF范围明确记录为本折。"""
+    import pyarrow as pa
+    pa.set_cpu_count(1)
+    pa.set_io_thread_count(1)
+    output=Path(output)
+    output.mkdir(parents=True,exist_ok=False)
+    contract=load_contract()
+    data=Inputs(inputs_path)
+    fold=contract.folds(data.doc['dates'])[case['fold']]
+    c=case['candidate']
+    started,cpu=time.perf_counter(),time.process_time()
+    timing=defaultdict(float)
+    round_seconds=[]
+    def observe(phase,elapsed):
+        timing[phase]+=elapsed
+        if phase=='round':
+            round_seconds.append(elapsed)
+            if len(round_seconds)%10==0:
+                with (output/'rounds.jsonl').open('a') as f:
+                    f.write(json.dumps(dict(round=len(round_seconds),last_10=round_seconds[-10:]))+'\n')
+            if time.perf_counter()-started>=seconds:
+                raise TimeLimit()
+    t=time.perf_counter()
+    train=[data.block(d) for d in fold.train_dates]
+    validation=[data.block(d) for d in fold.validation_dates]
+    timing['input_read']=time.perf_counter()-t
+    path=None
+    curve=[]
+    stopper=CohortStopper(c['learning_rate'],tracked_lanes(c))
+    status='round_ceiling'
+    try:
+        path=NativePath(contract,c,train,validation,threads=threads,observer=observe)
+        for iteration in checkpoints(c['learning_rate'],min(c['max_boost_round'],ceiling or c['max_boost_round'])):
+            scores=path.advance(iteration)
+            t=time.perf_counter()
+            records,_=evaluate_checkpoint(c,scores,validation)
+            summary=checkpoint_summary(records)
+            tracked={(r['strategy'],r['q']):r for r in summary if (r['strategy'],r['q']) in stopper.lanes}
+            curve.append(dict(iteration=iteration,records=records,prediction_sha256=[digest(s) for s in scores],
+                selected=selected_keys(c,scores,validation)))
+            stop=stopper.update(iteration,tracked)
+            timing['evaluation']+=time.perf_counter()-t
+            if stop:
+                status='patience'
+                break
+    except TimeLimit:
+        status='censored_30_minutes' if seconds==1800 else 'censored_time_limit'
+    finally:
+        metadata={}
+        if path is not None:
+            t=time.perf_counter()
+            metadata=path.save(output/'model.txt')
+            scores=path.advance(path.iteration)
+            np.savez(output/'predictions.npz',**{str(i):s for i,s in enumerate(scores)})
+            timing['write']=time.perf_counter()-t
+            path.close()
+    result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,
+        status=status,stop_scope='single_validation_fold',rounds=len(round_seconds),timing=dict(timing),
+        curve=curve,model=metadata,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
+        train_days=len(train),train_rows=sum(b.size for b in train),validation_days=len(validation),
+        prediction_sha256=sha256(output/'predictions.npz') if path is not None else None,
+        model_sha256=sha256(output/'model.txt') if path is not None else None)
+    immutable_json(output/'result.json',result)
+    print(json.dumps(dict(id=case['id'],status=status,rounds=result['rounds'],seconds=result['wall_seconds'])),flush=True)
+    return result
+
+
+def suite(inputs,output,seconds=7200):
+    output=Path(output)
+    output.mkdir(parents=True,exist_ok=False)
+    contract=load_contract()
+    cases=representative_cases(contract)
+    immutable_json(output/'cases.json',dict(purpose=PURPOSE,cases=cases))
+    started=time.perf_counter()
+    rows=[]
+    for case in cases:
+        remaining=seconds-(time.perf_counter()-started)
+        if remaining<5:
+            break
+        rows.append(fit_case(inputs,case,output/case['id'],threads=16,seconds=min(1800,remaining)))
+    immutable_json(output/'summary.json',dict(purpose=PURPOSE,completed=len(rows),planned=len(cases),
+        wall_seconds=time.perf_counter()-started,results=rows))
+
+
+def topology(inputs,output,rounds=100):
+    """同一8任务包，独立进程，完整模型和预测留给逐位核对。"""
+    output=Path(output)
+    output.mkdir(parents=True,exist_ok=False)
+    case=representative_cases(load_contract())[0]
+    rows=[]
+    for workers,threads in ((1,16),(2,8),(4,4),(8,2)):
+        t=time.perf_counter()
+        with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('spawn')) as pool:
+            futures=[pool.submit(fit_case,inputs,{**case,'id':f'replica{i}'},output/f'{workers}x{threads}'/str(i),
+                threads=threads,ceiling=rounds) for i in range(8)]
+            results=[f.result() for f in futures]
+        rows.append(dict(workers=workers,threads=threads,wall_seconds=time.perf_counter()-t,
+            cpu_seconds=sum(r['cpu_seconds'] for r in results),tasks=8,rounds=rounds))
+        immutable_json(output/f'{workers}x{threads}.json',rows[-1])
+    immutable_json(output/'summary.json',dict(purpose=PURPOSE,topologies=rows))
+
+
+def compare_runs(left,right):
+    left,right=Path(left),Path(right)
+    a,b=[json.loads((p/'result.json').read_text()) for p in (left,right)]
+    def model(path):
+        return '\n'.join(line for line in (path/'model.txt').read_text().splitlines()
+            if not line.startswith('[num_threads:'))
+    differences=[]
+    if model(left)!=model(right):differences.append('model_export_except_num_threads')
+    if (a['status'],a['rounds'])!=(b['status'],b['rounds']):differences.append('stopping')
+    if len(a['curve'])!=len(b['curve']):differences.append('checkpoint_count')
+    maximum=0.
+    for x,y in zip(a['curve'],b['curve']):
+        if (x['iteration'],x['selected'])!=(y['iteration'],y['selected']):differences.append('checkpoint_selection')
+        for xr,yr in zip(x['records'],y['records'],strict=True):
+            if {k:v for k,v in xr.items() if k not in ('total','long','short')}!={k:v for k,v in yr.items() if k not in ('total','long','short')}:
+                differences.append('checkpoint_discrete')
+            for key in ('total','long','short'):
+                for field in ('n','sum','sum_sq'):
+                    v,w=xr[key][field],yr[key][field]
+                    if abs(v-w)>1e-12*max(abs(v),abs(w)):
+                        differences.append('checkpoint_accumulator')
+    with np.load(left/'predictions.npz') as x,np.load(right/'predictions.npz') as y:
+        if x.files!=y.files:differences.append('prediction_keys')
+        for k in x.files:
+            v,w=x[k],y[k]
+            if v.shape!=w.shape:
+                differences.append('prediction_shape')
+                continue
+            denominator=np.maximum(np.abs(v),np.abs(w))
+            relative=np.divide(np.abs(v-w),denominator,out=np.zeros_like(v),where=denominator!=0)
+            maximum=max(maximum,float(relative.max(initial=0)))
+            if maximum>1e-12:differences.append('prediction_relative_error')
+    return dict(passed=not differences,differences=sorted(set(differences)),maximum_relative_error=maximum,
+        raw_model_identical=a['model_sha256']==b['model_sha256'],threads=[a['threads'],b['threads']])
+
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('phase',choices=('prepare','suite','topology','case'))
+    p.add_argument('--output',type=Path,required=True)
+    p.add_argument('--inputs',type=Path)
+    p.add_argument('--collection',type=Path)
+    p.add_argument('--atlas',type=Path)
+    p.add_argument('--prices',type=Path)
+    p.add_argument('--seconds',type=float,default=7200)
+    p.add_argument('--case-id')
+    p.add_argument('--threads',type=int,default=16)
+    p.add_argument('--rounds',type=int)
+    a=p.parse_args()
+    if a.phase=='prepare':prepare(a.collection,a.atlas,a.prices,a.output)
+    elif a.phase=='suite':suite(a.inputs,a.output,min(a.seconds,7200))
+    elif a.phase=='topology':topology(a.inputs,a.output,a.rounds or 100)
+    else:
+        case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
+        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800))
+
+
+if __name__=='__main__':
+    main()

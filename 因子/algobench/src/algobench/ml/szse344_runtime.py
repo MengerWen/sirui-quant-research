@@ -66,14 +66,19 @@ def check_memory(limit_bytes, *, reserve=0):
 
 
 class NativePath:
-    def __init__(self, contract, candidate, train_blocks, validation, *, threads, seed=None, memory_limit=100 * 1024**3):
+    def __init__(self, contract, candidate, train_blocks, validation, *, threads, seed=None, memory_limit=100 * 1024**3, observer=None):
         import lightgbm as lgb
         self.contract = contract
         self.validation = validation
         estimate = sum(b.features.nbytes + b.raw_return.nbytes for b in [*train_blocks, *validation]) * 3
         check_memory(memory_limit, reserve=estimate)
+        self.observer = observer
+        started = time.perf_counter()
         training = assemble_training_block(contract.science, candidate, train_blocks)
+        if observer is not None:
+            observer('assemble', time.perf_counter() - started)
         self.spec = training_spec(contract, candidate, threads=threads, maximum=training['max_daily_cross_section'], seed=seed)
+        started = time.perf_counter()
         dataset = build_dataset(self.spec, training['features'], training['target'], training['weight'], group=training['group'])
         dataset.free_raw_data = True
         self.booster = lgb.Booster(params=self.spec.parameters, train_set=dataset)
@@ -85,13 +90,18 @@ class NativePath:
             if self.spec.is_ranking:
                 valid.set_group([b.size for b in validation])
             self.booster.add_valid(valid, 'oof')
+        if observer is not None:
+            observer('binning', time.perf_counter() - started)
 
     def advance(self, iteration):
         if iteration < self.iteration:
             raise ContractError('原生树路径不能倒退')
         while self.iteration < iteration and not self.terminal:
+            started = time.perf_counter() if self.observer is not None else 0
             self.terminal = bool(self.booster.update())
             self.iteration += 1
+            if self.observer is not None:
+                self.observer('round', time.perf_counter() - started)
         # 自然终止后保留同一预测参加后续共同检查点。
         self.iteration = iteration
         if not self.validation:
@@ -100,7 +110,10 @@ class NativePath:
         def capture(prediction, dataset):
             captured.append(prediction.copy())
             return []
+        started = time.perf_counter() if self.observer is not None else 0
         self.booster.eval_valid(feval=capture)
+        if self.observer is not None:
+            self.observer('prediction', time.perf_counter() - started)
         if len(captured) != 1:
             raise ContractError('原生验证预测未完整返回')
         return list(np.split(captured[0], np.cumsum([b.size for b in self.validation])[:-1]))
