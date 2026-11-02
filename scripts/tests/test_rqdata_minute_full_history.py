@@ -161,6 +161,19 @@ def test_capacity_counts_other_tasks_and_new_growth_once(tmp_path, monkeypatch):
         full.capacity_check(args)
 
 
+def test_verified_segment_upper_bound_still_checks_current_account_growth(tmp_path, monkeypatch):
+    current = {"size": 100}
+    monkeypatch.setattr(full, "storage_client", lambda account: SimpleNamespace(account=lambda:
+        dict(size=current["size"], details=dict(quota=dict(quota=250)))))
+    args = SimpleNamespace(root=tmp_path/"data", control=tmp_path, account_baseline_bytes=100,
+        output_budget_bytes=50, other_pending_bytes=40, failure_reserve_bytes=20)
+    result = full.capacity_check(args, task_bytes_upper_bound=20)
+    assert result["task_bytes_are_upper_bound"] and result["projected_peak_bytes"] == 210
+    current["size"] = 200
+    with pytest.raises(ValueError, match="admission"):
+        full.capacity_check(args, task_bytes_upper_bound=20)
+
+
 def test_server_capacity_uses_bounded_native_prefix_pages(tmp_path, monkeypatch):
     calls = []
     root = full.Path("/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/test")

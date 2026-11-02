@@ -511,6 +511,8 @@ def main(argv=None):
     p.add_argument("--max-dates", type=int, default=16)
     p.add_argument("--components-root", type=Path)
     p.add_argument("--reuse-minute-source", type=Path)
+    p.add_argument("--task-bytes-upper-bound", type=int,
+                   help="仅用于上一完整段正常退出且根目录未再写入的已核对容量上界")
     a = p.parse_args(argv)
     if a.max_dates <= 0:
         p.error("max-dates must be positive")
@@ -533,7 +535,7 @@ def main(argv=None):
     a.control.mkdir(parents=True, exist_ok=True)
     durable_json(a.control / "wait.json", dict(status="preflight", phase=a.phase,
         at=now().isoformat(), revision=a.revision, pid=os.getpid()))
-    a._initial_capacity = capacity_check(a)
+    a._initial_capacity = capacity_check(a, task_bytes_upper_bound=a.task_bytes_upper_bound)
     if a.phase == "seal":
         manifest = read_json(a.root / "manifest.json")
         if not manifest["complete"] or manifest["revision"] != a.revision:
