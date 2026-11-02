@@ -31,6 +31,19 @@ FIVE=(2,5,8,11,14)
 FAST='t330-a128af1774384992'
 
 
+def remaining_budget(path,*,now,boot_id):
+    """所有attempt共用同一次开测的单调时钟，不受系统时间校正影响。"""
+    if not Path(path).exists():
+        immutable_json(path,dict(started_monotonic=now,boot_id=boot_id,limit_seconds=10800))
+    identity=json.loads(Path(path).read_text())
+    elapsed=now-identity['started_monotonic']
+    if identity['boot_id']!=boot_id or identity['limit_seconds']!=10800 or elapsed<0:
+        raise ContractError('B5计时身份不同，不能重置累计预算')
+    remaining=10800-elapsed
+    if remaining<60:raise ContractError('B5三小时累计预算已到')
+    return remaining
+
+
 def design_catalog(contract):
     """取原生成器前12个唯一有效行；覆盖缺口由原收据函数列出。"""
     catalog=tree_catalog(contract)
@@ -152,17 +165,15 @@ def main():
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=inputs.REPO,text=True).strip()!=args.revision:
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
-    started=time.time();budget=inputs.CONTROL/'b5-budget.json'
-    if not budget.exists():immutable_json(budget,dict(started_unix=started,limit_seconds=10800))
-    identity=json.loads(budget.read_text());remaining=10800-(started-identity['started_unix'])
-    if remaining<60:raise ContractError('B5三小时累计预算已到')
     contract=load_contract();case=next((r for r in cases(contract) if r['id']==args.case),None)
     if case is None:raise ContractError('未知预先指定测量项')
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
         inputs.capacity()
         kept=sum(p.stat().st_size for p in inputs.HOT.rglob('*') if p.is_file())
         if kept+6*1024**3>16*1024**3:raise ContractError('热暂存没有预留分箱与模型发布峰值')
-        result=measure(case,inputs.HOT/'b5'/(args.case+f'-r{args.attempt:02}'),deadline=time.perf_counter()+remaining)
+        remaining=remaining_budget(inputs.CONTROL/'b5-budget.json',now=time.monotonic(),
+            boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
+        result=measure(case,inputs.HOT/'b5'/(args.case+f'-r{args.attempt:02}'),deadline=time.perf_counter()+remaining-30)
         inputs.emit('measurement_complete',case=case['id'],status=result['status'],wall=result['wall_seconds'],cpu=result['cpu_seconds'])
 
 

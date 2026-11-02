@@ -1,12 +1,23 @@
 """成本试验的结构性范围不等于正式搜索授权。"""
 from pathlib import Path
 import sys
+import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import measure_szse344_search_design as design
 from algobench.ml.szse344_contract import load_contract
 from algobench.ml.szse344_search import tree_catalog,training_units
 from algobench.ml.open5m_330_candidates import build_formal_candidates
+
+
+def test_attempts_share_three_hour_monotonic_budget(tmp_path):
+    path=tmp_path/'budget.json'
+    assert design.remaining_budget(path,now=100.,boot_id='same-boot')==10800
+    assert design.remaining_budget(path,now=3700.,boot_id='same-boot')==7200
+    with pytest.raises(design.ContractError,match='预算已到'):
+        design.remaining_budget(path,now=10900.,boot_id='same-boot')
+    with pytest.raises(design.ContractError,match='不能重置'):
+        design.remaining_budget(path,now=500.,boot_id='new-boot')
 
 
 def test_twelve_trees_are_deterministic_existing_pairwise_rows_with_honest_coverage():
