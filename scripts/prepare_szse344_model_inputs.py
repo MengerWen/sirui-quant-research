@@ -190,6 +190,50 @@ def prepare_features(workers):
     immutable_json(HOT/'features.json',document);publish_file(HOT/'features.json','features.json')
 
 
+def security_names_day(day):
+    """1a未保留的证券简称按单日公共L1网关补齐。"""
+    receipt=HOT/'receipts'/('names-'+day+'.json')
+    if receipt.exists():
+        row=json.loads(receipt.read_text())
+        if sha256(row['artifact']['path'])!=row['artifact']['sha256']:
+            raise ContractError('已签收证券简称内容不同')
+        return row
+    from algobench.anchors.l1_io import fetch_l1_day
+    events=[]
+    frame=fetch_l1_day('instrument_daily',day=day,exchange='XSHE',
+        ranges=(('000000','099999'),('300000','399999')),
+        columns=('order_book_id','date','name','status'),telemetry=events.append)
+    if frame.empty or not frame['date'].eq(day).all():raise ContractError('L1简称返回为空或日期不同')
+    frame['code']=frame['order_book_id'].str[:6]
+    path=HOT/'names'/(day+'.parquet');frame.to_parquet(path,index=False,compression='zstd')
+    row=dict(date=day,provider='DorisL1',table='instrument_daily',telemetry=events,
+        artifact=publish_file(path,'names/'+path.name))
+    immutable_json(receipt,row);publish_file(receipt,'receipts/'+receipt.name)
+    return row
+
+
+def prepare_names(workers):
+    days=json.loads((HOT/'features.json').read_text())['dates']
+    rows=[]
+    with ProcessPoolExecutor(max_workers=min(2,workers),mp_context=mp.get_context('fork')) as pool:
+        for row in pool.map(security_names_day,days,chunksize=1):
+            rows.append(row);emit('security_names_day',date=row['date'],completed=len(rows),total=len(days))
+    immutable_json(HOT/'names.json',dict(days=rows));publish_file(HOT/'names.json','names.json')
+
+
+def inspect_reference_fields(workers):
+    from algobench.anchors.l1_io import read_l1_day_page
+    rows=[]
+    for table in ('instrument_daily','daily_bar'):
+        events=[]
+        frame=read_l1_day_page(table,day='2024-01-02',lower='000001',upper='000001',
+            exchange='XSHE',inspect_all=True,max_bytes=1<<20,max_rows=2,telemetry=events.append)
+        rows.append(dict(table=table,columns=list(frame.columns),rows=len(frame),telemetry=events))
+    immutable_json(HOT/'reference-fields.json',dict(inspections=rows))
+    publish_file(HOT/'reference-fields.json','reference-fields.json')
+    emit('reference_fields',inspections=rows)
+
+
 def reproduce_day(item):
     day,scores=item;bars=source('prior').frame('stocks/'+day+'.parquet')
     prices=build_exit_prices(bars,codes=scores['code'],exits=('09:45','close'))
@@ -224,7 +268,7 @@ def reproduce(workers):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('phase',choices=('features','reproduce'))
+    parser.add_argument('phase',choices=('features','names','reproduce','inspect-reference'))
     parser.add_argument('--workers',type=int,default=16)
     parser.add_argument('--revision',required=True)
     args=parser.parse_args()
@@ -232,12 +276,13 @@ def main():
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
-    for name in ('reads','features','receipts'):(HOT/name).mkdir(parents=True,exist_ok=True)
+    for name in ('reads','features','receipts','names'):(HOT/name).mkdir(parents=True,exist_ok=True)
     CONTROL.mkdir(parents=True,exist_ok=True)
     from benchmark_szse344 import coordination_lock
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
         admitted=capacity();emit('admitted',projected_bytes=admitted['projected_bytes'])
-        (prepare_features if args.phase=='features' else reproduce)(args.workers)
+        {'features':prepare_features,'names':prepare_names,'reproduce':reproduce,
+            'inspect-reference':inspect_reference_fields}[args.phase](args.workers)
 
 
 if __name__=='__main__':main()

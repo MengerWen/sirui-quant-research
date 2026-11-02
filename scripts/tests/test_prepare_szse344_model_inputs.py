@@ -51,3 +51,23 @@ def test_input_document_uses_same_schema_and_binds_complete_day_inventory(tmp_pa
     assert PreparedInputs(contract,tmp_path/'inputs.json','m10').document==document
     with pytest.raises(prepare.ContractError,match='日期'):
         write_input_document(contract,tmp_path/'incomplete',**{**kwargs,'rows':kwargs['rows'][:1]})
+
+
+def test_security_name_query_is_single_day_and_reuses_signed_result(tmp_path,monkeypatch):
+    import algobench.anchors.l1_io as l1
+    for n in ('names','receipts'):(tmp_path/n).mkdir()
+    monkeypatch.setattr(prepare,'HOT',tmp_path)
+    calls=[]
+    def fetch(table,**kwargs):
+        calls.append((table,kwargs))
+        assert kwargs['day']=='2024-01-02' and kwargs['exchange']=='XSHE'
+        assert kwargs['columns']==('order_book_id','date','name','status')
+        return pd.DataFrame(dict(order_book_id=['000001.XSHE'],date=['2024-01-02'],
+            name=['证券简称'],status=['Active']))
+    monkeypatch.setattr(l1,'fetch_l1_day',fetch)
+    monkeypatch.setattr(prepare,'publish_file',lambda path,relative:dict(path=str(path),
+        sha256=prepare.sha256(path),bytes=path.stat().st_size,persistent_path='signed/'+relative))
+    row=prepare.security_names_day('2024-01-02')
+    assert prepare.security_names_day('2024-01-02')==row and len(calls)==1
+    Path(row['artifact']['path']).write_bytes(b'changed')
+    with pytest.raises(prepare.ContractError,match='不同'):prepare.security_names_day('2024-01-02')
