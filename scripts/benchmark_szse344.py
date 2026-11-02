@@ -247,7 +247,16 @@ class TimeLimit(Exception):
     pass
 
 
-def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selector='reference'):
+def create_dataset_cache(inputs_path,root,bin_threads):
+    if root is None:
+        if bin_threads is not None:raise ContractError('独立分箱线程需要显式分箱缓存')
+        return None
+    from algobench.ml.szse344_dataset_cache import DatasetCache
+    return DatasetCache(root,sha256(inputs_path)+':close',bin_threads=bin_threads,
+        temporary_root=Path(inputs_path).resolve().parents[1])
+
+
+def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selector='reference',dataset_cache=None,bin_threads=None):
     """单折成本诊断；停止指标与正式路径相同，OOF范围明确记录为本折。"""
     import pyarrow as pa
     pa.set_cpu_count(1)
@@ -283,8 +292,11 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
     curve=[]
     stopper=CohortStopper(c['learning_rate'],tracked_lanes(c))
     status='round_ceiling'
+    bins=None
     try:
-        path=NativePath(contract,c,train,validation,threads=threads,observer=observe)
+        bins=create_dataset_cache(inputs_path,dataset_cache,bin_threads)
+        path=NativePath(contract,c,train,validation,threads=threads,observer=observe,
+            **({'dataset_cache':bins} if bins else {}))
         for iteration in checkpoints(c['learning_rate'],min(c['max_boost_round'],ceiling or c['max_boost_round'])):
             scores=path.advance(iteration)
             t=time.perf_counter()
@@ -304,19 +316,24 @@ def fit_case(inputs_path,case,output,*,threads=1,ceiling=None,seconds=1800,selec
         status='censored_30_minutes' if seconds==1800 else 'censored_time_limit'
     finally:
         metadata={}
-        if path is not None:
-            t=time.perf_counter()
-            metadata=path.save(output/'model.txt')
-            scores=path.advance(path.iteration)
-            np.savez(output/'predictions.npz',**{str(i):s for i,s in enumerate(scores)})
-            timing['write']=time.perf_counter()-t
-            path.close()
+        try:
+            if path is not None:
+                try:
+                    t=time.perf_counter()
+                    metadata=path.save(output/'model.txt')
+                    scores=path.advance(path.iteration)
+                    np.savez(output/'predictions.npz',**{str(i):s for i,s in enumerate(scores)})
+                    timing['write']=time.perf_counter()-t
+                finally:path.close()
+        finally:
+            if bins:bins.close()
     result=dict(schema='szse344-benchmark-case-v1',purpose=PURPOSE,case=case,threads=threads,selector=selector,
         status=status,stop_scope='single_validation_fold',rounds=len(round_seconds),timing=dict(timing),
         curve=curve,model=metadata,wall_seconds=time.perf_counter()-started,cpu_seconds=time.process_time()-cpu,
         train_days=len(train),train_rows=sum(b.size for b in train),validation_days=len(validation),
         admitted_train_days=len(training_dates_for_policy([b.trade_date for b in train],history_policy_from_method(c))),
         admitted_train_rows=path.training_rows if path is not None else None,
+        dataset_cache=bins.summary() if bins else None,
         prediction_sha256=sha256(output/'predictions.npz') if path is not None else None,
         model_sha256=sha256(output/'model.txt') if path is not None else None)
     immutable_json(output/'result.json',result)
@@ -440,9 +457,7 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
     output.mkdir(parents=True,exist_ok=False)
     contract=load_contract()
     data=Inputs(inputs_path) if feature_order=='native' else Inputs(inputs_path,feature_order=feature_order)
-    from algobench.ml.szse344_dataset_cache import DatasetCache
-    bins=DatasetCache(dataset_cache,sha256(inputs_path)+':close',bin_threads=bin_threads,
-        temporary_root=Path(inputs_path).resolve().parents[1]) if dataset_cache else None
+    bins=create_dataset_cache(inputs_path,dataset_cache,bin_threads)
     folds=contract.folds(data.doc['dates'])
     folds=[folds[i] for i in fold_indices]
     counters=defaultdict(float)
@@ -506,8 +521,10 @@ def cohort_probe(inputs_path,case,output,*,threads=1,workers=16,cache_days=8,fol
         print(json.dumps(dict(case=case['id'],threads=threads,workers=workers,cache_days=cache_days,
             stopped=result['stopped_iteration'],wall=result['wall_seconds'],counters=dict(counters))),flush=True)
     finally:
-        for path,_,_ in paths:path.close()
-        if bins:bins.close()
+        try:
+            for path,_,_ in paths:path.close()
+        finally:
+            if bins:bins.close()
 
 
 def compare_runs(left,right):
@@ -616,7 +633,8 @@ def execute(a):
             feature_order=a.feature_order)
     else:
         case=next(c for c in representative_cases(load_contract()) if c['id']==a.case_id)
-        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector)
+        fit_case(a.inputs,case,a.output,threads=a.threads,ceiling=a.rounds,seconds=min(a.seconds,1800),selector=a.selector,
+            dataset_cache=a.dataset_cache,bin_threads=a.bin_threads)
 
 
 def main():

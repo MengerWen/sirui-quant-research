@@ -212,3 +212,41 @@ def test_coordination_lock_prevents_overlap_and_releases_after_failure(tmp_path,
     assert called==['inventory']
     with pytest.raises(bench.ContractError,match='现有heavy_task'):
         with bench.coordination_lock(tmp_path/'missing'/'heavy_task.lock'):pass
+
+
+@pytest.mark.parametrize('fail_save',[False,True])
+def test_single_case_passes_bin_cache_and_closes_resources(tmp_path,monkeypatch,fail_save):
+    days=[date(2024,1,i) for i in (2,3,4)]
+    candidate={**bench.representative_cases(bench.load_contract())[0]['candidate'],'max_boost_round':10}
+    fold=SimpleNamespace(train_dates=days[:2],validation_dates=days[2:])
+    monkeypatch.setattr(bench,'load_contract',lambda:SimpleNamespace(folds=lambda calendar:[fold]))
+    def block(day):return bench.DayBlock(day,np.zeros((3,1)),np.array([.1,.2,.3]),np.ones(3,bool),
+        np.zeros(3,bool),np.zeros(3,bool),np.array(['000001','000002','000003']))
+    monkeypatch.setattr(bench,'Inputs',lambda path:SimpleNamespace(doc={'dates':days},block=block))
+    closed=[]
+    bins=SimpleNamespace(close=lambda:closed.append('bins'),summary=lambda:{'hits':1})
+    source=tmp_path/'inputs.json';source.write_text('{}')
+    def create(path,root,threads):
+        assert path==source and root==tmp_path/'bins' and threads==16
+        return bins
+    monkeypatch.setattr(bench,'create_dataset_cache',create)
+    class PathDouble:
+        def __init__(self,contract,c,train,validation,*,threads,observer,dataset_cache):
+            assert dataset_cache is bins and threads==16
+            self.iteration=0;self.training_rows=6;self.validation=validation;self.observe=observer
+        def advance(self,iteration):
+            while self.iteration<iteration:self.iteration+=1;self.observe('round',.01)
+            return [np.arange(3,dtype=float)]
+        def save(self,path):
+            if fail_save:raise RuntimeError('save failed')
+            path.write_text('model');return {'actual_trees':10}
+        def close(self):closed.append('path')
+    monkeypatch.setattr(bench,'NativePath',PathDouble)
+    kwargs=dict(threads=16,dataset_cache=tmp_path/'bins',bin_threads=16)
+    if fail_save:
+        with pytest.raises(RuntimeError,match='save failed'):
+            bench.fit_case(source,dict(id='case',candidate=candidate,fold=0),tmp_path/'out',**kwargs)
+    else:
+        result=bench.fit_case(source,dict(id='case',candidate=candidate,fold=0),tmp_path/'out',**kwargs)
+        assert result['dataset_cache']=={'hits':1} and result['rounds']==10
+    assert closed==['path','bins']
