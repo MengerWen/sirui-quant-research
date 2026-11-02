@@ -112,6 +112,14 @@ def evaluate_day(i):
     # The production factor universe controls the report; RQData may contain extra listings.
     labels = keys.merge(labels, on=['date', 'code'], how='left', validate='one_to_one')
     arrays, valid, checks = {}, {}, {}
+    # Pairwise complete Pearson correlation measures linear overlap of raw factors.
+    # It is independent of the return horizon and is not an incremental-alpha test.
+    arrays['factor_correlations'] = panel[STATE['columns']].corr(method='pearson', min_periods=30).to_numpy()
+    for j, k in ((0, 1), (0, 272), (272, 320)):
+        pair = np.isfinite(values[:, j]) & np.isfinite(values[:, k])
+        if pair.sum() >= 30:
+            np.testing.assert_allclose(arrays['factor_correlations'][j, k], core.centered_corr(values[pair, j], values[pair, k]),
+                atol=1e-10, rtol=1e-9, equal_nan=True)
     for h in HORIZONS:
         selected = labels[['date', 'code', f'ret_{h}']].rename(columns={f'ret_{h}': core.LABEL})
         result, _, y, check = core.daily_arrays(panel, selected, STATE['metadata'])
@@ -202,6 +210,16 @@ def main():
     if not a.limit_days and sum(r['rows'] for r in rows) != 1957362:
         raise ValueError('stock-day total differs')
     matrix_days = STATE['matrix_days']
+    correlations = np.stack([np.load(a.scratch / 'daily' / f'{d}.npz')['factor_correlations'] for d in dates])
+    overlap = dict(columns=collection.columns, method='daily_equal_pairwise_complete_Pearson_min30', segments={})
+    for segment in ('full', 'base', 'increment'):
+        selected = np.array([segment == 'full' or (d <= '2026-06-30' if segment == 'base' else d >= '2026-07-01') for d in dates])
+        current = correlations[selected]
+        count = np.isfinite(current).sum(axis=0)
+        mean = np.divide(np.nansum(current, axis=0), count, out=np.full((344,344), np.nan), where=count>0)
+        overlap['segments'][segment] = dict(mean=mean, valid_days=count)
+    write(a.output / 'factor-overlap.json', overlap)
+    del correlations
     datasets = []
     for h in HORIZONS:
         daily = [dict(np.load(a.scratch / 'daily' / f'{d}.npz')) for d in dates]
