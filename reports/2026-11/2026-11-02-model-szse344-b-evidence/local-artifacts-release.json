@@ -1,13 +1,78 @@
 {
-  "date": "2026-11-02T15:46:45.4688396+08:00",
-  "deleted_directories": 18,
-  "deleted_files": 7827,
-  "deleted_logical_bytes": 43564355,
-  "remaining_targets": 0,
-  "retained_files": 50,
-  "retained_bytes": 143654,
-  "free_before": 365386240000,
-  "free_after": 365435277312,
-  "physical_note": "整盘空余包含其他写入，不作为本任务独占净释放；逐路径缺失证明删除完成",
-  "retained": "测试日志、退出码、现场检查、监控脚本和成本元数据"
+  "status": "released",
+  "batches": [
+    {
+      "date": "2026-11-02T15:46:45.4688396+08:00",
+      "deleted_directories": 18,
+      "deleted_files": 7827,
+      "deleted_logical_bytes": 43564355,
+      "remaining_targets": 0,
+      "retained_files": 50,
+      "retained_bytes": 143654,
+      "free_before": 365386240000,
+      "free_after": 365435277312,
+      "physical_note": "整盘空余包含其他写入，不作为本任务独占净释放；逐路径缺失证明删除完成",
+      "retained": "测试日志、退出码、现场检查、监控脚本和成本元数据"
+    },
+    {
+      "status": "released",
+      "deleted_files": 2809.0,
+      "deleted_logical_bytes": 17960693.0,
+      "targets": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-bin-cases-r01",
+          "files": 159,
+          "bytes": 242233
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-legacy-regression-r01",
+          "files": 73,
+          "bytes": 3184373
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-formal-cache-runtime-r01",
+          "files": 2577,
+          "bytes": 14534087
+        }
+      ],
+      "retained": "测试日志、原始回执及监控脚本",
+      "verified_at": "2026-11-02T17:17:22.5524959+08:00"
+    },
+    {
+      "status": "released",
+      "deleted_files": 558.0,
+      "deleted_logical_bytes": 1339511.0,
+      "targets": [
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-formal-trial-input-r01",
+          "files": 183,
+          "bytes": 446282.0
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-benchmark-retention-r01",
+          "files": 1,
+          "bytes": 11.0
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-benchmark-final-r01",
+          "files": 184,
+          "bytes": 445810.0
+        },
+        {
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-model-b-20261102\\pytest-cache-acceptance-r01",
+          "files": 190,
+          "bytes": 447408.0
+        }
+      ],
+      "retained": "测试源码、测试日志及退出回执",
+      "verified_at": "2026-11-02T17:43:51.7761972+08:00"
+    }
+  ],
+  "deleted_directories": 25,
+  "deleted_files": 11194,
+  "deleted_logical_bytes": 62864559,
+  "retained_reason": "原始测试日志、退出凭证、成本元数据及控制脚本",
+  "retained_files": 70,
+  "retained_bytes": 171394,
+  "physical_note": "未将并发写入影响下的磁盘空余变化称为本任务独占净释放"
 }
