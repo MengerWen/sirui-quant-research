@@ -102,7 +102,7 @@ def _zero_gap_keys(gaps, expected):
     required = ['date', 'code', 'special_positive_gap_edges']
     if set(required).difference(gaps.columns):
         raise ValueError('missing per-stock special-gap evidence')
-    rows = gaps.loc[:, required].copy()
+    rows = gaps.loc[:, required + (['availability_reason'] if 'availability_reason' in gaps else [])].copy()
     rows['date'] = rows.date.astype(str)
     rows['code'] = rows.code.astype(str).str.zfill(6)
     if rows.duplicated(['date', 'code']).any():
@@ -111,8 +111,12 @@ def _zero_gap_keys(gaps, expected):
     if not rows.index.equals(expected):
         raise ValueError('special-gap population differs from the panel')
     values = rows.special_positive_gap_edges
-    if any(isinstance(v, (bool, np.bool_)) or not isinstance(v, (int, np.integer)) or v < 0 for v in values):
-        raise ValueError('special-gap evidence requires exact nonnegative integer counts')
+    reasons = rows.availability_reason.tolist() if 'availability_reason' in rows else ['available']*len(rows)
+    for value, reason in zip(values, reasons, strict=True):
+        if value is None and reason in ('no_evidence', 'registered_source_gap'):
+            continue
+        if reason != 'available' or isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value < 0:
+            raise ValueError('special-gap evidence requires exact observed counts or an audited unavailable reason')
     return rows.index[values.eq(0)]
 
 

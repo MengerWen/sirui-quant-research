@@ -108,6 +108,18 @@ def test_gap_evidence_cannot_silently_remove_stocks_from_gate(contract, fault):
         compare_abcd(panels, gaps, bundle(), bundle(), contract=contract)
 
 
+def test_z5_keeps_audited_unavailable_edges_unknown(contract):
+    panels, gaps = inputs(contract)
+    gaps = gaps.astype(object)
+    gaps['availability_reason'] = ['available', 'no_evidence']
+    gaps.loc[1, 'special_positive_gap_edges'] = None
+    result = compare_overlap(panels['A'], panels['D'], gaps, bundle(), bundle(), contract=contract)
+    assert result['stock_days'] == 2 and result['gate_stock_days'] == 1 and result['passed']
+    gaps.loc[0, 'special_positive_gap_edges'] = None
+    with pytest.raises(ValueError, match='observed counts'):
+        compare_overlap(panels['A'], panels['D'], gaps, bundle(), bundle(), contract=contract)
+
+
 def test_full_overlap_keeps_bounded_column_counts_maxima_and_missing_changes(contract):
     panels, gaps = inputs(contract)
     stable = ordinary(contract)
