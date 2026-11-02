@@ -176,6 +176,16 @@ def main():
         complete=days == all_days, contract=CONTRACT, dates=days, days=rows,
         code_revision=revision, network=budget.snapshot()))
     if source_manifest is not None:
+        source_days=[]
+        for item in source_manifest.records:
+            check=json.loads((a.minute_source_output/'checks'/f'{item.date_min}.json').read_text())
+            if not check['passed'] or not check['native_verified'] or check['content_sha256']!=item.content_sha256:
+                raise ValueError('共用分钟源缺少逐日原生验收')
+            source_days.append(dict(date=item.date_min,path=Path(item.path).relative_to(a.minute_source_output).as_posix(),
+                sha256=item.content_sha256,requested_codes=check['requested_codes']))
+        write_json(a.minute_source_output/'source-contract.json',dict(schema='rqdata-minute-source-v1',provider='RQData',
+            frequency='1m',adjust_type='none',skip_suspended=True,fields=source_identity['fields'],
+            rqdatac_version=source_identity['rqdatac_version'],revision=revision,days=source_days))
         write_json(a.minute_source_output/'manifest.json',dict(schema='szse683-atlas-minute-source-v1',
             complete=set(source_identity['dates'])<={r.date_min for r in source_manifest.records if r.status!='failed'},
             identity=source_identity,records=[__import__('dataclasses').asdict(r) for r in source_manifest.records],
