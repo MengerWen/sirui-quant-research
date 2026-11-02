@@ -121,10 +121,11 @@ def fetch_day(day,method=None):
     codes=sorted(pool.code);events=[]
     if method=='full':last,row=fetch_window(day,codes,'00:00:00','09:35:00');events.append(row)
     else:
-        last,row=fetch_window(day,codes,'09:34:55','09:35:00');events.append(row)
+        start='09:34:00' if method=='minute' else '09:34:55'
+        last,row=fetch_window(day,codes,start,'09:35:00');events.append(row)
         absent=sorted(set(codes)-set(last.code))
         if absent:
-            extra,row=fetch_window(day,absent,'00:00:00','09:34:55');events.append(row)
+            extra,row=fetch_window(day,absent,'00:00:00',start);events.append(row)
             last=pd.concat([last,extra],ignore_index=True)
     if last.empty:
         if _ROOT is not None:durable_json(_ROOT/'snapshot-coverage-blocker.json',dict(date=day,events=events,reason='no pre-09:35 snapshot frames for the full frozen stock pool'))
@@ -163,7 +164,7 @@ def collect(args):
     global _POOL,_ROOT,_METHOD
     pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
     pilot=json.loads((args.root/'time-check.json').read_text());assert pilot['passed']
-    _METHOD='full'
+    _METHOD=pilot['chosen_method']
     contract=pilot['identity'];assert contract==json.loads(json.dumps(input_contract(calendar)))
     path=args.root/'snapshot-inputs.json';manifest=json.loads(path.read_text()) if path.exists() else dict(complete=False,contract=contract,files=[],months=[],started_at=datetime.now(timezone.utc).isoformat())
     if manifest['contract']!=contract:raise ValueError('snapshot checkpoint science identity differs')
@@ -210,6 +211,21 @@ def time_check(args):
     evidence['passed']=True;durable_json(args.root/'time-check.json',evidence)
 
 
+def method_check(args):
+    global _POOL,_ROOT
+    pool,calendar,m=sources(args);_POOL=pool.set_index('date',drop=False);_ROOT=args.root
+    evidence=json.loads((args.root/'time-check.json').read_text());assert evidence['passed']
+    checks=[]
+    for row in evidence['days']:
+        frame,stats=fetch_day(row['date'],'minute')
+        pd.testing.assert_frame_equal(base.read_checked(row['file']),frame,check_exact=True)
+        checks.append(dict(date=row['date'],equivalent=True,stats=stats))
+        emit('method_check_day',date=row['date'],method='minute',equivalent=True,wall_seconds=stats['wall_seconds'],queries=stats['query_count'],rows=stats['raw_rows'],bytes=stats['bytes_read'])
+    evidence['method_checks']=checks
+    evidence['chosen_method']='minute' if sum(r['stats']['wall_seconds'] for r in checks)<sum(r['stats']['wall_seconds'] for r in evidence['days']) else 'full'
+    evidence['method_revision']=args.revision;durable_json(args.root/'time-check.json',evidence)
+
+
 def schema(args):
     from algobench.audits.server_inputs import Budget,bounded_snapshot_sql
     b=Budget(args.root/'schema-query');f=bounded_snapshot_sql('DESCRIBE l2.snapshot',('Field','Type','Null','Key','Default','Extra'),b,stage='fc-gap-schema')
@@ -220,12 +236,12 @@ def schema(args):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check']);p.add_argument('--root',type=Path,required=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('stage',choices=['schema','pilot','collect','coverage-probe','time-check','method-check']);p.add_argument('--root',type=Path,required=True)
     p.add_argument('--r01',type=Path,required=True);p.add_argument('--revision',required=True);p.add_argument('--day');p.add_argument('--month');args=p.parse_args()
     if os.environ.get('USER')!='wangly':raise ValueError('E runs on wangly only')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()!=args.revision:raise ValueError('checkout revision differs')
     pa.set_cpu_count(1);pa.set_io_thread_count(1);args.root.mkdir(parents=True,exist_ok=True);(args.root/'checkpoints').mkdir(exist_ok=True)
-    dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check})[args.stage](args)
+    dict(schema=schema,pilot=pilot,collect=collect,**{'coverage-probe':coverage_probe,'time-check':time_check,'method-check':method_check})[args.stage](args)
 
 
 if __name__=='__main__':main()
