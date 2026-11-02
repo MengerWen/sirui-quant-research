@@ -112,14 +112,14 @@ def label_day(task):
         if (row['code_sha256']!=feature['code_sha256'] or row['atlas_sha256']!=ATLAS_SHA
                 or row['reference']['l1_manifest_sha256']!=sources.L1_MANIFEST_SHA
                 or row['reference']['names_sha256']!=sha256(HOT/'names'/(day+'.parquet'))
-                or row['reference']['halt_sha256']!=sha256(HOT/'halts'/(day+'.parquet'))):
+                or row['reference']['halt_sha256']!=sha256(HOT/'halts-v2'/(day+'.parquet'))):
             raise ContractError('标签恢复身份不同')
         for record in row['artifacts'].values():
             if sha256(record['path'])!=record['sha256']:raise ContractError('标签恢复载荷不同')
         return row
     codes=pd.read_parquet(feature['artifacts']['features']['path'],columns=['code']).code
     names=pd.read_parquet(HOT/'names'/(day+'.parquet'))
-    halts=pd.read_parquet(HOT/'halts'/(day+'.parquet'))
+    halts=pd.read_parquet(HOT/'halts-v2'/(day+'.parquet'))
     reference=reference_frame(day,l1,codes,_calendar,names,halts)
     bars,origins=minute_day(day,codes)
     labels=build_labels(bars,reference,codes,day=day)
@@ -141,17 +141,18 @@ def label_day(task):
             fallback_affected=int((used & frame.entry_trade_present.to_numpy(bool)).sum())))
     row=dict(date=day,code_sha256=feature['code_sha256'],atlas_sha256=ATLAS_SHA,
         artifacts=artifacts,minute_sources=origins,reference=dict(l1_manifest_sha256=sources.L1_MANIFEST_SHA,
-            names_sha256=sha256(HOT/'names'/(day+'.parquet')),halt_sha256=sha256(HOT/'halts'/(day+'.parquet'))),
+            names_sha256=sha256(HOT/'names'/(day+'.parquet')),halt_sha256=sha256(HOT/'halts-v2'/(day+'.parquet'))),
         audit=audit,comparisons=comparisons,differences=differences)
     immutable_json(receipt,row);sources.publish_file(receipt,'receipts/'+receipt.name)
     return row
 
 
-def prepare(workers):
+def prepare(workers,*,partial=False):
     global _calendar,_atlas,_features
     features=json.loads((HOT/'features.json').read_text());_features={r['date']:r for r in features['days']}
-    halt=json.loads((HOT/'halt-audit.json').read_text())
-    if not halt['passed']:raise ContractError('全期停牌核对未通过；参考来源待决定')
+    halt=json.loads((HOT/'halt-audit-v2.json').read_text())
+    blocked={r['date'] for r in halt['days'] if r['different']}
+    if blocked and not partial:raise ContractError('全期停牌核对未通过；参考来源待决定')
     pub=sources.ObjectPublication.for_path(CALENDAR_ROOT)
     manifest,msha=pub.read_json(CALENDAR_ROOT/'manifest.json',with_sha256=True)
     calendar,csha=pub.read_json(CALENDAR_ROOT/'calendar.json',with_sha256=True)
@@ -175,20 +176,26 @@ def prepare(workers):
     rows=[]
     with ProcessPoolExecutor(max_workers=workers,mp_context=mp.get_context('fork')) as pool:
         for record in l1manifest['files']:
-            days=[d for d in features['dates'] if d.startswith(record['month'])]
+            days=[d for d in features['dates'] if d.startswith(record['month']) and d not in blocked]
             if not days:continue
             frame=sources.read_frame(record)
             for row in pool.map(label_day,[(d,frame.loc[frame.date.eq(d)].copy()) for d in days],chunksize=1):
                 rows.append(row);sources.emit('label_day',date=row['date'],completed=len(rows),total=683,
                     s9_differences=len(row['differences']))
     rows.sort(key=lambda r:r['date'])
-    if [r['date'] for r in rows]!=features['dates']:raise ContractError('标签逐日清单不完整')
-    audit=pd.DataFrame([a for r in rows for a in r['audit']]);audit_path=HOT/'label-audit.parquet'
-    audit.to_parquet(audit_path,index=False,compression='zstd');sources.publish_file(audit_path,'label-audit.parquet')
-    comparison=dict(atlas_sha256=ATLAS_SHA,days=683,comparisons=[a for r in rows for a in r['comparisons']],
+    if [r['date'] for r in rows]!=[d for d in features['dates'] if d not in blocked]:raise ContractError('标签逐日清单不完整')
+    suffix='-partial' if blocked else ''
+    audit=pd.DataFrame([a for r in rows for a in r['audit']]);audit_path=HOT/('label-audit'+suffix+'.parquet')
+    audit.to_parquet(audit_path,index=False,compression='zstd');sources.publish_file(audit_path,audit_path.name)
+    comparison=dict(atlas_sha256=ATLAS_SHA,days=len(rows),blocked_dates=sorted(blocked),
+        comparisons=[a for r in rows for a in r['comparisons']],
         differences=[a for r in rows for a in r['differences']])
     comparison['passed']=not comparison['differences'] and all(r['both_valid']>0 for r in comparison['comparisons'])
-    immutable_json(HOT/'label-comparison.json',comparison);sources.publish_file(HOT/'label-comparison.json','label-comparison.json')
+    comparison_path=HOT/('label-comparison'+suffix+'.json')
+    immutable_json(comparison_path,comparison);sources.publish_file(comparison_path,comparison_path.name)
+    if blocked:
+        sources.emit('labels_partial',days=len(rows),blocked_days=len(blocked),s9_passed=comparison['passed'])
+        return
     inventory=[dict(**{k:v for k,v in _features[r['date']].items() if k!='artifacts'},
         artifacts={**_features[r['date']]['artifacts'],**r['artifacts']},minute=r['minute_sources'],reference=r['reference']) for r in rows]
     document=write_input_document(load_contract(),HOT,columns=features['columns'],dates=features['dates'],rows=inventory,
@@ -202,6 +209,7 @@ def prepare(workers):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--workers',type=int,default=8)
+    parser.add_argument('--partial',action='store_true')
     parser.add_argument('--revision',required=True);args=parser.parse_args()
     if os.name!='posix' or os.getuid()!=1007 or not 1<=args.workers<=16:raise ContractError('只能在wangly受限运行')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=sources.REPO,text=True).strip()!=args.revision:
@@ -210,7 +218,7 @@ def main():
     for n in HORIZONS:(HOT/'labels'/n).mkdir(parents=True,exist_ok=True)
     from benchmark_szse344 import coordination_lock
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
-        sources.capacity();prepare(args.workers)
+        sources.capacity();prepare(args.workers,partial=args.partial)
 
 
 if __name__=='__main__':main()
