@@ -101,7 +101,8 @@ def run(args):
         f.loc[f.query_error.notna(),'classification']='其他'
     f['cause']=np.where(f.classification.eq('风险警示漏标'),
         '当日instrument_daily.name含ST，但同日st_status.is_st未标1；生产映射仅消费is_st，未以名称或special_type交叉核对',
-        np.where(f.classification.eq('涨跌停价数据问题'),'前收与上下限制价不满足按5%四舍五入到分的成对关系','名称不含ST且上下限制价按5%相符；现有证据不足以判定制度原因，交审核'))
+        np.where(f.classification.eq('涨跌停价数据问题'),'前收与上下限制价不满足按5%四舍五入到分的成对关系','上下限制价按5%相符；现有证据不足以判定制度原因，交审核'))
+    f.loc[f.name.isna(),'cause']='当日证券名称来源为空，无法核对ST名称；上下限制价按5%相符，风险警示身份待审核'
     rows=json.loads(f.to_json(orient='records',force_ascii=False))
     for row in rows:row.pop('telemetry',None)
     receipt=dict(status='verified',account='wangly',revision=args.revision,start=started,end=datetime.now(BEIJING).isoformat(),
