@@ -50,9 +50,30 @@ def read_day(preflight,day):
 
 
 def validate_stock(item,phase,row):
-    if (row['code']!=item.code or row['input_rows']!=item.input_rows
-            or item.input_rows and production.stock_input_identity(item,phase)!=row['input_sha256']):
-        raise ValueError('实际股票输入与完整候选描述符不一致：'+item.date+'/'+item.code)
+    keys_match=row['code']==item.code and row['input_rows']==item.input_rows
+    observed=production.stock_input_identity(item,phase) if keys_match and item.input_rows else None
+    if keys_match and (not item.input_rows or observed==row['input_sha256']):return
+    details=dict(expected_rows=row['input_rows'],observed_rows=item.input_rows,
+        expected_sha256=row.get('input_sha256'),observed_sha256=observed)
+    if keys_match and item.input_rows:
+        from dataclasses import replace
+        import pandas as pd
+        frames={name:getattr(item,name,None) for name in production.FIELDS}
+        if all(isinstance(frame,pd.DataFrame) and 'seq' in frame for frame in frames.values()):
+            ordered={name:frame.sort_values('seq',kind='stable').reset_index(drop=True)
+                for name,frame in frames.items()}
+            normalized=production.stock_input_identity(replace(item,**ordered),phase)
+            details['sequence_ordered_sha256']=normalized
+            if normalized==row['input_sha256']:
+                # 只有全部原始字段、类型、空值和重复行精确复现旧SHA，才恢复其行序。
+                for frame in frames.values():frame.sort_values('seq',kind='stable',inplace=True,ignore_index=True)
+                if production.stock_input_identity(item,phase)!=normalized:
+                    raise ValueError('恢复原生序号行序后的完整输入SHA不一致')
+                print(json.dumps(dict(event='sse_input_sequence_restored',date=item.date,code=item.code,**details)),flush=True)
+                return
+            details['frames']={name:dict(rows=len(frame),dtypes={c:str(t) for c,t in frame.dtypes.items()})
+                for name,frame in frames.items()}
+    raise ValueError('实际股票输入与完整候选描述符不一致：'+item.date+'/'+item.code+'; '+json.dumps(details))
 
 
 def build(args):

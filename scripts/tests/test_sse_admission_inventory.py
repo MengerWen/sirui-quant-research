@@ -113,6 +113,34 @@ def test_changed_stock_bytes_are_rejected_before_cached_results_or_compute(monke
         with pytest.raises(ValueError):inventory.validate_stock(item,None,changed)
 
 
+@pytest.mark.parametrize('change',['value','dtype','null','multiplicity'])
+def test_stock_validation_restores_exact_reference_sequence_and_preserves_duplicate_rows(change):
+    import pandas as pd
+    from dataclasses import dataclass
+    from snapshot.scheduler import CodeDayInput
+    @dataclass
+    class Phase:
+        present:bool=True
+        excluded:bool=False
+    phase=Phase()
+    order=pd.DataFrame(dict(seq=[1,2,2],qty=[10,20,20]))
+    trade=pd.DataFrame(dict(seq=[3],qty=[1]))
+    cancel=trade.iloc[:0].copy()
+    item=CodeDayInput('2026-07-03','600773',order,trade,cancel)
+    row=dict(code=item.code,input_rows=item.input_rows,input_sha256=production.stock_input_identity(item,phase))
+    order_reference=item.order
+    item.order.iloc[:]=item.order.iloc[[1,2,0]].to_numpy()
+    inventory.validate_stock(item,phase,row)
+    assert item.order is order_reference
+    assert production.stock_input_identity(item,phase)==row['input_sha256']
+    assert len(item.order)==3 and item.order.seq.tolist()==[1,2,2]
+    if change=='value':item.order.loc[0,'qty']=11
+    if change=='dtype':item.order['qty']=item.order.qty.astype(float)
+    if change=='null':item.order.loc[0,'qty']=float('nan')
+    if change=='multiplicity':item.order.drop(index=2,inplace=True)
+    with pytest.raises(ValueError,match='实际股票输入'):inventory.validate_stock(item,phase,row)
+
+
 @pytest.mark.parametrize('change',['valid','codes','status','rows','kernel','f40_positive','f40_maximum','f40_candidates','missing'])
 def test_descriptor_qualification_checks_actual_full_scoring_candidate_counts(change):
     left=dict(code='600000',status='described',input_rows=3,candidate_edges=5,

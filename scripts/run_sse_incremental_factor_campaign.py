@@ -207,7 +207,7 @@ class Campaign(StockPreparation):
         return self.load_inventory(days)
 
     def advance(self):
-        accepted=set(self.accepted_dates());paired_boards=set();binding=None;ordinary_checked=False
+        accepted=set(self.accepted_dates());paired_boards=set();binding=None;ordinary_checked=bool(accepted)
         for number,window in enumerate(bounded_dates(self.days,2)):
             days=[day for day in window if day not in accepted]
             if not days:continue
