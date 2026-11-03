@@ -179,3 +179,5 @@ variants:
   basis: 族observation报告b：“前一日及过去若干日的成交额除以成交笔数”。；第3轮审核第2节，用户2026-10-31确认。
   dropped_reason: 1a 已计算；与 01 全期相关 0.953，偏离信息由 02 覆盖，不进模型（用户 2026-11-02）
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

@@ -212,3 +212,5 @@ variants:
   computed_form: industry_relative
   basis: 原computed_forms：industry_relative；P1a审核2.5及第3轮统一规则。；第6轮PLAN C和第3轮审核2.1通用规则。
 preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

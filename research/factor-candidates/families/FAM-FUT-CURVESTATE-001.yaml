@@ -332,3 +332,5 @@ variants:
   basis: 报告a FAM-FUT-CURVESTATE-001 logic.observation：另保留两合约最后交易日的天数间隔。；第6轮PLAN C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：当月/下月到期间隔接近常数。
 preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

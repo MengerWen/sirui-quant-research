@@ -112,3 +112,5 @@ preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
 computed_forms_note: |-
 
   P1a 补充，变体候选：FAM-LIMIT-BREAK-001；前日触及真实涨跌停但收盘未封住，以及触后距离、打开时刻/次数的历史状态。 等该族下一次登记变体时处理，排在已冻结1a、1b之后；本轮不改既有variants或预注册。 （P1a 审核修改，用户 2026-11-02 确认）
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

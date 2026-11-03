@@ -215,3 +215,4 @@ variants:
 preregistration: PLAN/factor_preregister_candidates_batch1c_round10_v1.yaml
 results:
 - research/factor-candidates/reviews/2026-11-02-batch1c-reopen-acceptance.md
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

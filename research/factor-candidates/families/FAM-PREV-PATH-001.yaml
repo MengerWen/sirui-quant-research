@@ -208,3 +208,5 @@ variants:
   basis: 族observation报告b：“收盘距最高/最低的距离”。
   dropped_reason: P05：收盘距最高和最低的距离合为-06收盘位置
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

@@ -145,3 +145,5 @@ preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
 computed_forms_note: |-
   undefined
   规则依据：沪2.4.2、3.3.1、5.2.1，深2.3.2、3.3.1、5.2.1；实际成交价格按沪3.5.2、深3.4.3。
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

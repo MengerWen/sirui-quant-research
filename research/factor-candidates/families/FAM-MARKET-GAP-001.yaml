@@ -202,3 +202,5 @@ variants:
   computed_form: raw
   basis: 族observation：“指数跳空保留为变体”；原报告a主定义的中证全指/沪深300固定退路。；第3轮审核第2节，用户2026-10-31确认。 第4轮审核第4.3节：改用指数日线开盘价，3日核对后启用。
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

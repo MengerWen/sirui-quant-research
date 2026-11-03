@@ -206,3 +206,5 @@ variants:
   computed_form: raw
   basis: 族observation报告b：“过去若干交易日的日均成交额、换手率和成交笔数”；报告a不同历史窗口作变体。；第3轮审核第2节，用户2026-10-31确认。
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

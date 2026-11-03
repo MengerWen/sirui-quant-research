@@ -201,3 +201,5 @@ variants:
   computed_form: raw
   basis: 报告b FAM-REGIME-LISTAGE-002 observation：从上市日起有效交易日年龄，标记第1日至第5日、第6日至第20日等事前区间。；第6轮PLAN C和第3轮审核2.1通用规则。
 preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

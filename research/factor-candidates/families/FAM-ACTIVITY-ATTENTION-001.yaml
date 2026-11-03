@@ -113,3 +113,5 @@ variants:
   computed_form: ts_zscore_own_history
   basis: 族observation：“主量为T-1换手除以T-21至T-2的20日平均换手……至少15个有效交易日……基准不含T-1”。；族computed_forms=ts_zscore_own_history；报告a统一口径第5、6条（仅a族适用；族内特殊窗口优先）；第3轮审核第2节，用户2026-10-31确认。
 preregistration: PLAN/factor_preregister_candidates_batch1_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md

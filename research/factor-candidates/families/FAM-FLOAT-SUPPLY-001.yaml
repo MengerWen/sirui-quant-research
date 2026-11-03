@@ -317,3 +317,5 @@ variants:
     C和第3轮审核2.1通用规则。
   dropped_reason: 第6轮审核，用户2026-11-02确认：第3.2节：自身历史标准化主要反映近60日价格变化，与PREV-PATH重复，结构控制逻辑未写时间变化。
 preregistration: PLAN/factor_preregister_candidates_batch1c_v1.yaml
+results:
+- reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md
