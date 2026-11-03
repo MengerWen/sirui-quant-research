@@ -14,6 +14,7 @@ import time
 import evaluate_szse_model328_factors as core
 from build_factor_result_collection import load_collection
 from szse683_atlas_prices import CONTRACT, HORIZONS, sha
+from atlas_market import market_settings, market_metadata
 from algobench.formal_corrected344_manifest import CURRENT_METHOD_REGISTRY, CURRENT_METHOD_SCOPE, load_corrected344_manifest
 from algobench.formal_factor_collection import validate_factor_panel
 from algobench.formal_model328_sources import source_panel_frame
@@ -55,6 +56,7 @@ def mean_daily_correlation(correlations):
 
 def matrix_day(i):
     day = STATE['dates'][i]
+    slots = STATE.get('slots', SLOTS)
     collection, scratch = STATE['collection'], STATE['scratch']
     store = collection.store_for(day)
     base = store._base(day, 'model328')
@@ -70,17 +72,17 @@ def matrix_day(i):
     matrix = np.load(scratch / 'matrix.npy', mmap_mode='r+')
     if target.exists():
         previous = json.loads(target.read_text())
-        x = np.array(matrix[i*SLOTS:i*SLOTS+previous['rows']])
+        x = np.array(matrix[i*slots:i*slots+previous['rows']])
         if previous['panel_sha256'] != artifact['sha256'] or sha(x.tobytes()) != previous['matrix_sha256']:
             raise ValueError('matrix resume identity differs')
         return previous
     store.hot_root.mkdir(parents=True, exist_ok=True)
-    panel = validate_factor_panel(source_panel_frame(store, artifact), collection.columns, exchange='XSHE',
+    panel = validate_factor_panel(source_panel_frame(store, artifact), collection.columns, exchange=STATE.get('exchange', 'XSHE'),
         day=day, stock_keys_sha256=store.identity['stock_keys_sha256'][day])
-    if len(panel) > SLOTS:
+    if len(panel) > slots:
         raise ValueError('daily matrix capacity exceeded')
     x = panel[collection.columns].to_numpy(float)
-    matrix[i*SLOTS:i*SLOTS+len(panel)] = x
+    matrix[i*slots:i*slots+len(panel)] = x
     matrix.flush()
     codes = panel[['date', 'code']]
     path = scratch / 'keys' / f'{day}.parquet'
@@ -92,14 +94,15 @@ def matrix_day(i):
 
 
 def evaluate_day(i):
+    slots = STATE.get('slots', SLOTS)
     day, scratch = STATE['dates'][i], STATE['scratch']
     target = scratch / 'daily' / f'{day}.npz'
     label_row = STATE['price_days'][day]
-    binding = dict(panel=STATE['matrix_days'][i]['panel_sha256'], label=label_row['sha256'], contract=CONTRACT)
+    binding = dict(panel=STATE['matrix_days'][i]['panel_sha256'], label=label_row['sha256'], contract=STATE.get('contract', CONTRACT))
     binding_sha = sha(json.dumps(binding, sort_keys=True).encode())
     receipt_path = target.with_suffix('.json')
     n = STATE['matrix_days'][i]['rows']
-    values = np.array(np.load(scratch / 'matrix.npy', mmap_mode='r')[i*SLOTS:i*SLOTS+n])
+    values = np.array(np.load(scratch / 'matrix.npy', mmap_mode='r')[i*slots:i*slots+n])
     if sha(values.tobytes()) != STATE['matrix_days'][i]['matrix_sha256']:
         raise ValueError('shared matrix day bytes changed')
     if receipt_path.exists():
@@ -107,7 +110,7 @@ def evaluate_day(i):
         if previous['binding_sha256'] != binding_sha or sha(target.read_bytes()) != previous['arrays_sha256']:
             raise ValueError('daily evaluation resume differs')
         for h in HORIZONS:
-            y = np.array(np.load(scratch / f'labels-{h}.npy', mmap_mode='r')[i*SLOTS:i*SLOTS+n])
+            y = np.array(np.load(scratch / f'labels-{h}.npy', mmap_mode='r')[i*slots:i*slots+n])
             if sha(y.tobytes()) != previous['shared_label_sha256'][h]:
                 raise ValueError('shared label bytes changed')
         return previous
@@ -139,7 +142,7 @@ def evaluate_day(i):
         result, _, y, check = core.daily_arrays(panel, selected, STATE['metadata'])
         arrays.update({f'{h}__{k}': v for k, v in result.items()})
         mmap = np.load(scratch / f'labels-{h}.npy', mmap_mode='r+')
-        mmap[i*SLOTS:i*SLOTS+n] = y
+        mmap[i*slots:i*slots+n] = y
         mmap.flush()
         valid[h], checks[h] = int(np.isfinite(y).sum()), check
         shared_label_sha[h] = sha(y.tobytes())
@@ -163,6 +166,10 @@ def factor_output(j):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--collection', type=Path, required=True)
+    parser.add_argument('--exchange', choices=('XSHE', 'XSHG'), default='XSHE')
+    parser.add_argument('--collection-sha256')
+    parser.add_argument('--date-file', type=Path)
+    parser.add_argument('--trial', action='store_true', help='显式10日临时贯通，最多4进程')
     parser.add_argument('--prices', type=Path)
     parser.add_argument('--scratch', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
@@ -172,34 +179,48 @@ def main():
     parser.add_argument('--daily-only', action='store_true', help='qualify daily arrays without factor summaries')
     parser.add_argument('--ready-only', action='store_true', help='evaluate signed price days and retain resumable daily arrays')
     a = parser.parse_args()
+    market = market_settings(a.exchange, a.collection_sha256)
+    contract = market['contract']
+    ncol = market['columns']
+    slots = market['slots']
+    collection_sha = market['collection_sha256']
+    if a.trial and (a.workers > 4 or a.limit_days or a.date_file is None
+                    or not a.output.resolve().is_relative_to('/tmp') or not a.scratch.resolve().is_relative_to('/tmp')):
+        raise ValueError('试运行必须用显式10日、最多4进程及独立/tmp根')
     pa.set_cpu_count(1)
     pa.set_io_thread_count(1)
-    if sha(a.collection.read_bytes()) != COLLECTION_SHA:
+    if sha(a.collection.read_bytes()) != collection_sha:
         raise ValueError('collection file SHA differs')
     collection = load_collection(a.collection, hot_root=a.scratch / 'collection-hot')
-    if len(collection.dates) != 683 or len(collection.columns) != 344:
+    if ((not a.trial and len(collection.dates) != 683) or len(collection.columns) != ncol
+            or collection.exchange != a.exchange):
         raise ValueError('collection coverage differs')
-    records = core.metadata(load_corrected344_manifest(CURRENT_METHOD_SCOPE), registry_path=CURRENT_METHOD_REGISTRY, expected_count=344)
+    records = market_metadata(a.exchange)
     if [r['factor_id'] for r in records] != collection.columns:
         raise ValueError('registry order differs')
-    dates = collection.dates[:a.limit_days] if a.limit_days else collection.dates
+    dates = (json.loads(a.date_file.read_text()) if a.date_file else
+             collection.dates[:a.limit_days] if a.limit_days else collection.dates)
+    if not dates or dates != sorted(set(dates)) or not set(dates) <= set(collection.dates):
+        raise ValueError('评价日期不在集合内或重复')
+    if a.trial and (len(dates) != 10 or dates[-1] > '2026-06-30'):
+        raise ValueError('试运行必须取原601日中的10日')
     a.scratch.mkdir(parents=True, exist_ok=True)
     a.output.mkdir(parents=True, exist_ok=True)
-    identity = dict(collection_sha256=COLLECTION_SHA, slots=SLOTS, dates=dates, columns=collection.columns, contract=CONTRACT)
+    identity = dict(collection_sha256=collection_sha, slots=slots, dates=dates, columns=collection.columns, contract=contract)
     identity_path = a.scratch / 'identity.json'
     if identity_path.exists() and json.loads(identity_path.read_text()) != identity:
         raise ValueError('scratch identity differs')
     write(identity_path, identity)
     for directory in ('matrix-days', 'keys', 'daily'):
         (a.scratch / directory).mkdir(exist_ok=True)
-    shape = len(dates)*SLOTS
-    for filename, dimensions in [('matrix.npy', (shape, 344)), *[(f'labels-{h}.npy', (shape,)) for h in HORIZONS]]:
+    shape = len(dates)*slots
+    for filename, dimensions in [('matrix.npy', (shape, ncol)), *[(f'labels-{h}.npy', (shape,)) for h in HORIZONS]]:
         path = a.scratch / filename
         if not path.exists():
             mmap = np.lib.format.open_memmap(path, mode='w+', dtype='float64', fortran_order=True, shape=dimensions)
             mmap[:] = np.nan
             mmap.flush()
-    STATE.update(collection=collection, scratch=a.scratch, dates=dates, columns=collection.columns, metadata=records)
+    STATE.update(collection=collection, scratch=a.scratch, dates=dates, columns=collection.columns, metadata=records, exchange=a.exchange, contract=contract, slots=slots)
     started = time.monotonic()
     context = mp.get_context('fork')
     price_acceptance = None
@@ -207,12 +228,12 @@ def main():
         worker = matrix_day
     else:
         price = json.loads((a.prices / 'labels.json').read_text())
-        if (price['contract'] != CONTRACT or not set(price['dates']) <= set(collection.dates)
+        if (price['contract'] != contract or not a.trial and not set(price['dates']) <= set(collection.dates)
                 or len(price['dates']) != len(set(price['dates']))
                 or not a.ready_only and not set(dates) <= set(price['dates'])
-                or not a.limit_days and not a.ready_only and (not price['complete'] or price['dates'] != collection.dates)):
+                or not a.limit_days and not a.trial and not a.ready_only and (not price['complete'] or price['dates'] != collection.dates)):
             raise ValueError('price input incomplete or different')
-        if not a.ready_only and not a.limit_days:
+        if not a.ready_only and not a.limit_days and not a.trial:
             price_acceptance=json.loads((a.prices/'consumer-acceptance.json').read_text())
             if (not price_acceptance['passed'] or price_acceptance['kind']!='prices' or price_acceptance['guard_exit_code']!=0
                     or not price_acceptance['scope_absent'] or price_acceptance['source_document_sha256']!=sha((a.prices/'labels.json').read_bytes())):
@@ -241,7 +262,7 @@ def main():
             seconds=time.monotonic()-started, arrays=[(r['date'],r['arrays_sha256']) for r in rows],
             independent_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS}))
         return
-    if not a.limit_days and sum(r['rows'] for r in rows) != 1957362:
+    if not a.limit_days and not a.trial and sum(r['rows'] for r in rows) != market['stock_days']:
         raise ValueError('stock-day total differs')
     matrix_days = STATE['matrix_days']
     correlations = np.stack([np.load(a.scratch / 'daily' / f'{d}.npz')['factor_correlations'] for d in dates])
@@ -264,7 +285,7 @@ def main():
             row_mask = np.zeros(shape, bool)
             for i, yes in enumerate(selected):
                 if yes:
-                    row_mask[i*SLOTS:i*SLOTS+matrix_days[i]['rows']] = True
+                    row_mask[i*slots:i*slots+matrix_days[i]['rows']] = True
             periods = period_list(chosen)
             core.STATE.clear()
             core.STATE.update(scratch=a.scratch, metadata=records, daily={k:v[selected] for k,v in arrays.items()},
@@ -274,15 +295,15 @@ def main():
             output = a.output / dataset
             (output / 'factors').mkdir(parents=True, exist_ok=True)
             STATE['dataset_output'] = output
-            factors = [None]*344
+            factors = [None]*ncol
             with ProcessPoolExecutor(a.workers, mp_context=context) as pool:
-                for n, future in enumerate(as_completed({pool.submit(factor_output,j):j for j in range(344)}), 1):
+                for n, future in enumerate(as_completed({pool.submit(factor_output,j):j for j in range(ncol)}), 1):
                     item = future.result()
                     factors[item['index']] = item
                     if n % 48 == 0:
                         print(json.dumps(dict(dataset=dataset, factors=n)), flush=True)
             alignment = [dict(date=r['date'], rows=r['rows'], valid_labels=r['valid_labels'][h]) for r in rows if r['date'] in chosen]
-            report = dict(dates=chosen, periods=periods, factors=factors, label=f'ret_{h}', label_contract=CONTRACT,
+            report = dict(dates=chosen, periods=periods, factors=factors, label=f'ret_{h}', label_contract=contract,
                 label_alignment=alignment, segment=segment, horizon=h, statistics_schema=['mean','ordinary_se','nw_se_lag1','nw_t','valid_days','icir','positive_fraction'])
             with gzip.open(output / 'summary.json.gz', 'wt', encoding='utf-8') as f:
                 json.dump(json_safe(report), f, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
@@ -291,14 +312,18 @@ def main():
                 summary_sha256=sha((output/'summary.json.gz').read_bytes())))
             print('DATASET_COMPLETE', dataset, flush=True)
         del arrays
-    proof = dict(passed=True, dates=len(dates), columns=344, stock_days=sum(r['rows'] for r in rows),
-        datasets=datasets, collection_sha256=COLLECTION_SHA, label_manifest_sha256=sha((a.prices/'labels.json').read_bytes()),
+    proof = dict(passed=True, dates=len(dates), columns=ncol, stock_days=sum(r['rows'] for r in rows),
+        datasets=datasets, collection_sha256=collection_sha, label_manifest_sha256=sha((a.prices/'labels.json').read_bytes()),
         feature_manifest_sha256=collection.science['feature_manifest_sha256'], scientific_identity=collection.science,
         price_acceptance=price_acceptance,
         code_revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
         independent_daily_ic_checks={h:sum(r['checks'][h] for r in rows) for h in HORIZONS},
-        group_mean_checks=len(dates)*344*10*3, density_count_checks=len(datasets)*344,
+        group_mean_checks=len(dates)*ncol*10*3, density_count_checks=len(datasets)*ncol,
         workers=a.workers, elapsed_seconds=time.monotonic()-started)
+    if a.exchange == 'XSHG':
+        proof['exchange'] = a.exchange
+    if a.trial:
+        proof['trial'] = True
     write(a.output / 'evaluation-result.json', proof)
     print('EVALUATION_COMPLETE', flush=True)
 

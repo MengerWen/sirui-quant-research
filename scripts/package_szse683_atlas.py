@@ -5,6 +5,7 @@ import getpass
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
@@ -47,6 +48,9 @@ def price_baseline(path, expected_sha):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--exchange',choices=('XSHE','XSHG'),default='XSHE')
+    p.add_argument('--result-name')
+    p.add_argument('--trial',action='store_true')
     p.add_argument('--kind',choices=('prices','evaluation'),required=True)
     p.add_argument('--root',type=Path,required=True)
     p.add_argument('--guard-pointer',type=Path,required=True)
@@ -58,17 +62,32 @@ def main():
         raise ValueError('price baseline arguments differ')
     baseline=price_baseline(a.price_baseline,a.price_baseline_sha256) if a.price_baseline else {}
     account=getpass.getuser()
-    if account not in ('wenjie','wangly') or account!=dict(prices='wenjie',evaluation='wangly')[a.kind]:
+    producer = 'wenjie' if a.exchange=='XSHG' else dict(prices='wenjie',evaluation='wangly')[a.kind]
+    ncol = 340 if a.exchange=='XSHG' else 344
+    stock_days = 1560216 if a.exchange=='XSHG' else 1957362
+    result_name = a.result_name or 'szse683-atlas-20261101'
+    if a.exchange=='XSHE' and result_name!='szse683-atlas-20261101':
+        raise ValueError('深市打包保留既有结果根')
+    if a.exchange=='XSHG' and (not a.result_name or not re.fullmatch(r'sse683-atlas-[a-zA-Z0-9-]+',result_name)):
+        raise ValueError('沪市打包必须指定独立结果根')
+    if a.trial and (a.exchange!='XSHG' or a.kind!='evaluation' or not a.root.resolve().is_relative_to('/tmp')):
+        raise ValueError('试运行只允许独立/tmp沪市评价根')
+    if account not in ('wenjie','wangly') or account!=producer:
         raise ValueError('producer account differs')
     mount=Path('/home')/account/'hdd-store'
-    expected=mount/'outputs/sirui/published/szse683-atlas-20261101'/dict(prices='prices',evaluation='evaluation')[a.kind]
-    if a.root!=expected or a.archive.parent!=Path('/tmp') or not a.archive.name.startswith(account+'-szse683-'):
+    expected=mount/'outputs/sirui/published'/result_name/dict(prices='prices',evaluation='evaluation')[a.kind]
+    market_prefix = 'sse683-' if a.exchange=='XSHG' else 'szse683-'
+    if ((not a.trial and a.root!=expected) or a.archive.parent!=Path('/tmp')
+            or not a.archive.name.startswith(account+'-'+market_prefix)):
         raise ValueError('archive paths outside atlas scope')
     if a.archive.exists():raise ValueError('archive already exists')
-    objects=client(account)
+    objects=None if a.trial else client(account)
     def native(path,expected_sha=None):
-        key=path.relative_to(mount).as_posix()
-        with objects.request('GET','/'+account+'/'+key) as r:raw=r.read(25*1024**2+1)
+        if a.trial:
+            raw=path.read_bytes();key=str(path)
+        else:
+            key=path.relative_to(mount).as_posix()
+            with objects.request('GET','/'+account+'/'+key) as r:raw=r.read(25*1024**2+1)
         if len(raw)>25*1024**2 or expected_sha and sha(raw)!=expected_sha:
             raise ValueError('native object hash or size differs: '+key)
         return raw
@@ -89,15 +108,18 @@ def main():
         source_hash=sha(manifest_raw)
     else:
         proof_raw=native(a.root/'evaluation-result.json');proof=json.loads(proof_raw)
-        if not proof['passed'] or proof['dates']!=683 or proof['columns']!=344 or proof['stock_days']!=1957362:
+        if (not proof['passed'] or proof['columns']!=ncol
+                or (a.trial and (not proof.get('trial') or proof['dates']!=10))
+                or (not a.trial and (proof.get('trial') or proof['dates']!=683 or proof['stock_days']!=stock_days))):
             raise ValueError('evaluation proof differs')
-        expected_contexts={s+'-'+h for s in ('full','base','increment') for h in ('10m','lunch','close')}
+        segments=('full','base') if a.trial else ('full','base','increment')
+        expected_contexts={s+'-'+h for s in segments for h in ('10m','lunch','close')}
         if {r['id'] for r in proof['datasets']}!=expected_contexts:raise ValueError('contexts incomplete')
         files=[('evaluation-result.json',sha(proof_raw)),('factor-overlap.json',None),('matrix-days.json',None),('evaluate-days.json',None)]
         for row in proof['datasets']:
             name=row['id']+'/summary.json.gz';raw=native(a.root/name,row['summary_sha256'])
             summary=json.loads(gzip.decompress(raw))
-            if len(summary['factors'])!=344:raise ValueError('factor count differs')
+            if len(summary['factors'])!=ncol:raise ValueError('factor count differs')
             files.append((name,row['summary_sha256']))
             summaries[row['id']]=summary
         source_hash=sha(proof_raw)
@@ -105,6 +127,7 @@ def main():
         parsed=PurePosixPath(name)
         if parsed.is_absolute() or '..' in parsed.parts or '\\' in name:raise ValueError('unsafe archive member')
     if len({n for n,_ in files})!=len(files):raise ValueError('duplicate archive member')
+    payload_budget = 200*1024**2 if a.trial else 1024**3
     total=0;inventory=[];source_inventory=[];bundles=[];reused=[]
     temporary=a.archive.with_suffix(a.archive.suffix+'.partial')
     with zipfile.ZipFile(temporary,'x',compression=zipfile.ZIP_STORED,allowZip64=True) as archive:
@@ -116,18 +139,18 @@ def main():
                         reused.append(name)
                     else:
                         total+=len(raw)
-                        if total>1024**3:raise ValueError('archive payload exceeds 1GiB')
+                        if total>payload_budget:raise ValueError('archive payload exceeds 1GiB')
                         archive.writestr(name,raw)
                     inventory.append(dict(path=name,sha256=sha(raw),bytes=len(raw)))
             print(json.dumps(dict(event='native_readback',files=len(inventory),total_files=len(files),bytes=total)),flush=True)
         if a.kind=='evaluation':
-            with ProcessPoolExecutor(max_workers=16) as cpu, ThreadPoolExecutor(max_workers=8) as io:
+            with ProcessPoolExecutor(max_workers=4 if a.trial else 16) as cpu, ThreadPoolExecutor(max_workers=8) as io:
                 for horizon in ('10m','lunch','close'):
-                    for begin in range(0,344,16):
+                    for begin in range(0,ncol,16):
                         pending=[]
-                        for j in range(begin,min(begin+16,344)):
+                        for j in range(begin,min(begin+16,ncol)):
                             task=[]
-                            for segment in ('full','base','increment'):
+                            for segment in segments:
                                 key=segment+'-'+horizon;summary=summaries[key];f=summary['factors'][j]
                                 if f['path']!=f'factors/{j:03}.json.gz':raise ValueError('factor path differs from index')
                                 name=key+'/'+f['path'];future=io.submit(native,a.root/name,f['sha256'])
@@ -143,17 +166,20 @@ def main():
                         for j,future in jobs:
                             raw=future.result();name=f'bundles/{horizon}/factors/{j:03}.json.gz'
                             total+=len(raw)
-                            if total>1024**3:raise ValueError('normalized payload exceeds 1GiB')
+                            if total>payload_budget:raise ValueError('normalized payload exceeds 1GiB')
                             archive.writestr(name,raw)
                             entry=dict(path=name,sha256=sha(raw),bytes=len(raw));inventory.append(entry);bundles.append(entry)
-                        print(json.dumps(dict(event='normalized_factors',horizon=horizon,completed=min(begin+16,344),bytes=total)),flush=True)
+                        print(json.dumps(dict(event='normalized_factors',horizon=horizon,completed=min(begin+16,ncol),bytes=total)),flush=True)
             archive.writestr('EXPORT_FORMAT.json',canonical(dict(schema='szse683-atlas-normalized-export-v1',bundles=bundles)))
         acceptance=dict(schema='szse683-atlas-consumer-acceptance-v1',passed=True,kind=a.kind,
             native_objects_verified=len(files)+len(source_inventory),source_document_sha256=source_hash,guard_exit_code=guard['exit_code'],
             scope_absent=True,oom=False,swap_peak_bytes=0,guard_manifest=str(guard_path))
         raw=canonical(acceptance)
-        key=(a.root/'consumer-acceptance.json').relative_to(mount).as_posix()
-        with objects.request('PUT','/'+account+'/'+key,headers={'Content-Type':'application/json'},data=raw) as response:response.read()
+        if a.trial:
+            (a.root/'consumer-acceptance.json').write_bytes(raw)
+        else:
+            key=(a.root/'consumer-acceptance.json').relative_to(mount).as_posix()
+            with objects.request('PUT','/'+account+'/'+key,headers={'Content-Type':'application/json'},data=raw) as response:response.read()
         if native(a.root/'consumer-acceptance.json')!=raw:raise ValueError('acceptance native readback differs')
         archive.writestr('consumer-acceptance.json',raw)
         if set(baseline)!=set(reused):raise ValueError('baseline is not a subset of final labels')

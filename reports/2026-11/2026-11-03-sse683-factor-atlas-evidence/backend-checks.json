@@ -1,0 +1,39 @@
+{
+  "schema": "sse683-atlas-backend-checks-v1",
+  "passed": true,
+  "tests": 14,
+  "log_path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-r02.log",
+  "log_sha256": "f934047dc09a4208e4daf61846c0687c3665a8663178169a1506597e379a427f",
+  "windows_runner": {
+    "started_at": "2026-11-03T16:12:58.179017+00:00",
+    "command": [
+      "C:\\Python313\\python.exe",
+      "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+      "--worker",
+      "scripts/tests/test_sse683_atlas.py",
+      "scripts/tests/test_evaluate_szse683_atlas.py",
+      "scripts/tests/test_szse683_atlas_prices.py",
+      "--basetemp",
+      "D:/MG/_TaskRuntime/sirui/sse683-atlas-20261104-01a1a07e/backend-r02-pytest",
+      "-v",
+      "--tb=short"
+    ],
+    "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+    "timeout_seconds": 300.0,
+    "timed_out": false,
+    "creation_flags": [
+      "CREATE_NO_WINDOW",
+      "CREATE_NEW_PROCESS_GROUP"
+    ],
+    "pid": 41724,
+    "exit_code": 0,
+    "wall_seconds": 10.218454600020777
+  },
+  "szse_price_source_sha256": "ddbced9f0dcd528cdb7fa4f988bf07001afca737e31adbb0acd7d81a53895b42",
+  "szse_contract_sha256": "bf6acdbeff11d6b589f8520c08858e623e9a681da842417a2df762f9b8ee8c74",
+  "linux_execution": "not_started_production_has_priority",
+  "trial_execution": "not_started",
+  "local_budget_bytes": 104857600,
+  "local_consumer": "backend verification; retain small logs; release fixtures after handoff",
+  "review_after": "2026-11-09"
+}
