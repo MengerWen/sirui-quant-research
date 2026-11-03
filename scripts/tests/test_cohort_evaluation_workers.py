@@ -10,6 +10,7 @@ from test_measure_szse344_cohort_queue import jobs, PathProbe
 from measure_szse344_cohort_queue import load_contract
 from algobench.ml.cohort_scheduler import run_cohort_queue, EvaluationWorkers
 from algobench.ml.szse344_evaluation import evaluate_checkpoint
+from algobench.ml.szse344_quotes import QuoteDayBlock
 
 
 def test_worker_evaluation_matches_all_original_accumulators():
@@ -23,6 +24,21 @@ def test_worker_evaluation_matches_all_original_accumulators():
     with EvaluationWorkers(1, 2) as workers:
         actual = workers.evaluate(candidate, scores, blocks, subsets=subsets)
         assert actual == expected
+        assert workers.worker_pids and os.getpid() not in workers.worker_pids
+
+
+def test_worker_evaluation_matches_counterparty_returns_and_midpoint_diagnostics():
+    contract = load_contract()
+    job = jobs(contract, 1)[0]
+    block = job['block_for'](job['folds'][0].validation_dates[0])
+    quoted = QuoteDayBlock(block.trade_date, block.features, block.raw_return,
+        block.label_valid, block.no_long, block.no_short, block.stock_codes,
+        np.array([-.2, -.1, .03, .06]), np.array([.12, .08, .02, -.02]))
+    scores = [np.array([0., 0., 1., 2.])]
+    candidate = job['unit']['candidates'][0]
+    expected = evaluate_checkpoint(candidate, scores, [quoted])
+    with EvaluationWorkers(1, 2) as workers:
+        assert workers.evaluate(candidate, scores, [quoted]) == expected
         assert workers.worker_pids and os.getpid() not in workers.worker_pids
 
 

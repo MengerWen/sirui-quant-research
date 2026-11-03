@@ -160,6 +160,27 @@ def test_three_return_arrays_reach_checkpoint_accumulators():
         portfolio_day(scores, longs, flags, flags, q=.5, short_return=shorts)
 
 
+def test_process_evaluation_preserves_directional_returns_without_features():
+    import pickle
+    from types import SimpleNamespace
+    from algobench.ml.cohort_scheduler import EvaluationWorkers
+    flags = np.zeros(4, dtype=bool)
+    block = QuoteDayBlock(date.fromisoformat(DAY), np.zeros((4, 8)), np.array([.2, .1, -.1, -.2]),
+        ~flags, flags, flags, np.array(['000001','000002','000003','000004']),
+        np.array([-.2, -.1, .03, .06]), np.array([.12, .08, .02, -.02]))
+    candidate, scores = {'family':'regression'}, [np.array([3.,2.,1.,0.])]
+    expected = evaluate_checkpoint(candidate, scores, [block])
+    class Pool:
+        def submit(self, function, args, kwargs):
+            args, kwargs = pickle.loads(pickle.dumps((args, kwargs)))
+            assert not hasattr(args[2][0], 'features')
+            result = evaluate_checkpoint(*args, **kwargs)
+            return SimpleNamespace(result=lambda:(result,123,0.,0.))
+    workers = EvaluationWorkers.__new__(EvaluationWorkers)
+    workers.pool, workers.worker_pids, workers.event = Pool(), set(), None
+    assert workers.evaluate(candidate, scores, [block]) == expected
+
+
 def test_projection_contains_only_authorized_columns_and_three_second_context():
     assert len(SNAPSHOT_COLUMNS) == 7
     assert 'total_volume' not in SNAPSHOT_COLUMNS and 'total_turnover' not in SNAPSHOT_COLUMNS

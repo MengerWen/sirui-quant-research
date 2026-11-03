@@ -1,0 +1,22 @@
+{
+  "started_at": "2026-11-03T16:50:31.840032+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "scripts/tests/test_cohort_evaluation_workers.py",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-labels-v2-evaluation-20261104-01a1a0ce/pytest-workers",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 90.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 50872,
+  "exit_code": 0,
+  "wall_seconds": 29.702510300005088
+}

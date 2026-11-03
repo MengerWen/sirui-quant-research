@@ -55,6 +55,9 @@ class EvaluationWorkers:
         views = [SimpleNamespace(trade_date=b.trade_date, size=b.size,
             stock_codes=b.stock_codes, raw_return=b.raw_return,
             no_long=b.no_long, no_short=b.no_short) for b in blocks]
+        for block, view in zip(blocks, views, strict=True):
+            if getattr(block, 'short_return', None) is not None:
+                view.short_return, view.mid_return = block.short_return, block.mid_return
         if kwargs.get('subsets'):
             dates = {str(b.trade_date) for b in blocks}
             kwargs['subsets'] = {name: {day: members for day, members in values.items() if day in dates}
