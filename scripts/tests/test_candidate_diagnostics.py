@@ -119,8 +119,9 @@ def test_imported_labels_use_signed_global_manifest_without_source_sidecars(tmp_
     payload=root/'labels'/f'{day}.parquet'
     payload.write_bytes(b'signed label payload')
     row=dict(date=day,path='/producer/labels/'+day+'.parquet',sha256=runner.sha(payload.read_bytes()),
-             contract_sha256=runner.sha(json.dumps(runner.CONTRACT,sort_keys=True).encode()))
-    manifest=root/'labels.json';manifest.write_text(json.dumps(dict(days=[row])),encoding='utf-8')
+             contract_sha256=runner.sha(json.dumps(runner.CONTRACT,sort_keys=True).encode()),
+             sources=[dict(date=day,sha256='raw-minute-source-hash')])
+    manifest=root/'labels.json';manifest.write_text(json.dumps(dict(days=[row],dates=[day],complete=True,contract=runner.CONTRACT)),encoding='utf-8')
     monkeypatch.setattr(runner,'LABEL_SHA',runner.sha(manifest.read_bytes()))
     actual=runner.label_rows(root,[day],tmp_path/'receipts')
     assert actual[day]['sha256']==row['sha256'] and actual[day]['path']==str(payload)

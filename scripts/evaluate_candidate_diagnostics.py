@@ -266,17 +266,11 @@ def label_rows(root, dates, receipt_root):
     if sha(manifest_path.read_bytes()) != LABEL_SHA:
         raise ValueError('label manifest SHA differs')
     manifest = json.loads(manifest_path.read_text())
-    # The signed global manifest stays byte-identical when only selected days are staged.
-    def find(value):
-        if isinstance(value, dict):
-            if 'date' in value and 'sha256' in value:
-                yield value
-            for child in value.values():
-                yield from find(child)
-        elif isinstance(value, list):
-            for child in value:
-                yield from find(child)
-    by_day = {r['date']: r for r in find(manifest)}
+    if manifest['contract'] != CONTRACT or not manifest['complete']:
+        raise ValueError('signed label contract/completeness differs')
+    by_day = {r['date']: r for r in manifest['days']}
+    if len(by_day) != len(manifest['days']) or set(by_day) != set(manifest['dates']):
+        raise ValueError('signed label day inventory differs')
     result = {}
     for day in dates:
         row = accepted_day(root, day)
