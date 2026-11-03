@@ -163,6 +163,44 @@ def signed_sample_minutes(sample, seen):
     return table.assign(clock=clocks.dt.strftime('%H:%M:%S')).set_index('clock')
 
 
+def batch2_metadata():
+    """Inspect sealed import metadata without rescanning payloads or downloading."""
+    bindings = [
+        ('minutes', 'rqdata-1m/rq1m-full-20261031-r01',
+         '213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed',
+         '1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f'),
+        ('components', 'rqdata-index-components/rq-components-202312-202610-r01',
+         'a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d',
+         'c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2'),
+        ('contracts', 'rqdata-futures-contracts/rq-futures-contracts-20261102-r01',
+         '8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d',
+         '121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee'),
+        ('industry_reference', 'factor-candidates-reference/fc-batch1a-rq-20261102-r01',
+         '1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db',
+         'eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb'),
+    ]
+    results = []
+    for name, relative, expected, transfer_sha in bindings:
+        root = IMPORTED / relative
+        publication = ObjectPublication.for_path(root)
+        try:
+            manifest = publication.read_json(root / 'manifest.json')
+            actual = publication.readback_sha256(root / 'manifest.json')
+            marker = publication.read_json(root / '_IMPORT_VERIFIED')
+            transfer_actual = publication.readback_sha256(root / 'TRANSFER_MANIFEST.json')
+            if actual != expected or marker['manifest_sha256'] != transfer_sha or transfer_actual != transfer_sha:
+                raise ValueError('sealed manifest or import marker identity differs')
+            scalar = {k: v for k, v in manifest.items() if isinstance(v, (str, int, float, bool)) or v is None}
+            calendar = manifest.get('calendar', manifest.get('dates', []))
+            results.append(dict(name=name, status='signed_metadata_verified', root=str(root), manifest_sha256=actual,
+                                transfer_sha256=transfer_actual, import_marker=marker, fields=list(manifest), scalar=scalar,
+                                calendar_summary=dict(count=len(calendar), first=calendar[0] if calendar else None,
+                                                      last=calendar[-1] if calendar else None)))
+        except (OSError, ValueError, KeyError) as exc:
+            results.append(dict(name=name, status='to_check', root=str(root), error_type=type(exc).__name__, reason=str(exc)))
+    return results
+
+
 def check_boundaries():
     from snapshot.external_snapshot import external_gateway
     from snapshot.query_plan import QueryPlan
@@ -207,6 +245,7 @@ def check_boundaries():
     return dict(status='verified' if all(r['passed'] for r in results) else 'to_check', samples=results, telemetry=telemetry,
                 source_files=seen, account_shared_sql_limit=account_sql_limit(),
                 queries=sum(r['query_count'] for r in telemetry), raw_rows_persisted=0, new_rq_downloads=0,
+                batch2_metadata=batch2_metadata(),
                 clock_projection='Each returned source row independently checked with existing clock_offset; native 0h/8h ranges normalize to one authorized event interval')
 
 
