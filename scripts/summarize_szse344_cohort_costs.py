@@ -43,14 +43,18 @@ def run(measured,baseline,audit):
     resources=measured['resources'];cores=resources['effective_cores']
     point=proposal.run(baseline,audit,stop_fraction=estimate['point_fraction'],effective_cores=cores)
     ceiling=proposal.run(baseline,audit,stop_fraction=1.,effective_cores=cores)
+    lower=(proposal.run(baseline,audit,stop_fraction=estimate['lower_mean'],effective_cores=cores)
+        if estimate['lower_mean']>0 else None)
     feasible={o['id'] for o in point['options'] if o['under_twelve_hours']}
     suggested=next((name for name in ('C','B','A') if name in feasible),None)
     return dict(schema='szse344-b5b-revised-cost-v1',approved=False,input_hash=measured['input_hash'],
         contract_hash=measured['contract_hash'],stopping=estimate,resources=resources,
         model_rounds=measured['model_rounds'],model_rounds_per_second=measured['model_rounds_per_second'],
-        point=point,original_round_ceiling_scenario=ceiling,suggested_option=suggested,
+        point=point,censoring_lower_scenario=lower,original_round_ceiling_scenario=ceiling,suggested_option=suggested,
+        throughput_basis='actual_native_booster_update_calls',
         scope_limits=[
             '平均停止比例按冻结子集等权估计；仅覆盖结构边际，未覆盖完整210个方法×周期组合',
+            '删失低高情景仅来自冻结子集的未完成轮次范围，不是总体置信区间或全期工期上下界',
             '完整原M10内部评价只用于共同停止，未输出选股收益、方法排名或筛选结果',
             '点估计沿用B5算法，只替换停止比例和有效核；未用新样本改写单位CPU、行数缩放、减半检查点或一小时预留',
             '第一段快速树五折的停止比例迁移到第二段不同树、完整十五折和十分钟周期仍未实测；原轮数上限情景单列',
