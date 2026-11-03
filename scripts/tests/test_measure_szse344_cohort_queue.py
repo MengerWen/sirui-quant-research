@@ -62,6 +62,20 @@ def test_subset_is_deterministic_balanced_and_covers_all_structural_axes():
     assert a['fold_indices']==[2,5,8,11,14] and a['limit_seconds']==7200
 
 
+def test_minute_snapshot_persists_resource_and_progress_with_one_timestamp(tmp_path,monkeypatch,capsys):
+    import json
+    group=tmp_path/'scope';group.mkdir()
+    for name,content in {'cpu.stat':'usage_usec 1000000\n','memory.current':'100',
+        'memory.peak':'200','memory.swap.current':'0','memory.events':'max 0\noom 0\noom_kill 0\n'}.items():
+        (group/name).write_text(content)
+    monkeypatch.setattr(trial,'scope_path',lambda:group);monkeypatch.setattr(trial,'CONTROL',tmp_path)
+    monitor=trial.Monitor();monitor.rounds=12;row=monitor.sample()
+    assert row['model_rounds']==12 and row['memory_peak_bytes']==200
+    emitted=json.loads(capsys.readouterr().out)
+    assert emitted['event']=='b5b_minute' and emitted['utc']==row['utc']
+    assert json.loads((tmp_path/'minute.jsonl').read_text())==row
+
+
 def test_shared_pool_matches_original_common_stop_and_caps_native_concurrency():
     contract=trial.load_contract();plan=jobs(contract)
     baseline,_=run_cohort(contract,plan[0]['unit'],plan[0]['folds'],plan[0]['block_for'],

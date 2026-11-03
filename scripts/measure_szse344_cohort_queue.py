@@ -82,7 +82,7 @@ class Monitor:
         with (CONTROL/'minute.jsonl').open('a') as stream:stream.write(json.dumps(row)+'\n')
         if final or not self.samples[:-1] or int(row['elapsed_seconds']//1800)>int(self.samples[-2]['elapsed_seconds']//1800):
             with (CONTROL/'halfhour.jsonl').open('a') as stream:stream.write(json.dumps(row)+'\n')
-        design.inputs.emit('b5b_minute',**row)
+        print(json.dumps(dict(event='b5b_minute',**row)),flush=True)
         return row
 
     def check(self):
@@ -143,12 +143,19 @@ def prepare(revision):
 def measure(revision):
     admission=json.loads((CONTROL/'admission.json').read_text())
     plan=json.loads((CONTROL/'subset.json').read_text());contract=load_contract()
-    if admission['revision']!=revision or plan!=subset(contract):raise ContractError('冻结子集或版本不同')
+    if (subprocess.run(['git','merge-base','--is-ancestor',admission['revision'],revision],cwd=design.inputs.REPO).returncode
+            or plan!=subset(contract)):raise ContractError('冻结子集或版本不同')
     if sha256(CONTROL/'subset.json')!=admission['subset_sha256']:raise ContractError('冻结子集SHA不同')
+    if sha256(design.inputs.HOT/'inputs.json')!=admission['input_sha256']:raise ContractError('正式输入改变')
+    import lightgbm as lgb
+    if sha256(lgb.basic._LIB._name)!=admission['library_sha256']:raise ContractError('原LightGBM库改变')
     with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
-        immutable_json(CONTROL/'budget.json',dict(started_monotonic=time.monotonic(),limit_seconds=LIMIT,
-            boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip()))
-        started=json.loads((CONTROL/'budget.json').read_text())['started_monotonic']
+        budget_path=CONTROL/'budget.json';boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+        if not budget_path.exists():
+            immutable_json(budget_path,dict(started_monotonic=time.monotonic(),limit_seconds=LIMIT,boot_id=boot_id))
+        budget=json.loads(budget_path.read_text());started=budget['started_monotonic']
+        if budget['boot_id']!=boot_id or budget['limit_seconds']!=LIMIT or not 0<=time.monotonic()-started<LIMIT-60:
+            raise ContractError('B5b累计预算不可恢复或已到上限')
         monitor=Monitor();monitor.sample();monitor.thread.start()
         data={h:PreparedInputs(contract,design.inputs.HOT/'inputs.json',h,cache_days=425) for h in ('morning','close')}
         dates=[d for d in data['close'].document['dates'] if d<='2025-09-30']
