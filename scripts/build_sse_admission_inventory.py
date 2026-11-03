@@ -61,6 +61,13 @@ def build(args):
     if (preflight['revision']!=args.expected_revision
             or preflight['content_sha256']!=production.content_hash({k:v for k,v in preflight.items() if k!='content_sha256'})):
         raise ValueError('候选清单需绑定当前完整预检')
+    requested_dates=list(preflight['dates'])
+    subset=getattr(args,'date_file',None)
+    if subset is not None:
+        selected=list(production.dates(json.loads(subset.read_bytes()),formal=True))
+        if not set(selected)<=set(requested_dates):raise ValueError('分批准入日期越出规范日历')
+        preflight={**preflight,'dates':selected,
+            'members':{day:preflight['members'][day] for day in selected}}
     pub=production.publication()
     parent,digest=pub.read_json(args.parent_tail_inventory,with_sha256=True)
     if digest!=args.expected_parent_sha256:raise ValueError('尾部阈值的已验收保留源改变')
@@ -102,6 +109,7 @@ def build(args):
         threshold_source=dict(path=str(args.parent_tail_inventory),sha256=args.expected_parent_sha256),
         factor_production_accepted=False,parameters_reestimated=False)
     if preflight.get('trade_side_recovery'):value['trade_side_recovery']=preflight['trade_side_recovery']
+    if subset is not None:value['requested_dates']=requested_dates
     value['content_sha256']=production.content_hash(value)
     validate_inventory(value,preflight)
     if args.output.exists():raise ValueError('候选清单须使用独立新路径')
@@ -118,6 +126,7 @@ def main():
     for name in ('preflight','bank-output','parent-tail-inventory','output','publish'):
         p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--expected-parent-sha256',required=True)
+    p.add_argument('--date-file',type=Path,help='仅封存本批日期的完整描述符，保留规范日历身份')
     p.add_argument('--control',type=Path)
     p.add_argument('--hot',type=Path)
     build(p.parse_args())

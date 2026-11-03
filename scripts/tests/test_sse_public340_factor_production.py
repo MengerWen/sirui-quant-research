@@ -500,6 +500,17 @@ def test_admission_calendar_selects_the_complete_ready_subset_without_losing_sou
     with pytest.raises(ValueError):entry.admission_calendar(catalog,['2026-07-15'],dict(dates=['2026-07-16']))
 
 
+def test_window_inventory_binds_full_canonical_calendar_and_only_ready_day_references():
+    days=['2026-07-01','2026-07-02','2026-07-03']
+    catalog=dict(days={day:dict(requested_codes=['600000']) for day in days})
+    document=dict(dates=days[:2],requested_dates=days)
+    assert entry.admission_calendar(catalog,days,document)['dates']==days[:2]
+    assert entry.admission_calendar(catalog,days[:1],document)['dates']==days[:2]
+    with pytest.raises(ValueError):entry.admission_calendar(catalog,days[2:],document)
+    with pytest.raises(ValueError):entry.admission_calendar(catalog,days,dict(document,requested_dates=days[:2]))
+    with pytest.raises(ValueError):entry.admission_calendar(catalog,days,dict(document,requested_dates=days+['2026-07-06']))
+
+
 @pytest.mark.parametrize('measured',[True,False])
 def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured):
     from types import SimpleNamespace

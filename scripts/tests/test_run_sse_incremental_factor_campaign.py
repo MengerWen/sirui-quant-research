@@ -117,3 +117,36 @@ def test_trade_side_deferrals_preserve_requested_scope_and_require_source_eviden
     rows[1]['side_counts']={'NULL':3};value['input_content_sha256']='b'*64
     path.write_text(json.dumps(value))
     with pytest.raises(ValueError,match='输入身份'):campaign.source_deferrals(path,inputs)
+
+
+def test_ready_dates_are_produced_before_describing_the_next_window(tmp_path):
+    value=fake_campaign(tmp_path);value.days=value.days[:5];events=[]
+    value.accepted_dates=lambda:[]
+    value.window_inventory=lambda days,label:(events.append(('describe',days)) or
+        dict(tails=[],paired_new_stocks={}))
+    value.prepare_normal=lambda label:events.append(('prepare',label))
+    value.run_dates=lambda days,label:(events.append(('produce',days)) or {'label':label})
+    value.finish=lambda binding:events.append(('finish',binding))
+    value.advance()
+    assert [(kind,days) for kind,days in events if kind in ('describe','produce')]==[
+        ('describe',value.days[:2]),('produce',value.days[:2]),
+        ('describe',value.days[2:4]),('produce',value.days[2:4]),
+        ('describe',value.days[4:]),('produce',value.days[4:])]
+
+
+def test_resumed_windows_preserve_completed_days_and_prepare_tails_before_ordinary_stocks(tmp_path):
+    value=fake_campaign(tmp_path);value.days=value.days[:5];events=[]
+    value.accepted_dates=lambda:value.days[:2]
+    heavy=dict(date=value.days[2],code='600000')
+    paired=dict(date=value.days[2],code='688001',require_paired_comparison=True)
+    value.window_inventory=lambda days,label:(events.append(('describe',days)) or
+        dict(tails=[heavy] if heavy['date'] in days else [],paired_new_stocks={'STAR':paired}))
+    value.stock=lambda row:events.append(('stock',row['code']))
+    value.prepare_normal=lambda label:None
+    value.run_dates=lambda days,label:(events.append(('produce',days)) or {'label':label})
+    value.finish=lambda binding:None
+    value.advance()
+    assert events[:4]==[('describe',value.days[2:4]),('stock','600000'),
+        ('stock','688001'),('produce',value.days[2:4])]
+    assert events.count(('stock','688001'))==1
+    assert all(not set(days)&set(value.days[:2]) for kind,days in events if kind=='produce')

@@ -88,6 +88,17 @@ def test_descriptor_execution_compatibility_uses_actual_git_sources(tmp_path,mon
     assert not inspector.descriptor_execution_compatible(source,changed)
 
 
+def test_plain_input_projection_keeps_computations_and_requires_identity_recovery_branch():
+    import ast
+    from inspect_sse_factor_admission import plain_input_tree
+    source="def calculate(item):\n return score(item)\n"
+    wrapped="def calculate(item):\n return score(recovered_inputs(item,preflight))\n"
+    assert plain_input_tree(ast.parse(source))==plain_input_tree(ast.parse(wrapped))
+    assert plain_input_tree(ast.parse(source))!=plain_input_tree(ast.parse(wrapped.replace('score(','other_score(')))
+    with pytest.raises(ValueError,match='恒等合同'):
+        plain_input_tree(ast.parse("def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return altered(items)\n"))
+
+
 def test_changed_stock_bytes_are_rejected_before_cached_results_or_compute(monkeypatch):
     monkeypatch.setattr(production,'stock_input_identity',lambda *a:'actual')
     item=SimpleNamespace(date='2026-07-01',code='600000',input_rows=3)

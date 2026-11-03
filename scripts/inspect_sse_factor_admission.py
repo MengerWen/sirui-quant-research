@@ -196,7 +196,14 @@ def _descriptor_execution_compatible(source_revision,target_revision):
             'PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
         # 取数分片不改变评分；生产仍逐股核对描述符中原始输入的完整SHA。
         unused_training='因子/algobench/src/algobench/ml/cohort_scheduler.py'
-        if not set(changed)<={'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py',unused_training}:return False
+        recovery_module='因子/algobench/src/algobench/sse_trade_side_recovery.py'
+        collection_module='因子/algobench/src/algobench/formal_factor_collection.py'
+        if not set(changed)<={'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py',unused_training,
+                recovery_module,collection_module}:return False
+        if recovery_module in changed:
+            added=subprocess.check_output(['git','-c','core.quotepath=false','diff','--name-only','--diff-filter=A',
+                source_revision,target_revision,'--',recovery_module],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
+            if added!=[recovery_module]:return False
         if unused_training in changed:
             added=subprocess.check_output(['git','-c','core.quotepath=false','diff','--name-only','--diff-filter=A',
                 source_revision,target_revision,'--',unused_training],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
@@ -214,16 +221,113 @@ def _descriptor_execution_compatible(source_revision,target_revision):
     def calculation_tree(revision):
         raw=subprocess.check_output(['git','show',revision+':scripts/inspect_sse_factor_admission.py'],cwd=production.ROOT)
         tree=ast.parse(raw)
-        controls={'checked_descriptor','descriptor_execution_compatible','_descriptor_execution_compatible'}
+        controls={'checked_descriptor','descriptor_execution_compatible','_descriptor_execution_compatible',
+            'plain_input_tree'}
         tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in controls]
-        return ast.dump(tree,include_attributes=False)
+        return plain_input_tree(tree)
     def entry_tree(revision):
         raw=subprocess.check_output(['git','show',revision+':scripts/run_sse_public340_factor_production.py'],cwd=production.ROOT)
         tree=ast.parse(raw)
-        tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name not in {'prepare','admission_calendar'}]
-        return ast.dump(tree,include_attributes=False)
+        tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name not in {
+            'prepare','admission_calendar','trade_side_recovery'}]
+        return plain_input_tree(tree)
     return (calculation_tree(source_revision)==calculation_tree(target_revision)
         and entry_tree(source_revision)==entry_tree(target_revision))
+
+
+def plain_input_tree(tree):
+    """投影未启用方向恢复的路径；其余计算AST须逐项相同。"""
+    import ast
+    for node in tree.body:
+        if isinstance(node,ast.FunctionDef) and node.name=='recovered_inputs':
+            expected=ast.parse("def recovered_inputs(items,preflight):\n recovery=preflight.get('trade_side_recovery')\n if recovery is None:return items\n").body[0]
+            if ast.dump(ast.Module(body=node.body[:2],type_ignores=[]),include_attributes=False)!=ast.dump(
+                    ast.Module(body=expected.body,type_ignores=[]),include_attributes=False):
+                raise ValueError('未启用方向恢复时的输入恒等合同改变')
+    class Plain(ast.NodeTransformer):
+        def visit_Call(self,node):
+            node=self.generic_visit(node)
+            if isinstance(node.func,ast.Name) and node.func.id=='recovered_inputs':return node.args[0]
+            if (isinstance(node.func,ast.Attribute) and node.func.attr=='get' and node.args
+                    and isinstance(node.args[0],ast.Constant)
+                    and node.args[0].value=='trade_side_recovery'):return ast.Constant(None)
+            if (isinstance(node.func,ast.Attribute) and node.func.attr=='get' and node.args
+                    and isinstance(node.args[0],ast.Constant)
+                    and node.args[0].value=='sse_trade_side_recovery'):return ast.Constant(None)
+            if (isinstance(node.func,ast.Name) and node.func.id=='getattr' and len(node.args)>1
+                    and isinstance(node.args[1],ast.Constant)
+                    and node.args[1].value=='trade_side_recovery'):return ast.Constant(None)
+            return node
+        def visit_Name(self,node):
+            if isinstance(node.ctx,ast.Load) and node.id in ('marker','recovery_path'):return ast.Constant(None)
+            return node
+        def visit_Compare(self,node):
+            node=self.generic_visit(node)
+            if (len(node.ops)==1 and isinstance(node.left,ast.Constant)
+                    and isinstance(node.comparators[0],ast.Constant)):
+                left,right=node.left.value,node.comparators[0].value
+                operations={ast.Eq:lambda:left==right,ast.NotEq:lambda:left!=right,
+                    ast.Is:lambda:left is right,ast.IsNot:lambda:left is not right}
+                operation=operations.get(type(node.ops[0]))
+                if operation is not None:return ast.Constant(operation())
+            return node
+        def visit_BoolOp(self,node):
+            node=self.generic_visit(node)
+            if all(isinstance(x,ast.Constant) for x in node.values):
+                values=[bool(x.value) for x in node.values]
+                return ast.Constant(any(values) if isinstance(node.op,ast.Or) else all(values))
+            return node
+        def visit_If(self,node):
+            node=self.generic_visit(node)
+            if isinstance(node.test,ast.Constant):return node.body if node.test.value else node.orelse
+            return node
+        def visit_IfExp(self,node):
+            node=self.generic_visit(node)
+            if isinstance(node.test,ast.Constant):return node.body if node.test.value else node.orelse
+            return node
+        def visit_Expr(self,node):
+            call=node.value
+            if (isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute)
+                    and call.func.attr=='add_argument' and call.args
+                    and isinstance(call.args[0],ast.Constant) and call.args[0].value=='--trade-side-recovery'):
+                return None
+            return self.generic_visit(node)
+        def visit_Assign(self,node):
+            node=self.generic_visit(node)
+            if any(isinstance(t,ast.Name) and t.id in ('marker','recovery_path') for t in node.targets):return None
+            if (any(isinstance(t,ast.Name) and t.id=='columns' for t in node.targets)
+                    and isinstance(node.value,ast.Tuple)):
+                node.value.elts=[x for x in node.value.elts if not isinstance(x,ast.Constant) or x.value!='input_recovery']
+            return node
+        def visit_FunctionDef(self,node):
+            if node.name=='recovered_inputs':return None
+            node=self.generic_visit(node)
+            if node.name=='ensure_clock':
+                class Inline(ast.NodeTransformer):
+                    def visit_Name(self,item):return replacements.get(item.id,item) if isinstance(item.ctx,ast.Load) else item
+                replacements={}
+                body=[]
+                for item in node.body:
+                    if isinstance(item,ast.Assign) and len(item.targets)==1 and isinstance(item.targets[0],ast.Name) and item.targets[0].id=='columns':
+                        replacements['columns']=item.value
+                    else:body.append(Inline().visit(item))
+                node.body=body
+                for item in ast.walk(node):
+                    if isinstance(item,ast.With):
+                        body=[]
+                        for line in item.body:
+                            if isinstance(line,ast.Assign) and len(line.targets)==1 and isinstance(line.targets[0],ast.Name) and line.targets[0].id=='items':
+                                replacements['items']=line.value
+                            else:body.append(Inline().visit(line))
+                        item.body=body
+            if node.name in ('stock_input_identity','day_identity') and len(node.body)>=2:
+                assign,returned=node.body[-2:]
+                if isinstance(assign,ast.Assign) and len(assign.targets)==1 and isinstance(assign.targets[0],ast.Name) and assign.targets[0].id=='value' and isinstance(returned,ast.Return):
+                    class Value(ast.NodeTransformer):
+                        def visit_Name(self,item):return assign.value if isinstance(item.ctx,ast.Load) and item.id=='value' else item
+                    node.body[-2:]=[Value().visit(returned)]
+            return node
+    return ast.dump(Plain().visit(tree),include_attributes=False)
 
 
 def restore_clock(args,day,reference):

@@ -108,10 +108,11 @@ class Campaign(StockPreparation):
             '--control',str(args.control/'inventory'),'--hot',str(args.hot/'inventory')])
         self.state('descriptors_complete',next_step='review_full_period_admission_then_qualify')
 
-    def load_inventory(self):
+    def load_inventory(self,days=None):
         from build_sse_admission_inventory import validate_inventory
+        days=self.days if days is None else days
         value=self.pub.read_json(self.inventory_path)
-        preflight=dict(dates=self.days,members={day:self.inputs['phase_catalog']['days'][day]['requested_codes'] for day in self.days},
+        preflight=dict(dates=days,members={day:self.inputs['phase_catalog']['days'][day]['requested_codes'] for day in days},
             runtime_sha256=production.RUNTIME_SHA,manifest=production.production_manifest(),
             phase_catalog_sha256=self.inputs['phase_catalog_reference']['sha256'],
             incremental_inputs=self.input_reference,revision=self.args.expected_revision)
@@ -160,6 +161,10 @@ class Campaign(StockPreparation):
         for row in [*inventory['tails'],*inventory['paired_new_stocks'].values()]:self.stock(row)
         self.prepare_normal('production-prepare')
         binding=self.run_dates(self.days,'production')
+        self.finish(binding)
+
+    def finish(self,binding):
+        args=self.args
         self.guarded('monthly-reconciliation',[sys.executable,'scripts/reconcile_sse_factor_audits.py',
             '--expected-revision',args.expected_revision,'--bank',str(args.output/'A/factor-bank'),
             '--control',str(args.control/'monthly-reconciliation'),'--hot',str(args.hot/'monthly-reconciliation'),
@@ -171,10 +176,59 @@ class Campaign(StockPreparation):
             next_step='resolve_pending_trade_sides' if self.deferred_days else
                 'resolve_pending_phase_sources' if self.inputs.get('pending_dates') else 'combine_original_and_incremental_banks')
 
+    def accepted_dates(self):
+        from algobench.formal_factor_run_schedule import ReceiptStore
+        root=self.args.output/'A/factor-bank'
+        identity=self.pub.read_json(root/'run_identity.json',optional=True)
+        if identity is None:return []
+        if (identity['canonical_dates']!=self.days
+                or identity.get('incremental_inputs')!=self.input_reference):
+            raise ValueError('断点的规范日历或增量输入身份改变')
+        store=ReceiptStore(root,self.args.hot/'accepted-readback',identity,
+            production.production_manifest(),publisher=self.pub)
+        return [day for day in self.days if store.load(day,'model328') is not None]
+
+    def window_inventory(self,days,label):
+        args=self.args;args.admission_inventory=None
+        self.prepare_normal(label+'-describe-ready')
+        part=args.control/(label+'-dates.json');durable_json(part,days)
+        common=self.normal();common[common.index('--date-file')+1]=str(part)
+        common[common.index('--attempt')+1]=args.attempt+'-'+label
+        self.guarded(label+'-describe',[sys.executable,'scripts/inspect_sse_factor_admission.py','inspect',*common])
+        self.inventory_path=args.output/'admission-inventories'/(label+'.json')
+        local=args.control/'admission-inventories'/(label+'.json')
+        self.guarded(label+'-inventory',[sys.executable,'scripts/build_sse_admission_inventory.py',
+            '--expected-revision',args.expected_revision,'--preflight',str(args.control/'A/preflight.json'),
+            '--bank-output',str(args.output/'A'),'--parent-tail-inventory',str(args.parent_tail_inventory),
+            '--expected-parent-sha256',args.expected_parent_sha256,'--date-file',str(part),
+            '--output',str(local),'--publish',str(self.inventory_path),
+            '--control',str(args.control/'inventory'), '--hot',str(args.hot/'inventory')])
+        return self.load_inventory(days)
+
+    def advance(self):
+        accepted=set(self.accepted_dates());paired_boards=set();binding=None
+        for number,window in enumerate(bounded_dates(self.days,2)):
+            days=[day for day in window if day not in accepted]
+            if not days:continue
+            label=f'w{number:03}'
+            inventory=self.window_inventory(days,label)
+            for row in inventory['tails']:self.stock(row)
+            for board,row in inventory['paired_new_stocks'].items():
+                if board not in paired_boards:
+                    self.stock(row);paired_boards.add(board)
+            self.prepare_normal(label+'-production-ready')
+            binding=self.run_dates(days,label)
+            accepted.update(days)
+            self.state('batch_complete',accepted_dates=sorted(accepted),accepted_count=len(accepted),
+                next_step='produce_next_ready_window')
+        if binding is None:
+            raise ValueError('全部日期已有签收；请使用已有最终计算guard执行收尾')
+        self.finish(binding)
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage',choices=('describe','qualify','run'))
+    p.add_argument('stage',choices=('describe','qualify','run','advance'))
     p.add_argument('--expected-revision',required=True)
     p.add_argument('--attempt',required=True)
     for name in ('control','hot','output','native-build','reuse-bbo-root','incremental-inputs','parent-tail-inventory'):

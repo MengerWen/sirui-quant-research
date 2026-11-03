@@ -324,7 +324,12 @@ def check_storage(args):
 
 def admission_calendar(catalog,selected,document):
     accepted=dates(document['dates'],formal=True)
-    if not set(selected)<=set(accepted) or not set(accepted)<=set(catalog['days']):
+    requested=document.get('requested_dates')
+    partial=(requested is not None and list(dates(requested,formal=True))==list(selected)
+        and set(accepted)<=set(requested))
+    if ((not set(selected)<=set(accepted) and not partial)
+            or not set(accepted)<=set(catalog['days'])
+            or requested is not None and not set(requested)<=set(catalog['days'])):
         raise ValueError('候选准入日历未覆盖所选日期或越出已封存阶段输入')
     return dict(dates=list(accepted),members={day:catalog['days'][day]['requested_codes'] for day in accepted})
 
@@ -466,7 +471,7 @@ def prepare(args):
         document,digest=pub.read_json(admission,with_sha256=True)
         validate_inventory(document,dict(value,**admission_calendar(catalog,selected,document)))
         value['admission_inventory']=dict(path=str(admission),sha256=digest,
-            day_references={day:document['day_references'][day] for day in selected})
+            day_references=dict(document['day_references']))
     compatibility=getattr(args,'execution_compatibility',None)
     if compatibility is not None:
         _,digest=pub.read_json(compatibility,with_sha256=True)
