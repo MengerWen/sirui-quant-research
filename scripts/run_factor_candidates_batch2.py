@@ -20,7 +20,7 @@ from check_factor_candidates_round12 import SignedMinutes
 from check_factor_candidates_round11 import batch2_metadata
 from run_factor_candidates_round8 import source_manifest, native_readback
 from run_factor_candidates_round8_reopen import load_states
-from prepare_szse344_model_inputs import capacity
+import prepare_szse344_model_inputs as signed_sources
 from algobench.anchors.rqdata_fetch import _sha256_file
 from algobench.durable_control import durable_json
 from algobench.formal.preregister import load_preregister_document
@@ -66,6 +66,19 @@ def reuse_complete(root, preregister_sha256):
     return True
 
 
+def source_admission(hot):
+    evidence = []
+    for name, relative in (('full', 'stocks/XSHE/000/2024-03-15.parquet'),
+                           ('full', 'stocks/XSHG/001/2024-03-15.parquet'),
+                           ('prior', 'stocks/2026-06-29.parquet')):
+        source = SignedMinutes(name, hot)
+        frame = source.frame(relative, columns=['rq_code', 'timestamp'], codes=[])
+        evidence.append(dict(source.record(relative), columns=frame.attrs['source_columns']))
+    return dict(accepted_columns=25, blocked_columns=5, schema_evidence=evidence,
+        blocked_family='FAM-TPLUSONE-GAINMASS-001',
+        reason='signed minute timestamp is the end label; original last-trade event time is not signed; the 60-second freshness condition cannot be verified')
+
+
 def preflight(args):
     guard.identity(args.revision)
     peers = guard.scopes()
@@ -76,7 +89,13 @@ def preflight(args):
     metadata = batch2_metadata()
     if any(r['status'] != 'signed_metadata_verified' for r in metadata):
         raise ValueError('signed input roots did not pass identity checks')
-    storage = capacity()
+    previous_control = signed_sources.CONTROL
+    try:
+        # Keep the shared capacity calculation's receipt in this task's namespace.
+        signed_sources.CONTROL = args.root/'runs'/args.attempt/'capacity'
+        storage = signed_sources.capacity()
+    finally:
+        signed_sources.CONTROL = previous_control
     extra_peak = (64 << 20) if completed else (2 << 30)+(64 << 20)
     if storage['projected_bytes']+extra_peak > int(storage['account']['details']['quota']['quota']):
         raise ValueError('batch 2 S3 peak exceeds account quota')
@@ -92,14 +111,16 @@ def preflight(args):
     counts = json.loads((base.REPO/'research/factor-candidates/reviews/2026-11-02-batch1c-acceptance.json').read_text())['counts']
     if pre['research_scope']['expected_rows'] != counts['formal_rows'] or pre['research_scope']['expected_days'] != counts['formal_days']:
         raise ValueError('formal pool/date contract differs from signed 1c acceptance')
+    columns = source_admission(args.hot/'source-admission') if not completed else dict(reuse_complete=True)
     proof = dict(status='passed', at=datetime.now(BEIJING).isoformat(), revision=args.revision, cpu=16,
         peers=peers, preregister_sha256=_sha256_file(PRE), metadata=metadata, capacity=storage,
         task_extra_peak_bytes=extra_peak, projected_peak_bytes=storage['projected_bytes']+extra_peak,
         environment_receipt=str(environment_path), environment_lock_sha256=environment['lock_sha256'],
         python=os.sys.executable, scale=dict(days=counts['formal_days'], rows=counts['formal_rows']),
         scientific='frozen definitions; focused numerical tests; source-dependent columns gated separately',
+        column_admission=columns,
         stability='existing signed bounded IO; first month precedes full history; unexecuted stages unverified',
-        recovery='yearly primitives and immutable SHA; accepted corruption refused; no accepted overwrite',
+        recovery='monthly primitives and immutable SHA; accepted corruption refused; no accepted overwrite',
         duration='remaining formal computation expected within 30 minutes; measured pilot checks this bound',
         memory=dict(account_bytes=128 << 30, guard_bytes=100 << 30, workers=15,
                     native_threads=1, live_compressed_bytes_per_worker=64 << 20, expected_scope_bytes=16 << 30))
