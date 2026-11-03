@@ -28249,7 +28249,7 @@
         }
       ],
       "source_policy": "Only SSE/SZSE/CSRC original documents; official 2013 document rejected by version identity, not used for 2023",
-      "trading_rules_write_status": "pending B scientific result; no section6 edit yet"
+      "trading_rules_write_status": "unchanged: SSE 2023-08 original missing; stop condition applied"
     },
     "source_gap": "SSE 2023-08 original not obtained; no docs/trading-rules.md edit",
     "ruleset03": "r01 retained, no recomputation or preregister revision; approved conditional family note not asserted because 396 changes occur on trading days",
