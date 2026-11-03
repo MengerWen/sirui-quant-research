@@ -1,10 +1,78 @@
 """多单元共享模型执行池，沿用完整 OOF 的共同停止规则。"""
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from contextlib import contextmanager
+import multiprocessing
+import os
 import threading
 import time
+from types import FunctionType, SimpleNamespace
 
 from .contracts import ContractError
 from .szse344_runtime import NativePath, execution_resources, run_cohort
+from .szse344_evaluation import evaluate_checkpoint
+
+
+_evaluation_slots = None
+
+
+def _evaluation_initializer(slots):
+    global _evaluation_slots
+    _evaluation_slots = slots
+
+
+def _evaluate_in_process(args, kwargs):
+    with _evaluation_slots:
+        started, cpu = time.monotonic(), time.process_time()
+        result = evaluate_checkpoint(*args, **kwargs)
+        return result, os.getpid(), time.monotonic()-started, time.process_time()-cpu
+
+
+class EvaluationWorkers:
+    """只传评价字段；原函数、归约顺序和停止状态留在原调用链。"""
+    def __init__(self, workers, slots, event=None):
+        if not 1 <= workers <= slots <= 16:
+            raise ContractError('评价进程及共享CPU槽必须在16核预算内')
+        self.context = multiprocessing.get_context('spawn')
+        self.slots = self.context.BoundedSemaphore(slots)
+        self.pool = ProcessPoolExecutor(max_workers=workers, mp_context=self.context,
+            initializer=_evaluation_initializer, initargs=(self.slots,))
+        self.worker_pids = set()
+        self.event = event
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        self.pool.shutdown(wait=True, cancel_futures=True)
+
+    @contextmanager
+    def native_slot(self):
+        with self.slots:
+            yield
+
+    def evaluate(self, candidate, scores, blocks, **kwargs):
+        # 特征不参加评价，避免每个检查点复制训练矩阵。
+        views = [SimpleNamespace(trade_date=b.trade_date, size=b.size,
+            stock_codes=b.stock_codes, raw_return=b.raw_return,
+            no_long=b.no_long, no_short=b.no_short) for b in blocks]
+        if kwargs.get('subsets'):
+            dates = {str(b.trade_date) for b in blocks}
+            kwargs['subsets'] = {name: {day: members for day, members in values.items() if day in dates}
+                for name, values in kwargs['subsets'].items()}
+        result, pid, wall, cpu = self.pool.submit(_evaluate_in_process,
+            (candidate, scores, views), kwargs).result()
+        self.worker_pids.add(pid)
+        if self.event is not None:
+            self.event('evaluation_process', pid=pid, wall=wall, cpu=cpu)
+        return result
+
+    def cohort_runner(self):
+        # 复用原函数代码，仅替换其评价执行位置，不改科学模块或全局函数。
+        runner = FunctionType(run_cohort.__code__,
+            {**run_cohort.__globals__, 'evaluate_checkpoint': self.evaluate},
+            run_cohort.__name__, run_cohort.__defaults__, run_cohort.__closure__)
+        runner.__kwdefaults__ = run_cohort.__kwdefaults__
+        return runner
 
 
 class CohortBudgetExpired(Exception):
@@ -13,7 +81,36 @@ class CohortBudgetExpired(Exception):
 
 def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                      path_factory=NativePath, dataset_cache=None, deadline=None,
-                     retain_metrics=True, on_complete=None, observer=None):
+                     retain_metrics=True, on_complete=None, observer=None,
+                     evaluation_workers=0, event=None):
+    options = dict(workers=workers, cohort_window=cohort_window, path_factory=path_factory,
+        dataset_cache=dataset_cache, deadline=deadline, retain_metrics=retain_metrics,
+        on_complete=on_complete, observer=observer, event=event)
+    if evaluation_workers == 0:
+        return _run_cohort_queue(contract, jobs, **options)
+    with EvaluationWorkers(evaluation_workers, workers, event=event) as evaluation:
+        base = path_factory
+
+        class BudgetedPath:
+            def __init__(self, *args, **kwargs):
+                with evaluation.native_slot():
+                    self.native = base(*args, **kwargs)
+
+            def advance(self, iteration):
+                with evaluation.native_slot():
+                    return self.native.advance(iteration)
+
+            def __getattr__(self, name):
+                return getattr(self.native, name)
+
+        options.update(path_factory=BudgetedPath, runner=evaluation.cohort_runner())
+        return _run_cohort_queue(contract, jobs, **options)
+
+
+def _run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
+                     path_factory=NativePath, dataset_cache=None, deadline=None,
+                     retain_metrics=True, on_complete=None, observer=None,
+                     runner=run_cohort, event=None):
     """成本测量和获批 Development 共用；回调负责各自的发布合同。
 
     原生初始化串行准入，推进任务共享一个执行池。每个单元仍由
@@ -29,6 +126,10 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
     cancelled = threading.Event()
     results = {}
 
+    def emit(kind, **fields):
+        if event is not None:
+            event(kind, **fields)
+
     def check_budget():
         if cancelled.is_set() or deadline is not None and time.monotonic() >= deadline:
             raise CohortBudgetExpired('共同调度的总墙钟预算结束')
@@ -39,12 +140,14 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             paths = []
             counters = []
             initializing = False
+            emit('cohort_start', id=job['id'])
 
             def release_initialization():
                 nonlocal initializing
                 if initializing:
                     initializing = False
                     initialization.release()
+                    emit('initialization_released', id=job['id'])
 
             class ScheduledPath:
                 def __init__(self, *args, **kwargs):
@@ -63,15 +166,19 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
 
                     # DatasetCache 的绑定、字段重绑和 LRU 发布为同一个临界区。
                     check_budget()
+                    emit('model_initialization_queued', id=job['id'], path=index)
                     self.native = models.submit(path_factory, *args, observer=observe, **kwargs).result()
                     paths.append(self)
+                    emit('model_initialized', id=job['id'], path=index)
                     if len(paths) == len(job['folds'])*len(job['unit']['candidates']):
                         release_initialization()
 
                 def advance(self, iteration):
                     check_budget()
+                    emit('advance_queued', id=job['id'], path=paths.index(self), iteration=iteration)
                     value = models.submit(self.native.advance, iteration).result()
                     counters[paths.index(self)]['completed_iteration'] = iteration
+                    emit('advance_completed', id=job['id'], path=paths.index(self), iteration=iteration)
                     return value
 
                 def __getattr__(self, key):
@@ -80,10 +187,12 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
             result = None
             try:
                 check_budget()
+                emit('initialization_wait', id=job['id'])
                 initialization.acquire()
                 initializing = True
+                emit('initialization_acquired', id=job['id'])
                 check_budget()
-                full, states = run_cohort(contract, job['unit'], job['folds'], job['block_for'],
+                full, states = runner(contract, job['unit'], job['folds'], job['block_for'],
                     manifest_hash=job['manifest_hash'], threads=1,
                     workers=min(workers, len(job['folds'])*len(job['unit']['candidates'])),
                     path_factory=ScheduledPath, subsets=job.get('subsets'), dataset_cache=dataset_cache)
@@ -114,6 +223,7 @@ def run_cohort_queue(contract, jobs, *, workers=16, cohort_window=16,
                         result['last_common_completed_iteration'] = 0
                     if on_complete is not None:
                         on_complete(job, result, states)
+                    emit('cohort_complete', id=job['id'], censored=result['censored'])
                     return result
             finally:
                 for path in paths:

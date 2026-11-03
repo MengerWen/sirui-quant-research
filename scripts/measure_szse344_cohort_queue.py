@@ -120,14 +120,16 @@ class Monitor:
             minute_count=len(self.samples),memory_events=row['memory_events'],swap_bytes=row['swap_bytes'])
 
 
-def prepare(revision):
+def prepare(revision, *, reuse_hot=False):
     contract=load_contract()
     capacity=design.cost_capacity()
     projected=capacity['projected_bytes']+64*1024**2
     if projected>capacity['account']['details']['quota']['quota']:raise ContractError('新增成本证据超出S3容量')
     if sha256(design.inputs.HOT/'inputs.json')!=design.INPUT_SHA:raise ContractError('正式输入不同')
-    if HOT.exists() or CONTROL.exists():raise ContractError('B5b必须使用新登记目录，不覆盖历史')
-    HOT.mkdir();CONTROL.mkdir()
+    if CONTROL.exists() or HOT.exists() and not reuse_hot:raise ContractError('B5b必须使用新登记目录，不覆盖历史')
+    if HOT.exists() and (HOT.is_symlink() or HOT.stat().st_uid!=os.getuid()):
+        raise ContractError('复用热根的属主或链接身份不同')
+    HOT.mkdir(exist_ok=reuse_hot);CONTROL.mkdir()
     document=subset(contract)
     immutable_json(CONTROL/'subset.json',document)
     import lightgbm as lgb
@@ -140,7 +142,26 @@ def prepare(revision):
     design.inputs.emit('b5b_prepared',subset_sha256=sha256(CONTROL/'subset.json'),projected_bytes=projected)
 
 
-def measure(revision):
+def load_queue_jobs(contract, plan):
+    """测量与逐位核对复用同一正式输入、折和单元构造。"""
+    data={h:PreparedInputs(contract,design.inputs.HOT/'inputs.json',h,cache_days=425) for h in ('morning','close')}
+    dates=[d for d in data['close'].document['dates'] if d<='2025-09-30']
+    for horizon in data:
+        with ThreadPoolExecutor(max_workers=16) as pool:list(pool.map(data[horizon].block,dates))
+    trees=[r for r in tree_catalog(contract) if r['tree_id']==design.FAST]
+    candidates={r['method_id']:r for r in build_formal_candidates(contract.science,trees,list(contract.science.methods.method_candidates()))}
+    all_folds=contract.folds(data['close'].document['dates']);folds=[all_folds[i] for i in design.FIVE]
+    subsets=data['close'].subsets([d for f in folds for d in f.validation_dates])
+    jobs=[]
+    for row in plan['rows']:
+        unit=training_units(dict(horizon=row['horizon'],stage=1,input_hash=data['close'].document['input_hash'],
+            candidates=[candidates[row['method_id']]]))[0]
+        jobs.append(dict(id=row['id'],unit=unit,folds=folds,block_for=data[row['horizon']].block,
+            manifest_hash=logical_hash(plan),subsets=subsets))
+    return data, trees, jobs
+
+
+def measure(revision, *, evaluation_workers=0, queue_event=None):
     admission=json.loads((CONTROL/'admission.json').read_text())
     plan=json.loads((CONTROL/'subset.json').read_text());contract=load_contract()
     if (subprocess.run(['git','merge-base','--is-ancestor',admission['revision'],revision],cwd=design.inputs.REPO).returncode
@@ -157,20 +178,7 @@ def measure(revision):
         if budget['boot_id']!=boot_id or budget['limit_seconds']!=LIMIT or not 0<=time.monotonic()-started<LIMIT-60:
             raise ContractError('B5b累计预算不可恢复或已到上限')
         monitor=Monitor();monitor.sample();monitor.thread.start()
-        data={h:PreparedInputs(contract,design.inputs.HOT/'inputs.json',h,cache_days=425) for h in ('morning','close')}
-        dates=[d for d in data['close'].document['dates'] if d<='2025-09-30']
-        for horizon in data:
-            with ThreadPoolExecutor(max_workers=16) as pool:list(pool.map(data[horizon].block,dates))
-        trees=[r for r in tree_catalog(contract) if r['tree_id']==design.FAST]
-        candidates={r['method_id']:r for r in build_formal_candidates(contract.science,trees,list(contract.science.methods.method_candidates()))}
-        all_folds=contract.folds(data['close'].document['dates']);folds=[all_folds[i] for i in design.FIVE]
-        subsets=data['close'].subsets([d for f in folds for d in f.validation_dates])
-        jobs=[]
-        for row in plan['rows']:
-            unit=training_units(dict(horizon=row['horizon'],stage=1,input_hash=data['close'].document['input_hash'],
-                candidates=[candidates[row['method_id']]]))[0]
-            jobs.append(dict(id=row['id'],unit=unit,folds=folds,block_for=data[row['horizon']].block,
-                manifest_hash=logical_hash(plan),subsets=subsets))
+        data, trees, jobs=load_queue_jobs(contract, plan)
         cache=create_dataset_cache(design.inputs.HOT/'inputs.json',HOT/'bins',1,
             input_identity=data['close'].document['input_hash'],temporary_root=HOT)
         cache.check_fields=design.restore_current_weights
@@ -188,7 +196,8 @@ def measure(revision):
             design.inputs.emit('b5b_unit',id=job['id'],status=result['status'],iteration=result['stopped_iteration'])
         try:
             results=run_cohort_queue(contract,jobs,workers=16,cohort_window=8,dataset_cache=cache,
-                deadline=started+LIMIT-30,retain_metrics=False,on_complete=complete,observer=observed)
+                deadline=started+LIMIT-30,retain_metrics=False,on_complete=complete,observer=observed,
+                evaluation_workers=evaluation_workers,event=queue_event)
             resources=monitor.finish()
             if time.monotonic()-started>LIMIT:raise ContractError('B5b超出两小时总墙钟')
             rounds=sum(r['model_rounds'] for r in results)

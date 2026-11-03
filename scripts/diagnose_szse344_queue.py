@@ -60,16 +60,16 @@ def configure(stage, seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase', choices=('prepare', 'measure', 'publish'))
-    parser.add_argument('--stage', choices=('baseline', 'retest'), required=True)
+    parser.add_argument('--stage', choices=('baseline', 'baseline-warm', 'retest'), required=True)
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--revision', required=True)
     args = parser.parse_args()
-    if args.stage == 'baseline' and args.seconds != 600 or args.stage == 'retest' and args.seconds != 7200:
+    if args.stage.startswith('baseline') and args.seconds != 600 or args.stage == 'retest' and args.seconds != 7200:
         raise ValueError('U7采样600秒，正式复测7200秒')
     configure(args.stage, args.seconds)
     if args.phase == 'prepare':
         ROOT.mkdir(exist_ok=True)
-        trial.prepare(args.revision)
+        trial.prepare(args.revision, reuse_hot=args.stage != 'baseline')
         return
     if args.phase == 'publish':
         trial.publish()
@@ -96,7 +96,10 @@ def main():
     with (trial.CONTROL/'stacks.txt').open('x') as stacks:
         faulthandler.dump_traceback_later(10, repeat=True, file=stacks)
         try:
-            trial.measure(args.revision)
+            def queue_event(kind, **fields):
+                trace.event('queue', kind, **fields)
+            trial.measure(args.revision, evaluation_workers=8 if args.stage == 'retest' else 0,
+                queue_event=queue_event)
         finally:
             faulthandler.cancel_dump_traceback_later()
             trace.stream.close()
