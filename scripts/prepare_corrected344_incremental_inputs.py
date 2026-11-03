@@ -289,17 +289,17 @@ class RetainedInputs:
     def parquet(self, relative, frame):
         return self.publish(relative, lambda path: frame.to_parquet(path, index=False))
 
-    def frame(self, artifact):
+    def frame(self, artifact, *, columns=None):
         import pandas as pd
         path = Path(artifact['path'])
         self.keep(path, artifact['sha256'])
         if not self.native_frame_readback:
-            return pd.read_parquet(path)
+            return pd.read_parquet(path,columns=columns)
         local = self.hot / 'readback' / path.relative_to(self.root)
         self.publisher.stage_verified(path, local, expected_sha256=artifact['sha256'],
                                       maximum_bytes=INPUT_BUDGET)
         try:
-            return pd.read_parquet(local)
+            return pd.read_parquet(local,columns=columns)
         finally:
             local.unlink()
 

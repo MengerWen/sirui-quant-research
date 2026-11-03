@@ -44,8 +44,8 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
         def parquet(self,relative,frame):
             path=self.root/relative;path.parent.mkdir(parents=True,exist_ok=True)
             frame.to_parquet(path,index=False);return self.keep(path)
-        def frame(self,ref):
-            self.keep(ref['path'],ref['sha256']);return pd.read_parquet(ref['path'])
+        def frame(self,ref,*,columns=None):
+            self.keep(ref['path'],ref['sha256']);return pd.read_parquet(ref['path'],columns=columns)
     publisher=SimpleNamespace(read_json=lambda path,**kwargs:documents.get(str(path)))
     def publish(source,target,**kwargs):documents[str(target)]=json.loads(Path(source).read_bytes())
     def fetch(table,*,day,telemetry):

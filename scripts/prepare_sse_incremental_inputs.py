@@ -139,7 +139,7 @@ def resolve_pending_phases(args,retained,files):
         record=result['months'][month]
         refs=[ref for ref in record['artifacts'] if Path(ref['path']).parent.name=='universe']
         if len(refs)!=1:raise ValueError('月断点缺少唯一股票池')
-        universe=files.frame(refs[0])
+        universe=files.frame(refs[0],columns=['date','code'])
         for day in [d for d in pending if d.startswith(month)]:
             codes=sorted(universe.loc[universe.date.astype(str)==day,'code'].astype(str).tolist())
             if (not codes or len(codes)!=len(set(codes))
