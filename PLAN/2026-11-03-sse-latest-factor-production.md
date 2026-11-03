@@ -217,3 +217,7 @@ r04在15:56:34因7月15日600129输入身份不一致退出，未及时发现；
 当前批次输入重新准入直接复用`validate_stock/stock_input_identity`、`describe_stock`、`collect_stock_rows`、`CanonicalFactorPipeline/SharedCompute/ResourceLedger`、`restore_clock/write_descriptor/validate_inventory`。每轮最多两日，回读全部当前输入并按原生seq排列；旧完整SHA匹配时复用候选，不匹配时只重新描述该股票，并要求状态、行数、候选边、F40逐侧计数、事件及订单数与旧描述符逐项相同，否则停止。新描述符和清单使用独立路径，保留旧SHA及旧原字节引用；旧有序SHA不能复现的股票不被宣称为历史全字段多重集已证明等价。重新准入绑定本次实际全字段输入，之后正式生产继续原有完整SHA检查，不放宽比较器。此过程只更新尚未产出日期的工作量准入，不覆盖旧因子结果、冻结参数或83日输入。
 
 操作入口`revalidate_sse_admission_inputs.py`单独绑定已推送helper Git SHA及文件字节SHA，评分依赖、子guard和已有单股结果继续使用154e2b8实际main；两个代码身份分别登记，不把操作入口版本冒充评分版本。入口沿用原16核100GiB guard、80GiB账本、512MiB原始父缓冲、两路SQL及原容量包络。新增压缩描述符、清单和控制证据预算32MiB，消费者为当前两日生产，旧路径不改写；全期仍计入原12GB留存预算。21项控制与准入检查通过，覆盖新完整输入绑定、旧记录保留、匹配候选直接复用及候选契约变化拒绝；真实当前批次验证尚待执行，不称为已恢复正式产出。
+
+当前真实入口为`takeover-01a19ff8/r07`，PID2449302，评分版本154e2b8、操作helper版本`623433b458a3c986b4392fb1722a3be48f355539`。helper文件从已核对包含该commit的GitHub main拉取Git对象，字节SHA与该Git对象再次核对；评分工作区保持清洁main且HEAD不变。原r06在新描述符内容签名封存顺序处退出，原guard与首因保留；封存后通过原生`checked_descriptor`的4项检查通过，随后才启动r07。
+
+7月15、16日4614股票日的当前输入已完整回读，仅600129、603538两只重新生成候选描述，其余4612只复用旧候选；这两只的全部候选契约逐项相同，新输入身份与旧原字节引用另行封存。新清单为`generation2/admission-inventories/tk07-w004-current.json`，新描述符位于`generation2/A/admission-revisions/tk07-w004/admission/`，原准入和结果路径保留。16:50恢复这两日正式普通股生产，完整SHA校验继续启用；16:51实测5秒平均11.991核，当前内存33781440512字节、峰值37597798400字节，high/max/OOM/OOM-kill为0。该时点新增完整结果仍为10/82日，本批尚未签收；不能把准入完成计为因子结果完成。
