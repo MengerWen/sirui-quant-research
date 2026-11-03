@@ -13,7 +13,8 @@ def inventory(monkeypatch):
     class Store:
         identity_hash='run';record=None
         def receipt_hash(self,*a):return 'a'*64
-        def read_json(self,*a,**k):return deepcopy(self.record)
+        def read_json(self,path,**k):
+            return deepcopy(self.record) if Path(path).name == 'inventory.json' else None
         def write_json(self,path,value):
             self.record=deepcopy(value)
             return production.content_hash(value)

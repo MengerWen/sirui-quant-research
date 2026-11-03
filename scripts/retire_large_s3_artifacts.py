@@ -116,10 +116,9 @@ def read_document(objects, account, key, *, limit=16*1024**2):
 
 
 def put(objects, account, key, raw):
-    if not key.startswith(policy.CERTIFICATE) and not key.endswith('/supports.npz.gz'):
+    certificate = key.startswith((policy.CERTIFICATE, policy.PRODUCTION_CERTIFICATE))
+    if not certificate and (not key.endswith('.gz') or policy.category(account,key[:-3]) not in ('supports','production-log')):
         raise ValueError('替代或凭证写入越界')
-    if not key.startswith(policy.CERTIFICATE) and policy.category(account,key[:-3]) != 'supports':
-        raise ValueError('数值替代对象越界')
     if len(raw) > 512*1024**2:
         raise ValueError('替代正文超过单对象预算')
     sha = hashlib.sha256(raw).hexdigest()

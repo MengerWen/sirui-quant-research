@@ -120,8 +120,14 @@ class ObjectPublication:
 
     @publication_operation
     def readback_sha256(self, path):
-        from .formal_large_artifact_retention import require_full, record, summary_payload
+        from .formal_large_artifact_retention import require_full, record, summary_payload, archived_record, original_stream
         migrated = record(path)
+        if migrated is not None and migrated['status'] == 'compressed':
+            self.target(path)
+            archived = archived_record(path)
+            if archived is not None:
+                with original_stream(path, record_value=archived):
+                    return archived['original_sha256']
         if migrated is not None and migrated['category'] == 'telemetry' and migrated['status'] == 'summarized':
             return hashlib.sha256(summary_payload(path)).hexdigest()
         require_full(path)
@@ -141,6 +147,11 @@ class ObjectPublication:
 
     @publication_operation
     def object_size(self, path):
+        from .formal_large_artifact_retention import archived_record
+        archived = archived_record(path)
+        if archived is not None:
+            self.target(path)
+            return archived['original_bytes']
         if self.native_control_reads:
             reader = self._native_reader()
             return reader.objects.head(reader.key(path))['bytes']
@@ -182,6 +193,21 @@ class ObjectPublication:
         destination = Path(destination)
         if destination.exists() or maximum_bytes <= 0:
             raise ValueError("object staging requires a new bounded destination")
+        from .formal_large_artifact_retention import archived_record, original_stream
+        archived = archived_record(path)
+        if archived is not None:
+            self.target(path)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                with original_stream(path, expected_sha256=expected_sha256, maximum_bytes=maximum_bytes,
+                        record_value=archived) as source, destination.open('xb') as output:
+                    shutil.copyfileobj(source, output, 1024*1024)
+                if sha256(destination) != expected_sha256:
+                    raise ValueError('restored object differs from its accepted content hash')
+                return destination.stat().st_size
+            except BaseException:
+                destination.unlink(missing_ok=True)
+                raise
         destination.parent.mkdir(parents=True, exist_ok=True)
         digest, size = hashlib.sha256(), 0
         try:
@@ -224,8 +250,15 @@ class ObjectPublication:
     def read_json(self, path, *, optional=False, with_sha256=False):
         """Read small control records directly, independent of mount caching."""
         from .formal_trial_retention import summary_payload
-        from .formal_large_artifact_retention import record as large_record, summary_payload as large_summary, require_full
+        from .formal_large_artifact_retention import record as large_record, summary_payload as large_summary, require_full, archived_record, original_stream
         migrated = large_record(path)
+        if migrated is not None and migrated['status'] == 'compressed':
+            self.target(path)
+            archived = archived_record(path)
+            if archived is not None:
+                with original_stream(path, record_value=archived) as source:
+                    value = json.load(source)
+                return (value, archived['original_sha256']) if with_sha256 else value
         if migrated is not None and migrated['category'] == 'telemetry' and migrated['status'] == 'summarized':
             raw = large_summary(path)
             value = json.loads(gzip.decompress(raw))

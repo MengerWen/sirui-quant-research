@@ -74,6 +74,78 @@ def test_numeric_retirement_and_unapproved_replacement_are_rejected(registry):
         operation.put(FakeObjects({}),'wenjie','outputs/sirui/other/supports.npz.gz',b'body')
 
 
+def production_log(registry):
+    key=policy.PRODUCTION+'cancel-buy24/days/2024-01-02/production-r01/telemetry.json'
+    raw=json.dumps({'values':[0,1]*4096}).encode()
+    objects=FakeObjects({key:raw,key+'.gz':gzip.compress(raw,mtime=0)},account='wangly')
+    value=certificate(key,'compressed',raw,objects,replacement=key+'.gz',account='wangly')
+    value['original_identity']=objects.head(key)
+    return key,raw,objects,value
+
+
+def test_production_log_boundaries_and_original_native_identity(registry):
+    key,raw,objects,value=production_log(registry)
+    policy.publish_record(value)
+    path='/home/wangly/hdd-store/'+key
+    assert policy.archived_record(path,objects=objects) is None
+    objects.body[key]=raw+b' '
+    with pytest.raises(ValueError,match='原件仍存在'):
+        policy.archived_record(path,objects=objects)
+    for unapproved in [key.replace('20261029T160636Z','20261101T023232Z'),
+            key.replace('telemetry.json','runtime_parameters.json'),key.replace('/days/','/../days/')]:
+        with pytest.raises(ValueError):policy.category('wangly',unapproved)
+    with pytest.raises(ValueError):policy.category('wenjie',key)
+    for status in ['summarized','retired']:
+        other={**value,'status':status}
+        with pytest.raises(ValueError):policy.publish_record(other)
+
+
+def test_original_publication_bytes_sha_and_inventory_survive_lossless_migration(registry,monkeypatch,tmp_path):
+    from algobench.artifact_io import ObjectPublication
+    from algobench.formal_object_inventory import measure_registered_artifacts
+    import cleanup_s3_retired_trials
+    key,raw,objects,value=production_log(registry)
+    checked=policy.publish_record(value)
+    path='/home/wangly/hdd-store/'+key
+    del objects.body[key]
+    monkeypatch.setattr(cleanup_s3_retired_trials,'client',lambda account:objects)
+    publication=ObjectPublication(str(tmp_path),'sirui-wangly/wangly')
+    monkeypatch.setattr(ObjectPublication,'target',lambda self,p: key if str(p)==path else (_ for _ in ()).throw(ValueError('scope')))
+    assert publication.readback_sha256(path)==value['original_sha256']
+    assert publication.object_size(path)==len(raw)
+    assert publication.read_json(path,with_sha256=True)==(json.loads(raw),value['original_sha256'])
+    local=tmp_path/'restored.json'
+    assert publication.stage_verified(path,local,expected_sha256=value['original_sha256'],maximum_bytes=len(raw))==len(raw)
+    assert local.read_bytes()==raw
+    with pytest.raises(ValueError):
+        publication.stage_verified(path,tmp_path/'bad.json',expected_sha256='b'*64,maximum_bytes=len(raw))
+    assert not (tmp_path/'bad.json').exists()
+    assert objects.head(key+'.gz')['bytes']<len(raw)
+    with pytest.raises(operation.storage.StorageError):objects.head(key)
+    # Signed inventory preserves the accepted source identity; native storage still reports the gzip key.
+    monkeypatch.setattr(policy,'record',lambda p:checked if str(p).endswith('telemetry.json') else None)
+    mount=Path('/home/wangly/hdd-store');root=mount/policy.PRODUCTION
+    rows=measure_registered_artifacts(objects,root,{mount/key},set(),{mount/key:len(raw)},
+        mount=mount,uid=1007,read=lambda f,*a:f(*a),include_identity=True)
+    assert rows==[value['original_identity']]
+    objects.body[key+'.gz']+=b'changed'
+    with pytest.raises(ValueError):publication.readback_sha256(path)
+
+
+def test_production_retirement_preserves_explicit_full_read_rejection(registry):
+    key=policy.R05+'model328/shards/date=2024-01-02.parquet'
+    raw=b'panel';objects=FakeObjects({key:raw},account='wangly')
+    value=certificate(key,'retired',raw,objects,account='wangly')
+    value['original_identity']=objects.head(key)
+    with pytest.raises(ValueError,match='Z5'):
+        policy.publish_record(value)
+    value['z5_gate']=dict(passed=True,dates=323,sha256='a'*64,
+        key='outputs/sirui/storage-cleanup/2026-11-03-production-storage/z5/COMPLETE.json')
+    policy.publish_record(value)
+    with pytest.raises(HistoricalArtifactRetiredError):policy.require_full('/home/wangly/hdd-store/'+key)
+    with pytest.raises(ValueError):policy.category('wangly',key.replace('date=2024-01-02.parquet','runtime_parameters.json'))
+
+
 def test_summary_nonfinite_diagnostics_keep_explicit_meaning():
     value=operation.compact(dict(value=float('inf'),series=[float('nan')]+list(range(20))))
     assert value['value']=={'nonfinite_float':'+inf'}

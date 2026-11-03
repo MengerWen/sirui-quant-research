@@ -21,10 +21,15 @@ def measure_registered_artifacts(objects, root, paths, optional, expected, *, mo
         selected.append((path,path.relative_to(mount).as_posix()))
     def measure(item):
         path,key=item
+        from .formal_large_artifact_retention import require_full, accepted_inventory_identity
+        require_full(path)
         try:identity=read(objects.head,key)
         except Exception as error:
-            if path in optional and getattr(error,'status',None)==404:return None
-            raise
+            if getattr(error,'status',None)!=404:raise
+            identity=accepted_inventory_identity(path,objects=objects)
+            if identity is None:
+                if path in optional:return None
+                raise
         if (identity.get('uid')!=str(uid) or not stat.S_ISREG(int(identity.get('mode') or '0'))
                 or type(identity.get('bytes')) is not int or identity['bytes']<0
                 or path in expected and identity['bytes']!=expected[path]):

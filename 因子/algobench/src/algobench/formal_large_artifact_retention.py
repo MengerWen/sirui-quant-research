@@ -23,6 +23,10 @@ UIDS = {'wenjie': 1005, 'wangly': 1007}
 DAY = r'\d{4}-\d{2}-\d{2}'
 BASELINE = 'outputs/sirui/published/szse-model328-factor-bank/szse-z3-speed-20261027/speed-baseline-r02/'
 QUALIFICATION = 'outputs/sirui/published/szse-model328-factor-bank/full-601d-20261012T1345Z/qualification/factor-bank/'
+PRODUCTION = 'outputs/sirui/published/szse-model328-factor-bank/corrected344-v3-production-20261029T160636Z/factor-bank/'
+R05 = 'outputs/sirui/published/szse-model328-factor-bank/corrected344-production-20261024T1547Z/factor-bank/'
+PRODUCTION_CERTIFICATE = 'outputs/sirui/storage-cleanup/2026-11-03-production-storage/'
+ATTEMPT = r'[A-Za-z0-9][A-Za-z0-9._-]*'
 
 
 def content_hash(value):
@@ -45,6 +49,11 @@ def category(account, key):
         )
     else:
         patterns = (
+            ('production-log', re.escape(PRODUCTION)+r'(?:old256|cancel-buy24|cancel-sell24|depth24)/days/'+DAY+'/'+ATTEMPT+r'/telemetry\.json'),
+            ('production-log', re.escape(PRODUCTION)+r'old256/runs/'+DAY+'/'+ATTEMPT+r'/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_'+DAY+'_'+DAY+r'(?:\.progress|\.failures)?\.jsonl'),
+            ('r05-panel', re.escape(R05)+r'model328/shards/date='+DAY+r'\.parquet'),
+            ('r05-panel', re.escape(R05)+r'(?:old256|cancel-buy24|cancel-sell24|depth24)/days/'+DAY+'/'+ATTEMPT+r'/factors\.parquet'),
+            ('r05-panel', re.escape(R05)+r'old256/runs/'+DAY+'/'+ATTEMPT+r'/panel_win0930_0935/(?:shards/date='+DAY+r'\.parquet|factor_blocks/date='+DAY+r'/generations/[0-9a-f]{12}/block_\d+\.parquet)'),
             ('audit', re.escape(F40)+r'f40_stages/match_1/date='+DAY+r'/stock_audit\.jsonl'),
             ('supports', re.escape(F40)+r'f40_stages/(?:episode|anchor|cost)/date='+DAY+r'/supports\.npz'),
             ('telemetry', re.escape(BASELINE)+r'old256/runs/(?:2024-03-20|2026-03-19|2026-06-15)/speed-baseline-r02/panel_win0930_0935/shards/date='+DAY+r'\.telemetry\.json\.gz'),
@@ -53,7 +62,7 @@ def category(account, key):
     for name, pattern in patterns:
         if re.fullmatch(pattern, key):
             from datetime import date
-            days = re.findall(r'(?:date=|runs/|/(?:kernel|structural)/)('+DAY+r')', key)
+            days = re.findall(r'(?:date=|runs/|days/|/(?:kernel|structural)/|scheduler_|_)('+DAY+r')', key)
             for day in days:
                 date.fromisoformat(day)
             if len(set(days)) > 1:
@@ -91,10 +100,23 @@ def validate_record(value):
             or type(value.get('original_bytes')) is not int or value['original_bytes'] <= 0):
         raise ValueError('大型材料凭证身份不符')
     status = value['status']
-    if kind == 'supports' and status != 'compressed' or kind in ('stocks','audit','telemetry') and status != 'summarized' or kind in ('facts','episodes','legacy','duplicate') and status != 'retired':
+    if kind in ('supports','production-log') and status != 'compressed' or kind in ('stocks','audit','telemetry') and status != 'summarized' or kind in ('facts','episodes','legacy','duplicate','r05-panel') and status != 'retired':
         raise ValueError('该类材料没有获准使用此处置状态')
-    if status == 'compressed' and kind != 'supports' or status == 'summarized' and kind not in ('stocks', 'audit', 'telemetry'):
+    if status == 'compressed' and kind not in ('supports','production-log') or status == 'summarized' and kind not in ('stocks', 'audit', 'telemetry'):
         raise ValueError('大型材料状态与类型不符')
+    if kind in ('production-log','r05-panel'):
+        source = value.get('original_identity', {})
+        if (source.get('key') != value['key'] or source.get('bytes') != value['original_bytes']
+                or source.get('uid') != str(UIDS[value['account']])
+                or not stat.S_ISREG(int(source.get('mode') or '0'))
+                or any(not isinstance(source.get(name), str) or not source[name] for name in ('etag','modified'))):
+            raise ValueError('正式产物处置缺少原生接受身份')
+    if kind == 'r05-panel':
+        gate = value.get('z5_gate', {})
+        if (gate.get('passed') is not True or gate.get('dates') != 323
+                or not re.fullmatch('[0-9a-f]{64}', gate.get('sha256', ''))
+                or gate.get('key') != 'outputs/sirui/storage-cleanup/2026-11-03-production-storage/z5/COMPLETE.json'):
+            raise ValueError('r05 退役缺少完整 Z5 门凭证')
     if status != 'retired':
         reference = value.get('replacement', {})
         identity = reference.get('identity', {})
@@ -206,6 +228,37 @@ def require_full(path):
         raise HistoricalArtifactRetiredError(f"历史完整正文已退役：{value['category']} {path}; 原SHA={value['original_sha256']}")
 
 
+def archived_record(path, *, objects=None):
+    """原键缺失时才解析无损来源；仍在的原件必须继续通过正常身份检查。"""
+    value = record(path)
+    if value is None or value['status'] != 'compressed':
+        return None
+    if objects is None:
+        from cleanup_s3_retired_trials import client
+        objects = client(value['account'])
+    try:
+        identity = objects.head(value['key'])
+    except Exception as error:
+        if getattr(error, 'status', None) != 404:
+            raise
+    else:
+        if value.get('original_identity') is not None and identity != value['original_identity']:
+            raise ValueError('原件仍存在但原生身份改变')
+        return None
+    reference = value['replacement']
+    if objects.head(reference['identity']['key']) != reference['identity']:
+        raise ValueError('无损替代来源身份改变')
+    return value
+
+
+def accepted_inventory_identity(path, *, objects):
+    """返回有无损凭证的原签收身份；物理占用须另读替代键，不宣称原键存在。"""
+    value = archived_record(path, objects=objects)
+    if value is None or value['category'] != 'production-log':
+        return None
+    return dict(value['original_identity'])
+
+
 def end_legacy_scope(*, plan_sha256, revision):
     value=dict(schema=SCHEMA,status='retired',scope=LEGACY,account='wenjie',plan_sha256=plan_sha256,revision=revision,
         retained_capabilities='已冻结模型、结论、输入身份及验收元数据；旧逐订单还原、估计和输入重演已结束')
@@ -236,7 +289,7 @@ def require_legacy_scope(root):
 
 @contextmanager
 def original_stream(path, *, maximum_bytes=512*1024**2, expected_sha256=None, objects=None, record_value=None):
-    """完整验证压缩正文并恢复原始 NPZ 字节，供既有数组读取接口使用。"""
+    """完整验证压缩正文并恢复原文件字节，保留原 SHA 和大小边界。"""
     value = validate_record(record_value) if record_value is not None else record(path)
     if value is None or value['status'] != 'compressed':
         raise ValueError('对象没有原字节压缩凭证')
@@ -252,8 +305,8 @@ def original_stream(path, *, maximum_bytes=512*1024**2, expected_sha256=None, ob
     identity = reference['identity']
     if objects.head(identity['key']) != identity:
         raise ValueError('压缩来源身份改变')
-    with tempfile.TemporaryDirectory(prefix='sirui-numeric-restore-', dir=os.environ.get('SIRUI_F40_TEMP_ROOT')) as directory:
-        encoded, restored = Path(directory)/'encoded.gz', Path(directory)/'supports.npz'
+    with tempfile.TemporaryDirectory(prefix='sirui-artifact-restore-', dir=os.environ.get('SIRUI_F40_TEMP_ROOT')) as directory:
+        encoded, restored = Path(directory)/'encoded.gz', Path(directory)/'original.bin'
         checksum, size = hashlib.sha256(), 0
         with encoded.open('xb') as output, objects.request('GET', '/'+value['account']+'/'+identity['key'], headers={'If-Match':identity['etag']}) as source:
             for block in iter(lambda:source.read(1024**2), b''):
