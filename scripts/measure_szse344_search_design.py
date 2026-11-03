@@ -286,6 +286,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--revision',required=True)
     group=parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--case');group.add_argument('--suite',action='store_true')
+    group.add_argument('--native-weight-check',action='store_true')
     parser.add_argument('--max-seconds',type=int,default=1800)
     parser.add_argument('--capacity-proof',nargs=2)
     parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
@@ -295,6 +296,11 @@ def main():
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
     contract=load_contract()
+    if args.native_weight_check:
+        import pytest
+        raise SystemExit(pytest.main([str(Path(__file__).parent/'tests/test_measure_szse344_search_design.py')+
+            '::test_native_uniform_weight_rebind_matches_fresh_model','-q','--basetemp',
+            str(inputs.HOT/'b5-native-weight-check-r01')]))
     if args.suite:
         plan=cases(contract);completed=[]
         with coordination_lock(Path('/home/wangly/hdd-store/scratch/sirui/locks/heavy_task.lock')):
