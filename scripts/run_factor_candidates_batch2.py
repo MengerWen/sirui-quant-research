@@ -206,12 +206,27 @@ def read_inputs():
     formal = pool.loc[pool.date.ge('2024-01-02')]
     if len(formal) != counts['formal_rows'] or formal.date.nunique() != counts['formal_days']:
         raise ValueError('formal universe count differs from signed acceptance')
+    missing_market = int(formal.market.isna().sum())
+    formal = attach_market(formal)
+    base.emit('pool_market_labels', source_missing=missing_market, rows=len(formal),
+              contract='same code-range market membership as signed 1a/1c writers')
     _, states, suspension_proof = load_states(SUSPENSIONS)
     formal = formal.merge(states, on=['date', 'code'], how='left', validate='one_to_one')
     if formal.is_suspended.isna().any():
         raise ValueError('historical suspension annotation missing')
     formal = base.attach_industry(formal, REFERENCE)
     return raw, all_days, formal, suspension_proof
+
+
+def attach_market(frame):
+    result = frame.copy()
+    labels = pd.Series(pd.NA, index=result.index, dtype='string')
+    for name, (_, _, pattern) in base.MARKETS.items():
+        labels.loc[result.code.str.fullmatch(pattern)] = name
+    if labels.isna().any() or (result.market.notna() & result.market.ne(labels).fillna(False)).any():
+        raise ValueError('pool code and declared market differ')
+    result['market'] = labels
+    return result
 
 
 def temporal_chunk(codes):
@@ -272,6 +287,8 @@ def compute_features(primitives, pairs, raw, all_days, pool, workers=15, selecte
 
 
 def write_values(root, pre, stock, market, args, label):
+    if stock.market.isna().any() or not stock.market.isin(base.MARKETS).all():
+        raise ValueError('stock market partition is incomplete')
     blocked = {r['variant_id']:'分钟线只有结束标签，没有最后成交原事件时刻，无法逐股票日核实原60秒新鲜度；不放宽定义'
                for r in pre['records'] if 'TPLUSONE-GAINMASS' in r['variant_id']}
     active = [r for r in pre['records'] if r['variant_id'] not in blocked]
@@ -387,10 +404,10 @@ def run(args):
         missing.append(dict(variant=r['variant_id'], rows=len(values), missing=int(values.isna().sum())))
         if not values.notna().any():
             raise ValueError('entire pilot column unexpectedly missing: '+r['variant_id'])
-    durable_json(args.root/'pilot-checks.json', dict(passed=True, rows=len(stock), columns=len(pilot['records']), missing=missing))
+    durable_json(args.root/('pilot-checks'+suffix+'.json'), dict(passed=True, rows=len(stock), columns=len(pilot['records']), missing=missing))
     elapsed = time.perf_counter()-wall
     projected = elapsed*len(days)/len(pilot_days)
-    durable_json(args.root/'duration-check.json', dict(pilot_seconds=elapsed, estimated_full_seconds=projected,
+    durable_json(args.root/('duration-check'+suffix+'.json'), dict(pilot_seconds=elapsed, estimated_full_seconds=projected,
         bound_seconds=1800, includes='input read, minute extraction, temporal/cross computation, publication and readback; acceptance additional',
         full_stability='not yet verified'))
     if projected > 1800:

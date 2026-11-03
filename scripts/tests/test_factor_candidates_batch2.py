@@ -10,6 +10,16 @@ import factor_candidates_batch2 as f
 import verify_factor_candidates_batch2 as oracle
 
 
+def test_market_membership_keeps_interval_pool_rows_without_a_daily_annotation():
+    import run_factor_candidates_batch2 as runner
+    pool = pd.DataFrame(dict(code=['002002','600519'], market=[None,'sse'], date='2024-03-18'))
+    actual = runner.attach_market(pool)
+    assert actual.market.tolist() == ['szse','sse'] and len(actual) == len(pool)
+    pool.loc[0,'market'] = 'sse'
+    with pytest.raises(ValueError, match='declared market'):
+        runner.attach_market(pool)
+
+
 def test_capacity_snapshot_is_local_and_shared_control_is_restored(tmp_path, monkeypatch):
     import hashlib
     import run_factor_candidates_batch2 as runner
