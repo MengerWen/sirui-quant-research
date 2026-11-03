@@ -116,6 +116,8 @@ def test_rqdata_requests_stay_bounded_and_one_index_failure_does_not_skip_announ
     monkeypatch.setattr(etf, 'require_wenjie_completion', lambda *a: None)
     monkeypatch.setattr(references, 'active_rqdata_peers', lambda: [])
     monkeypatch.setattr(network, 'load_paced_client', lambda budget: Client())
+    import importlib.metadata
+    monkeypatch.setattr(importlib.metadata, 'version', lambda name: 'synthetic-client')
     output = tmp_path / 'calls.json'
     etf.rqdata(SimpleNamespace(revision='synthetic', output=output, sse_completion_evidence=proof))
     receipt = json.loads(output.read_text())
@@ -123,3 +125,20 @@ def test_rqdata_requests_stay_bounded_and_one_index_failure_does_not_skip_announ
     assert len([r for r in receipt['attempts'] if r['category'] == 'announcement']) == 5
     assert len([r for r in receipt['results'] if r.get('status') == 'request_failed']) == 1
     assert len([r for r in calls if r[0] == 'get_announcement']) == 5
+
+
+def test_announcement_date_index_is_included_in_precision_evidence():
+    frame = pd.DataFrame({'rice_create_tm': pd.to_datetime(['2026-04-29 18:00:01'])},
+        index=pd.MultiIndex.from_tuples([('000001.XSHE', pd.Timestamp('2026-04-30'))],
+                                       names=['order_book_id', 'info_date']))
+    result = etf.announcement_summary(frame)
+    assert result['index_fields']['info_date']['non_midnight'] == 0
+    assert result['index_fields']['info_date']['parseable'] == 1
+    assert result['fields']['rice_create_tm']['non_midnight'] == 1
+
+
+def test_positional_index_changes_do_not_count_as_announcement_content_changes():
+    frame = pd.DataFrame({'title': ['合成一', '合成二'], 'create_tm': [123456, 123457]})
+    result = etf.announcement_summary(frame)
+    assert result['fields']['create_tm']['numeric_time_unit_unverified']
+    assert result['row_sha256'] == etf.announcement_summary(frame.iloc[::-1].reset_index(drop=True))['row_sha256']

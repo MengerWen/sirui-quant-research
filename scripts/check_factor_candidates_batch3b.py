@@ -222,19 +222,34 @@ def announcement_summary(frame):
     if frame is None:
         return dict(rows=0, columns=[], fields={}, row_sha256=[])
     data = frame.copy()
-    fields = {}
-    for name in data:
-        series = data[name]
+    fields, index_fields = {}, {}
+
+    def describe(name, series):
         item = dict(dtype=str(series.dtype), non_null=int(series.notna().sum()))
         if name in ('info_date', 'create_tm', 'rice_create_tm'):
-            stamps = pd.to_datetime(series, errors='coerce')
-            item.update(parseable=int(stamps.notna().sum()), non_midnight=int(stamps.ne(stamps.dt.normalize()).where(stamps.notna(), False).sum()),
-                        minimum=str(stamps.min()), maximum=str(stamps.max()))
-        fields[str(name)] = item
-    hashes = [hashlib.sha256((str(index) + '\n' + row.to_json(date_format='iso', date_unit='ns')).encode()).hexdigest()
-              for index, row in data.iterrows()]
+            if pd.api.types.is_numeric_dtype(series) and not (
+                    name == 'info_date' and series.dropna().astype(str).str.fullmatch(r'\d{8}').all()):
+                item['numeric_time_unit_unverified'] = True
+            else:
+                stamps = pd.to_datetime(series.astype('string'), format='mixed', errors='coerce')
+                item.update(parseable=int(stamps.notna().sum()),
+                            non_midnight=int(stamps.ne(stamps.dt.normalize()).where(stamps.notna(), False).sum()),
+                            minimum=str(stamps.min()), maximum=str(stamps.max()))
+        return item
+
+    for name in data:
+        fields[str(name)] = describe(name, data[name])
+    named_levels = [(i, name) for i, name in enumerate(data.index.names) if name is not None]
+    for i, name in named_levels:
+        index_fields[str(name)] = describe(name, pd.Series(data.index.get_level_values(i)))
+    hashes = []
+    for index, row in data.iterrows():
+        levels = index if isinstance(data.index, pd.MultiIndex) else (index,)
+        identity = {str(name): str(levels[i]) for i, name in named_levels}
+        encoded = json.dumps(identity, sort_keys=True) + '\n' + row.to_json(date_format='iso', date_unit='ns')
+        hashes.append(hashlib.sha256(encoded.encode()).hexdigest())
     return dict(rows=len(data), columns=[str(c) for c in data], fields=fields,
-                index_names=list(data.index.names), row_sha256=sorted(hashes),
+                index_names=list(data.index.names), index_fields=index_fields, row_sha256=sorted(hashes),
                 explicit_id_fields=[str(c) for c in data if str(c).lower() in ('id', 'announcement_id', 'event_id')])
 
 
@@ -262,6 +277,7 @@ def require_wenjie_completion(path, revision):
 
 
 def rqdata(args):
+    import importlib.metadata
     import pandas as pd
     from algobench.anchors.rqdata_network import SocketBudget, assert_download_window, load_paced_client, session_rate_applies
     from sirui_trading_window import is_trading_day
@@ -289,6 +305,7 @@ def rqdata(args):
     try:
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             client = load_paced_client(budget)
+        ledger.value['client_version'] = importlib.metadata.version('rqdatac')
         codes = [code + ('.XSHE' if code.startswith('15') else '.XSHG') for code in ETF_CODES]
         ok, instruments = call('etf', dict(api='instruments', codes=codes), lambda: client.instruments(codes))
         fields = ('order_book_id', 'symbol', 'listed_date', 'underlying_order_book_id',
