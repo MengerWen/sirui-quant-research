@@ -18,6 +18,26 @@ import measure_szse344_search_design as design
 from prepare_factor_computation_h0 import portable_snapshot,create_archive,restore_archive,verify_archive,content_identity
 
 
+def freeze_control_snapshot(control,small,index):
+    if index.exists():
+        rows=json.loads(index.read_text())
+        if any(sha256(small/r['name'])!=r['sha256'] for r in rows):
+            raise ContractError('已冻结控制副本字节不同')
+        return rows
+    small.mkdir(exist_ok=True);rows=[]
+    for path in sorted(control.iterdir()):
+        if not path.is_file() or path.suffix not in ('.json','.jsonl','.path','.log') or path.name.startswith('b5-publish'):
+            continue
+        if path.is_symlink():raise ContractError('控制副本不能经过链接')
+        row=dict(name=path.name,sha256=sha256(path));target=small/path.name
+        if target.exists():
+            if sha256(target)!=row['sha256']:raise ContractError('未完成控制副本字节不同')
+        else:shutil.copy2(path,target)
+        rows.append(row)
+    immutable_json(index,rows)
+    return rows
+
+
 def run(revision,suite_name):
     inputs=design.inputs
     if (os.name!='posix' or os.getuid()!=1007 or suite_name not in ('b5-suite-r10',)
@@ -51,11 +71,7 @@ def run(revision,suite_name):
     target=work/'measurements.json';immutable_json(target,summary)
     summary_artifact=inputs.publish_file(target,'b5/measurements.json');published.append(summary_artifact)
     small=work/'control-evidence'
-    if not small.exists():
-        small.mkdir()
-        for path in sorted(inputs.CONTROL.iterdir()):
-            if path.is_file() and path.suffix in ('.json','.jsonl','.path','.log') and not path.name.startswith('b5-publish'):
-                shutil.copy2(path,small/path.name)
+    control_snapshot=freeze_control_snapshot(inputs.CONTROL,small,work/'control-snapshot-source.json')
     guards=[]
     for pointer in sorted(inputs.CONTROL.glob('b5*-guard.path')):
         if pointer.name.startswith('b5-publish'):continue
@@ -93,6 +109,7 @@ def run(revision,suite_name):
         measurement_revisions=sorted({g['record']['git_revision'] for g in guards if (g.get('record') or {}).get('git_revision')}),
         utc=datetime.now(timezone.utc).isoformat(),closeout=closeout,capacity=admitted,
         summary=summary_artifact,measurements=published[:-2],control_archive=archive,control_members=rows,
+        control_snapshot=control_snapshot,
         restored_equal=True,new_objects_within_envelope_bytes=sum(r['bytes'] for r in published),
         models_archived=False,cache_archived=False,
         reproduction='保留正式输入、源码、参数、逐轮成本和控制原字节；模型和分箱可重建，不承诺原模型容器字节恢复',
