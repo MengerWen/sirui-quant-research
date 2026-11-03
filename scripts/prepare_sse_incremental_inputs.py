@@ -40,6 +40,14 @@ def capacity(args):
             or parent['content_sha256'] != content_hash({k:v for k,v in parent.items() if k != 'content_sha256'})
             or parent['quota_bytes'] != account['details']['quota']['quota']):
         raise ValueError('增量容量基数与原任务或账户不一致')
+    campaign=getattr(args,'campaign_output',None)
+    fixed=(production.publication().read_json(campaign/'ACCOUNT_CAPACITY_BASELINE.json',optional=True)
+        if campaign is not None else None)
+    if fixed is not None and (fixed['content_sha256']!=content_hash({k:v for k,v in fixed.items() if k!='content_sha256'})
+            or fixed['root']!=str(campaign) or fixed['parent_baseline_sha256']!=parent['content_sha256']
+            or fixed.get('account')!='wenjie' or fixed.get('runtime_sha256')!=production.RUNTIME_SHA
+            or fixed.get('quota_bytes')!=parent['quota_bytes']):
+        raise ValueError('恢复时新增期固定容量来源改变')
     if not hasattr(args,'_parent_capacity'):
         acceptance,acceptance_sha=production.publication().read_json(args.parent_acceptance,with_sha256=True)
         if (acceptance_sha!=args.expected_parent_acceptance_sha256
@@ -50,15 +58,26 @@ def capacity(args):
                 or acceptance.get('runtime_sha256')!=production.RUNTIME_SHA
                 or acceptance.get('all_source_artifacts_readback_exact') is not True):
             raise ValueError('增量输入准备需要原601日完整科学签收')
-        options=SimpleNamespace(output=args.parent_output,formal_production=True,
-            hot=args.hot/'parent-capacity',control=args.control/'parent-capacity',attempt='incremental-parent-footprint')
-        storage=production.check_storage(options)
-        retained=storage['persistent_bytes']
+        if fixed is not None:
+            cached=fixed['parent_capacity']
+            if (cached.get('acceptance_path')!=str(args.parent_acceptance)
+                    or cached.get('acceptance_sha256')!=acceptance_sha or cached.get('baseline')!=parent
+                    or cached.get('signed_capacity_credit_claimed') is not False
+                    or cached.get('reusable_signed_artifact_bytes')!=0
+                    or type(cached.get('retained_bytes')) is not int or not 0<cached['retained_bytes']<=60_000_000_000
+                    or type(cached.get('objects')) is not int or cached['objects']<=0):
+                raise ValueError('已封存父成果的容量凭证来源改变')
+            retained,objects=cached['retained_bytes'],cached['objects']
+        else:
+            options=SimpleNamespace(output=args.parent_output,formal_production=True,
+                hot=args.hot/'parent-capacity',control=args.control/'parent-capacity',attempt='incremental-parent-footprint')
+            storage=production.check_storage(options)
+            retained,objects=storage['persistent_bytes'],storage['persistent_objects']
         # 父成果不在本轮重用载荷，容量保守计入全部对象，不领取签收抵扣。
         peak=production.capacity_projection(account['size'],parent,retained,0,60_000_000_000)
         measured=dict(baseline=parent,retained_bytes=retained,reusable_signed_artifact_bytes=0,
             remaining_envelope_bytes=60_000_000_000,conservative_peak_bytes=peak,
-            objects=storage['persistent_objects'],signed_capacity_credit_claimed=False,
+            objects=objects,signed_capacity_credit_claimed=False,reused_parent_inventory=fixed is not None,
             admitted=retained<=60_000_000_000 and peak<=parent['quota_bytes'])
         if not measured['admitted']:
             raise ValueError('原601日容量核对未通过')
@@ -67,14 +86,7 @@ def capacity(args):
     extra=footprint['retained_bytes']-footprint['reusable_signed_artifact_bytes']
     # 原成果包络之外仍保留的恢复材料，也进入固定基数，不能被新任务漏计。
     carried=parent['baseline_account_bytes']+60_000_000_000+extra
-    campaign=getattr(args,'campaign_output',None)
-    if campaign is not None:
-        fixed=production.publication().read_json(campaign/'ACCOUNT_CAPACITY_BASELINE.json',optional=True)
-        if fixed is not None:
-            if (fixed['content_sha256']!=content_hash({k:v for k,v in fixed.items() if k!='content_sha256'})
-                    or fixed['root']!=str(campaign) or fixed['parent_baseline_sha256']!=parent['content_sha256']):
-                raise ValueError('恢复时新增期固定容量来源改变')
-            carried=max(carried,fixed['baseline_account_bytes'])
+    if fixed is not None:carried=max(carried,fixed['baseline_account_bytes'])
     peak = max(account['size'], carried) + sum(
         parent[k] for k in ('additional_account_reserve_bytes','migration_peak_bytes','fault_reserve_bytes'))
     peak += 12_000_000_000 + 256*1024**2 + 1024**3

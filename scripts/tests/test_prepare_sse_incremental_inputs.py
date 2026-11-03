@@ -129,10 +129,19 @@ def test_capacity_carries_parent_recovery_bytes_and_rechecks_account_growth(tmp_
     assert entry.capacity(args)['carried_baseline_bytes']==value['carried_baseline_bytes'] and len(calls)==1
     args.campaign_output=tmp_path/'incremental'
     fixed=dict(root=str(args.campaign_output),parent_baseline_sha256=baseline['content_sha256'],
-        baseline_account_bytes=value['carried_baseline_bytes']+1024**3)
+        baseline_account_bytes=value['carried_baseline_bytes']+1024**3,
+        account='wenjie',runtime_sha256=entry.production.RUNTIME_SHA,quota_bytes=baseline['quota_bytes'],
+        parent_capacity=value['parent_capacity'])
     fixed['content_sha256']=entry.content_hash(fixed)
     monkeypatch.setattr(entry.production,'publication',lambda:SimpleNamespace(read_json=lambda path,**kwargs:
-        fixed if path==args.campaign_output/'ACCOUNT_CAPACITY_BASELINE.json' else baseline))
+        fixed if path==args.campaign_output/'ACCOUNT_CAPACITY_BASELINE.json' else read(path,**kwargs)))
     assert entry.capacity(args)['carried_baseline_bytes']==fixed['baseline_account_bytes']
+    resumed=SimpleNamespace(**{k:v for k,v in vars(args).items() if not k.startswith('_')})
+    assert entry.capacity(resumed)['parent_capacity']['reused_parent_inventory'] is True
+    assert len(calls)==1
     account['size']=baseline['quota_bytes']-1
     with pytest.raises(ValueError,match='容量准入'):entry.capacity(args)
+    fixed['parent_capacity']['acceptance_sha256']='changed'
+    fixed['content_sha256']=entry.content_hash({k:v for k,v in fixed.items() if k!='content_sha256'})
+    with pytest.raises(ValueError,match='父成果'):
+        entry.capacity(SimpleNamespace(**{k:v for k,v in vars(args).items() if not k.startswith('_')}))
