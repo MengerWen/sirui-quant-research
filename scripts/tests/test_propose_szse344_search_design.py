@@ -98,15 +98,17 @@ def test_proposal_routes_all_registered_cases_without_approving_or_choosing_meth
     summary=dict(measurements=measurements,input_hash='input',contract_hash='native')
     result=proposal.run(summary,audit)
     options={r['id']:r for r in result['options']}
+    m10_first_stage=result['counterfactuals']['m10_first_stage']
     assert not result['approved'] and not result['censored_cases']
     assert all(r['first_stage_methods']==105 and not r['approved'] for r in options.values())
-    assert options['B']['first_stage_wall_hours']<options['D']['first_stage_wall_hours']
-    assert options['B']['m10_supplement_wall_hours']>0 and options['D']['m10_supplement_wall_hours']==0
-    assert options['B']['m10_refit_cpu_seconds']>0 and options['D']['m10_refit_cpu_seconds']==0
+    assert len(options)==3
+    assert options['B']['first_stage_wall_hours']<m10_first_stage['first_stage_wall_hours']
+    assert options['B']['m10_supplement_wall_hours']>0 and m10_first_stage['m10_supplement_wall_hours']==0
+    assert options['B']['m10_refit_cpu_seconds']>0 and m10_first_stage['m10_refit_cpu_seconds']==0
     assert options['B']['m10_policy']=='refit_selected_method_tree_on_m10_with_original_m10_stopping'
     assert options['A']['halving_tree_counts']==[12,6,3,2,1]
     assert options['B']['halving_tree_counts']==[12,6,3,2,1]
-    assert options['D']['halving_tree_counts']==[12,6,3,2]
+    assert m10_first_stage['halving_tree_counts']==options['C']['halving_tree_counts']
     assert all(r['second_stage_ranking_slots_per_horizon']==0 for r in options.values())
     measurements[0]['valid_cost_sample']=False
     with pytest.raises(ContractError,match='有效性'):proposal.run(summary,audit)

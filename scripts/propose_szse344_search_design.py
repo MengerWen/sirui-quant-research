@@ -184,8 +184,8 @@ def run(summary,audit):
             reserve_hours=1.,total_wall_hours=point/3600,
             stress_hours=(first/4+second_stress/4+supplement_stress_cpu/4+cold_reload_stress+reserve)/3600,
             under_twelve_hours=point<=43200,approved=False)
-    options=[option('A',1,halving=(3.,6.,12.,20.)),option('B',1),option('C',2),
-        option('D',2,m10_search=True,halving=(5.,10.,20.))]
+    options=[option('A',1,halving=(3.,6.,12.,20.)),option('B',1),option('C',2)]
+    counterfactuals=dict(m10_first_stage=option('m10_first_stage',2,m10_search=True))
     # 成对覆盖之外的42树只做成本插值，不声称已经测量。
     axes={'num_leaves':1.,'max_bin':1.,'min_data_in_leaf':.2,'feature_fraction':1.,'bagging_fraction':1.}
     def distance(a,b):return sum(w*math.log(a[k]/b[k])**2 for k,w in axes.items())
@@ -209,7 +209,7 @@ def run(summary,audit):
     full_stage2=halving_work(full_profiles)
     error=[abs(r['relative_error']) for r in loo]
     return dict(schema='szse344-b5-cost-proposal-v1',approved=False,input_hash=summary['input_hash'],
-        contract_hash=summary['contract_hash'],options=options,
+        contract_hash=summary['contract_hash'],options=options,counterfactuals=counterfactuals,
         first_stage_regression_cpu=stage1,first_stage_ranking_cpu=ranks,
         second_stage_r1_twelve=stage2,second_stage_r1_full54=full_stage2,
         full_fold_cost_correction=full_factor,horizon_cost_factors=horizon_factor,
