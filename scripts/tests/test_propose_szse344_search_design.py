@@ -71,6 +71,14 @@ def test_slow_survivors_and_round_ceiling_do_not_understate_point_cost():
     assert point['cpu_seconds']<=slow['cpu_seconds']<=stress['cpu_seconds']
 
 
+def test_halving_aligns_each_tree_to_its_existing_m10_checkpoints():
+    profile=dict(fixed_cpu=0.,cpu_per_progress=1.,stop_progress=100.,ceiling_progress=100.,
+        checkpoint_progress_step=1.02)
+    result=halving_work([profile]*4,checkpoints=(3.,6.,12.,20.))
+    assert result['stages'][0]['cpu_seconds']==pytest.approx(4*3.06)
+    assert result['cpu_seconds']==pytest.approx(112.24)
+
+
 def test_proposal_routes_all_registered_cases_without_approving_or_choosing_methods(monkeypatch):
     from datetime import date
     from types import SimpleNamespace

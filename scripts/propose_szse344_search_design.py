@@ -47,7 +47,8 @@ def progress_profile(record,tree):
     return dict(fixed_cpu=fixed,cpu_per_progress=variable/observed,input_cpu=input_cpu,
         initialization_cpu=initialization,serialization_cpu=serialization,
         native_cpu_per_progress=native/observed,evaluation_cpu_per_progress=evaluation/observed,
-        observed_progress=observed,stop_progress=stop,ceiling_progress=cap,censored=not completed,
+        observed_progress=observed,stop_progress=stop,ceiling_progress=cap,
+        checkpoint_progress_step=math.ceil(1/tree['learning_rate'])*tree['learning_rate'],censored=not completed,
         fixed_cpu_basis=basis)
 
 
@@ -75,8 +76,10 @@ def halving_work(profiles,*,checkpoints=(5.,10.,20.),ceiling=False,slow_survivor
         work=[]
         for p in profiles:
             stop=p['ceiling_progress'] if ceiling else p['stop_progress']
-            upper=stop if end is None else min(stop,end)
-            work.append(p['cpu_per_progress']*max(0,upper-previous))
+            step=p.get('checkpoint_progress_step',1.)
+            lower=min(stop,math.ceil(previous/step-1e-12)*step)
+            upper=stop if end is None else min(stop,math.ceil(end/step-1e-12)*step)
+            work.append(p['cpu_per_progress']*max(0,upper-lower))
         amount=sum(sorted(work,reverse=True)[:count]) if slow_survivors else sum(work)*count/len(profiles)
         total+=amount;stages.append(dict(start=previous,end=end,tree_count=count,cpu_seconds=amount))
         if end is not None:previous=end;count=math.ceil(count/2)
@@ -171,6 +174,9 @@ def run(summary,audit):
             first_stage_methods=105,first_stage_folds=list(FIVE),second_stage_regression_slots_per_horizon=quota,
             second_stage_ranking_slots_per_horizon=0,second_stage_tree_ids=selected,second_stage_folds=list(range(15)),
             halving_progress=list(halving),halving_tree_counts=[r['tree_count'] for r in schedule['stages']],
+            halving_rounds={tid:[min(trees[tid]['max_boost_round'],
+                math.ceil(v/(math.ceil(1/trees[tid]['learning_rate'])*trees[tid]['learning_rate'])-1e-12)*
+                math.ceil(1/trees[tid]['learning_rate'])) for v in halving] for tid in selected},
             first_stage_cpu_seconds=first,second_stage_cpu_seconds=second,
             first_stage_wall_hours=first/8/3600,second_stage_wall_hours=second/8/3600,
             m10_policy='first_stage_search' if m10_search else 'refit_selected_method_tree_on_m10_with_original_m10_stopping',
@@ -188,6 +194,7 @@ def run(summary,audit):
             key=lambda p:(distance(tree,trees[p['tree_id']]),p['tree_id']))
         base=trees[nearest['tree_id']]
         return dict(nearest,tree_id=tree['tree_id'],
+            checkpoint_progress_step=math.ceil(1/tree['learning_rate'])*tree['learning_rate'],
             cpu_per_progress=nearest['cpu_per_progress']*base['learning_rate']/tree['learning_rate'],
             native_cpu_per_progress=nearest['native_cpu_per_progress']*base['learning_rate']/tree['learning_rate'],
             evaluation_cpu_per_progress=nearest['evaluation_cpu_per_progress']*base['learning_rate']/tree['learning_rate'],
@@ -218,6 +225,7 @@ def run(summary,audit):
             '删失样本按原轮数上限；已完成3折的M10停止不能证明完整15折停止',
             'R3在R2和R4间插值；未测日期权重和半衰期复用同族成本；排序行数近似用有效标签数',
             '第二段点估计假设入选方法成本等于105种回归平均，树幸存者成本均匀；压力情景使用最重方法和最慢树、轮数上限及4个有效核',
+            '减半位置按累计学习率进度登记，并逐树向上对齐原M10检查点；halving_rounds给出固定实际轮次',
             '收盘以外的第二段树成本按第一段实测周期比例外推；完整54树的42个未测树采用最近参数插值',
             '预留1小时由45分钟交易冻结及15分钟筛选、发布、恢复组成；这是预算预留，未当作完整实测',
             '10分钟补算对来源周期末端幸存的方法和树重新拟合，沿用原M10检查点与停止规则；10分钟指标不参与方法或树的筛选',
