@@ -141,14 +141,17 @@ computed_forms_note: '变体候选，第2批登记：a近期赢家减输家；b�
 
   报告b：形式依据见原报告及本轮前后对照。 （P1a 审核修改，用户 2026-11-02 确认）
 
-  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。'
+  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。
+
+  第12轮第2批验收：本族全部5列已签收，正式683日、3,517,578股票日；每列10项独立前缀和10项未来信息检查通过，market按日广播一致。代码26466dfe48d58871c6cf5664ed8064d5ff26354c；预注册PLAN/factor_preregister_candidates_batch2_v1.yaml；结果及逐年逐市场缺失、有效n见reviews/2026-11-03-batch2-acceptance.md及同名JSON。measured_max_abs_corr限于本批25列两两及BREADTH-ONESIDED-03与已签收1a
+  MARKET-GAP的对照；模型算法因子的相关留给评测线。'
 overlap:
   nearest_existing: f92_algo_trade_direction_price_change_alignment、f54_algo_union_strength；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
   nearest_family: FAM-PREV-PATH-001、FAM-MARKET-ABSORB-001、FAM-CROWD-SYNC-001；FAM-MARKET-ABSORB-001
   note: '报告a：PREV-PATH是个股历史收益暴露，MARKET-ABSORB是全市场共同涨跌，CROWD-SYNC是算法订单集中。 本族是事前风格组合间相对重估，不是给旧列换分母；个股市值、动量值不在本族重新登记。
 
     报告b：不是再做一个市场收益，而是专门测等权市场和市值权重市场的背离。'
-  measured_max_abs_corr: null
+  measured_max_abs_corr: 0.8868234747833671
 cost: C1
 download_estimate: '报告a：无新增计划外分钟下载，使用既有日线股本；历史行业版本若不完整须补齐并验证。
 
@@ -197,7 +200,7 @@ review:
   verdict: pass
   comments: pass；2.1、2.2、3.2：改conditioner/negative，主量行业内小盘减大盘；合单位的其他形式留第2批。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-STYLE-ROTATION-001-01
   family_id: FAM-STYLE-ROTATION-001
@@ -247,3 +250,6 @@ variants:
   - T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。
   computed_form: raw
   basis: 族computed_forms_note明确绝对值候选；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+preregistration: PLAN/factor_preregister_candidates_batch2_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-03-batch2-acceptance.md

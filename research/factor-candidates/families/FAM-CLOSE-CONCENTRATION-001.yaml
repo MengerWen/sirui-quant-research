@@ -111,7 +111,10 @@ computed_forms_note: '变体候选，第2批登记：收盘集合竞价额/ADV20
 
   依据docs/trading-rules.md：沪2.4.2、3.3.1、5.2.1–5.2.2，深2.3.2、3.3.1、5.2.1–5.2.2；申报当日有效为沪3.3.18、深3.3.21；盘后固定价格交易为沪3.7、深3.6（计入日总量额为沪3.7.10、深3.6.10）。2023版对应条款及差异由本轮B1核对。
 
-  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。带方向参与度按已确认P03计算，第12轮前缀及末价核对通过；6列纳入第2批。历史窗口按P04固定为截至T−2的20交易日、至少15有效日，全天停牌日剔除不记0。'
+  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。带方向参与度按已确认P03计算，第12轮前缀及末价核对通过；6列纳入第2批。历史窗口按P04固定为截至T−2的20交易日、至少15有效日，全天停牌日剔除不记0。
+
+  第12轮第2批验收：本族全部6列已签收，正式683日、3,517,578股票日；每列10项独立前缀和10项未来信息检查通过，market按日广播一致。代码26466dfe48d58871c6cf5664ed8064d5ff26354c；预注册PLAN/factor_preregister_candidates_batch2_v1.yaml；结果及逐年逐市场缺失、有效n见reviews/2026-11-03-batch2-acceptance.md及同名JSON。measured_max_abs_corr限于本批25列两两及BREADTH-ONESIDED-03与已签收1a
+  MARKET-GAP的对照；模型算法因子的相关留给评测线。'
 overlap:
   nearest_existing: f91_algo_trade_price_concentration、f54_algo_union_strength
   nearest_family: FAM-PREV-CLOSE-001、FAM-ACTIVITY-ATTENTION-001、FAM-ACTIVITY-GRAIN-001；FAM-ACTIVITY-GRAIN-001
@@ -120,7 +123,7 @@ overlap:
     报告b：ACTIVITY-GRAIN测全日平均每笔成交金额；本族只测收盘集合竞价占全天交易的异常份额。 与FAM-PREV-CLOSE-001也不同：后者是价格偏移，本族是成交参与集中度。
 
     '
-  measured_max_abs_corr: null
+  measured_max_abs_corr: 0.9760444474520932
 cost: C1
 download_estimate: 复用米筐全期分钟线，不新增下载；逐笔版留第4批候选。 （P1a 审核修改，用户 2026-11-02 确认）
 sources:
@@ -194,7 +197,7 @@ review:
   verdict: pass
   comments: 按第4.2节写入用户确认的P03、P04；状态保持reviewed，第2批纳入范围依第12轮C核对。
   commit: dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15
-status: reviewed
+status: computed
 variants:
 - variant_id: VAR-CLOSE-CONCENTRATION-001-01
   family_id: FAM-CLOSE-CONCENTRATION-001
@@ -248,3 +251,6 @@ variants:
   - T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。
   computed_form: other
   basis: 族computed_forms_note“带收盘集合竞价价格偏移方向的参与度”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+preregistration: PLAN/factor_preregister_candidates_batch2_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-03-batch2-acceptance.md

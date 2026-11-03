@@ -323,7 +323,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-BASIS-LEAD-002 | 期指相对现货的开盘领先压力 | B | reviewed | predictor | market | C1 |
-| FAM-FUTLEAD-DOMINANCE-001 | 历史期指价格发现主导度 | A | reviewed | conditioner | market | C1 |
+| FAM-FUTLEAD-DOMINANCE-001 | 历史期指价格发现主导度 | A | computed | conditioner | market | C1 |
 
 ### DIM-FUT-TERM · 期货期限结构、到期与移仓状态
 
@@ -341,7 +341,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-CLOSE-CONCENTRATION-001 | 收盘集合竞价成交额占全天成交额的比例 | A | reviewed | control | stock | C1 |
+| FAM-CLOSE-CONCENTRATION-001 | 收盘集合竞价成交额占全天成交额的比例 | A | computed | control | stock | C1 |
 | FAM-CLOSEAUC-RESID-002 | 前日收盘集合竞价撮合后的未成交申报 | A | reviewed | predictor | stock | C2 |
 
 ### DIM-HK-SESSION · 港股在A股闭市后的增量时段与当日开盘
@@ -403,8 +403,8 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-BREADTH-CONSTRAINT-001 | 市场价格下限阻塞的扩散 | A | reviewed | conditioner | market | C2 |
-| FAM-BREADTH-ONESIDED-001 | 全市场单边价格扩散度 | A | reviewed | conditioner | market | C1 |
-| FAM-BREADTH-SECTOR-001 | 行业间开盘重估分化 | A | reviewed | conditioner | market | C1 |
+| FAM-BREADTH-ONESIDED-001 | 全市场单边价格扩散度 | A | computed | conditioner | market | C1 |
+| FAM-BREADTH-SECTOR-001 | 行业间开盘重估分化 | A | computed | conditioner | market | C1 |
 
 ### DIM-MARKET-OPEN · 大盘开盘、共同方向与开盘吸收
 
@@ -464,7 +464,7 @@
 
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
-| FAM-PREV-CLOSE-001 | 前日收盘价相对连续竞价最后成交价的偏移 | B | reviewed | predictor | stock | C1 |
+| FAM-PREV-CLOSE-001 | 前日收盘价相对连续竞价最后成交价的偏移 | B | computed | predictor | stock | C1 |
 | FAM-PREV-PATH-001 | 历史收益与趋势暴露 | A | computed | control | stock | C0 |
 
 ### DIM-PRICE-ANCHORS · 历史成交密集区、成本位置与价格锚
@@ -496,7 +496,7 @@
 | ID | 名称 | 路线 | 状态 | 作用 | 作用层级 | 成本档 |
 | --- | --- | --- | --- | --- | --- | --- |
 | FAM-STYLE-EXPOSURE-001 | 事前风险模型风格暴露 | A | idea | control | stock | C0 |
-| FAM-STYLE-ROTATION-001 | 事前风格篮子的开盘相对重估 | A | reviewed | conditioner | market | C1 |
+| FAM-STYLE-ROTATION-001 | 事前风格篮子的开盘相对重估 | A | computed | conditioner | market | C1 |
 
 ### DIM-TPLUSONE-INVENTORY · T+1下的可卖库存与隔日释放压力
 

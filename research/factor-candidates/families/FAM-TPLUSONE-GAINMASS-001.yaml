@@ -204,7 +204,9 @@ computed_forms_note: '变体候选，第2批登记：b获利成交量占总量/�
 
   依据docs/trading-rules.md：沪2.4.2、3.3.1、5.2.1–5.2.2，深2.3.2、3.3.1、5.2.1–5.2.2；申报当日有效为沪3.3.18、深3.3.21；盘后固定价格交易为沪3.7、深3.6（计入日总量额为沪3.7.10、深3.6.10）。2023版对应条款及差异由本轮B1核对。
 
-  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。第8轮审核第4节：成本分布不补入盘后固定价格交易的成交，这些股份在我们的数据里不可见；本轮不登记第4批逐笔精细版。'
+  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。第8轮审核第4节：成本分布不补入盘后固定价格交易的成交，这些股份在我们的数据里不可见；本轮不登记第4批逐笔精细版。
+
+  第12轮第2批验收：本族5列停在原60秒新鲜度输入条件，未计算、未签收。深沪及旧深市已签收分钟源只有分钟结束标签timestamp，没有最后成交原事件时刻，无法逐股票日核实该条件。保持reviewed，定义和预注册保留；证据见reviews/2026-11-03-batch2-acceptance.md及同名JSON。'
 review:
 - round: p1a
   reviewer: Claude
@@ -274,3 +276,6 @@ variants:
   - T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。
   computed_form: ratio_to_float_cap
   basis: 族computed_forms_note“获利成交量占流通股本”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+preregistration: PLAN/factor_preregister_candidates_batch2_v1.yaml
+results:
+- research/factor-candidates/reviews/2026-11-03-batch2-acceptance.md
