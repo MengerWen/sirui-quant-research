@@ -289,6 +289,7 @@ def main():
     group.add_argument('--native-weight-check',action='store_true')
     parser.add_argument('--max-seconds',type=int,default=1800)
     parser.add_argument('--capacity-proof',nargs=2)
+    parser.add_argument('--remeasure',nargs='*',default=[])
     parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
     if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=32:raise ContractError('只能在wangly受限运行实测')
     if not 60<=args.max_seconds<=1800:raise ContractError('单项测量必须在60至1800秒内')
@@ -296,6 +297,8 @@ def main():
         raise ContractError('执行版本不同')
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
     contract=load_contract()
+    if args.remeasure and (not args.suite or set(args.remeasure)-{r['id'] for r in cases(contract)}):
+        raise ContractError('只能延长预登记的套件成本项')
     if args.native_weight_check:
         import pytest
         raise SystemExit(pytest.main([str(Path(__file__).parent/'tests/test_measure_szse344_search_design.py')+
@@ -312,7 +315,7 @@ def main():
         inputs.emit('measurement_suite',cases=plan,first_four_limit_seconds=600,other_limit_seconds=300,
             per_case_cap_seconds=args.max_seconds)
         for i,row in enumerate(plan):
-            reused=reusable_measurement(row,args.attempt)
+            reused=None if row['id'] in args.remeasure else reusable_measurement(row,args.attempt)
             if reused is not None:
                 measured,value=reused
                 completed.append(dict(case=row['id'],status=value['status'],wall_seconds=value['wall_seconds'],

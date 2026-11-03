@@ -40,7 +40,7 @@ def freeze_control_snapshot(control,small,index):
 
 def run(revision,suite_name):
     inputs=design.inputs
-    if (os.name!='posix' or os.getuid()!=1007 or suite_name not in ('b5-suite-r10',)
+    if (os.name!='posix' or os.getuid()!=1007 or suite_name not in ('b5-suite-r10','b5-suite-r11')
             or subprocess.check_output(['git','rev-parse','HEAD'],cwd=inputs.REPO,text=True).strip()!=revision):
         raise ContractError('B5发布账户、轮次或版本不同')
     exit_record=json.loads((inputs.CONTROL/(suite_name+'-exit.json')).read_text())
@@ -56,18 +56,32 @@ def run(revision,suite_name):
         raise ContractError('预登记成本覆盖不完整')
     identity=json.loads((inputs.HOT/'inputs.json').read_text())
     summary=dict(schema='szse344-b5-signed-costs-v1',purpose=design.PURPOSE,
-        input_hash=identity['input_hash'],contract_hash=identity['contract_hash'],measurements=[],approved=False)
+        input_hash=identity['input_hash'],contract_hash=identity['contract_hash'],measurements=[],
+        additional_measurements=[],approved=False)
     published=[]
     for item in suite['cases']:
         source=Path(item['measurement'])
         if source.parent.parent!=inputs.HOT/'b5' or sha256(source)!=item['sha256']:
             raise ContractError('成本源路径或哈希不同')
-        signed=design.reusable_measurement(planned[item['case']],11)
+        signed=design.reusable_measurement(planned[item['case']],int(suite_name[-2:])+1)
         if signed is None or signed[0]!=source:raise ContractError('成本项未通过独立签收恢复')
         value=signed[1]
         artifact=inputs.publish_file(source,'b5/measurements/'+source.parent.name+'.json')
         published.append(artifact)
         summary['measurements'].append(dict(value,valid_cost_sample=True,native_source=artifact))
+    if suite_name=='b5-suite-r11':
+        previous_exit=json.loads((inputs.CONTROL/'b5-suite-r10-exit.json').read_text())
+        if previous_exit['exit_codes']!=[0]:raise ContractError('延长前的套件没有完整签收')
+        previous=json.loads((inputs.CONTROL/'b5-suite-r10.json').read_text())
+        selected={r['measurement'] for r in suite['cases']}
+        for item in previous['cases']:
+            if item['measurement'] in selected:continue
+            source=Path(item['measurement'])
+            if source.parent.parent!=inputs.HOT/'b5' or sha256(source)!=item['sha256']:
+                raise ContractError('延长前的成本原字节不同')
+            artifact=inputs.publish_file(source,'b5/measurements/'+source.parent.name+'.json')
+            published.append(artifact)
+            summary['additional_measurements'].append(dict(json.loads(source.read_text()),valid_cost_sample=True,native_source=artifact))
     target=work/'measurements.json';immutable_json(target,summary)
     summary_artifact=inputs.publish_file(target,'b5/measurements.json');published.append(summary_artifact)
     small=work/'control-evidence'
