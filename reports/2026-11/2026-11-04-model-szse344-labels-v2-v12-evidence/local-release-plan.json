@@ -1,0 +1,125 @@
+{
+  "task": "szse344-labels-v2-20261104-01a1a0ce",
+  "target": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\pytest-r01",
+  "files": 2390,
+  "logical_bytes": 14243951.0,
+  "reparse_points": 0,
+  "purpose": "completed deterministic pytest fixtures",
+  "retained_source": "Git commits 7eb4e919 and 5f382342, test logs and execution JSON in report evidence",
+  "recovery": "regenerate fixtures from committed tests; original fixture bytes not retained",
+  "evidence_review_date": "2026-11-11",
+  "fixture_absent": true,
+  "remaining_root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce",
+  "remaining_files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\launch-r01.txt",
+      "bytes": 220,
+      "mtime_ns": "1793723284263089300"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\server-release-plan.json",
+      "bytes": 2099,
+      "mtime_ns": "1793723861372977200"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\server-release-receipt.json",
+      "bytes": 5687,
+      "mtime_ns": "1793723922801152200"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\server-sync-r01.txt",
+      "bytes": 0,
+      "mtime_ns": "1793723144335868100"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\server-sync-r02.txt",
+      "bytes": 17327,
+      "mtime_ns": "1793723185585816700"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v1-r01.log",
+      "bytes": 292,
+      "mtime_ns": "1793722161093642100"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v1-r01.log.json",
+      "bytes": 992,
+      "mtime_ns": "1793722161942497100"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v2-bundle.json",
+      "bytes": 65137,
+      "mtime_ns": "1793723490763057000"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v2-halt-cases.json",
+      "bytes": 1452,
+      "mtime_ns": "1793723764213114700"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v2-quote-cases.json",
+      "bytes": 8015,
+      "mtime_ns": "1793723606653372000"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v2-runner-r01.log",
+      "bytes": 198,
+      "mtime_ns": "1793722984490926000"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-20261104-01a1a0ce\\v2-runner-r01.log.json",
+      "bytes": 881,
+      "mtime_ns": "1793722984847967800"
+    }
+  ],
+  "remaining_logical_bytes": 102300,
+  "verified_retained_copies": [
+    {
+      "source": "v1-r01.log",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v1-r01.txt",
+      "sha256": "466ecb7e03b46aa98cd8259648a48bf0188e90b22d106fce36736a989bb796f7"
+    },
+    {
+      "source": "v1-r01.log.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v1-r01.log.json",
+      "sha256": "e1c1c64b24ce16626d15dc6b09fb9072bbc5419e151e85bfeba9c45fbd197e2b"
+    },
+    {
+      "source": "v2-runner-r01.log",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v2-runner-r01.txt",
+      "sha256": "4a0a36fcd1aa8490f53f3b653d90ab9b300651bb17a066ad94572c80dee9d5a5"
+    },
+    {
+      "source": "v2-runner-r01.log.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v2-runner-r01.log.json",
+      "sha256": "398aec44941767521484b9646fbee5672615668306da8501f3b8cf01c785536a"
+    },
+    {
+      "source": "server-sync-r02.txt",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\server-sync.txt",
+      "sha256": "1eed098d6443576fa97a3075ca19c5c74e82483c5521971c19409f48f5571e04"
+    },
+    {
+      "source": "v2-quote-cases.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v2-quote-cases.json",
+      "sha256": "e336106ec3b4731e6d55c46d284873dd15cf996a60d8babede623c532f024e92"
+    },
+    {
+      "source": "v2-halt-cases.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v2-halt-cases.json",
+      "sha256": "a2ae7e4109433bdbbc7ab90b11ddefd46f1538b28b954dbb3b4b25bf5179eaaa"
+    },
+    {
+      "source": "server-release-plan.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\server-release-plan.json",
+      "sha256": "4f45c38726de55108efb7a3c8b811270832e6c09ca9514280a90be186fc5d514"
+    },
+    {
+      "source": "server-release-receipt.json",
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\server-release-receipt.json",
+      "sha256": "ea6f6231aeb68902bdc9283b9dfb29f09725e396db7ff0c65fdcdafb77ea3e80"
+    }
+  ],
+  "bundle_disposition": "Extracted measurement, guard, admission, publication, resources and launch evidence; source object SHA verified. Wrapper and empty failed read-only probe have no remaining consumer.",
+  "ignored_duplicate_log": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\v1-r01.log"
+}

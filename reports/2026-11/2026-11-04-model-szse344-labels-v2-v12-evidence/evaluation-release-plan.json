@@ -1,0 +1,33 @@
+{
+  "root": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-evaluation-20261104-01a1a0ce",
+  "file_limit": 100,
+  "byte_limit": 4194304,
+  "files": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-evaluation-20261104-01a1a0ce\\evaluation.log",
+      "bytes": 198,
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\evaluation-transmission.txt",
+      "sha256": "b19b404f6525fca14fc08da15486679c6f24573a7e3bbd33a90f58c951f2abf6"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-evaluation-20261104-01a1a0ce\\evaluation.log.json",
+      "bytes": 762,
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\evaluation-transmission.log.json",
+      "sha256": "cef2e5bf2f69781001c1f987a2ab1e39b7b0d0e4a33ea3745f22eb58a83b4f40"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-evaluation-20261104-01a1a0ce\\workers.log",
+      "bytes": 198,
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\evaluation-workers.txt",
+      "sha256": "f5eccb92aa3caa2fdabdd1888480473aebc7c4e7c703359fc3c936184471b246"
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\szse344-labels-v2-evaluation-20261104-01a1a0ce\\workers.log.json",
+      "bytes": 773,
+      "retained_path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-11\\2026-11-04-model-szse344-labels-v2-v12-evidence\\evaluation-workers.log.json",
+      "sha256": "9d81ff9d43c6fd6645de63d115c69f485d0b29fe1776726b252bea45fcaafa61"
+    }
+  ],
+  "removed_logical_bytes": 1931,
+  "retained_commit": "bbafd1e5202eef51773b65433c170799415abcc8"
+}

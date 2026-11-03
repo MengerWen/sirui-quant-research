@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "task_root_absent": true,
+  "fixture_root_absent": true,
+  "ignored_duplicate_log_absent": true,
+  "removed_files": 2403,
+  "removed_logical_bytes": 14346543,
+  "physical_allocated_change": "not_attributed_from_shared_volume_free_space",
+  "retained_evidence_verified": true,
+  "retained_source": "committed code and report evidence; canonical V2 windows on verified wangly S3",
+  "unremoved_task_payloads": [],
+  "fixture_file_budget": {
+    "planned_limit": 2000,
+    "observed_files": 2390,
+    "exceeded_by": 390
+  },
+  "additional_evaluation_root_absent": true,
+  "additional_removed_files": 4,
+  "additional_removed_logical_bytes": 1931,
+  "total_removed_files": 2407,
+  "total_removed_logical_bytes": 14348474
+}

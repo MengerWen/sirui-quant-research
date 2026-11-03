@@ -1,0 +1,250 @@
+{"repository_references": "none", "uid": 1007}
+!! .local-output/
+!! .pytest_cache/
+!! lv2_snapshot_workspace/.pytest_cache/
+!! lv2_snapshot_workspace/src/__pycache__/
+!! lv2_snapshot_workspace/src/sirui_jsonl/__pycache__/
+!! lv2_snapshot_workspace/src/snapshot/__pycache__/
+!! lv2_snapshot_workspace/src/snapshot/replay/__pycache__/
+!! scripts/__pycache__/
+!! scripts/tests/__pycache__/
+!! "\345\233\240\345\255\220/algobench/src/algobench/__pycache__/"
+!! "\345\233\240\345\255\220/algobench/src/algobench/anchors/__pycache__/"
+!! "\345\233\240\345\255\220/algobench/src/algobench/formal/__pycache__/"
+!! "\345\233\240\345\255\220/algobench/src/algobench/ml/__pycache__/"
+!! "\345\233\240\345\255\220/algobench/tests/__pycache__/"
+worktree /home/wangly/src/sirui-quant-research
+HEAD baaec1b0561e22ccc4cbab91352c1583a2163d05
+branch refs/heads/main
+
+worktree /tmp/wangly-storage-cleanup-20261103-01a19d05/repo
+HEAD e3005cef462c22108ca96d9e776bee8036665836
+detached
+
+Updating baaec1b05..5f3823426
+Fast-forward
+ .gitattributes                                     |     1 +
+ PLAN/2026-11-02-model-szse344-b-run.md             |     6 +-
+ .../2026-11-03-factor-candidates-batch2-compute.md |    73 +
+ PLAN/2026-11-03-model-szse344-labels-v2-lr.md      |     8 +-
+ PLAN/2026-11-03-sse-latest-factor-production.md    |    42 +
+ PLAN/2026-11-03-sse683-factor-atlas.md             |    17 +-
+ PLAN/2026-11-04-factor-candidates-round13.md       |   244 +
+ ...r_preregister_candidates_batch2_round13_v1.yaml |   190 +
+ PLAN/factor_preregister_candidates_batch2_v1.yaml  |  1147 +++
+ lv2_snapshot_workspace/src/snapshot/query_plan.py  |     4 +-
+ .../tests/test_snapshot_projection_stream.py       |    25 +
+ .../direction-reliable.csv                         |  1045 ++
+ .../execution.json                                 |    63 +
+ .../guard.json                                     |   247 +
+ .../lifecycle.json                                 |    66 +
+ .../local-release-ready.json                       |   321 +
+ .../local-release-result.json                      |    15 +
+ .../local-tests.json                               |    26 +-
+ .../model-audit.json                               |    12 +
+ .../preflight.txt                                  |    40 +
+ .../reliability-audit.json                         |   757 ++
+ .../repository-readback.json                       |    15 +
+ .../results-links.json                             |    87 +
+ .../run.json                                       |  2918 ++++++
+ .../server-release-ready.json                      |    42 +
+ .../server-release-result.json                     |    24 +
+ .../summary.json.gz                                |   Bin 0 -> 27124233 bytes
+ .../variants.csv                                   |  1099 ++
+ .../2026-11-03-candidate-diagnostics-szse-dev.md   |  1933 ++++
+ .../admission.json                                 |    92 +
+ .../baseline-idle.json                             |    98 +
+ .../baseline-supply.json                           |     8 +
+ .../budget.json                                    |     5 +
+ .../code-revisions.json                            |    64 +
+ .../common-stops.json                              |    90 +
+ .../complete-exit.json                             |     8 +
+ .../complete-request.json                          |    49 +
+ .../control-release-plan.json                      |   280 +
+ .../control-release-receipt.json                   |    11 +
+ .../equivalence-complete-progress.jsonl            |     6 +
+ .../equivalence-complete.json                      |  1432 +++
+ .../equivalence.json                               |  4262 ++++++++
+ .../local-release-plan.json                        |   434 +
+ .../local-release-receipt.json                     |    14 +
+ .../local-tests.json                               |    95 +
+ .../measurement.json                               |  1275 +++
+ .../minute.jsonl                                   |    56 +
+ .../operator-minute.jsonl                          |    56 +
+ .../proposals.json                                 |  3517 +++++++
+ .../publication-capacity.json                      |    77 +
+ .../publication.json                               |   310 +
+ .../publish-exit.json                              |     8 +
+ .../publish-request.json                           |    48 +
+ .../release-plan.json                              |   389 +
+ .../release-receipt.json                           |    15 +
+ .../resource-summary.json                          |    27 +
+ .../retest-exit.json                               |     8 +
+ .../retest-request.json                            |    53 +
+ .../storage-seal.json                              |   295 +
+ .../units.jsonl                                    |    30 +
+ reports/2026-11/2026-11-03-model-szse344-u7-run.md |   139 +
+ .../backend-checks.json                            |    39 +
+ .../reserve-activity.json                          |     1 +
+ .../shared-reserve-allocation.json                 |   136 +
+ .../shared-reserve-inventory.json                  |     1 +
+ reports/2026-11/2026-11-03-sse683-factor-atlas.md  |    62 +-
+ .../v1-r01.log.json                                |    26 +
+ .../v1-r01.txt                                     |     4 +
+ .../v2-runner-r01.log.json                         |    24 +
+ .../v2-runner-r01.txt                              |     3 +
+ .../2026-11-04-model-szse344-labels-v2-v12.md      |    35 +
+ research/factor-candidates/OVERVIEW.md             |    12 +-
+ .../families/FAM-ACTIVITY-ATTENTION-001.yaml       |     2 +
+ .../families/FAM-ACTIVITY-CAPACITY-001.yaml        |     2 +
+ .../families/FAM-ACTIVITY-GRAIN-001.yaml           |     2 +
+ .../families/FAM-BREADTH-ONESIDED-001.yaml         |    12 +-
+ .../families/FAM-BREADTH-SECTOR-001.yaml           |    12 +-
+ .../families/FAM-CLOSE-CONCENTRATION-001.yaml      |    22 +-
+ .../families/FAM-FLOAT-SUPPLY-001.yaml             |     2 +
+ .../families/FAM-FUT-CURVESTATE-001.yaml           |     2 +
+ .../families/FAM-FUT-EXPIRYCLOCK-001.yaml          |     2 +
+ .../families/FAM-FUT-OIMIGRATION-001.yaml          |     2 +
+ .../families/FAM-FUTLEAD-DOMINANCE-001.yaml        |    12 +-
+ .../families/FAM-GAP-STATE-001.yaml                |     2 +
+ .../families/FAM-MARKET-GAP-001.yaml               |     2 +
+ .../families/FAM-PREV-CLOSE-001.yaml               |    25 +-
+ .../families/FAM-PREV-LIMIT-001.yaml               |     4 +-
+ .../families/FAM-PREV-PATH-001.yaml                |     2 +
+ .../families/FAM-REGIME-LISTINGAGE-001.yaml        |     2 +
+ .../families/FAM-REGIME-REOPEN-001.yaml            |     1 +
+ .../families/FAM-REGIME-RULESET-001.yaml           |     1 +
+ .../families/FAM-STYLE-ROTATION-001.yaml           |    12 +-
+ .../families/FAM-TICK-DISCRETENESS-001.yaml        |     2 +
+ .../families/FAM-TPLUSONE-GAINMASS-001.yaml        |    39 +-
+ .../families/FAM-VOL-STATE-001.yaml                |     2 +
+ .../reviews/2026-11-03-batch2-acceptance.json      | 10286 +++++++++++++++++++
+ .../reviews/2026-11-03-batch2-acceptance.md        |   143 +
+ .../reviews/2026-11-03-round12-checks.json         |  5461 +++++++++-
+ .../reviews/2026-11-03-round12-checks.md           |    30 +
+ .../reviews/2026-11-03-round12-integration.md      |   164 +
+ .../2026-11-04-batch2-tplusone-acceptance.json     |    93 +
+ .../2026-11-04-batch2-tplusone-acceptance.md       |    25 +
+ .../reviews/2026-11-04-round12-claude-review.md    |   169 +
+ scripts/atlas_market.py                            |    54 +
+ scripts/candidate_diagnostic_statistics.py         |    40 +
+ scripts/evaluate_candidate_diagnostics.py          |     3 +-
+ scripts/evaluate_szse683_atlas.py                  |    79 +-
+ scripts/factor_candidates_batch2.py                |    14 +-
+ scripts/measure_szse344_quotes.py                  |   327 +
+ scripts/package_szse683_atlas.py                   |    62 +-
+ scripts/prepare_sse683_atlas_prices.py             |   196 +
+ scripts/prepare_sse_f40_inputs.py                  |    30 +-
+ scripts/prepare_szse344_labels.py                  |     9 +-
+ scripts/recover_sse_bbo_exclusive.py               |   135 +
+ scripts/recover_sse_f40_compact.py                 |    63 +
+ scripts/recover_sse_stock_f40.py                   |    30 +-
+ scripts/render_candidate_diagnostic_report.py      |     9 +-
+ scripts/retire_factor_candidates_batch2.py         |   125 +
+ scripts/revalidate_sse_admission_inputs.py         |     9 +
+ scripts/run_factor_candidates_batch2.py            |   103 +-
+ scripts/run_sse_channel_production.py              |    57 +
+ scripts/run_sse_public340_factor_production.py     |    15 +-
+ scripts/tests/test_candidate_diagnostics.py        |    17 +-
+ scripts/tests/test_factor_candidates_batch2.py     |    63 +-
+ scripts/tests/test_measure_szse344_quotes.py       |    51 +
+ scripts/tests/test_prepare_sse_f40_inputs.py       |     3 +-
+ scripts/tests/test_recover_sse_bbo_exclusive.py    |   169 +
+ scripts/tests/test_recover_sse_f40_compact.py      |    42 +
+ .../tests/test_revalidate_sse_admission_inputs.py  |    20 +-
+ scripts/tests/test_sse683_atlas.py                 |   123 +
+ scripts/tests/test_sse_channel_production.py       |    67 +
+ scripts/verify_factor_candidates_batch2.py         |     5 +-
+ .../algobench/src/algobench/ml/szse344_data.py"    |    26 +-
+ .../src/algobench/ml/szse344_evaluation.py"        |    40 +-
+ .../algobench/src/algobench/ml/szse344_quotes.py"  |   185 +
+ .../algobench/tests/test_szse344_quotes.py"        |   168 +
+ 136 files changed, 42753 insertions(+), 184 deletions(-)
+ create mode 100644 PLAN/2026-11-03-factor-candidates-batch2-compute.md
+ create mode 100644 PLAN/2026-11-04-factor-candidates-round13.md
+ create mode 100644 PLAN/factor_preregister_candidates_batch2_round13_v1.yaml
+ create mode 100644 PLAN/factor_preregister_candidates_batch2_v1.yaml
+ create mode 100644 lv2_snapshot_workspace/tests/test_snapshot_projection_stream.py
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/direction-reliable.csv
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/execution.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/guard.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/lifecycle.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/local-release-ready.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/local-release-result.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/model-audit.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/preflight.txt
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/reliability-audit.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/repository-readback.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/results-links.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/run.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/server-release-ready.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/server-release-result.json
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/summary.json.gz
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev-evidence/variants.csv
+ create mode 100644 reports/2026-11/2026-11-03-candidate-diagnostics-szse-dev.md
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/admission.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/baseline-idle.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/baseline-supply.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/budget.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/code-revisions.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/common-stops.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/complete-exit.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/complete-request.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/control-release-plan.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/control-release-receipt.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/equivalence-complete-progress.jsonl
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/equivalence-complete.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/equivalence.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/local-release-plan.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/local-release-receipt.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/local-tests.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/measurement.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/minute.jsonl
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/operator-minute.jsonl
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/proposals.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/publication-capacity.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/publication.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/publish-exit.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/publish-request.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/release-plan.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/release-receipt.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/resource-summary.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/retest-exit.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/retest-request.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/storage-seal.json
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-evidence/units.jsonl
+ create mode 100644 reports/2026-11/2026-11-03-model-szse344-u7-run.md
+ create mode 100644 reports/2026-11/2026-11-03-sse683-factor-atlas-evidence/backend-checks.json
+ create mode 100644 reports/2026-11/2026-11-03-sse683-factor-atlas-evidence/reserve-activity.json
+ create mode 100644 reports/2026-11/2026-11-03-sse683-factor-atlas-evidence/shared-reserve-allocation.json
+ create mode 100644 reports/2026-11/2026-11-03-sse683-factor-atlas-evidence/shared-reserve-inventory.json
+ create mode 100644 reports/2026-11/2026-11-04-model-szse344-labels-v2-v12-evidence/v1-r01.log.json
+ create mode 100644 reports/2026-11/2026-11-04-model-szse344-labels-v2-v12-evidence/v1-r01.txt
+ create mode 100644 reports/2026-11/2026-11-04-model-szse344-labels-v2-v12-evidence/v2-runner-r01.log.json
+ create mode 100644 reports/2026-11/2026-11-04-model-szse344-labels-v2-v12-evidence/v2-runner-r01.txt
+ create mode 100644 reports/2026-11/2026-11-04-model-szse344-labels-v2-v12.md
+ create mode 100644 research/factor-candidates/reviews/2026-11-03-batch2-acceptance.json
+ create mode 100644 research/factor-candidates/reviews/2026-11-03-batch2-acceptance.md
+ create mode 100644 research/factor-candidates/reviews/2026-11-03-round12-integration.md
+ create mode 100644 research/factor-candidates/reviews/2026-11-04-batch2-tplusone-acceptance.json
+ create mode 100644 research/factor-candidates/reviews/2026-11-04-batch2-tplusone-acceptance.md
+ create mode 100644 research/factor-candidates/reviews/2026-11-04-round12-claude-review.md
+ create mode 100644 scripts/atlas_market.py
+ create mode 100644 scripts/measure_szse344_quotes.py
+ create mode 100644 scripts/prepare_sse683_atlas_prices.py
+ create mode 100644 scripts/recover_sse_bbo_exclusive.py
+ create mode 100644 scripts/recover_sse_f40_compact.py
+ create mode 100644 scripts/retire_factor_candidates_batch2.py
+ create mode 100644 scripts/run_sse_channel_production.py
+ create mode 100644 scripts/tests/test_measure_szse344_quotes.py
+ create mode 100644 scripts/tests/test_recover_sse_bbo_exclusive.py
+ create mode 100644 scripts/tests/test_recover_sse_f40_compact.py
+ create mode 100644 scripts/tests/test_sse683_atlas.py
+ create mode 100644 scripts/tests/test_sse_channel_production.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/ml/szse344_quotes.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_szse344_quotes.py"
+{"interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python", "pandas": "2.3.3", "pyarrow": "25.0.0"}
+SYNC_COMPLETE
+From github.com:MengerWen/sirui-quant-research
+ * branch                main       -> FETCH_HEAD
+   452e46c10..5f3823426  main       -> origin/main

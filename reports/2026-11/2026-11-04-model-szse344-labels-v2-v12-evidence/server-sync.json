@@ -1,0 +1,13 @@
+{
+  "account": "wangly",
+  "revision": "5f382342697452d1e50661dc35ceab0c487cf20e",
+  "clean": true,
+  "branch": "main",
+  "remote": "git@github.com:MengerWen/sirui-quant-research.git",
+  "repository_references": "none_before_sync",
+  "method": "fetch_and_merge_ff_only",
+  "interpreter": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+  "pandas": "2.3.3",
+  "pyarrow": "25.0.0",
+  "sync_evidence_sha256": "1eed098d6443576fa97a3075ca19c5c74e82483c5521971c19409f48f5571e04"
+}

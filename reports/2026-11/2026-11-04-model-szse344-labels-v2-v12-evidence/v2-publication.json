@@ -1,0 +1,22 @@
+{
+  "complete": true,
+  "artifacts": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-labels-v2-20261104-01a1a0ce/admission.json",
+      "sha256": "aacd1f20a8300adb0e8e13086027120ab6df7a947bcac3cfde3d17de5aefa9dd",
+      "bytes": 2970
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-labels-v2-20261104-01a1a0ce/resources.jsonl",
+      "sha256": "013f0044a4df16e03a5be938b01dac11b9720bc253a4dc759fb082176fa43e4e",
+      "bytes": 8025
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/szse344-labels-v2-20261104-01a1a0ce/measurement.json",
+      "sha256": "b575c327e637caf32bc14c2bc7d505e8988eaf4065a29da417b944fe25dbbf8b",
+      "bytes": 53625
+    }
+  ],
+  "total_retained_bytes": 2105479,
+  "hot_files_remaining": []
+}
