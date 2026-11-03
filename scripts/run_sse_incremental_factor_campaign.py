@@ -31,6 +31,25 @@ def qualification_acceptance(value,inputs,inventory):
         raise ValueError('新增期批量运行需先完成绑定同一输入的资格验收')
 
 
+def source_deferrals(path,inputs):
+    if path is None:return {},None
+    raw=Path(path).read_bytes();value=json.loads(raw)
+    if (value.get('schema_version')!='sse-trade-side-readiness-probe-v1'
+            or value.get('input_content_sha256')!=inputs['content_sha256']
+            or [r['date'] for r in value['rows']]!=inputs['dates']):
+        raise ValueError('待补成交方向的日期或输入身份不一致')
+    deferred={}
+    for row in value['rows']:
+        if row['status']=='candidate_compatible':continue
+        if (row['status']!='blocked_source_trade_side' or row.get('rows',0)<=0
+                or not row.get('telemetry') or not row.get('side_counts')
+                or all(side in ('B','S') for side in row['side_counts'])):
+            raise ValueError('待补成交方向缺少真实不合法值证据')
+        deferred[row['date']]=row
+    import hashlib
+    return deferred,dict(path=str(path),sha256=hashlib.sha256(raw).hexdigest())
+
+
 class Campaign(StockPreparation):
     def __init__(self,args):
         pub=production.publication()
@@ -38,12 +57,19 @@ class Campaign(StockPreparation):
         validate_inputs(inputs,runtime_sha256=production.RUNTIME_SHA,
             scope_sha256=production.production_manifest()['scope_sha256'])
         self.inputs=inputs;self.input_reference=dict(path=str(args.incremental_inputs),sha256=digest)
-        self.days=inputs['dates'];self.inventory_path=args.output/'admission-inventory.json'
+        self.deferred_days,self.deferral_reference=source_deferrals(getattr(args,'source_deferrals',None),inputs)
+        self.days=[d for d in inputs['dates'] if d not in self.deferred_days]
+        if not self.days:raise ValueError('没有可继续计算的完整日期')
+        self.inventory_path=args.output/'admission-inventory.json'
         args.batch='A';args.task_name='sse683-incremental-01a19b6a';args.guard_prefix='sse683-incremental'
         args.clock_root=args.hot/'A/clocks';args.admission_inventory=None
         args.control.mkdir(parents=True,exist_ok=True)
         super().__init__(args,scope_sha256=inputs['content_sha256'])
         self.dates_path=args.control/'dates-A.json';durable_json(self.dates_path,self.days)
+
+    def state(self,stage,**extra):
+        super().state(stage,pending_compute_dates=sorted(self.deferred_days),
+            source_deferrals=self.deferral_reference,**extra)
 
     def normal(self):
         argv=self.common('A',[])
@@ -75,7 +101,7 @@ class Campaign(StockPreparation):
     def load_inventory(self):
         from build_sse_admission_inventory import validate_inventory
         value=self.pub.read_json(self.inventory_path)
-        preflight=dict(dates=self.days,members={day:row['requested_codes'] for day,row in self.inputs['phase_catalog']['days'].items()},
+        preflight=dict(dates=self.days,members={day:self.inputs['phase_catalog']['days'][day]['requested_codes'] for day in self.days},
             runtime_sha256=production.RUNTIME_SHA,manifest=production.production_manifest(),
             phase_catalog_sha256=self.inputs['phase_catalog_reference']['sha256'],
             incremental_inputs=self.input_reference,revision=self.args.expected_revision)
@@ -128,9 +154,11 @@ class Campaign(StockPreparation):
             '--control',str(args.control/'monthly-reconciliation'),'--hot',str(args.hot/'monthly-reconciliation'),
             '--output',str(args.output/'monthly-reconciliation')])
         self.verify('final-acceptance',binding)
-        self.state('complete',accepted_count=len(self.days),pending_phase_dates=self.inputs.get('pending_dates',[]),
+        self.state('available_dates_complete' if self.deferred_days else 'complete',accepted_count=len(self.days),
+            pending_phase_dates=self.inputs.get('pending_dates',[]),
             requested_dates=len(self.inputs.get('requested_dates',self.days)),
-            next_step='resolve_pending_phase_sources' if self.inputs.get('pending_dates') else 'combine_original_and_incremental_banks')
+            next_step='resolve_pending_trade_sides' if self.deferred_days else
+                'resolve_pending_phase_sources' if self.inputs.get('pending_dates') else 'combine_original_and_incremental_banks')
 
 
 def main():
@@ -142,6 +170,7 @@ def main():
         p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--expected-parent-sha256',required=True)
     p.add_argument('--execution-compatibility',type=Path)
+    p.add_argument('--source-deferrals',type=Path)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')
     args=p.parse_args();campaign=Campaign(args)

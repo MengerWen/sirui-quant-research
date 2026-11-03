@@ -147,7 +147,12 @@ def day_identity(args,preflight,day):
 
 
 def checked_descriptor(value,expected,codes):
-    if (value.get('identity')!=expected or value.get('schema_version')!=SCHEMA
+    identity=dict(value.get('identity',{}))
+    if identity.get('execution_revision')!=expected['execution_revision']:
+        if not descriptor_execution_compatible(identity.get('execution_revision'),expected['execution_revision']):
+            raise ValueError('描述符计算源码改变，不能跨执行版本复用')
+        identity['execution_revision']=expected['execution_revision']
+    if (identity!=expected or value.get('schema_version')!=SCHEMA
             or value.get('content_sha256')!=production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
             or value.get('factor_production_accepted') is not False or value.get('parameters_reestimated') is not False
             or value.get('raw_three_tables_persisted') is not False or value.get('date')!=expected['date']
@@ -163,6 +168,37 @@ def checked_descriptor(value,expected,codes):
                 or any(c not in '0123456789abcdef' for c in row['input_sha256'])):
             raise ValueError('非空描述符缺少完整股票输入身份')
     return value
+
+
+def descriptor_execution_compatible(source_revision,target_revision):
+    """只复用计算源码完全相同的工作量描述符，保留真实执行版本。"""
+    import re
+    if not all(isinstance(r,str) and re.fullmatch('[0-9a-f]{40}',r) for r in (source_revision,target_revision)):
+        return False
+    checker=_descriptor_execution_compatible
+    cache=getattr(checker,'cache',None)
+    if cache is None:cache=checker.cache={}
+    key=(source_revision,target_revision)
+    if key not in cache:cache[key]=checker(*key)
+    return cache[key]
+
+
+def _descriptor_execution_compatible(source_revision,target_revision):
+    import ast
+    import subprocess
+    if production.revision_scoring_sources_identity(source_revision)!=production.revision_scoring_sources_identity(target_revision):
+        return False
+    paths=['因子/lowlat/src','scripts/run_sse_public340_factor_production.py',
+        '因子/algobench/configs/sse_quote_tick_rules_v1.yaml']
+    if subprocess.check_output(['git','diff','--name-only',source_revision,target_revision,'--',*paths],
+            cwd=production.ROOT,text=True):return False
+    def calculation_tree(revision):
+        raw=subprocess.check_output(['git','show',revision+':scripts/inspect_sse_factor_admission.py'],cwd=production.ROOT)
+        tree=ast.parse(raw)
+        controls={'checked_descriptor','descriptor_execution_compatible','_descriptor_execution_compatible'}
+        tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in controls]
+        return ast.dump(tree,include_attributes=False)
+    return calculation_tree(source_revision)==calculation_tree(target_revision)
 
 
 def restore_clock(args,day,reference):

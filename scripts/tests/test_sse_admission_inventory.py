@@ -43,6 +43,44 @@ def test_complete_inventory_binds_exact_frozen_input_and_all_days(change):
     with pytest.raises(ValueError):inventory.validate_inventory(value,preflight)
 
 
+def test_descriptor_reuse_keeps_true_execution_revision_and_rejects_changed_science(monkeypatch):
+    import copy
+    import inspect_sse_factor_admission as inspector
+    expected=dict(execution_revision='b'*40,date='2026-07-01',runtime_sha256='runtime')
+    value=dict(schema_version=inspector.SCHEMA,identity={**expected,'execution_revision':'a'*40},
+        date=expected['date'],stocks=[dict(code='600000',status='excluded',input_rows=0,
+            candidate_edges=0,f40_maximum_side_edges=0,f40_retained_candidates=0)],
+        factor_production_accepted=False,parameters_reestimated=False,raw_three_tables_persisted=False)
+    value['content_sha256']=production.content_hash(value);original=copy.deepcopy(value)
+    monkeypatch.setattr(inspector,'descriptor_execution_compatible',lambda old,new:True)
+    assert inspector.checked_descriptor(value,expected,['600000']) is value
+    assert value==original
+    with pytest.raises(ValueError):inspector.checked_descriptor(value,{**expected,'runtime_sha256':'other'},['600000'])
+    monkeypatch.setattr(inspector,'descriptor_execution_compatible',lambda old,new:False)
+    with pytest.raises(ValueError,match='计算源码改变'):inspector.checked_descriptor(value,expected,['600000'])
+
+
+def test_descriptor_execution_compatibility_uses_actual_git_sources(tmp_path,monkeypatch):
+    import subprocess
+    import inspect_sse_factor_admission as inspector
+    def git(*args):
+        return subprocess.check_output(['git',*args],cwd=tmp_path,text=True).strip()
+    git('init','-q');git('config','user.name','test');git('config','user.email','test@example.invalid')
+    for relative in ('因子/algobench/src/math.py','lv2_snapshot_workspace/src/source.py',
+            '因子/lowlat/src/math.py','PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml',
+            'scripts/run_sse_public340_factor_production.py'):
+        path=tmp_path/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('value=1\n')
+    path=tmp_path/'scripts/inspect_sse_factor_admission.py'
+    path.write_text('def calculate():return 1\ndef checked_descriptor():return 1\n')
+    def commit():
+        git('add','.');git('-c','commit.gpgsign=false','commit','-q','-m','fixture');return git('rev-parse','HEAD')
+    source=commit();path.write_text('def calculate():return 1\ndef checked_descriptor():return 2\n');target=commit()
+    monkeypatch.setattr(production,'ROOT',tmp_path)
+    assert inspector.descriptor_execution_compatible(source,target)
+    path.write_text('def calculate():return 2\ndef checked_descriptor():return 2\n');changed=commit()
+    assert not inspector.descriptor_execution_compatible(source,changed)
+
+
 def test_changed_stock_bytes_are_rejected_before_cached_results_or_compute(monkeypatch):
     monkeypatch.setattr(production,'stock_input_identity',lambda *a:'actual')
     item=SimpleNamespace(date='2026-07-01',code='600000',input_rows=3)

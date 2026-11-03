@@ -80,3 +80,21 @@ def test_bulk_dispatch_requires_accepted_same_input_qualification(change):
     if change=='sha':value['content_sha256']='bad'
     else:value['content_sha256']=campaign.production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
     with pytest.raises(ValueError):campaign.qualification_acceptance(value,inputs,inventory)
+
+
+def test_trade_side_deferrals_preserve_requested_scope_and_require_source_evidence(tmp_path):
+    inputs=dict(content_sha256='a'*64,dates=['2026-07-10','2026-07-13'])
+    rows=[dict(date='2026-07-10',status='candidate_compatible'),
+        dict(date='2026-07-13',status='blocked_source_trade_side',rows=3,
+            side_counts={'NULL':3},telemetry=[dict(read_rows=3)])]
+    value=dict(schema_version='sse-trade-side-readiness-probe-v1',
+        input_content_sha256=inputs['content_sha256'],rows=rows)
+    path=tmp_path/'deferrals.json';path.write_text(json.dumps(value))
+    deferred,ref=campaign.source_deferrals(path,inputs)
+    assert sorted(deferred)==['2026-07-13'] and len(ref['sha256'])==64
+    assert inputs['dates']==['2026-07-10','2026-07-13']
+    rows[1]['side_counts']={'B':3};path.write_text(json.dumps(value))
+    with pytest.raises(ValueError,match='不合法值'):campaign.source_deferrals(path,inputs)
+    rows[1]['side_counts']={'NULL':3};value['input_content_sha256']='b'*64
+    path.write_text(json.dumps(value))
+    with pytest.raises(ValueError,match='输入身份'):campaign.source_deferrals(path,inputs)
