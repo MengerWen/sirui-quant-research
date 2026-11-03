@@ -1,0 +1,338 @@
+{
+  "schema": "factor-candidates-round10-checks-v1",
+  "B": {
+    "formal_days": 683,
+    "full_period_exceptions": [
+      {
+        "code": "600182",
+        "market": "sse",
+        "rows": 683,
+        "days": 683,
+        "candidate": 683
+      }
+    ],
+    "partial_period_candidates": [],
+    "exception_codes": [
+      "600182"
+    ]
+  },
+  "official_sources": [
+    {
+      "file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2014-3.html",
+      "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/reform/c/c_20250520_10779478.shtml",
+      "bytes": 30575,
+      "sha256": "6cdd31c2a7072101967611727c8ec98230777359c38c7a17ac6ef1d3a38f2088"
+    },
+    {
+      "file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\sse-2026-41.html",
+      "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml",
+      "bytes": 33580,
+      "sha256": "197acbfbc0781bb37e8a95c5c20e91bb6b79b2c3fa11adb197f6f02f53b39471"
+    },
+    {
+      "file": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round10-20261103-01a19d0e\\600182-2025-11-29.pdf",
+      "url": "https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/listedinfo/announcement/c/new/2025-11-29/600182_20251129_9FL7.pdf",
+      "bytes": 89702,
+      "sha256": "d0f48879cf4b300fb04bb1884f134e550c90ff915175447afe8d9732902c1754"
+    }
+  ],
+  "scan_revision": "1118acae24f2c994e1a6110ad79916c594d42718",
+  "scan_start": "2026-11-03T07:57:34.152567+08:00",
+  "scan_end": "2026-11-03T07:57:47.775591+08:00",
+  "scan_admission": {
+    "proof": {
+      "status": "passed",
+      "at": "2026-11-03T07:57:19.367083+08:00",
+      "revision": "1118acae24f2c994e1a6110ad79916c594d42718",
+      "cpu": 1,
+      "peers": [],
+      "s3_current_bytes": 309997121057,
+      "s3_quota_bytes": 500000000000,
+      "projected_peak_bytes": 345917140513,
+      "task_budget_bytes": 486539264,
+      "other_growth_envelope_bytes": 34359738368,
+      "other_growth_note": "conservative 32GiB envelope; not a measured pending-write total",
+      "failure_reserve_bytes": 1073741824,
+      "system_used_bytes": 5951094784,
+      "system_quota_bytes": 10240000000,
+      "environment_receipt": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/COMPLETE.json",
+      "environment_lock_sha256": "ca84a8498b019bf0d0553f536c9e98cd8f40ad626b9f48f7d52014e5bc3c1a44",
+      "python": "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+      "scientific": "signed r01/r02 and frozen preregister; approved review; focused tests recorded in Git",
+      "scale": "3,928,502 stock-days; <=464MiB new output; stages sequential; <=12GiB expected residence",
+      "stability": "existing bounded signed IO and per-stock vector path; actual full stage measured",
+      "recovery": "new RUN_ID; immutable inputs; no accepted outputs overwritten; partial output cannot count complete",
+      "duration": "each remaining business stage <30min; no repeated speed gate"
+    },
+    "rechecked_scopes": [
+      {
+        "unit": "guard-fc-round10-scan-01a19d0e-1dc7090f.scope",
+        "group": "/user.slice/user-1007.slice/user@1007.service/app.slice/guard-fc-round10-scan-01a19d0e-1dc7090f.scope",
+        "cpu": 1.0
+      }
+    ],
+    "rechecked_at": "2026-11-03T07:57:34.167343+08:00"
+  },
+  "scan_guards": [
+    {
+      "argv": [
+        "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+        "-B",
+        "scripts/check_factor_candidates_round10.py",
+        "--root",
+        "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01",
+        "--revision",
+        "1118acae24f2c994e1a6110ad79916c594d42718"
+      ],
+      "business_command_timing": {
+        "active_wall_seconds": 14.301389064639807,
+        "boundary": "before child process creation through command exit; active clock excludes confirmed trading freezes",
+        "command": [
+          "/tmp/wangly-sirui-server-environment/ca84a8498b019bf0/venv/bin/python",
+          "-B",
+          "scripts/check_factor_candidates_round10.py",
+          "--root",
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01",
+          "--revision",
+          "1118acae24f2c994e1a6110ad79916c594d42718"
+        ],
+        "end_epoch": 1793663868.1898336,
+        "exit_code": 0,
+        "raw_wall_seconds": 14.301364911720157,
+        "schema_version": "guard-business-command-timing-v1",
+        "start_epoch": 1793663853.8884673
+      },
+      "cleanup_elapsed_seconds": 0.0,
+      "cpu_quota": "100%",
+      "end_ts": "2026-11-02T23:57:48.598919Z",
+      "exit_code": 0,
+      "git_revision": "1118acae24f2c994e1a6110ad79916c594d42718",
+      "guard_error": null,
+      "hostname": "dataserver-2",
+      "killed_by_guard": false,
+      "lock_name": "fc-round10",
+      "memory_high": null,
+      "memory_max": "16G",
+      "memory_swap_max": "0",
+      "mode": "systemd",
+      "name": "fc-round10-scan-01a19d0e",
+      "parent_slice": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events.local",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "high": 128849018880,
+        "max": 137438953472,
+        "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+        "peak_bytes": 21241348096
+      },
+      "peak_source": "memory.peak",
+      "psi_memory": {
+        "end": "some avg10=0.08 avg60=1.09 avg300=1.23 total=56370062781\nfull avg10=0.08 avg60=1.09 avg300=1.23 total=56021357539",
+        "start": "some avg10=0.02 avg60=1.34 avg300=1.28 total=56369977141\nfull avg10=0.02 avg60=1.34 avg300=1.28 total=56021272080"
+      },
+      "resource_evidence": {
+        "average_effective_cores": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_system_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_throttled_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_usage_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "cpu_user_seconds": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "io_read_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_read_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_bytes": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "io_write_operations": {
+          "source": "procfs_cgroup_processes",
+          "status": "observed"
+        },
+        "memory_current_end_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "memory_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "swap_peak_bytes": {
+          "source": "cgroup_v2",
+          "status": "observed"
+        },
+        "wall_seconds": {
+          "source": "guard_monotonic_clock",
+          "status": "observed"
+        }
+      },
+      "resource_usage": {
+        "average_effective_cores": 0.7055435819075615,
+        "cpu_system_seconds": 3.410695,
+        "cpu_throttled_seconds": 2.5e-05,
+        "cpu_usage_seconds": 10.3037,
+        "cpu_user_seconds": 6.893005,
+        "io_read_bytes": 0,
+        "io_read_operations": 4937,
+        "io_write_bytes": 396990,
+        "io_write_operations": 13,
+        "memory_current_end_bytes": 209375232,
+        "memory_peak_bytes": 2639253504,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 14.603917127475142
+      },
+      "scope": {
+        "events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_end": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "events_source": "memory.events",
+        "events_start": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        }
+      },
+      "scope_cleanup_by_guard": false,
+      "scope_empty_after_cleanup": null,
+      "scope_kill_escalated": false,
+      "scope_memory_peak_bytes": 2639253504,
+      "scope_unit": "guard-fc-round10-scan-01a19d0e-1dc7090f.scope",
+      "sentinel_exit_code": 0,
+      "start_ts": "2026-11-02T23:57:33.671859Z",
+      "termination_reason": null,
+      "trading_window": {
+        "active_wall_seconds": 14.603917127475142,
+        "backup": {
+          "attempts": [],
+          "check_failures": 0,
+          "checkpoints": {
+            "missing_requested": "2026-11-03T08:57:00+08:00",
+            "missing_started": "2026-11-03T08:52:00+08:00",
+            "thaw": "2026-11-03T09:36:00+08:00"
+          },
+          "errors": [],
+          "last_check_error": null,
+          "retry_seconds": 30
+        },
+        "freeze_intervals": [],
+        "frozen_seconds": 0,
+        "helper_event_log": "/tmp/wangly-fc-round10-runtime-01a19d0e/trading-events/guard-fc-round10-scan-01a19d0e-1dc7090f.scope.jsonl",
+        "helper_events": [],
+        "helper_python": "/usr/bin/python3.14",
+        "policy": "freeze",
+        "start_wait_seconds": 0.000164,
+        "test_override": null,
+        "test_pause_grace_seconds": null,
+        "test_skipped_timers": []
+      },
+      "watchdog": {
+        "check_interval_seconds": 60.0,
+        "cpu_progress": {
+          "enabled": false,
+          "last_observed_delta_usec": null,
+          "marks": 0,
+          "min_delta_usec": null,
+          "usage_baseline_usec": null
+        },
+        "enabled": true,
+        "idle_seconds": 0.5997694656252861,
+        "last_progress_source": "guard_log",
+        "last_progress_ts": "2026-11-02T23:57:47.985544Z",
+        "paths": [
+          "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01"
+        ],
+        "termination_reason": null,
+        "timeout_seconds": 900.0,
+        "trigger_ts": null,
+        "triggered": false
+      }
+    }
+  ],
+  "scan_output_files": [
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/checks.json",
+      "bytes": 198495
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/guard-pointer.txt",
+      "bytes": 206
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/preflight.json",
+      "bytes": 1325
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/run.log",
+      "bytes": 254
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round10/fc-round10-checks-20261103-r01/control/algobench/reports/guard/fc-round10-scan-01a19d0e_20261102T235733Z_8be73803997f4722aaf186278924c769.json",
+      "bytes": 6607
+    }
+  ],
+  "source_receipt_sha256": "1365d42417e5a85ef54c8248f6b0cb202e57da0802f1f0b566650cfc1d9f18d9",
+  "doris_queries": 0,
+  "new_rq_downloads": 0
+}
