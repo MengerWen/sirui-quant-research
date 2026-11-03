@@ -12,6 +12,39 @@ from .formal_factor_production_scope import checked_dates
 from .formal_model328_manifest import content_hash
 
 
+SSE_CAMPAIGN_ACCEPTANCE='sse-factor-campaign-final-acceptance-v1'
+
+
+def verify_sse_campaign_reference(store,document,dates,exchange):
+    """复用沪市联合完整回读凭证；逐日收据在实际读取时绑定。"""
+    accepted=list(checked_dates(document.get('accepted_dates',[])))
+    rows=document.get('days',[]);months=document.get('months',{})
+    if (exchange!='XSHG' or document.get('passed') is not True
+            or document.get('scientific_complete') is not True or document.get('gaps')!=[]
+            or document.get('content_sha256')!=content_hash({k:v for k,v in document.items() if k!='content_sha256'})
+            or document.get('expected_dates')!=len(accepted) or not accepted
+            or not set(dates)<=set(store.identity['canonical_dates'])<=set(accepted)
+            or [row.get('date') for row in rows]!=accepted
+            or document.get('runtime_sha256')!=store.identity.get('runtime_sha256')
+            or document.get('scope_sha256')!=store.identity.get('scope_sha256')
+            or document.get('columns')!=len(store.manifest['features'])
+            or document.get('all_source_artifacts_readback_exact') is not True
+            or any(type(row.get('stock_days')) is not int or row['stock_days']<=0 for row in rows)
+            or document.get('stock_days')!=sum(row['stock_days'] for row in rows)
+            or document.get('expected_stock_days')!=document.get('stock_days')
+            or set(months)!={day[:7] for day in accepted}
+            or any(row.get('censoring',{}).get('passed') is not True
+                or row.get('special_positive_gap_edges')!=0 for row in months.values())):
+        raise ValueError('沪市历史联合凭证的完整覆盖或冻结身份不一致')
+    for row in rows:
+        if (row.get('all_source_artifacts_readback_exact') is not True
+                or row.get('special_positive_gap_edges')!=0
+                or any(len(str(row.get(key,'')))!=64 or any(c not in '0123456789abcdef'
+                    for c in str(row.get(key,''))) for key in ('receipt_sha256','panel_sha256'))):
+            raise ValueError('沪市历史联合凭证缺少逐日原生收据和面板身份')
+    return document
+
+
 def verify_bank_reference(store,reference,dates,exchange):
     from .ml.artifacts import sha256_file
     path=Path(reference['path'])
@@ -20,6 +53,9 @@ def verify_bank_reference(store,reference,dates,exchange):
         document,digest=pub.read_json(path,with_sha256=True)
     else:
         document=json.loads(path.read_text(encoding='utf-8'));digest=sha256_file(path)
+    if digest!=reference['sha256']:raise ValueError('结果批次验收凭证原字节改变')
+    if document.get('schema_version')==SSE_CAMPAIGN_ACCEPTANCE:
+        return verify_sse_campaign_reference(store,document,dates,exchange)
     canonical=store.identity['canonical_dates']
     accepted=checked_dates(document.get('canonical_dates',[]))
     if (not set(dates)<=set(accepted) or not set(accepted)<=set(canonical) or digest!=reference['sha256']
@@ -83,7 +119,7 @@ class FactorCollection:
         if not banks:
             raise ValueError('结果集合必须至少包含一个批次')
         self.exchange=exchange
-        self.banks=[];self.by_day={}
+        self.banks=[];self.by_day={};self.campaign_days={}
         self.columns=list(columns) if columns is not None else None
         self.science=None
         for bank in banks:
@@ -106,7 +142,9 @@ class FactorCollection:
                 self.by_day[day]=store
             bound=dict(store=store,dates=dates)
             if item.get('acceptance'):
-                verify_bank_reference(store,item['acceptance'],dates,exchange)
+                document=verify_bank_reference(store,item['acceptance'],dates,exchange)
+                if document.get('schema_version')==SSE_CAMPAIGN_ACCEPTANCE:
+                    self.campaign_days.update({row['date']:row for row in document['days'] if row['date'] in dates})
                 bound['acceptance']=item['acceptance']
             self.banks.append(bound)
         self.dates=sorted(self.by_day)
@@ -125,11 +163,18 @@ class FactorCollection:
         panels=[row for row in receipt['artifacts'] if row['role']=='panel']
         if len(panels)!=1:
             raise ValueError('结果签收必须绑定唯一面板')
+        historical=self.campaign_days.get(day)
+        if historical and (store._hash(store.root/store._base(day,'model328')/'receipt.json')!=historical['receipt_sha256']
+                or panels[0]['sha256']!=historical['panel_sha256']):
+            raise ValueError('沪市历史日的原生收据或面板与联合凭证不一致')
         if store.publisher is not None:
             store.hot_root.mkdir(parents=True,exist_ok=True)
         frame=source_panel_frame(store,panels[0])
-        return validate_factor_panel(frame,self.columns,exchange=self.exchange,day=day,
+        result=validate_factor_panel(frame,self.columns,exchange=self.exchange,day=day,
             stock_keys_sha256=store.identity['stock_keys_sha256'][day])
+        if historical and len(result)!=historical['stock_days']:
+            raise ValueError('沪市历史日股票数量与联合凭证不一致')
+        return result
 
     def iter_days(self,dates):
         dates=checked_dates(list(dates))

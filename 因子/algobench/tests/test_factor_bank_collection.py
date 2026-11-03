@@ -213,3 +213,60 @@ def test_collection_index_keeps_market_specific_manifest_and_native_identity(tmp
     document['content_sha256']=content_hash({k:v for k,v in document.items() if k!='content_sha256'})
     with pytest.raises(ValueError,match='列定义或列序'):
         open_collection(document,store_loader=lambda _:store)
+
+
+def sse_joint_acceptance(stores):
+    rows=[]
+    for store in stores:
+        day=store.identity['canonical_dates'][0];receipt=store.load(day,'model328')
+        rows.append(dict(date=day,stock_days=1,receipt_sha256=store.receipt_hash(day,'model328'),
+            panel_sha256=next(row['sha256'] for row in receipt['artifacts'] if row['role']=='panel'),
+            special_positive_gap_edges=0,all_source_artifacts_readback_exact=True))
+    value=dict(schema_version='sse-factor-campaign-final-acceptance-v1',passed=True,
+        scientific_complete=True,expected_dates=len(rows),accepted_dates=[row['date'] for row in rows],
+        gaps=[],stock_days=len(rows),expected_stock_days=len(rows),columns=340,days=rows,
+        months={row['date'][:7]:dict(censoring={'passed':True},special_positive_gap_edges=0) for row in rows},
+        all_source_artifacts_readback_exact=True,runtime_sha256=stores[0].identity['runtime_sha256'],
+        scope_sha256=stores[0].identity['scope_sha256'])
+    value['content_sha256']=content_hash(value)
+    return value
+
+
+def test_sse_joint_proof_indexes_two_banks_without_reading_old_panels(tmp_path,monkeypatch):
+    stores=[bank(tmp_path,day,exchange='XSHG')[0] for day in ['2026-07-01','2026-07-02']]
+    value=sse_joint_acceptance(stores)
+    digest=stores[0].write_json('joint-acceptance.json',value)
+    ref=dict(path=str(stores[0].root/'joint-acceptance.json'),sha256=digest)
+    with monkeypatch.context() as patch:
+        for store in stores:patch.setattr(store,'load',lambda *a:pytest.fail('索引不得重新回读历史因子'))
+        collection=FactorCollection([dict(store=store,acceptance=ref) for store in stores],exchange='XSHG')
+        index=collection.index()
+        reopened=open_collection(index,store_loader=lambda item:next(s for s in stores if str(s.root)==item['root']))
+    assert reopened.dates==['2026-07-01','2026-07-02']
+    assert reopened.read_day('2026-07-02').shape==(1,342)
+
+
+@pytest.mark.parametrize('change',['gaps','science','dates','monthly','source','raw_hash'])
+def test_sse_joint_proof_requires_complete_unchanged_historical_evidence(tmp_path,change):
+    store=bank(tmp_path,exchange='XSHG')[0];value=sse_joint_acceptance([store])
+    if change=='gaps':value['gaps']=[{'date':'2026-07-01'}]
+    if change=='science':value['runtime_sha256']='changed'
+    if change=='dates':value['expected_dates']=2
+    if change=='monthly':value['months']['2026-07']['censoring']['passed']=False
+    if change=='source':value['days'][0]['all_source_artifacts_readback_exact']=False
+    value['content_sha256']=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+    digest=store.write_json('joint-acceptance.json',value)
+    ref=dict(path=str(store.root/'joint-acceptance.json'),sha256='a'*64 if change=='raw_hash' else digest)
+    with pytest.raises(ValueError):FactorCollection([dict(store=store,acceptance=ref)],exchange='XSHG')
+
+
+def test_sse_joint_day_receipt_is_bound_before_reading_panel(tmp_path,monkeypatch):
+    store=bank(tmp_path,exchange='XSHG')[0];value=sse_joint_acceptance([store])
+    value['days'][0]['receipt_sha256']='a'*64
+    value['content_sha256']=content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+    digest=store.write_json('joint-acceptance.json',value)
+    collection=FactorCollection([dict(store=store,acceptance=dict(
+        path=str(store.root/'joint-acceptance.json'),sha256=digest))],exchange='XSHG')
+    import algobench.formal_model328_sources as sources
+    monkeypatch.setattr(sources,'source_panel_frame',lambda *a:pytest.fail('收据不匹配不得读面板'))
+    with pytest.raises(ValueError,match='原生收据'):collection.read_day('2026-07-01')
