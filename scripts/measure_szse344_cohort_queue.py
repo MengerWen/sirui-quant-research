@@ -71,6 +71,7 @@ class Monitor:
     def sample(self,final=False):
         now=time.monotonic();cpu=self.read_cpu()
         row=dict(elapsed_seconds=now-self.started,interval_seconds=now-self.last,
+            scope=str(self.group),
             cpu_seconds=cpu-self.initial_cpu,effective_cores=(cpu-self.cpu)/max(1e-9,now-self.last),
             memory_current_bytes=int((self.group/'memory.current').read_text()),
             memory_peak_bytes=int((self.group/'memory.peak').read_text()),

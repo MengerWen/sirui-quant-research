@@ -59,11 +59,14 @@ class EvaluationWorkers:
             dates = {str(b.trade_date) for b in blocks}
             kwargs['subsets'] = {name: {day: members for day, members in values.items() if day in dates}
                 for name, values in kwargs['subsets'].items()}
+        if self.event is not None:
+            self.event('evaluation_queued')
         result, pid, wall, cpu = self.pool.submit(_evaluate_in_process,
             (candidate, scores, views), kwargs).result()
         self.worker_pids.add(pid)
         if self.event is not None:
             self.event('evaluation_process', pid=pid, wall=wall, cpu=cpu)
+            self.event('evaluation_returned')
         return result
 
     def cohort_runner(self):
