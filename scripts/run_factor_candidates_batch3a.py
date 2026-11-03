@@ -340,14 +340,42 @@ def assess(args):
     print(json.dumps(proof), flush=True)
 
 
+def probe(args):
+    """Compare the signed per-date and global clock predicates on two fixed codes."""
+    guard.require_admission(args.root, args.revision, 16)
+    gap.initialize_clocks(CLOCK_ROOT)
+    day = '2026-10-23'
+    rows = []
+    for mode, rules in [('date', gap._CLOCK_DAY_RULES[day]), ('global', gap._CLOCK_OFFSETS)]:
+        for code in ('000001', '600000'):
+            with external_gateway(day, math3.COLUMNS, history=False, date_column='date', physical={}, clock_rules=rules):
+                plan = QueryPlan.for_research(day, [code], tables=('snapshot',), columns_by_table={'snapshot':math3.COLUMNS},
+                    data_time_intervals_by_table={'snapshot':(DataTimeInterval(day+' 09:15:00', day+' 09:35:00'),)})
+                spec, metrics = plan.code_range_spec('snapshot', [code]), StreamMetrics()
+                from snapshot import io as gateway
+                sql = gateway.build_select_sql(spec)
+                parts = load_table_code_range(spec, arrow_threads=1, metrics=metrics)
+                f = pd.concat(list(parts.values()), ignore_index=True) if parts else pd.DataFrame(columns=math3.COLUMNS)
+                if len(f):
+                    normal = normalized_snapshots(f, gap._CLOCK_OFFSETS)
+                    clocks = dict(first=str(normal.source_event_time.min()), last=str(normal.source_event_time.max()))
+                else: clocks = {}
+                rows.append(dict(mode=mode, code=code, sql=sql, metrics=asdict(metrics), clocks=clocks,
+                                 identity=frame_exactness_identity(f)))
+    output = args.root/'clock-predicate-probe.json'
+    durable_json(output, dict(code_sha=args.revision, date=day, query_count=4, comparisons=rows))
+    print(json.dumps(dict(stage='clock_predicate_probe', results=[dict(mode=r['mode'], code=r['code'],
+                     read_rows=r['metrics']['read_rows'], clocks=r['clocks']) for r in rows])), flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('stage', choices=['preflight', 'collect', 'assess'])
+    p.add_argument('stage', choices=['preflight', 'collect', 'assess', 'probe'])
     p.add_argument('--root', type=Path, required=True)
     p.add_argument('--hot', type=Path, required=True)
     p.add_argument('--revision', required=True)
     a = p.parse_args()
-    {'preflight':preflight, 'collect':collect, 'assess':assess}[a.stage](a)
+    {'preflight':preflight, 'collect':collect, 'assess':assess, 'probe':probe}[a.stage](a)
 
 
 if __name__ == '__main__': main()
