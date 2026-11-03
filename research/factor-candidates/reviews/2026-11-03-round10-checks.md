@@ -31,3 +31,13 @@ B/C共同数据核对在wangly执行，SHA1118acae24f2c994e1a6110ad79916c594d427
 ## C：日期滞后核实
 
 没有核实为一天滞后，按停止条件不重算。24例的T至T+5 is_st均为0，比例为5%、随后5日均10%；反向514例中，下一日变0为0、仍1为488、不可用26。开始/撤销修正均0。完整144行前向轨迹、514行反向清单和字段分类见[RULESET-03状态报告](2026-11-03-batch1c-ruleset03-acceptance.md)及其JSON；不把这些候选当作已确认撤销日。
+
+## E：第9轮遗留检出
+
+已于2026-11-03 08:12:42北京时间确认移除`/tmp/wangly-fc-round9-01a19d0e`，使用所属仓库的普通`git worktree remove`，未加force。HEAD为69248baf06cf9a3d1a085624cb829d886f1b760b，工作区干净，无GitHub main之外的独有提交。3份ignored guard正文先与持久控制目录逐字节SHA核对；另一个ignored文件是无运行引用的零字节任务锁。
+
+移除11,877个文件，逻辑778,279,457字节，目标文件原分配806,031,360字节，位于tmpfs；目录及worktree登记均已确认不存在。S3原结果和guard保留源未删除、未复制新归档，保留SHA再次一致。全局tmpfs可用量受并发任务影响，不据全局差值宣称本任务净释放。
+
+引用扫描复用cleanup_calibration_storage.no_references既有合同，没有添加忽略规则。PID531847为UID1007的systemd --user（PPid1、init.scope），531849为同账户sd-pam，另一个同账户sshd-session为本次登录进程；maps不可读是宿主机nondumpable权限限制。其cmd/status/cgroup经既有精确角色分支核对，其他可读进程的cwd、argv、fd和maps无本目录引用。PID、UID、cmd、完整status/cgroup和不可读原因保存在JSON。
+
+本轮第10轮检出仍是排队/运行REOPEN的必要来源，最后消费者结束后再检查和处理，不把它算作已清理；它的预算及复查日期见复用记录。

@@ -344,5 +344,99 @@
     "reverse_next_st_one": 488,
     "reverse_next_unavailable": 26,
     "acceptance": "2026-11-03-batch1c-ruleset03-acceptance.json"
+  },
+  "E_old_checkout": {
+    "prepared": {
+      "path": "/tmp/wangly-fc-round9-01a19d0e",
+      "head": "69248baf06cf9a3d1a085624cb829d886f1b760b",
+      "status": "",
+      "ignored": "!! .local-output/outputs/algobench/reports/guard/fc-round9-b-01a19d0e_20261102T162803Z_71505d6a8f8941cdad82d84efd19857a.json\n!! .local-output/outputs/algobench/reports/guard/fc-round9-b2-01a19d0e_20261102T162854Z_b715d24a92de4f0f9461de78ecb5cabd.json\n!! .local-output/outputs/algobench/reports/guard/fc-round9-b3-01a19d0e_20261102T163145Z_14f12b8f39b74eb9b3576f1ad581d5ca.json\n!! .local-output/scratch/locks/fc-round9.lock\n",
+      "unique_commits": "",
+      "files": 11877,
+      "logical_bytes": 778279457,
+      "allocated_bytes": 806031360,
+      "symlinks": [],
+      "system_processes": [
+        {
+          "pid": "531847",
+          "owner_uid": 1007,
+          "cmd": "/usr/lib/systemd/systemd --user --deserialize=11 ",
+          "comm": "systemd",
+          "status": "Name:\tsystemd\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531847\nNgid:\t0\nPid:\t531847\nPPid:\t1\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t512\nGroups:\t1008 \nNStgid:\t531847\nNSpid:\t531847\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   24156 kB\nVmSize:\t   24120 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t   12588 kB\nVmRSS:\t   11920 kB\nRssAnon:\t    3816 kB\nRssFile:\t    8104 kB\nRssShmem:\t       0 kB\nVmData:\t    3480 kB\nVmStk:\t     132 kB\nVmExe:\t      64 kB\nVmLib:\t   12484 kB\nVmPTE:\t      92 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t7fefc1fe28014a03\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000800000000\nCapEff:\t0000000800000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t102366\nnonvoluntary_ctxt_switches:\t847\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n",
+          "reason": "maps PermissionError; exact role checked by existing no_references contract"
+        },
+        {
+          "pid": "531849",
+          "owner_uid": 1007,
+          "cmd": "(sd-pam) ",
+          "comm": "(sd-pam)",
+          "status": "Name:\t(sd-pam)\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t531849\nNgid:\t0\nPid:\t531849\nPPid:\t531847\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t128\nGroups:\t \nNStgid:\t531849\nNSpid:\t531849\nNSpgid:\t531847\nNSsid:\t531847\nKthread:\t0\nVmPeak:\t   23016 kB\nVmSize:\t   23016 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    3328 kB\nVmRSS:\t    2548 kB\nRssAnon:\t    2016 kB\nRssFile:\t     532 kB\nRssShmem:\t       0 kB\nVmData:\t     732 kB\nVmStk:\t     280 kB\nVmExe:\t      84 kB\nVmLib:\t   13384 kB\nVmPTE:\t      80 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000000000\nCapInh:\t0000000800000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t1\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/user@1007.service/init.scope\n",
+          "reason": "maps PermissionError; exact role checked by existing no_references contract"
+        },
+        {
+          "pid": "3362904",
+          "owner_uid": 1007,
+          "cmd": "sshd-session: wangly@notty               ",
+          "comm": "sshd-session",
+          "status": "Name:\tsshd-session\nUmask:\t0002\nState:\tS (sleeping)\nTgid:\t3362904\nNgid:\t0\nPid:\t3362904\nPPid:\t3362853\nTracerPid:\t0\nUid:\t1007\t1007\t1007\t1007\nGid:\t1008\t1008\t1008\t1008\nFDSize:\t64\nGroups:\t1008 \nNStgid:\t3362904\nNSpid:\t3362904\nNSpgid:\t3362853\nNSsid:\t3362853\nKthread:\t0\nVmPeak:\t   18688 kB\nVmSize:\t   18688 kB\nVmLck:\t       0 kB\nVmPin:\t       0 kB\nVmHWM:\t    7892 kB\nVmRSS:\t    7892 kB\nRssAnon:\t    2428 kB\nRssFile:\t    5464 kB\nRssShmem:\t       0 kB\nVmData:\t    1488 kB\nVmStk:\t     276 kB\nVmExe:\t     568 kB\nVmLib:\t   10176 kB\nVmPTE:\t      80 kB\nVmSwap:\t       0 kB\nHugetlbPages:\t       0 kB\nCoreDumping:\t0\nTHP_enabled:\t1\nuntag_mask:\t0xffffffffffffffff\nThreads:\t1\nSigQ:\t0/2841781\nSigPnd:\t0000000000000000\nShdPnd:\t0000000000000000\nSigBlk:\t0000000000000000\nSigIgn:\t0000000000001000\nSigCgt:\t0000000000010000\nCapInh:\t0000000000000000\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nCapBnd:\t000001ffffffffff\nCapAmb:\t0000000000000000\nNoNewPrivs:\t0\nSeccomp:\t0\nSeccomp_filters:\t0\nSpeculation_Store_Bypass:\tthread vulnerable\nSpeculationIndirectBranch:\tconditional enabled\nCpus_allowed:\tffffffff,ffffffff,ffffffff,ffffffff\nCpus_allowed_list:\t0-127\nMems_allowed:\t00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000003\nMems_allowed_list:\t0-1\nvoluntary_ctxt_switches:\t67\nnonvoluntary_ctxt_switches:\t0\nx86_Thread_features:\t\nx86_Thread_features_locked:\t\n",
+          "cgroup": "0::/user.slice/user-1007.slice/session-61797.scope\n",
+          "reason": "maps PermissionError; exact role checked by existing no_references contract"
+        }
+      ],
+      "reference_check": "passed using existing role/cgroup/status checks",
+      "saved_ignored_proofs": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b3-01a19d0e_20261102T163145Z_14f12b8f39b74eb9b3576f1ad581d5ca.json",
+          "sha256": "0b228f15d37af023fff2fe2f4a43197a9f32bbe51e05e41daae06410b2522173",
+          "bytes": 7270
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b2-01a19d0e_20261102T162854Z_b715d24a92de4f0f9461de78ecb5cabd.json",
+          "sha256": "c2d42071d82e657ae47442b3e03fd861a2335fbbe2210f717ccbaf5bf14209d1",
+          "bytes": 7273
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b-01a19d0e_20261102T162803Z_71505d6a8f8941cdad82d84efd19857a.json",
+          "sha256": "4f3adcc3f703c50e9fe9324f3a56321fb1429f8424f3bb2a3f1ff2efa58c0a04",
+          "bytes": 7276
+        }
+      ],
+      "at": "2026-11-03T00:11:45.876299+00:00",
+      "eligible": true
+    },
+    "complete": {
+      "at": "2026-11-03T00:12:42.711751+00:00",
+      "status": "removed",
+      "path": "/tmp/wangly-fc-round9-01a19d0e",
+      "head": "69248baf06cf9a3d1a085624cb829d886f1b760b",
+      "removed_files": 11877,
+      "removed_logical_bytes": 778279457,
+      "removed_allocated_bytes": 806031360,
+      "filesystem": "tmpfs",
+      "directory_absent": true,
+      "worktree_registration_absent": true,
+      "retained_guard_proofs": [
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b3-01a19d0e_20261102T163145Z_14f12b8f39b74eb9b3576f1ad581d5ca.json",
+          "sha256": "0b228f15d37af023fff2fe2f4a43197a9f32bbe51e05e41daae06410b2522173",
+          "bytes": 7270
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b2-01a19d0e_20261102T162854Z_b715d24a92de4f0f9461de78ecb5cabd.json",
+          "sha256": "c2d42071d82e657ae47442b3e03fd861a2335fbbe2210f717ccbaf5bf14209d1",
+          "bytes": 7273
+        },
+        {
+          "path": "/home/wangly/hdd-store/outputs/sirui/factor-candidates/round9/fc-round9-checks-20261103-r01/control/guards/fc-round9-b-01a19d0e_20261102T162803Z_71505d6a8f8941cdad82d84efd19857a.json",
+          "sha256": "4f3adcc3f703c50e9fe9324f3a56321fb1429f8424f3bb2a3f1ff2efa58c0a04",
+          "bytes": 7276
+        }
+      ],
+      "method": "git worktree remove; no force",
+      "new_round10_checkout": "retained for queued REOPEN job; remove after final consumer",
+      "review_date": "2026-11-04"
+    }
   }
 }
