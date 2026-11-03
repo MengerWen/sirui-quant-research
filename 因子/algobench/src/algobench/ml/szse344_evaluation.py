@@ -38,7 +38,8 @@ def metrics(total):
         't': math.sqrt(n) * mean / std if std > 0 else None}
 
 
-def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None):
+def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None,
+                  short_return=None, mid_return=None):
     score, returns = np.asarray(scores, float), np.asarray(raw_return, float)
     long_block, short_block = np.asarray(no_long, bool), np.asarray(no_short, bool)
     other = score if short_scores is None else np.asarray(short_scores, float)
@@ -48,12 +49,29 @@ def portfolio_day(scores, raw_return, no_long, no_short, *, q, short_scores=None
         raise ContractError('候选分数必须为有限值')
     long_group = select_quantile_group(score, quantile=q, tail='top')
     short_group = select_quantile_group(other, quantile=q, tail='bottom' if short_scores is None else 'top')
+    quote_labels = short_return is not None or mid_return is not None
+    if quote_labels:
+        if short_return is None or mid_return is None:
+            raise ContractError('对手价评价须同时提供空头和中间价收益')
+        short_values, mids = np.asarray(short_return, float), np.asarray(mid_return, float)
+        if short_values.shape != score.shape or mids.shape != score.shape:
+            raise ContractError('对手价评价数组未对齐')
+        benchmark = float(mids[np.isfinite(mids)].mean()) if np.isfinite(mids).any() else math.nan
     output = {}
     for side, group, blocked, sign in (('L', long_group, long_block, 1), ('S', short_group, short_block, -1)):
         admitted = group.members & ~blocked
-        priced = admitted & np.isfinite(returns)
+        values = short_values if quote_labels and side == 'S' else returns
+        priced = admitted & np.isfinite(values)
         # 无头寸沿旧合同记零；有头寸但完全缺估值时保留缺失，不制造零收益。
-        output[side] = sign * float(returns[priced].mean()) if priced.any() else (0. if not admitted.any() else math.nan)
+        output[side] = (float(values[priced].mean()) * (1 if quote_labels else sign)
+                        if priced.any() else (0. if not admitted.any() else math.nan))
+        if quote_labels and side == 'L':
+            if priced.any():
+                output['L'] -= benchmark
+            mid_priced = admitted & np.isfinite(mids)
+            output['mid_L'] = (float(mids[mid_priced].mean()) - benchmark if mid_priced.any()
+                               else (0. if not admitted.any() else math.nan))
+            output['benchmark'] = benchmark
         output.update({f'{side}_selected': int(group.members.sum()), f'{side}_trades': int(priced.sum()),
             f'{side}_missing_exit': int((admitted & ~priced).sum()), f'{side}_ties': group.tie_inclusions})
     output['A'] = (output['L'] + output['S']) / 2
@@ -88,11 +106,16 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
             by_q = {}
             for side, q in specs:
                 if q not in by_q:
-                    by_q[q] = portfolio_day(first, block.raw_return[mask], block.no_long[mask], block.no_short[mask], q=q, short_scores=second)
+                    quote_args = {}
+                    if getattr(block, 'short_return', None) is not None:
+                        quote_args = dict(short_return=block.short_return[mask], mid_return=block.mid_return[mask])
+                    by_q[q] = portfolio_day(first, block.raw_return[mask], block.no_long[mask], block.no_short[mask],
+                                             q=q, short_scores=second, **quote_args)
                 result = by_q[q]
                 daily.append(dict(date=str(block.trade_date), subset=subset, strategy=side, q=q,
                     value=result[side], L=result['L'], S=result['S'],
-                    missing_exit=result['L_missing_exit'] + result['S_missing_exit']))
+                    missing_exit=result['L_missing_exit'] + result['S_missing_exit'],
+                    **({k: result[k] for k in ('mid_L', 'benchmark')} if 'mid_L' in result else {})))
     records = []
     for subset in names:
         for side, q in specs:
@@ -103,7 +126,8 @@ def evaluate_checkpoint(candidate, day_scores, blocks, *, paired_scores=None, su
                 expected_days=len(blocks), missing_days=len(blocks)-sum(bool(np.isfinite(r['value'])) for r in values),
                 long_missing_days=len(blocks)-sum(bool(np.isfinite(r['L'])) for r in values),
                 short_missing_days=len(blocks)-sum(bool(np.isfinite(r['S'])) for r in values),
-                missing_exit=sum(r['missing_exit'] for r in values)))
+                missing_exit=sum(r['missing_exit'] for r in values),
+                **({'mid_long': accumulator([r['mid_L'] for r in values])} if values and 'mid_L' in values[0] else {})))
     return records, daily
 
 
@@ -152,7 +176,9 @@ def checkpoint_summary(records):
         'short': merge_accumulators([r['short'] for r in rows]),
         'expected_days': sum(r['expected_days'] for r in rows),
         'missing_days': sum(r['missing_days'] for r in rows),
-        'missing_exit': sum(r['missing_exit'] for r in rows)} for key, rows in groups.items()]
+        'missing_exit': sum(r['missing_exit'] for r in rows),
+        **({'mid_long': merge_accumulators([r['mid_long'] for r in rows])} if 'mid_long' in rows[0] else {})}
+        for key, rows in groups.items()]
 
 
 def split_test_report(daily, *, end):

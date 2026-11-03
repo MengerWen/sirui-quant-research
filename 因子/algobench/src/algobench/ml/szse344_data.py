@@ -66,8 +66,8 @@ def production_days(history_store, incremental_store, dates, columns):
         raise ContractError(str(error)) from error
 
 
-def build_labels(bars, reference, codes, *, day, enforce_floor=True):
-    """09:36入场，09:46/11:30 VWAP或15:00收盘；缺成交不回退。"""
+def label_reference(reference, codes, *, day):
+    """验证标签共同股票池和有来源的参考状态。"""
     codes = pd.Index([str(c).zfill(6) for c in codes], name='code')
     if codes.empty or codes.has_duplicates:
         raise ContractError('标签股票池必须非空且唯一')
@@ -84,6 +84,17 @@ def build_labels(bars, reference, codes, *, day, enforce_floor=True):
             raise ContractError(f'未知参考状态：{key}')
     if 'date' in ref and not pd.to_datetime(ref['date']).dt.strftime('%Y-%m-%d').eq(str(day)).all():
         raise ContractError('参考数据日期不一致')
+    return codes, ref
+
+
+def enforce_label_floor(labels, codes, *, day, horizon):
+    if int(labels['label_valid'].sum()) < max(1000, math.ceil(.5 * len(codes))):
+        raise ContractError(f'{day}/{horizon}: 有效标签数未达到整日门槛')
+
+
+def build_labels(bars, reference, codes, *, day, enforce_floor=True):
+    """09:36入场，09:46/11:30 VWAP或15:00收盘；缺成交不回退。"""
+    codes, ref = label_reference(reference, codes, day=day)
     if bars.empty:
         work = pd.DataFrame(columns=['code', 'timestamp', 'vwap', 'traded', 'low', 'high', 'close'])
     else:
@@ -125,8 +136,8 @@ def build_labels(bars, reference, codes, *, day, enforce_floor=True):
         labels['raw_return'] = (labels['exit_price'] / labels['entry_vwap'] - 1).where(labels['label_valid'])
         labels['exclusion_reason'] = np.select([labels['halted'], ~entry_present, ~present],
             ['halted', 'missing_entry_trade', 'missing_exit_trade'], default='')
-        if enforce_floor and int(labels['label_valid'].sum()) < max(1000, math.ceil(.5 * len(codes))):
-            raise ContractError(f'{day}/{horizon}: 有效标签数未达到整日门槛')
+        if enforce_floor:
+            enforce_label_floor(labels, codes, day=day, horizon=horizon)
         result[horizon] = labels.reset_index()
     return result
 
@@ -165,10 +176,15 @@ def day_block(panel, labels, columns):
     eligible = merged.loc[merged['selection_eligible']].copy()
     if eligible.empty:
         raise ContractError('本日无入场候选')
-    return DayBlock(date.fromisoformat(str(eligible['date'].iloc[0])),
+    args = (date.fromisoformat(str(eligible['date'].iloc[0])),
         eligible[list(columns)].to_numpy(float), eligible['raw_return'].to_numpy(float),
         eligible['label_valid'].to_numpy(bool), eligible['no_long'].to_numpy(bool),
         eligible['no_short'].to_numpy(bool), eligible['code'].to_numpy())
+    if {'short_return', 'mid_return'} <= set(eligible):
+        from .szse344_quotes import QuoteDayBlock
+        return QuoteDayBlock(*args, eligible['short_return'].to_numpy(float),
+                             eligible['mid_return'].to_numpy(float))
+    return DayBlock(*args)
 
 
 def index_members(snapshots, day, index_code):

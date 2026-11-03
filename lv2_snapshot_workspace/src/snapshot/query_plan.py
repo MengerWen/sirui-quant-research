@@ -462,10 +462,11 @@ class RawCodeFrames:
     trade: pd.DataFrame
     cancel: pd.DataFrame
     channel_closure_evidence: object | None = field(default=None, repr=False, compare=False)
+    snapshot: pd.DataFrame | None = field(default=None, repr=False, compare=False)
 
     @property
     def input_rows(self) -> int:
-        return len(self.order) + len(self.trade) + len(self.cancel)
+        return len(self.order) + len(self.trade) + len(self.cancel) + (0 if self.snapshot is None else len(self.snapshot))
 
 
 @dataclass
@@ -1136,6 +1137,7 @@ def _iter_code_range_pages(
                     order=selected.get("order", pd.DataFrame(columns=TABLE_COLUMNS["order"])),
                     trade=selected.get("trade", pd.DataFrame(columns=TABLE_COLUMNS["trade"])),
                     cancel=selected.get("cancel", pd.DataFrame(columns=TABLE_COLUMNS["cancel"])),
+                    snapshot=selected.get("snapshot"),
                 )
             admission.release()
         if telemetry_sink is not None:

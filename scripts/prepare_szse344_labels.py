@@ -17,7 +17,7 @@ import pyarrow as pa
 import prepare_szse344_model_inputs as sources
 from algobench.ml.contracts import ContractError
 from algobench.ml.szse344_contract import HORIZONS, immutable_json, load_contract
-from algobench.ml.szse344_data import build_labels
+from algobench.ml.szse344_data import build_labels, enforce_label_floor
 from algobench.ml.szse344_inputs import write_input_document
 from algobench.ml.szse344_runtime import sha256
 from algobench.signal_horizon import build_exit_prices
@@ -72,14 +72,15 @@ def complete_label_universe(labels,codes,*,day):
         known=set(frame.code);out=frame.set_index('code').reindex(codes)
         missing=~out.index.isin(known)
         out['date']=day;out['horizon']=horizon;out['common_universe']=True
-        for field in ('selection_eligible','label_valid','entry_trade_present','exit_trade_present','no_long','no_short'):
+        flags = ('selection_eligible','label_valid','entry_trade_present','exit_trade_present','no_long','no_short',
+                 'entry_quote_present','exit_quote_present','quote_review_required')
+        for field in (name for name in flags if name in out):
             out.loc[missing,field]=False;out[field]=out[field].astype(bool)
         for field in ('halted','new_listing','delisting'):
             out[field]=out[field].astype('boolean')
         out.loc[missing,'exclusion_reason']='missing_reference'
         out['missing_reference']=missing
-        if int(out.label_valid.sum())<max(1000,int(np.ceil(.5*len(codes)))):
-            raise ContractError(f'{day}/{horizon}: 有效标签数未达到整日门槛')
+        enforce_label_floor(out, codes, day=day, horizon=horizon)
         result[horizon]=out.rename_axis('code').reset_index()
     return result
 

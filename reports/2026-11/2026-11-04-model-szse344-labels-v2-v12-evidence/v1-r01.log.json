@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-11-03T16:07:23.434672+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_szse344_quotes.py",
+    "因子/algobench/tests/test_szse344_multih.py",
+    "scripts/tests/test_prepare_szse344_labels.py",
+    "lv2_snapshot_workspace/tests/test_snapshot_projection_stream.py",
+    "lv2_snapshot_workspace/tests/test_query_plan.py",
+    "--basetemp=D:/MG/_TaskRuntime/sirui/szse344-labels-v2-20261104-01a1a0ce/pytest-r01",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 21860,
+  "exit_code": 0,
+  "wall_seconds": 118.50669509998988
+}
