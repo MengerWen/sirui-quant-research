@@ -59,6 +59,8 @@ def main():
     root=diagnostic.ROOT
     if json.loads((root/'retest/exit.json').read_text())['exit_codes']!=[0]:
         raise ContractError('U7复测guard尚未成功退出')
+    if json.loads((root/'verification-complete/exit.json').read_text())['exit_codes']!=[0]:
+        raise ContractError('U7完整终态核对尚未成功退出')
     measured=json.loads((root/'retest/measurement.json').read_text())
     if (measured['elapsed_seconds']>7200 or len(measured['measurements'])!=30 or
             measured['model_artifacts_created']!=0 or measured['execution_evaluation_workers']!=8 or
@@ -68,6 +70,10 @@ def main():
     verification=json.loads((root/'equivalence/verified.json').read_text())
     if not verification['model_text_bitwise_equal'] or not verification['predictions_bitwise_equal']:
         raise ContractError('U7缺少逐位一致凭证')
+    complete=json.loads((root/'equivalence-complete/verified.json').read_text())
+    if (complete['comparisons']!=15 or not complete['model_text_bitwise_equal'] or
+            not complete['predictions_bitwise_equal'] or complete['selected_units']!=verification['selected_units']):
+        raise ContractError('U7缺少完整终态逐位一致凭证')
     original=Path(__file__).resolve().parents[1]/'reports/2026-11/2026-11-03-model-szse344-b5b-evidence/measurement.json'
     before=json.loads(original.read_text())
     if any(before[key]!=measured[key] for key in ('input_hash','contract_hash','subset_sha256')):
@@ -82,7 +88,7 @@ def main():
     output=trial.design.inputs.PARENT/'u7-20261103'
     publication=ObjectPublication.for_path(output);objects=trial.design.inputs.client('wangly')
     guards=[]
-    for stage in ('baseline','baseline-warm-r02','verification','retest'):
+    for stage in ('baseline','baseline-warm-r02','verification','retest','verification-complete'):
         path=Path((root/stage/'guard.path').read_text().strip())
         if not path.name.startswith('szse344-u7-'):
             raise ContractError('U7 guard身份不同')
@@ -99,7 +105,8 @@ def main():
             identity=compressed_copy(source,archive)
             files.append((archive,relative,identity))
     files.extend((root/name,Path(name),{}) for name in
-        ('equivalence/verified.json','common-stops.json','publication-capacity.json'))
+        ('equivalence/verified.json','equivalence-complete/verified.json','equivalence-complete/progress.jsonl',
+         'common-stops.json','publication-capacity.json'))
     total=sum(source.stat().st_size for source,_,_ in files)
     if total>64*1024**2:raise ContractError('U7持久成本证据超过64MiB预算')
     for source,relative,identity in files:
