@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, replace
 from datetime import date, timedelta
 import hashlib
@@ -243,7 +244,7 @@ class RetainedInputs:
             self.keep(self.root / relative)
         return found
 
-    def keep(self, path, expected=None):
+    def _inspect(self, path, expected=None):
         path = Path(path)
         if '..' in path.parts or not path.is_absolute() or self.root not in path.parents:
             raise ValueError('incremental input artifact escapes its owned namespace')
@@ -252,10 +253,22 @@ class RetainedInputs:
             raise ValueError('signed incremental input changed: ' + str(path))
         size = self.objects.head(path.relative_to(self.mount).as_posix())['bytes']
         value = dict(path=str(path), sha256=digest, bytes=size)
-        self.artifacts[str(path)] = value
+        return value
+
+    def _remember(self, value):
+        self.artifacts[value['path']] = value
         if sum(row['bytes'] for row in self.artifacts.values()) > INPUT_BUDGET:
             raise ValueError('incremental reference inputs exceed their retained byte budget')
         return value
+
+    def keep(self, path, expected=None):
+        return self._remember(self._inspect(path,expected))
+
+    def keep_many(self, artifacts):
+        """最多四路完整回读独立对象，按清单顺序登记身份及总预算。"""
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            values=pool.map(lambda ref:self._inspect(ref['path'],ref['sha256']),artifacts)
+            return [self._remember(value) for value in values]
 
     def publish(self, relative, writer):
         local = self.hot / relative

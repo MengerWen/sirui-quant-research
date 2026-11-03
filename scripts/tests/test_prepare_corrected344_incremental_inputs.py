@@ -334,3 +334,20 @@ def test_readiness_uses_exchange_closing_window(monkeypatch,offset,window,accept
             m.l2_readiness(day,bars,probe_codes=('600000','600519'),
                 closing_trade_window_seconds=window)
     assert 'data_time_intervals_by_table' in plans[0]
+
+
+def test_retained_inputs_parallel_readback_preserves_identity_and_rejects_corruption(tmp_path):
+    from types import SimpleNamespace
+    files=object.__new__(m.RetainedInputs)
+    files.root=tmp_path/'inputs';files.mount=tmp_path;files.artifacts={}
+    raw={files.root/str(i):(str(i)*10).encode() for i in range(8)}
+    files.publisher=SimpleNamespace(readback_sha256=lambda path:hashlib.sha256(raw[Path(path)]).hexdigest())
+    files.objects=SimpleNamespace(head=lambda key:dict(bytes=len(raw[tmp_path/key])))
+    references=[dict(path=str(path),sha256=hashlib.sha256(value).hexdigest()) for path,value in raw.items()]
+    result=files.keep_many(references)
+    assert [row['path'] for row in result]==[row['path'] for row in references]
+    assert list(files.artifacts)==[row['path'] for row in references]
+    assert sum(row['bytes'] for row in result)==80
+    raw[next(iter(raw))]=b'corrupt'
+    with pytest.raises(ValueError,match='signed incremental input changed'):
+        files.keep_many(references)

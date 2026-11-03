@@ -35,6 +35,8 @@ def test_input_preparation_signs_monthly_sources_and_reuses_completed_bytes(tmp_
         def existing(self,relative):
             path=self.root/relative
             if path.exists():self.keep(path);return json.loads(path.read_bytes())
+        def keep_many(self,artifacts):
+            return [self.keep(row['path'],row['sha256']) for row in artifacts]
         def json(self,relative,value):
             path=self.root/relative;path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text(json.dumps(value));return self.keep(path)

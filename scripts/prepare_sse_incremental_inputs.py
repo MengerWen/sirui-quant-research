@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import argparse
+import faulthandler
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 from types import SimpleNamespace
@@ -85,6 +87,13 @@ def capacity(args):
 
 
 def prepare(args):
+    trace_seconds=int(os.environ.get('SIRUI_INPUT_TRACEBACK_SECONDS','0'))
+    if trace_seconds:
+        if trace_seconds<30:raise ValueError('输入等待栈采样间隔不得小于30秒')
+        faulthandler.dump_traceback_later(trace_seconds,repeat=True)
+    def stage(name,**extra):
+        print(json.dumps(dict(event='sse_incremental_input_stage',stage=name,epoch=time.time(),**extra)),flush=True)
+    stage('execution_identity')
     production.revision(args.expected_revision)
     resource = observe_scope_resources()
     if resource['cpu_cores'] != 16 or resource['memory_max_bytes'] != 100*1024**3:
@@ -107,6 +116,7 @@ def prepare(args):
         parent_acceptance=dict(path=str(args.parent_acceptance),sha256=args.expected_parent_acceptance_sha256),
         output=str(args.output),input_policy='single-date-code-range-v1',
         metadata_policy='frozen_XSHG_Main_STAR_global_v1')
+    stage('input_identity')
     existing = files.existing(Path('identity.json'))
     if existing is None:
         identity['fetched_at']=datetime.now(timezone.utc).isoformat()
@@ -120,10 +130,10 @@ def prepare(args):
         validate_inputs(retained,runtime_sha256=production.RUNTIME_SHA,scope_sha256=scope)
         if retained['identity'] != identity:
             raise ValueError('已完成增量输入范围改变')
-        for artifact in retained['artifacts']:
-            files.keep(artifact['path'],artifact['sha256'])
+        files.keep_many(retained['artifacts'])
         print(json.dumps(dict(event='sse_incremental_inputs_reused',dates=len(days))),flush=True)
         return retained
+    stage('capacity')
     admission = capacity(args)
     baseline = dict(admission['parent_baseline'])
     baseline.pop('content_sha256')
@@ -148,6 +158,7 @@ def prepare(args):
         production.durable_json(local,baseline)
         from algobench.artifact_io import publish_file
         publish_file(local,baseline_path,object_publication=pub,prepare_parent=False)
+    stage('frozen_parameters')
     seed = json.loads(args.parent_preflight.read_bytes())
     if seed['runtime_sha256'] != production.RUNTIME_SHA:
         raise ValueError('原预检不是沪市冻结参数')
@@ -161,14 +172,14 @@ def prepare(args):
     months = {}
     started = time.perf_counter()
     for month in sorted({day[:7] for day in days}):
+        stage('month_restore',month=month)
         selected = [day for day in days if day.startswith(month)]
         relative = Path('months')/(month+'.json')
         record = files.existing(relative)
         if record is not None:
             if record['dates'] != selected or record['identity_sha256'] != content_hash(identity):
                 raise ValueError('增量月级断点身份改变')
-            for artifact in record['artifacts']:
-                files.keep(artifact['path'],artifact['sha256'])
+            files.keep_many(record['artifacts'])
             catalog['days'].update(record['phases'])
             months[month] = record
             continue
@@ -176,6 +187,7 @@ def prepare(args):
         universes, phases, telemetry, readiness = [], {}, [], []
         artifacts = []
         for day in selected:
+            stage('day_sources',date=day)
             frames = {table:fetch_l1_day(table,day=day,telemetry=telemetry.append) for table in TABLES}
             universe = build_day(day,*(frames[table] for table in TABLES))
             if universe.empty:
