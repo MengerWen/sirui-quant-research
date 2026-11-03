@@ -14,7 +14,7 @@ from algobench.formal_worker_memory import reclaim_worker_memory
 import run_sse_public340_factor_production as production
 
 
-def main():
+def parser():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest',type=Path,required=True)
     parser.add_argument('--expected-revision',required=True)
@@ -22,13 +22,24 @@ def main():
     parser.add_argument('--control',type=Path,required=True)
     parser.add_argument('--hot',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True)
-    args=parser.parse_args()
+    return parser
+
+
+def memory_plan(edges,profile='standard'):
+    models={'standard':(40,4*1024**3,1),'inplace_costs':(32,8*1024**3,16)}
+    if profile not in models:raise ValueError('未知F40匹配内存模型')
+    if type(edges) is not int or edges<1:raise MemoryError('F40匹配需要正整数边数上界')
+    per_edge,reserve,workers=models[profile]
+    return edges*per_edge+reserve,workers
+
+
+def recover(args,*,memory_profile='standard',operation_revision=None):
     production.revision(args.expected_revision)
     resources=production.observe_scope_resources()
     if resources['cpu_cores']!=16 or resources['memory_max_bytes']!=100*1024**3:
         raise ValueError('F40 独占恢复要求 16 核、100 GiB guard')
-    planned=40*args.maximum_positive_edges+4*1024**3
-    if args.maximum_positive_edges<1 or planned>=100*1024**3:
+    planned,component_workers=memory_plan(args.maximum_positive_edges,memory_profile)
+    if planned>=100*1024**3:
         raise MemoryError('F40 独占匹配超过已测内存准入范围')
     args.hot.mkdir(parents=True,exist_ok=True)
     args.control.mkdir(parents=True,exist_ok=True)
@@ -47,7 +58,8 @@ def main():
     params=StructuralCalibrationParameters(**manifest['parameters'])
     settings=F40Execution(stock=manifest['identity']['stock'],candidate_memory_bytes=1024**3,
         matching_lock=str(args.hot/'matching.lock'),cache_root=str(args.hot/'matches'),
-        business_revision=args.expected_revision,
+        business_revision=operation_revision or args.expected_revision,
+        matching_component_workers=component_workers,
         cache_entries=index_matching_cache([args.hot/'matches']) if (args.hot/'matches').is_dir() else {})
     identity=matching_identity(frames['episodes'],frames['orders'],params,manifest['raw_units_per_tick'],settings)
     if identity!=manifest['identity']:raise ValueError('F40 派生输入的完整匹配身份不符')
@@ -75,7 +87,13 @@ def main():
     production.save(args,Path('complete.json'),dict(schema_version='sse-stock-f40-recovery-v1',
         passed=True,factor_production_accepted=False,identity=identity,prepared_manifest_sha256=manifest_sha,
         revision=args.expected_revision,cache_root=settings.cache_root,members=members,matches=len(matches),
-        counts=counts,planned_peak_bytes=planned,measurement=production.delta(first)))
+        operation_revision=operation_revision or args.expected_revision,matching_memory_profile=memory_profile,
+        matching_component_workers=component_workers,counts=counts,
+        planned_peak_bytes=planned,measurement=production.delta(first)))
+
+
+def main():
+    return recover(parser().parse_args())
 
 
 if __name__=='__main__':main()
