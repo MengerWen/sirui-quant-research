@@ -208,6 +208,7 @@ def measure(revision, *, evaluation_workers=0, queue_event=None):
                 measurements=results,resources=resources,model_rounds=rounds,
                 model_rounds_per_second=rounds/resources['wall_seconds'],cache=cache.summary(),
                 elapsed_seconds=time.monotonic()-started,model_artifacts_created=0,execution_cohort_window=8,
+                execution_evaluation_workers=evaluation_workers,
                 utc=datetime.now(timezone.utc).isoformat()))
         finally:
             monitor.stop.set();monitor.thread.join(10);cache.close()
