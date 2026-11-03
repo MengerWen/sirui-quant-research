@@ -97,6 +97,23 @@ def test_proposal_routes_all_registered_cases_without_approving_or_choosing_meth
     audit=pd.DataFrame([dict(date=str(d),horizon=h,valid=1000) for d in days for h in ('m10','morning','close')])
     summary=dict(measurements=measurements,input_hash='input',contract_hash='native')
     result=proposal.run(summary,audit)
+    measured=proposal.run(summary,audit,stop_fraction=.5,effective_cores=12.)
+    ceiling=proposal.run(summary,audit,stop_fraction=1.,effective_cores=12.)
+    ceiling_by_id={o['id']:o for o in ceiling['options']}
+    by_id={o['id']:o for o in measured['options']}
+    assert measured['effective_cores_input']==12 and measured['stop_fraction_input']==.5
+    for original in result['options']:
+        changed=by_id[original['id']]
+        assert changed['first_stage_cpu_seconds']<ceiling_by_id[original['id']]['first_stage_cpu_seconds']
+        assert changed['total_wall_hours']<ceiling_by_id[original['id']]['total_wall_hours']
+        assert changed['halving_rounds']==original['halving_rounds']
+        assert changed['reserve_hours']==original['reserve_hours']==1.
+        assert changed['first_stage_wall_hours']==pytest.approx(changed['first_stage_cpu_seconds']/12/3600)
+        slots=changed['max_regression_slots_per_horizon_in_twelve_hours']
+        per_slot=(changed['second_stage_wall_hours']+changed['m10_supplement_wall_hours'])/changed['second_stage_regression_slots_per_horizon']
+        base=changed['first_stage_wall_hours']+1
+        if base<=12:assert base+slots*per_slot<=12+1e-12
+        if slots<105:assert base+(slots+1)*per_slot>12
     options={r['id']:r for r in result['options']}
     m10_first_stage=result['counterfactuals']['m10_first_stage']
     assert not result['approved'] and not result['censored_cases']

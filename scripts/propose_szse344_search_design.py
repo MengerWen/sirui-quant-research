@@ -86,7 +86,9 @@ def halving_work(profiles,*,checkpoints=(5.,10.,20.),ceiling=False,slow_survivor
     return dict(cpu_seconds=total,stages=stages)
 
 
-def run(summary,audit):
+def run(summary,audit,*,stop_fraction=None,effective_cores=8.):
+    if not 0<effective_cores<=16 or stop_fraction is not None and not 0<stop_fraction<=1:
+        raise ContractError('停止比例与有效核必须在实测可用范围')
     contract=load_contract();trees={t['tree_id']:t for t in tree_catalog(contract)}
     methods={m['method_id']:m for m in contract.science.methods.method_candidates()}
     measurements={r['case']['id']:r for r in summary['measurements']}
@@ -100,6 +102,8 @@ def run(summary,audit):
         return sum(sum(counts[(str(d),horizon)] for d in training_dates_for_policy(
             f.train_dates,history_policy_from_method(method))) for f in (folds[i] for i in indices))
     profiles={name:progress_profile(r,trees[r['case']['tree_id']]) for name,r in measurements.items()}
+    if stop_fraction is not None:
+        profiles={name:dict(p,stop_progress=p['ceiling_progress']*stop_fraction) for name,p in profiles.items()}
     validation_rows=measurements['reg-full-close'].get('validation_rows_by_day',{})
     def validation_exposure(horizon,indices):
         return sum(validation_rows.get(str(d),counts[(str(d),horizon)]) for i in indices for d in folds[i].validation_dates)
@@ -168,7 +172,7 @@ def run(summary,audit):
         supplement_cpu=0 if m10_search else 2*m10_refit_mean*survivors*quota*statistics.mean(method_factors['m10'])
         supplement_stress_cpu=0 if m10_search else 2*m10_refit_slow*survivors*quota*max(method_factors['m10'])
         cold_reload_stress=0 if m10_search else supplemental_seconds*(2*quota*survivors*4)
-        reserve=3600.;point=first/8+second/8+supplement_cpu/8+reserve
+        reserve=3600.;point=(first+second+supplement_cpu)/effective_cores+reserve
         return dict(id=name,levers=['L2','L3','L4'] if m10_search else ['L1','L2','L3','L4'],
             first_stage_k=1,first_stage_tree_ids=[FAST],first_stage_horizons=list(hs),
             first_stage_methods=105,first_stage_folds=list(FIVE),second_stage_regression_slots_per_horizon=quota,
@@ -178,13 +182,18 @@ def run(summary,audit):
                 math.ceil(v/(math.ceil(1/trees[tid]['learning_rate'])*trees[tid]['learning_rate'])-1e-12)*
                 math.ceil(1/trees[tid]['learning_rate'])) for v in halving] for tid in selected},
             first_stage_cpu_seconds=first,second_stage_cpu_seconds=second,
-            first_stage_wall_hours=first/8/3600,second_stage_wall_hours=second/8/3600,
+            first_stage_wall_hours=first/effective_cores/3600,second_stage_wall_hours=second/effective_cores/3600,
             m10_policy='first_stage_search' if m10_search else 'refit_selected_method_tree_on_m10_with_original_m10_stopping',
-            m10_refit_cpu_seconds=supplement_cpu,m10_supplement_wall_hours=supplement_cpu/8/3600,
+            m10_refit_cpu_seconds=supplement_cpu,m10_supplement_wall_hours=supplement_cpu/effective_cores/3600,
             reserve_hours=1.,total_wall_hours=point/3600,
             stress_hours=(first/4+second_stress/4+supplement_stress_cpu/4+cold_reload_stress+reserve)/3600,
             under_twelve_hours=point<=43200,approved=False)
     options=[option('A',1,halving=(3.,6.,12.,20.)),option('B',1),option('C',2)]
+    for item in options:
+        slots=item['second_stage_regression_slots_per_horizon']
+        per_slot=(item['second_stage_wall_hours']+item['m10_supplement_wall_hours'])/slots
+        item['max_regression_slots_per_horizon_in_twelve_hours']=max(0,min(105,
+            math.floor((12-item['reserve_hours']-item['first_stage_wall_hours'])/per_slot)))
     counterfactuals=dict(m10_first_stage=option('m10_first_stage',2,m10_search=True))
     # 成对覆盖之外的42树只做成本插值，不声称已经测量。
     axes={'num_leaves':1.,'max_bin':1.,'min_data_in_leaf':.2,'feature_fraction':1.,'bagging_fraction':1.}
@@ -210,6 +219,7 @@ def run(summary,audit):
     error=[abs(r['relative_error']) for r in loo]
     return dict(schema='szse344-b5-cost-proposal-v1',approved=False,input_hash=summary['input_hash'],
         contract_hash=summary['contract_hash'],options=options,counterfactuals=counterfactuals,
+        effective_cores_input=effective_cores,stop_fraction_input=stop_fraction,
         first_stage_regression_cpu=stage1,first_stage_ranking_cpu=ranks,
         second_stage_r1_twelve=stage2,second_stage_r1_full54=full_stage2,
         full_fold_cost_correction=full_factor,horizon_cost_factors=horizon_factor,
@@ -219,10 +229,11 @@ def run(summary,audit):
         leave_one_tree_out=loo,absolute_relative_error_median=statistics.median(error),absolute_relative_error_max=max(error),
         censored_cases=[n for n,p in profiles.items() if p['censored']],profiles=profiles,
         assumptions=[
-            '点估计按全流程平均8个有效核；B6的16核打包、阶段切换与尾部排空尚未完整验收',
+            f'点估计按输入的全流程平均{effective_cores:.6f}个有效核；B6完整阶段切换与尾部排空尚未验收',
             'CPU按实测公共准备、模型初始化、原生推进、检查点评价与调度分解；旧样本缺少分项时用墙钟代理，并在profiles中标明',
             '公共读入按单元保留，训练初始化与原生推进按纳入训练行数缩放，评价按验证股票日缩放，序列化按折数缩放；各轮成本随累计学习率进度线性外推',
-            '删失样本按原轮数上限；已完成3折的M10停止不能证明完整15折停止',
+            ('删失样本按原轮数上限；已完成3折的M10停止不能证明完整15折停止' if stop_fraction is None else
+             f'轮数输入为B5b实测停止比例{stop_fraction:.8f}；迁移至第二段不同树、15折及10分钟属于未覆盖假设，须另看原轮数上限情景'),
             'R3在R2和R4间插值；未测日期权重和半衰期复用同族成本；排序行数近似用有效标签数',
             '第二段点估计假设入选方法成本等于105种回归平均，树幸存者成本均匀；压力情景使用最重方法和最慢树、轮数上限及4个有效核',
             '减半位置按累计学习率进度登记，并逐树向上对齐原M10检查点；halving_rounds给出固定实际轮次',
