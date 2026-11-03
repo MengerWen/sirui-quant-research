@@ -1,0 +1,13 @@
+{
+  "phase": "apply",
+  "completed": 3598,
+  "selected": 3598,
+  "source_bytes": 15317003227,
+  "wall_seconds": 608.3914813362062,
+  "cpu_seconds": 172.097299195,
+  "workers": 4,
+  "average_effective_cores": 0.2828726313146657,
+  "exit_code": 0,
+  "guard_manifest": "/home/wangly/.local/state/sirui/storage-cleanup-20261103-01a19d05/algobench/reports/guard/storage-logs-apply-r02-01a19d05_20261103T003429Z_260711038c594495aedf6d09f20ce10b.json",
+  "source": "completed SSH exec session 16712 stdout; no new remote read after measurement hold"
+}
