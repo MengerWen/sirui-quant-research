@@ -141,3 +141,29 @@ def test_entry_binds_saved_probe_and_enforces_requested_checkpoint_reuse(tmp_pat
     assert saved[0]['probe']['sha256'] == 'probe-sha'
     assert saved[0]['operation_revision'] == 'helper'
     assert saved[0]['factor_production_accepted'] is False
+
+
+@pytest.mark.parametrize('compressed', [False, True])
+def test_signed_stock_reference_reads_its_plain_or_compressed_diagnostic(compressed):
+    calls = []
+    def read(store, relative, *, optional):
+        calls.append((relative.as_posix(), optional))
+        if relative.suffix == '.json' and compressed:
+            return None
+        return dict(stocks=['signed-row'])
+    value = exclusive.read_reference_json(read, object(), 'stock_diagnostics/2026-07-28.json')
+    assert value == dict(stocks=['signed-row'])
+    assert calls == [('stock_diagnostics/2026-07-28.json', True)] + (
+        [('stock_diagnostics/2026-07-28.json.gz', False)] if compressed else [])
+
+
+def test_reference_reader_propagates_integrity_errors_and_preserves_other_receipt_paths():
+    def rejected(store, relative, *, optional):
+        assert relative.as_posix() == 'stock_diagnostics/2026-07-28.json'
+        raise ValueError('object integrity differs')
+    with pytest.raises(ValueError, match='integrity'):
+        exclusive.read_reference_json(rejected, object(), 'stock_diagnostics/2026-07-28.json')
+    calls=[]
+    exclusive.read_reference_json(lambda store, path, **options:calls.append((path.as_posix(), options)),
+        object(), 'receipts/2026-07-28.json', optional=True)
+    assert calls == [('receipts/2026-07-28.json', dict(optional=True))]

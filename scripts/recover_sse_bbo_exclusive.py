@@ -20,6 +20,25 @@ from algobench.formal_pair_reducers import PairReducerSink
 from algobench.formal_pair_stream import PreparedPairCandidateInputs
 from algobench.formal_pairing import _prepare_order_columns, _flatten_cancel_columns, _build_child_event_csr
 
+_ACCEPTED_REFERENCE = production.accepted_stock_reference
+
+
+def read_reference_json(read, store, relative, *, optional=False):
+    relative = Path(relative)
+    if relative.parts[0] == 'stock_diagnostics' and relative.suffix == '.json':
+        value = read(store, relative, optional=True)
+        if value is not None:
+            return value
+        return read(store, relative.with_suffix('.json.gz'), optional=optional)
+    return read(store, relative, optional=optional)
+
+
+def accepted_stock_reference(*args, **kwargs):
+    read = production.ReceiptStore.read_json
+    with patch.object(production.ReceiptStore, 'read_json',
+            lambda store, relative, **options:read_reference_json(read, store, relative, **options)):
+        return _ACCEPTED_REFERENCE(*args, **kwargs)
+
 
 def produce_complete_sides(*, lifecycle, prestate, context, sink, settings, **kwargs):
     from algobench.formal_engine import _produce_pair_candidate_source
@@ -100,6 +119,7 @@ def main():
     preflight = production.load_preflight(args)
     before = production.counter()
     with patch.object(parallel, 'produce_parallel_production_pairs', produce_complete_sides), \
+            patch.object(production, 'accepted_stock_reference', accepted_stock_reference), \
             production.require_bbo_reuse(args.require_bbo_reuse):
         probe = production.stock_probe(args, preflight)
     result = json.loads((args.control/'probes'/(args.attempt+'.json')).read_bytes())
