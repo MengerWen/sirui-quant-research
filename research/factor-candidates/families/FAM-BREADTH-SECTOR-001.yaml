@@ -33,49 +33,57 @@ data:
   - close
   - volume
   frequency: 1m
-  history_from: 2024-01-02，计划起点而非下载签收
+  history_from: 2024-01-02至2026-10-30（股票/指数/主力1m）；具体当月/下月合约另为2023-12-01至2026-10-30
   coverage: market
   point_in_time: true
-  status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+  status: verified
+  note: '依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+
     本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。
+
+    第11轮当前元数据核对：wangly四类封存manifest、传输清单和导入标记匹配签收SHA；分钟覆盖2024-01-02–2026-10-30，具体合约2023-12-01–2026-10-30；行业快照2023-07-31–2026-09-30。此项只核输入身份，不等于变体公式或D1通过。'
 - source: Doris/RQData历史申万一级行业映射
   fields:
   - industry_id
   - member_id
   - effective_date
   frequency: 事件/日频
-  history_from: 历史生效及公布口径待核
+  history_from: 2023-07-31至2026-09-30，39个月末历史申万一级快照；snapshot_date < D−1
   coverage: industry
   point_in_time: true
-  status: to_check
-  note: |-
-    依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+  status: verified
+  note: '依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。
+
     本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。
+
+    第11轮当前元数据核对：wangly四类封存manifest、传输清单和导入标记匹配签收SHA；分钟覆盖2024-01-02–2026-10-30，具体合约2023-12-01–2026-10-30；行业快照2023-07-31–2026-09-30。此项只核输入身份，不等于变体公式或D1通过。'
 computed_forms:
 - raw
 - ts_zscore_own_history
 - other
-computed_forms_note: |-
-  按族原文及审核登记第2批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+computed_forms_note: '按族原文及审核登记第2批形式；不机械展开窗口、分母与标准化的笛卡尔积。
+
   默认实现沿用P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。
+
   原报告已列形式：报告a：other为固定行业成员收益的双层中位数与横行业绝对偏差；market主量不做cs_rank或industry_relative。 （P1a 审核修改，用户 2026-11-02 确认）
+
+  第11轮第2批登记：只登记已有主量及明确候选，不按窗口/分母/标准化笛卡尔积展开；原始market的change_vs_prev_day没有逻辑逐日变化定义的未单独展开。'
 overlap:
   nearest_existing: f92_algo_trade_direction_price_change_alignment；FAM-REF-SSE-OLD-001、FAM-REF-SZSE-OLD-001
   nearest_family: FAM-MARKET-ABSORB-001、FAM-INDUSTRY-ALGOFLOW-001、FAM-VOL-STATE-001
   note: 报告a：MARKET-ABSORB是全市场收益中心，INDUSTRY-ALGOFLOW是行业算法订单方向，VOL-STATE是单股时序波动； 本族量行业收益中心彼此分离的程度，区别于共同收益中心、订单方向和单股时间波动。
   measured_max_abs_corr: null
 cost: C1
-download_estimate: |-
-  报告a：分钟线无新增计划外下载；历史行业成员版本若未完整落地，须补取并核验当时可见性。
+download_estimate: '报告a：分钟线无新增计划外下载；历史行业成员版本若未完整落地，须补取并核验当时可见性。
+
   本轮核对后的共享下载预算见reviews/2026-11-02-p1a-integration.md，未启动下载。
-  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：历史行业、停牌/证券状态参考：16–48字节/行约66–198MB；预算0.1–0.25GB仅为需补取时上限，不与已有下载重复计费
+
+  核对预算（2024-01-02起、750交易日情景，非实际日历计数）：历史行业、停牌/证券状态参考：16–48字节/行约66–198MB；预算0.1–0.25GB仅为需补取时上限，不与已有下载重复计费'
 sources:
 - type: hypothesis
-  note: |-
-    基于行业组合再平衡的控制项推测；未核到直接匹配A股09:35及本离散度定义的实证，不声称方向性收益效应。
-    核对范围：未抽查或访问受限；不得作为唯一入库依据
+  note: '基于行业组合再平衡的控制项推测；未核到直接匹配A股09:35及本离散度定义的实证，不声称方向性收益效应。
+
+    核对范围：未抽查或访问受限；不得作为唯一入库依据'
   checked: 'no'
 - type: report
   who: GPT深度研究
@@ -91,3 +99,24 @@ review:
   comments: pass；2.1、2.2：改conditioner，诊断目标为algo_signal_strength，未给方向则unknown。 （P1a 审核修改，用户 2026-11-02 确认）
   commit: b57842adc5540a1f6b0a72685fcced87ed123061
 status: reviewed
+variants:
+- variant_id: VAR-BREADTH-SECTOR-001-01
+  family_id: FAM-BREADTH-SECTOR-001
+  definition: 按事前冻结申万一级，各行业股票09:31 open至09:35 close收益取中位数，再计算行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp；每行业至少5只有效成员，固定共同有效行业集合。
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。
+  computed_form: raw
+  basis: 族logic.observation双层中位数与横行业绝对偏差；第11轮PLAN D2、已确认的P1a与第6–8轮口径。
+- variant_id: VAR-BREADTH-SECTOR-001-02
+  family_id: FAM-BREADTH-SECTOR-001
+  definition: 按事前冻结申万一级，各行业股票09:31 open至09:35 close收益取中位数，再计算行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp；每行业至少5只有效成员，固定共同有效行业集合。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。
+    只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。
+    现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。
+  inputs:
+  - 已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。
+  - T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。
+  computed_form: ts_zscore_own_history
+  basis: 族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。

@@ -1,0 +1,1976 @@
+{
+  "schema": "factor-candidates-round11-batch2-variants-v1",
+  "review_commit": "32bd1067532ecd83871d9c8a9803d4a9ac216c20",
+  "status": "registered_for_review",
+  "preregister_written": false,
+  "computed": false,
+  "counts": [
+    {
+      "family_id": "FAM-BREADTH-ONESIDED-001",
+      "variants": 3,
+      "market": 3,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-BREADTH-SECTOR-001",
+      "variants": 2,
+      "market": 2,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "variants": 5,
+      "market": 5,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "variants": 6,
+      "market": 6,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "variants": 5,
+      "market": 0,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "variants": 6,
+      "market": 0,
+      "categorical": 0
+    },
+    {
+      "family_id": "FAM-PREV-CLOSE-001",
+      "variants": 3,
+      "market": 0,
+      "categorical": 0
+    }
+  ],
+  "total": 30,
+  "market_total": 16,
+  "categorical_variants": [],
+  "variants": [
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-01",
+      "family_id": "FAM-BREADTH-ONESIDED-001",
+      "definition": "T日事前固定可交易股票集合，以09:35标签close相对09:31标签open的收益符号计算abs((上涨股票数−下跌股票数)/有效股票数)，无成交不记平盘。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation“以绝对值作为单边扩散度”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-02",
+      "family_id": "FAM-BREADTH-ONESIDED-001",
+      "definition": "T日事前固定可交易股票集合，以09:35标签close相对09:31标签open的收益符号计算abs((上涨股票数−下跌股票数)/有效股票数)，无成交不记平盘。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-BREADTH-ONESIDED-001-03",
+      "family_id": "FAM-BREADTH-ONESIDED-001",
+      "definition": "用与主量相同的绝对宽度公式，将开盘基准改为T−1有效前收；(涨−跌)/有效数后取绝对值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族computed_forms_note“相对昨收的宽度”；P1a审核3.7仅作变体；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-BREADTH-SECTOR-001-01",
+      "family_id": "FAM-BREADTH-SECTOR-001",
+      "definition": "按事前冻结申万一级，各行业股票09:31 open至09:35 close收益取中位数，再计算行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp；每行业至少5只有效成员，固定共同有效行业集合。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation双层中位数与横行业绝对偏差；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-BREADTH-SECTOR-001-02",
+      "family_id": "FAM-BREADTH-SECTOR-001",
+      "definition": "按事前冻结申万一级，各行业股票09:31 open至09:35 close收益取中位数，再计算行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp；每行业至少5只有效成员，固定共同有效行业集合。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-01",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "definition": "各行业内按T−1已知流通市值冻结小盘/大盘两端各30%，向下取整且各至少3只、行业至少10只；并列按代码升序；计算09:31 open至09:35 close两组等权收益之差，再跨共同有效行业等权平均，单位bp。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation“小盘减大盘”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-02",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "definition": "各行业内按T−1已知流通市值冻结小盘/大盘两端各30%，向下取整且各至少3只、行业至少10只；并列按代码升序；计算09:31 open至09:35 close两组等权收益之差，再跨共同有效行业等权平均，单位bp。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-03",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "definition": "各行业内按截至T−1过去20交易日可比累计收益冻结赢家/输家两端各30%，向下取整且各至少3只、行业至少10只；并列按代码升序；计算09:31 open至09:35 close两组等权收益之差，再跨共同有效行业等权平均，单位bp。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation“以过去20日可比累计收益替代市值排序”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-04",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "definition": "在同一事前股票集合和有效集合计算09:31 open至09:35 close的股票等权收益减T−1流通市值固定权重收益，单位bp；权重在开盘前冻结。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族computed_forms_note“等权收益减流通市值加权收益，有符号与绝对值各一”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-STYLE-ROTATION-001-05",
+      "family_id": "FAM-STYLE-ROTATION-001",
+      "definition": "取前述全市场等权收益减流通市值固定权重收益之差的绝对值，单位bp。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T−1及以前已完成的本列同口径历史；月末行业与权重按事前信息冻结。"
+      ],
+      "computed_form": "raw",
+      "basis": "族computed_forms_note明确绝对值候选；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-01",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "截至T−1，过去20交易日且至少15有效日的09:30–10:00一分钟收益，采用签收的IC主力与现货指数000905；仅配对同一日相邻分钟，计算corr(期货_t,现货_{t+1})−corr(现货_t,期货_{t+1})，当日不重新估计；一分钟收益构造待定P01。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation固定滞后相关差；第6轮审核3.1.5只登记IC/IM；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-02",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "截至T−1，过去20交易日且至少15有效日的09:30–10:00一分钟收益，采用签收的IC主力与现货指数000905；仅配对同一日相邻分钟，计算corr(期货_t,现货_{t+1})−corr(现货_t,期货_{t+1})，当日不重新估计；一分钟收益构造待定P01。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-03",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "以同一20日/至少15有效日IC/000905早盘窗口，固定VAR/回归计算期货→现货增量解释力减现货→期货增量解释力；当日不重新估计；收益口径P01、VAR/回归设定及增量解释力度量P02待审。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation“或用固定VAR/回归”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01",
+        "P02"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-04",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "截至T−1，过去20交易日且至少15有效日的09:30–10:00一分钟收益，采用签收的IM主力与现货指数000852；仅配对同一日相邻分钟，计算corr(期货_t,现货_{t+1})−corr(现货_t,期货_{t+1})，当日不重新估计；一分钟收益构造待定P01。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation固定滞后相关差；第6轮审核3.1.5只登记IC/IM；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-05",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "截至T−1，过去20交易日且至少15有效日的09:30–10:00一分钟收益，采用签收的IM主力与现货指数000852；仅配对同一日相邻分钟，计算corr(期货_t,现货_{t+1})−corr(现货_t,期货_{t+1})，当日不重新估计；一分钟收益构造待定P01。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-FUTLEAD-DOMINANCE-001-06",
+      "family_id": "FAM-FUTLEAD-DOMINANCE-001",
+      "definition": "以同一20日/至少15有效日IM/000852早盘窗口，固定VAR/回归计算期货→现货增量解释力减现货→期货增量解释力；当日不重新估计；收益口径P01、VAR/回归设定及增量解释力度量P02待审。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "截至T−1的IC/IM主力和现货指数分钟历史09:30–10:00；窗口中每根分钟线按结束标签；09:31含开盘集合竞价，当日不估计方向模型。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation“或用固定VAR/回归”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "market",
+      "data_requirements": [
+        "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+        "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。"
+      ],
+      "pending_parameters": [
+        "P01",
+        "P02"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-01",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价事件距截止不超过60秒，公司行动同时调整价和股数。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation主量；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-02",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价事件距截止不超过60秒，公司行动同时调整价和股数。主量减去同行业其他有效股票的中位数；剔除本股后至少5个其他成员，映射为快照日期早于D−1的最近月末申万一级。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。"
+      ],
+      "computed_form": "industry_relative",
+      "basis": "族computed_forms=industry_relative；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-03",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "definition": "用T−1的240根分钟线volume及total_turnover/volume近似成本分布，零量分钟不参与；按T日09:35标签close计算各成本价max(当前价/成本价−1,0)并按分钟单边股数加权、除以T−1计入分布总股数；当前价事件距截止不超过60秒，公司行动同时调整价和股数。以本列在各自决策日同口径的值，减去截至T−1前60个观测的均值并除样本标准差，至少40有效值；基准不含T日值。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-04",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "definition": "在同一T−1分钟成本分布，计算成本价低于T日有效当前价的成交股数，除以计入分布的总股数；有效当前价沿主量09:35/60秒合同。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。"
+      ],
+      "computed_form": "raw",
+      "basis": "族computed_forms_note“获利成交量占总量”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-TPLUSONE-GAINMASS-001-05",
+      "family_id": "FAM-TPLUSONE-GAINMASS-001",
+      "definition": "在同一T−1分钟成本分布，计算成本价低于T日有效当前价的单边股数，除以T日决策前已知、生效的流通股数；与成本分布同口径调整公司行动。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "已封存股票1m：T日仅09:31至09:35标签；T−1仅已完成的240根；对应股票池和全天停牌状态在决策前已知。",
+        "T日截至09:35已知且生效的公司行动/流通股本；历史本列最晚T−1同一决策截止。"
+      ],
+      "computed_form": "ratio_to_float_cap",
+      "basis": "族computed_forms_note“获利成交量占流通股本”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-01",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "取T−1标为15:00线total_turnover除以同日240根分钟线total_turnover之和；不使用日线总额；完整数据确认无收盘集合竞价成交时为0，缺分钟或分母非正时缺失。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation主量；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-02",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "取T−1标为15:00线total_turnover除以同日240根分钟线total_turnover之和；不使用日线总额；完整数据确认无收盘集合竞价成交时为0，缺分钟或分母非正时缺失。主量减去同行业其他有效股票的中位数；剔除本股后至少5个其他成员，映射为快照日期早于D−1的最近月末申万一级。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "industry_relative",
+      "basis": "族computed_forms=industry_relative；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-03",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "取T−1标为15:00线total_turnover除以同日240根分钟线total_turnover之和；不使用日线总额；完整数据确认无收盘集合竞价成交时为0，缺分钟或分母非正时缺失。以本列T−1值减截至T−2的前60个同口径观测均值并除样本标准差，至少40有效值；基准不含T−1本观测。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [],
+      "readiness": "signed_inputs_verified_registration_for_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-04",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "T−1标为15:00线成交额除以截至T−2过去20个有效日同口径全天分钟成交额均值，至少15有效日；停牌日剔除、不记0。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。 原文特指20个有效日与统一20交易日/15有效的停牌计数边界列为P04待定，不自行选择。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "ratio_to_adv",
+      "basis": "族computed_forms_note“收盘集合竞价额/ADV20”及排除T−1本观测；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [
+        "P04"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-05",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "取T−1标为15:00线total_turnover除以同日240根分钟线total_turnover之和；不使用日线总额；完整数据确认无收盘集合竞价成交时为0，缺分钟或分母非正时缺失。减去截至T−2过去20个有效日同一主比例的中位数，至少15有效日；不含T−1本观测。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。 原文特指20个有效日与统一20交易日/15有效的停牌计数边界列为P04待定，不自行选择。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "vs_prior_window",
+      "basis": "族computed_forms_note“主比例减过去20日主比例中位数”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [
+        "P04"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-CLOSE-CONCENTRATION-001-06",
+      "family_id": "FAM-CLOSE-CONCENTRATION-001",
+      "definition": "取T−1标为15:00线total_turnover除以同日240根分钟线total_turnover之和；不使用日线总额；完整数据确认无收盘集合竞价成交时为0，缺分钟或分母非正时缺失。结合T−1收盘价相对连续竞价最后成交价的偏移方向构造带方向参与度；具体方向映射/加权式待定P03，连续竞价末价依赖D1。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。 D1四例未通过，连续竞价末价口径待审核，不计算。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "other",
+      "basis": "族computed_forms_note“带收盘集合竞价价格偏移方向的参与度”；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [
+        "P03",
+        "D1"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-01",
+      "family_id": "FAM-PREV-CLOSE-001",
+      "definition": "T−1收盘价相对连续竞价最后成交价的有符号收益偏移(收盘价/末价−1)×10000bp；14:58线volume>0取close，否则取14:57 close；所取价格缺失或非正时缺失，不用无成交分钟指示价，不减今日开盘回吐；此末价口径D1四例未通过，待审核，不计算。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "raw",
+      "basis": "族logic.observation及第6轮审核2.5；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [
+        "D1"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-02",
+      "family_id": "FAM-PREV-CLOSE-001",
+      "definition": "T−1收盘价相对连续竞价最后成交价的有符号收益偏移(收盘价/末价−1)×10000bp；14:58线volume>0取close，否则取14:57 close；所取价格缺失或非正时缺失，不用无成交分钟指示价，不减今日开盘回吐；此末价口径D1四例未通过，待审核，不计算。主量减去同行业其他有效股票的中位数；剔除本股后至少5个其他成员，映射为快照日期早于D−1的最近月末申万一级。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "industry_relative",
+      "basis": "族computed_forms=industry_relative；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+        "既有1a参考：fc-batch1a-rq-20261102-r01，39个月末申万一级快照；snapshot_date < D−1，不用指数成分替代行业。"
+      ],
+      "pending_parameters": [
+        "D1"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    },
+    {
+      "variant_id": "VAR-PREV-CLOSE-001-03",
+      "family_id": "FAM-PREV-CLOSE-001",
+      "definition": "T−1收盘价相对连续竞价最后成交价的有符号收益偏移(收盘价/末价−1)×10000bp；14:58线volume>0取close，否则取14:57 close；所取价格缺失或非正时缺失，不用无成交分钟指示价，不减今日开盘回吐；此末价口径D1四例未通过，待审核，不计算。以本列T−1值减截至T−2的前60个同口径观测均值并除样本标准差，至少40有效值；基准不含T−1本观测。 只用09:35:00前发生且当时已知、生效的信息；当日分钟线最晚标为09:35，09:36及以后不用；同族股票、指数和期货采用共同终点。股票09:31线含9:25开盘集合竞价成交，不重复加入。缺输入或分母非正时缺失。历史汇总无特殊约定时20交易日/至少15有效日；自身历史标准化60个同口径观测/至少40有效值、样本标准差，零标准差时缺失。正规模量在行业相对或自身历史标准化前取自然对数，有符号量、比例与收益差不按规模量取对数。行业采用快照日期早于D−1的最近月末申万一级映射；行业相对剔除本股后至少5个其他成员；市场/行业聚合覆盖至少90%。market不做截面标准化，industry不做industry_relative；类别保持原生。 现货股票交易阶段按docs/trading-rules.md：开盘集合竞价9:15–9:25、连续竞价9:30–11:30及13:00–14:57、收盘集合竞价14:57–15:00且15:00一次撮合（沪2.4.2、3.3.1；深2.3.2、3.3.1）；9:25–9:30按时间写。",
+      "inputs": [
+        "T−1已完成的240根股票1分钟线及当时公司行动/交易状态；历史对照仅T−2及以前。"
+      ],
+      "computed_form": "ts_zscore_own_history",
+      "basis": "族computed_forms=ts_zscore_own_history；第11轮PLAN D2、已确认的P1a与第6–8轮口径。",
+      "scope": "stock",
+      "data_requirements": [
+        "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。"
+      ],
+      "pending_parameters": [
+        "D1"
+      ],
+      "readiness": "pending_parameter_or_D1_review",
+      "current_server_metadata": "signed_metadata_verified",
+      "input_binding_note": "四类现存副本身份、覆盖已核；日线/股本/公司行动按已有1a/1c签收，生产字段及时间对齐由后续计算PLAN绑定；本轮无变体计算。"
+    }
+  ],
+  "pending_parameters": [
+    {
+      "id": "P01",
+      "family": "FAM-FUTLEAD-DOMINANCE-001",
+      "parameter": "一分钟收益的价点/简单收益或对数收益构造",
+      "original": "族只写一分钟收益，未给公式",
+      "value": null
+    },
+    {
+      "id": "P02",
+      "family": "FAM-FUTLEAD-DOMINANCE-001",
+      "parameter": "VAR/回归阶数、估计方案和增量解释力度量",
+      "original": "族只写固定VAR/回归和增量解释力，未给数值或公式",
+      "value": null
+    },
+    {
+      "id": "P03",
+      "family": "FAM-CLOSE-CONCENTRATION-001",
+      "parameter": "偏移方向参与度的具体映射/加权公式",
+      "original": "族只写带收盘集合竞价价格偏移方向的参与度",
+      "value": null
+    },
+    {
+      "id": "D1",
+      "family": "FAM-PREV-CLOSE-001及CLOSE-CONCENTRATION方向变体",
+      "parameter": "14:58末价数据切分口径的五样本验证",
+      "original": "第6轮审核2.2、2.5；本轮D1",
+      "value": "to_check: 1/5 complete match; four volume interval differences; no further query"
+    },
+    {
+      "id": "P04",
+      "family": "FAM-CLOSE-CONCENTRATION-001",
+      "parameter": "ADV20及历史比例中位数的20有效日与统一20交易日/15有效的停牌计数边界",
+      "original": "族computed_forms_note特指过去20个有效日；统一规则20交易日且至少15有效",
+      "value": null
+    }
+  ],
+  "data_sources": {
+    "stock": "米筐全期股票1m；wangly imported/wenjie/rqdata-1m/rq1m-full-20261031-r01，2024-01-02–2026-10-30，含签收复用源；首日T−1及历史热身不足时缺失，不新下载。",
+    "industry": "1a签收39个月末申万一级快照：2023-07-31–2026-09-30；snapshot_date < D−1；wangly当前manifest/传输标记完整SHA一致；不用指数成分替代行业。",
+    "daily": "既有1a/1c日线、股本、公司行动签收；只用决策时已知生效版本；全期字段与签收身份供后续计算PLAN绑定。",
+    "index": "米筐6指数1m，2024-01-02–2026-10-30；与股票/期指终点一致。",
+    "future": "米筐全期IC、IM主力1m（主分钟根）；当月/下月具体合约1m另在rq-futures-contracts-20261102-r01，2023-12-01–2026-10-30；本族按原文主力，不擅自换成当月。",
+    "components": "指数月末成分：2023-12–2026-10，35月末×2指数，70快照；不等同申万行业映射。"
+  },
+  "appendix": [
+    {
+      "family_id": "FAM-BASIS-IM-001",
+      "inputs": [
+        {
+          "source": "rqdata get_price 1m（期货、指数）",
+          "frequency": "1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "行情可用期指/现货指数分钟线，另需具体合约到期属性和既定换月规则；不能只靠价格分钟线。",
+      "file_sha256": "530c6a62edee382c080f45bbd8bb30e8636b073e659d3f5a0ad41659a0e800cf",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-BASIS-LEAD-002",
+      "inputs": [
+        {
+          "source": "RQData 指数与股指期货 1m",
+          "frequency": "1m",
+          "status": "to_check"
+        },
+        {
+          "source": "RQData 期货合约属性",
+          "frequency": "合约参考",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "行情可用现货指数/期指分钟线，另需合约属性及事前选择；P1a补充和历史领先模型设定待各自审核。",
+      "file_sha256": "745a16a48ca38f29446a2dac2bb862f3fa661b6d96c9b7c3afafc8dec79ecc6d",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-CROWD-SYNC-001",
+      "inputs": [
+        {
+          "source": "公司股票 L2 与现有算法因子结果",
+          "frequency": "每日09:35截断",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；需要逐单/逐事件算法流和时间同步，分钟线不足以恢复算法身份。",
+      "file_sha256": "2e341f858e872c4096ffc880afa3bea4e5d1f17bd3a5d2285b788c6f562efbca",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-CROWD-WITHDRAWAL-001",
+      "inputs": [
+        {
+          "source": "现有两市算法因子历史表",
+          "frequency": "每日09:35截断",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票 L2 cancel/order/snapshot",
+          "frequency": "tick",
+          "status": "per_inventory_1027"
+        }
+      ],
+      "minute_only": "不能；需要现有算法因子及L2委托/撤单/快照。",
+      "file_sha256": "49f1d08477e833af8100fa354f9c85d6015aab774c8499c1dbfc5b2bb7482df2",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-ETF-LEAD-001",
+      "inputs": [
+        {
+          "source": "RQData index_weights及ETF到跟踪指数当前映射；Doris日线/快照",
+          "frequency": "逐笔/快照、日线及月末指数权重参考",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；还需ETF自身行情、跟踪指数关系、月末成分权重及可能的逐笔/快照；封存股票/指数分钟线不等于ETF源就绪。",
+      "file_sha256": "e3f0bc0a9cb6489c3a9192355833c429d6f0d917804e33fc28beed68ce516685",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-EVENT-AGE-001",
+      "inputs": [
+        {
+          "source": "RQData get_announcement 与PIT财务",
+          "frequency": "公告事件，年龄按交易日",
+          "status": "verified"
+        },
+        {
+          "source": "公告首次公开/首次到达核验层（目前缺少已验收历史）",
+          "frequency": "分钟级事件（不可得）",
+          "status": "unavailable"
+        },
+        {
+          "source": "公司交易日历与停复牌参考",
+          "frequency": "参考及事件",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "RQData PIT 财务",
+          "frequency": "财务披露事件",
+          "status": "to_check"
+        },
+        {
+          "source": "RQData get_announcement 元信息",
+          "frequency": "公告事件，年龄按交易日",
+          "status": "verified"
+        },
+        {
+          "source": "公司交易日历与停复牌参考数据",
+          "frequency": "交易日历与状态参考",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "RQData get_announcement 的分钟级首次公开时间字段",
+          "frequency": "分钟级事件（不可得）",
+          "status": "unavailable"
+        }
+      ],
+      "minute_only": "不能；核心是公告首次公开/到达时间，分钟价格不能代替事件时间；现有首次公开时间证据仍缺。",
+      "file_sha256": "cb480f07f11081daccb2bfcbd828c8d08f7f64c37028d423423a3837b5e39201",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-EVENT-CONGESTION-001",
+      "inputs": [
+        {
+          "source": "RQData get_announcement / PIT财务",
+          "frequency": "公告事件，年龄按交易日",
+          "status": "verified"
+        },
+        {
+          "source": "首次公开/首次到达和完整性核验层（目前待补）",
+          "frequency": "分钟级事件（不可得）",
+          "status": "unavailable"
+        },
+        {
+          "source": "RQData get_announcement 的分钟级首次公开时间字段",
+          "frequency": "分钟级事件（不可得）",
+          "status": "unavailable"
+        }
+      ],
+      "minute_only": "不能；需要完整公告事件集和首次公开/到达时间，价格分钟线无法补足。",
+      "file_sha256": "b78e0c18ea8e7197550e96a10200ebd1f14cab3da212df76da01453f7fdf90ce",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-EXEC-CROSSDAY-001",
+      "inputs": [
+        {
+          "source": "现有两市算法因子历史结果；用户明确已有前几日开盘五分钟的值",
+          "frequency": "每日09:35截断",
+          "status": "to_check"
+        },
+        {
+          "source": "公司历史 L2 与现有算法结果",
+          "frequency": "每日09:35截断",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票日线",
+          "frequency": "1d",
+          "status": "per_inventory_1027"
+        }
+      ],
+      "minute_only": "不能；需要跨日既有算法因子/订单信息及日线，分钟价格仅可作价格路径辅助。",
+      "file_sha256": "7f1c2966d546a5b447eb32427cbb7af4f1a3481a74a7e6353eb107775855e086",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-EXEC-LOAD-001",
+      "inputs": [
+        {
+          "source": "公司L2成交、委托及现有识别引擎的逐单归因工件；若只保留344/340列，须重新生成工件",
+          "frequency": "tick",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票日线和交易日历",
+          "frequency": "1d",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "公司股票 L2",
+          "frequency": "tick",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票日线",
+          "frequency": "1d",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "公司历史 L2 或 RQData 股票 1m",
+          "frequency": "1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；主量需要订单级算法归因工件，分钟线只能提供历史容量对照。",
+      "file_sha256": "56b45da0dc80079e97d28f976f0e1553bbcb72ad918f881990b61f9948fce1e3",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-EXEC-PACE-001",
+      "inputs": [
+        {
+          "source": "公司L2及现有引擎逐单归因；与FAM-EXEC-LOAD-001共享工件",
+          "frequency": "tick",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票 L2",
+          "frequency": "tick",
+          "status": "to_check"
+        },
+        {
+          "source": "历史股票 L2 或分钟线",
+          "frequency": "1m或逐笔",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；需要订单级算法归因/节奏，分钟线仅供历史常态基准。",
+      "file_sha256": "7995ce12f121d3da6fb3a05d365af41b7e8b68beeb5eeb8605dd1f8b724c4bc6",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-GAP-REJECTION-001",
+      "inputs": [
+        {
+          "source": "Doris日线及公司行动参考",
+          "frequency": "1d及参考",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "Doris l2.snapshot / book_3s",
+          "frequency": "官方快照或3s",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票日线与复权/分红",
+          "frequency": "1d及参考数据",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "公司集合竞价快照",
+          "frequency": "逐快照",
+          "status": "to_check"
+        },
+        {
+          "source": "公司股票 L2 或 RQData 股票 1m",
+          "frequency": "1m",
+          "status": "to_check"
+        },
+        {
+          "source": "RQData 指数 1m 与历史行业映射",
+          "frequency": "1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能完整只用分钟线；需公司行动、开盘集合竞价快照/盘口；部分价格路径可用股票/指数分钟线。",
+      "file_sha256": "049c1cf53623e85005302400f801910ab1c2524588e24c8640efbb9840351018",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-INDUSTRY-LEADLAG-001",
+      "inputs": [
+        {
+          "source": "Doris股票日线、历史行业及RQData股票/指数1分钟线",
+          "frequency": "1d及1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "行情可只用股票/指数分钟线，另需历史行业映射和日线参考；不必为价格领先量新取L2。",
+      "file_sha256": "9d035fc65833d7fcc7f6dd4db38d3003e4d0a9edf572400a22814739228cc66e",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-MARKET-ABSORB-001",
+      "inputs": [
+        {
+          "source": "RQData股票1分钟线及公司交易日历/证券状态",
+          "frequency": "1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "行情可只用全市场股票分钟线，另需交易日历及事前证券/交易状态。",
+      "file_sha256": "b9152a13214a4f334db014a784ff4a63cb08ad35896ede9ccd7205559ea7d5f2",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-RESPONSE-RETENTION-001",
+      "inputs": [
+        {
+          "source": "Doris L2成交、现有订单识别中间结果及官方报价",
+          "frequency": "event",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；需订单级识别中间结果、L2成交和报价。",
+      "file_sha256": "f57586cc39a5c464a8f79d835bcf2ce262f2060fe14c155ef7bd88f9b40b44c9",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-RESPONSE-SLOPE-001",
+      "inputs": [
+        {
+          "source": "Doris l2.trade及现有订单级算法识别中间结果",
+          "frequency": "event",
+          "status": "to_check"
+        },
+        {
+          "source": "Doris l2.snapshot/book_3s、股票日线及历史行业",
+          "frequency": "3s及1d",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "公司股票 L2",
+          "frequency": "tick",
+          "status": "to_check"
+        },
+        {
+          "source": "公司日线",
+          "frequency": "1d",
+          "status": "per_inventory_1027"
+        },
+        {
+          "source": "RQData 指数 1m 与行业映射",
+          "frequency": "1m",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；需L2成交/快照、订单级算法归因和行业参考；指数分钟线只是辅助。",
+      "file_sha256": "2fa5d364c0a53ca95756f2ed48989acf4f50bdcda0ac46790f938f76bd5b0bdc",
+      "modified": false
+    },
+    {
+      "family_id": "FAM-XDAY-RETENTION-002",
+      "inputs": [
+        {
+          "source": "公司股票日线与 RQData 股票分钟线",
+          "frequency": "1d",
+          "status": "to_check"
+        },
+        {
+          "source": "历史现有算法因子结果",
+          "frequency": "每日09:35截断",
+          "status": "to_check"
+        }
+      ],
+      "minute_only": "不能；需历史算法因子、日线和公司行动，分钟线只提供价格测量。",
+      "file_sha256": "f0fb81044cb53cca5dbc0d2c3d3f3205bb8b5d009296b22d4628c83f87b49cca",
+      "modified": false
+    }
+  ],
+  "registration_before": {
+    "FAM-BREADTH-ONESIDED-001": {
+      "sha256": "edbdc654ca1282225279a59a6056c403b8886e77a222f8b4a34e74eef395a1f8",
+      "data": [
+        {
+          "source": "公司/RQData全市场股票行情",
+          "fields": [
+            "open",
+            "09:35前价格",
+            "交易状态"
+          ],
+          "frequency": "1m",
+          "coverage": "market",
+          "point_in_time": true,
+          "history_from": "2024-01-02（米筐全期研究区间；未签收）",
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票1m为已定2024-01-02起全期范围，第2轮标签已核；开盘收益按首根09:31 open，停牌/无成交不记平盘。"
+        }
+      ],
+      "observation": "在T-1已确定的可交易A股集合中，以09:35前最后共同可用价格相对当日开盘价（标为09:31首根分钟线的open）的收益符号分类， 计算(上涨股票数-下跌股票数)/有效股票数，并以绝对值作为“单边扩散度”；无成交股票不记为平盘。 （P1a 审核修改，用户 2026-11-02 确认）"
+    },
+    "FAM-BREADTH-SECTOR-001": {
+      "sha256": "a04acbf71777a8e0ee94e4bd7e4d27d94db9edaf8741df740433999942b0efd6",
+      "data": [
+        {
+          "source": "RQData get_price 1m，已定全期计划",
+          "fields": [
+            "open",
+            "close",
+            "volume"
+          ],
+          "frequency": "1m",
+          "history_from": "2024-01-02，计划起点而非下载签收",
+          "coverage": "market",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。"
+        },
+        {
+          "source": "Doris/RQData历史申万一级行业映射",
+          "fields": [
+            "industry_id",
+            "member_id",
+            "effective_date"
+          ],
+          "frequency": "事件/日频",
+          "history_from": "历史生效及公布口径待核",
+          "coverage": "industry",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票1m在已定全期计划内；第2轮确认结束标签，最新终点按README。申万历史来源可复用，历史月末冻结与报告T−1生效版本差异待审。"
+        }
+      ],
+      "observation": "按快照日期早于D−1的最近月末申万一级成员，先计算每行业各股从09:31标签首根分钟线open 至最后共同可用分钟close的收益中位数；再计算各行业中位收益相对这些行业中位数之中位数的绝对偏差中位数，单位bp。 主量是行业之间的开盘收益离散度，不混入单股在行业内的离散度。 每行业至少5只有效成员，固定共同终点；同一天所有股票使用同一个市场值。 （P1a 审核修改，用户 2026-11-02 确认）"
+    },
+    "FAM-STYLE-ROTATION-001": {
+      "sha256": "ac4b4832e71662cead9a520ae6cad7d68911e04b45230e3afafa0a56203a395f",
+      "data": [
+        {
+          "source": "Doris股票日线、股本和公司行动表",
+          "fields": [
+            "close",
+            "circulating_shares",
+            "adjustment_factor",
+            "corporate_actions"
+          ],
+          "frequency": "1d",
+          "history_from": "日线最早2000年；股本/公司行动覆盖另核",
+          "coverage": "market",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。"
+        },
+        {
+          "source": "Doris/RQData历史申万一级行业映射",
+          "fields": [
+            "industry_id",
+            "member_id",
+            "effective_date"
+          ],
+          "frequency": "事件/日频",
+          "history_from": "历史生效及公布口径待核",
+          "coverage": "industry",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。"
+        },
+        {
+          "source": "RQData get_price 1m，已定全期计划",
+          "fields": [
+            "open",
+            "close",
+            "volume"
+          ],
+          "frequency": "1m",
+          "history_from": "2024-01-02，计划起点",
+          "coverage": "market",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。"
+        },
+        {
+          "source": "公司/RQData",
+          "fields": [
+            "分钟价格",
+            "流通股本",
+            "T-1收盘价"
+          ],
+          "frequency": "1m+daily",
+          "coverage": "market",
+          "point_in_time": true,
+          "history_from": "2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）",
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：股票日线、股本及1m有来源/计划，行业历史映射复用已定入口；事前排序、共同有效行业及权重冻结是计算合同，尚未实现或签收。"
+        }
+      ],
+      "observation": "使用快照日期早于D−1的最近月末申万一级行业，在各行业内按流通市值固定小盘与大盘各30%成员， 行业内至少10只有效股票，两端各取向下取整后的30%成员且各至少3只；排序并列以证券代码升序打破，名单和等权权重开盘前冻结。 计算两组从09:31标签首根分钟线open至最后共同可用分钟close的收益均值之差，再跨行业等权平均， 得到“小盘减大盘”开盘风格重估，单位bp；两组用共同有效行业集合并保存双侧覆盖率。 以截至T−1过去20日可比累计收益替代市值排序，构建“过去赢家减输家”，属于同一风格篮子机制的测量变体。 两者都不是标准Fama–French因子的原样复制。 （P1a 审核修改，用户 2026-11-02 确认）"
+    },
+    "FAM-FUTLEAD-DOMINANCE-001": {
+      "sha256": "b40750001a39f435c76d5e8511bf77479a7c88906305fac0c6c48f97a087fb4e",
+      "data": [
+        {
+          "source": "RQData get_price 1m",
+          "fields": [
+            "close"
+          ],
+          "frequency": "1m",
+          "coverage": "market",
+          "point_in_time": true,
+          "history_from": "2024-01-02（米筐全期研究区间；非主力合约另需补取，未签收）",
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：期指主力与对应指数1m都在全期计划；截至T−1历史模型参数窗口按已定默认规则，具体滞后对齐/换月不可用T日之后数据校准，未做拟合。"
+        }
+      ],
+      "observation": "截至T-1，用过去20个交易日（至少15个有效日）09:30–10:00的一分钟收益， 比较corr(futures_t, spot_{t+1})与corr(spot_t, futures_{t+1})， 或用固定VAR/回归计算“期货→现货”的增量解释力减“现货→期货”的增量解释力； 当日09:35不重新估计模型。 （P1a 审核修改，用户 2026-11-02 确认）"
+    },
+    "FAM-TPLUSONE-GAINMASS-001": {
+      "sha256": "9c6cc3951432a6dc451587bb5651c6b6fbe280fc3f831e41e2d402ac80bde9ad",
+      "data": [
+        {
+          "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+          "fields": [
+            "volume",
+            "total_turnover",
+            "close"
+          ],
+          "frequency": "1m",
+          "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+          "coverage": "第6轮核对样本：深沪各2股×2026-06-29、2026-06-30，共8股票日",
+          "point_in_time": true,
+          "status": "verified",
+          "note": "第6轮核对样本支持分钟线近似：09:31包含开盘集合竞价成交，分钟边界前少量成交可能移到下一根线；供应商快照切分是解释，未完成逐笔边界机制验证。用户已确认用于成本分布；不扩展为全历史签收。盘后固定价格交易数量按日线总量减240根之和，正差额经B2确认后按收盘价补入；不以日线总额作分钟成交额分母。依据docs/trading-rules.md：沪2.4.2、3.3.1、5.2.1–5.2.2，深2.3.2、3.3.1、5.2.1–5.2.2；申报当日有效为沪3.3.18、深3.3.21；盘后固定价格交易为沪3.7、深3.6（计入日总量额为沪3.7.10、深3.6.10）。2023版差异见docs/trading-rules.md第9节。\n第7轮B2（reviews/2026-11-02-round7-checks.md）：2026-07-02、07-03、07-06、07-07，主板/创业板/科创板各2只共24股票日，Doris日成交量均等于240根分钟线之和；成交额差0–0.93元。没有正数量差的样本，未确认日线是否含盘后固定价格交易；正差额不能自动认定为盘后成交（大宗交易也可能计入日总量，沪2023版3.6.12）。TPLUSONE的按收盘价补入规则仅在差额来源另经确认后适用，本轮不据零差样本扩展签收。CLOSE-CONCENTRATION的分母和CLOSEAUC-RESID累计量核对都继续用240根分钟线之和。2023版盘后固定价格交易仅科创板/创业板（沪6.2.1、深3.6.1），计入日总量额为沪6.2.10、深3.6.9；2026版适用品种及计量为沪3.7.1/3.7.10、深3.6.1/3.6.10。\n第8轮D：Doris逐笔成交表经研究网关只查688041/2026-07-03、600000/2026-07-07的15:00–15:35，分别596和128条，均在约15:00，15:05–15:30没有记录。复用第7轮同日240根分钟线与日线，数量差均0，仍未确认可补入的盘后成交量；暂不补入，不改计算。结论只限两股票日，不证明全表有无盘后固定价格交易。规则为沪2023版6.2.1/6.2.10、2026版3.7.1/3.7.10；深2023版3.6.1/3.6.9、2026版3.6.1/3.6.10。见reviews/2026-11-02-round8-checks.md。\n第8轮审核决定（用户2026-11-03确认）：盘后固定价格交易的成交在我们现有数据里不可见，这部分股份不计入成本分布及其成交股数分母；沿用240根分钟线，不补入盘后成交，不改计算。依据docs/trading-rules.md第5节及沪2023版6.2.1/6.2.10、2026版3.7.1/3.7.10，深2023版3.6.1/3.6.9、2026版3.6.1/3.6.10。"
+        },
+        {
+          "source": "公司复权因子、分红送转与交易日历",
+          "fields": [
+            "生效日",
+            "截至决策已知的价格及股数调整项",
+            "交易日"
+          ],
+          "frequency": "日度或事件",
+          "history_from": "参考表起点未认证",
+          "coverage": "沪深A股",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+        },
+        {
+          "source": "公司股本",
+          "fields": [
+            "流通股本"
+          ],
+          "frequency": "reference/daily",
+          "coverage": "stock",
+          "point_in_time": true,
+          "history_from": "2020-01-02（清单起点，不等于全历史已签收）",
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n报告b：无账户持仓、买入者身份和真实可售库存；该族明确定位为库存成本分布代理。\n本族核对：全日逐笔在清单内；第1轮深市、第3轮沪市开盘及本轮两市前日收盘入口证据可复用；全日去重、价格股数公司行动与当前新鲜价仍需验收。不能解释为实际账户剩余库存。"
+        }
+      ],
+      "observation": "以T−1全天240根1分钟线的volume及total_turnover/volume近似昨日成交成本分布；成交量为0的分钟不形成成本权重。只用T日09:35前已知且已生效的公司行动同时调整昨日价格与股数。以T日已完成、最晚标为09:35的分钟线取得当前价，保留原事件时刻早于09:35:00且距截止不超过60秒的新鲜度，无有效当前价时缺失。对各分钟成本价计算max(当前价/成本价−1,0)，按分钟单边成交股数加权，除以成本分布中计入的T−1总成交股数。盘后固定价格交易如经B2核清，以日线总量减240根分钟线之和为数量、按收盘价补入分布与同一分母；零差额不补，未核清或负差额不生产补入项。缺完整分钟、公司行动或正分母时缺失。不重复加入开盘集合竞价成交；这是公开成交分布的正浮盈代理，不是账户真实剩余持仓。"
+    },
+    "FAM-CLOSE-CONCENTRATION-001": {
+      "sha256": "ded5ff2ea3cad8e80fca0a3248e72a2f91cd8eb881a20516a781c093d4ba05d6",
+      "data": [
+        {
+          "source": "RQData get_price 1m：服务器既有rq1m-full-20261031-r01；深市可复用rq1m-szse-signal-20261029-r01",
+          "fields": [
+            "volume",
+            "total_turnover"
+          ],
+          "frequency": "1m",
+          "history_from": "2024-01-02起按米筐全期取数PLAN；现有已签收区间2024-01-02至2026-07-21，逐样本核对另记",
+          "coverage": "沪深A股；本轮签收范围仅2026-06-29/30 × 000001、000002、600000、600519的核对样本",
+          "point_in_time": true,
+          "status": "verified",
+          "note": "Round6 B2：核对样本15:00量8/8等于收盘集合竞价量；分钟额与逐笔额差最大0.76元，支持供应商分钟额占全天分钟额的主量，不宣称逐笔精确等价。14:58有5例成交、14:59均零，09:31归属仍未签收，不扩大为TPLUSONE成本分布或全历史验收。 （P1a 审核修改，用户 2026-11-02 确认）\n分母固定为240根分钟线成交额之和，不用日线总额；盘后固定价格交易不纳入该比例。依据docs/trading-rules.md：沪2.4.2、3.3.1、5.2.1–5.2.2，深2.3.2、3.3.1、5.2.1–5.2.2；申报当日有效为沪3.3.18、深3.3.21；盘后固定价格交易为沪3.7、深3.6（计入日总量额为沪3.7.10、深3.6.10）。2023版差异见docs/trading-rules.md第9节。\n第7轮B2（reviews/2026-11-02-round7-checks.md）：2026-07-02、07-03、07-06、07-07，主板/创业板/科创板各2只共24股票日，Doris日成交量均等于240根分钟线之和；成交额差0–0.93元。没有正数量差的样本，未确认日线是否含盘后固定价格交易；正差额不能自动认定为盘后成交（大宗交易也可能计入日总量，沪2023版3.6.12）。TPLUSONE的按收盘价补入规则仅在差额来源另经确认后适用，本轮不据零差样本扩展签收。CLOSE-CONCENTRATION的分母和CLOSEAUC-RESID累计量核对都继续用240根分钟线之和。2023版盘后固定价格交易仅科创板/创业板（沪6.2.1、深3.6.1），计入日总量额为沪6.2.10、深3.6.9；2026版适用品种及计量为沪3.7.1/3.7.10、深3.6.1/3.6.10。"
+        },
+        {
+          "source": "公司交易状态、交易日历与按日期维护的交易所规则",
+          "fields": [
+            "交易阶段",
+            "停牌状态",
+            "规则生效日期"
+          ],
+          "frequency": "日度或事件",
+          "history_from": "参考表起点未认证",
+          "coverage": "沪深A股",
+          "point_in_time": true,
+          "status": "to_check",
+          "note": "依据：数据清单、第2轮data-checks、第3轮feasibility、第4轮checks及本轮p1a-data-checks；逐项证据范围见整合JSON。输入契约的point_in_time不等于全历史已验收。\n本族核对：深市前日收盘成交复用第1轮872行，沪市本轮272行；L1日成交额在清单内。历史阶段、盘后固定价格与重复成交排除待核，不能因单样本将全历史标verified。"
+        }
+      ],
+      "observation": "主量为T−1标为15:00的1分钟线total_turnover，除以T−1全天240根1分钟线total_turnover之和。分母不使用可能含盘后固定价格交易的日线总成交额；该比例描述开盘集合竞价、连续竞价及收盘集合竞价成交额中收盘集合竞价所占部分。无收盘集合竞价成交且完整数据能确认时为0，分钟数据缺失或分母非正时缺失。"
+    },
+    "FAM-PREV-CLOSE-001": {
+      "sha256": "e16441d80686cdd74d2f391a0c5f770fcf613963058f5fd4de60ddb000ebf0dc",
+      "data": [
+        {
+          "source": "公司股票日线和RQData股票分钟线；必要时公司官方快照确定连续竞价末价",
+          "fields": [
+            "close",
+            "报价时间",
+            "分钟标签",
+            "交易阶段"
+          ],
+          "frequency": "1m",
+          "history_from": "RQ股票分钟2020年有样本；全历史覆盖未核",
+          "coverage": "stock",
+          "point_in_time": true,
+          "status": "to_check"
+        }
+      ],
+      "observation": "T−1收盘价相对连续竞价最后成交价的有符号收益偏移，单位bp。分钟线口径：14:58线有成交（volume>0）时取其close，否则取14:57线close；所取价格缺失或非正时缺失，不把无成交分钟的指示值当实际成交价。14:57–15:00为收盘集合竞价，只在15:00一次撮合，14:58线中的成交对应14:57前连续竞价成交的分钟边界现象（沪2.4.2、3.3.1；深2.3.2、3.3.1）；收盘价按沪4.1.3、深4.2.3。主量不减今日开盘回吐。"
+    }
+  },
+  "D1": {
+    "status": "to_check",
+    "passed_samples": 1,
+    "failed_samples": 4,
+    "all_preclosing_trade_counts_zero": true,
+    "checks_report": "2026-11-03-round11-checks.md"
+  },
+  "signed_metadata": [
+    {
+      "name": "minutes",
+      "status": "signed_metadata_verified",
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01",
+      "manifest_sha256": "213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed",
+      "transfer_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+      "import_marker": {
+        "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+        "manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "rq1m-full-20261031-r01",
+        "schema_version": 1,
+        "verified_at_utc": "2026-11-02T12:33:05.620835Z"
+      },
+      "fields": [
+        "schema",
+        "codes_sha256",
+        "dates_sha256",
+        "daily_universes_sha256",
+        "prior_coverage_sha256",
+        "prior_identity",
+        "cutoff_date",
+        "rqdatac_version",
+        "adjust_type",
+        "index_codes",
+        "future_symbols",
+        "run_id",
+        "revision",
+        "complete",
+        "files",
+        "generated_at",
+        "timestamp_note",
+        "retention_review"
+      ],
+      "scalar": {
+        "schema": "rqdata-minute-daily-universe-v1",
+        "codes_sha256": "230ea297361ce1caffce02792b76bf3831288606f577375386099b00e0db47ec",
+        "dates_sha256": "4725e2aa3dd61177b552f33cc026c6d036be71957535344bf941fa1e61854877",
+        "daily_universes_sha256": "655c75c51c2584d12e5f68346832bca1cad68f3151ca5f548bcbe4c243a25800",
+        "prior_coverage_sha256": "3a2efa487c6eb0848ad2acdb68be1e5d84bee6d54db7fb5c26eb94a6ab49d714",
+        "cutoff_date": "2026-10-30",
+        "rqdatac_version": "3.5.3.1",
+        "adjust_type": "none",
+        "run_id": "rq1m-full-20261031-r01",
+        "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+        "complete": true,
+        "generated_at": "2026-11-02T16:33:09.995902+08:00",
+        "timestamp_note": "供应商原始时间戳；使用方式由 K2 对照与首日证据确定",
+        "retention_review": "2026-12-31"
+      },
+      "calendar_summary": {
+        "count": 0,
+        "first": null,
+        "last": null
+      },
+      "file_groups": {
+        "batch_manifest.jsonl": {
+          "files": 1,
+          "bytes": 8398549,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "calendar.json": {
+          "files": 1,
+          "bytes": 12394,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "checks": {
+          "files": 4433,
+          "bytes": 15470252,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        },
+        "codes.json": {
+          "files": 1,
+          "bytes": 90579,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "contract_information.json": {
+          "files": 1,
+          "bytes": 44663,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "coverage": {
+          "files": 683,
+          "bytes": 15385158,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        },
+        "coverage_index.json": {
+          "files": 1,
+          "bytes": 110387,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "cutoff.json": {
+          "files": 1,
+          "bytes": 309,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "cutoff_probe.parquet": {
+          "files": 1,
+          "bytes": 28283,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "daily_universes.json": {
+          "files": 1,
+          "bytes": 66859404,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "dates.json": {
+          "files": 1,
+          "bytes": 10931,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "discovery.json": {
+          "files": 1,
+          "bytes": 13912,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "dominant_contracts.json": {
+          "files": 1,
+          "bytes": 76555,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "futures": {
+          "files": 683,
+          "bytes": 18057662,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        },
+        "identity.json": {
+          "files": 1,
+          "bytes": 970,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "indices": {
+          "files": 683,
+          "bytes": 46851174,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        },
+        "pilot.json": {
+          "files": 1,
+          "bytes": 9487,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "prior_coverage.json": {
+          "files": 1,
+          "bytes": 9704819,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "requests.jsonl": {
+          "files": 1,
+          "bytes": 56878163,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "reused_source.json": {
+          "files": 1,
+          "bytes": 46132,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "source_reuse.jsonl": {
+          "files": 1,
+          "bytes": 5775180,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "stocks": {
+          "files": 12403,
+          "bytes": 10093757865,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        },
+        "universes": {
+          "files": 683,
+          "bytes": 66912675,
+          "dates": {
+            "count": 683,
+            "first": "2024-01-02",
+            "last": "2026-10-30"
+          }
+        }
+      },
+      "manifest_values": {
+        "index_codes": [
+          "000016.XSHG",
+          "000300.XSHG",
+          "000905.XSHG",
+          "000852.XSHG",
+          "399006.XSHE",
+          "000688.XSHG"
+        ],
+        "future_symbols": [
+          "IF",
+          "IH",
+          "IC",
+          "IM"
+        ],
+        "prior_identity": {
+          "run_id": "rq1m-szse-signal-20261029-r01",
+          "manifest_sha256": "8db32c822a5b34dc7155fce94ed8ebda40eee6298bc83fe6b2d48debf8134d6f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/published/rqdata-1m/rq1m-szse-signal-20261029-r01"
+        }
+      }
+    },
+    {
+      "name": "components",
+      "status": "signed_metadata_verified",
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-index-components/rq-components-202312-202610-r01",
+      "manifest_sha256": "a1d39b5c89a7bb7194767f7aa3926e8dec2c349777b30fcafe66a532c228e41d",
+      "transfer_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+      "import_marker": {
+        "git_revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+        "manifest_sha256": "c939bf4d07b17cdb3b996dc4ef7f2ca521a7bc612a205cfae7b1b954be3f13a2",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "rq-components-202312-202610-r01",
+        "schema_version": 1,
+        "verified_at_utc": "2026-11-02T08:59:14.631973Z"
+      },
+      "fields": [
+        "schema",
+        "dates",
+        "indexes",
+        "markets",
+        "minute_run_id",
+        "minute_transfer_manifest_sha256",
+        "revision",
+        "complete",
+        "files",
+        "retention_review"
+      ],
+      "scalar": {
+        "schema": "rqdata-month-end-index-components-v1",
+        "minute_run_id": "rq1m-full-20261031-r01",
+        "minute_transfer_manifest_sha256": "1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f",
+        "revision": "32913a3c8cc27ce0909804b61769880986f14d64",
+        "complete": true,
+        "retention_review": "2026-12-31"
+      },
+      "calendar_summary": {
+        "count": 35,
+        "first": "2023-12-29",
+        "last": "2026-10-30"
+      },
+      "file_groups": {
+        "acceptance.json": {
+          "files": 1,
+          "bytes": 13146,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "batch_manifest.jsonl": {
+          "files": 1,
+          "bytes": 46900,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "calendar.json": {
+          "files": 1,
+          "bytes": 12772,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "identity.json": {
+          "files": 1,
+          "bytes": 1164,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "index_components": {
+          "files": 70,
+          "bytes": 701199,
+          "dates": {
+            "count": 35,
+            "first": "2023-12-29",
+            "last": "2026-10-30"
+          }
+        },
+        "requests.jsonl": {
+          "files": 1,
+          "bytes": 47448,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        }
+      },
+      "manifest_values": {
+        "indexes": {
+          "zz500": "000905.XSHG",
+          "zz1000": "000852.XSHG"
+        },
+        "markets": [
+          "XSHE",
+          "XSHG"
+        ]
+      }
+    },
+    {
+      "name": "contracts",
+      "status": "signed_metadata_verified",
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-futures-contracts/rq-futures-contracts-20261102-r01",
+      "manifest_sha256": "8b23e7892546ad62f3165021b028853dbb578188cfd461598abed91406a3ac7d",
+      "transfer_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+      "import_marker": {
+        "git_revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+        "manifest_sha256": "121199cdfd45bd31205e811183f4e9cd1a9330bea169f39c53f81e42594933ee",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "rq-futures-contracts-20261102-r01",
+        "schema_version": 1,
+        "verified_at_utc": "2026-11-02T12:39:12.294189Z"
+      },
+      "fields": [
+        "schema",
+        "run_id",
+        "start",
+        "end",
+        "dates",
+        "symbols",
+        "information_sha256",
+        "source",
+        "daily_fields",
+        "minute_fields",
+        "selection",
+        "units",
+        "revision",
+        "complete",
+        "checks",
+        "files",
+        "retention_review",
+        "field_coverage"
+      ],
+      "scalar": {
+        "schema": "rqdata-futures-contracts-v1",
+        "run_id": "rq-futures-contracts-20261102-r01",
+        "start": "2023-12-01",
+        "end": "2026-10-30",
+        "information_sha256": "844ea9fdc249e152121ebe7fa9ff5c859f235c87b31bdfb3d23b11cd0250c46e",
+        "selection": "nearest two inclusive live expiries before open",
+        "revision": "0a55f665e40471d9f65cbe22dccf349ebd5dcd28",
+        "complete": true,
+        "retention_review": "2026-12-31",
+        "field_coverage": "coverage.parquet"
+      },
+      "calendar_summary": {
+        "count": 704,
+        "first": "2023-12-01",
+        "last": "2026-10-30"
+      },
+      "file_groups": {
+        "batch_manifest.jsonl": {
+          "files": 1,
+          "bytes": 1226677,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "checks": {
+          "files": 705,
+          "bytes": 4436574,
+          "dates": {
+            "count": 704,
+            "first": "2023-12-01",
+            "last": "2026-10-30"
+          }
+        },
+        "contract_information.json": {
+          "files": 1,
+          "bytes": 52672,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "coverage.parquet": {
+          "files": 1,
+          "bytes": 173402,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "daily.parquet": {
+          "files": 1,
+          "bytes": 400042,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "discovery.json": {
+          "files": 1,
+          "bytes": 69608,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "identity.json": {
+          "files": 1,
+          "bytes": 15240,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        },
+        "minute": {
+          "files": 2070,
+          "bytes": 45676160,
+          "dates": {
+            "count": 704,
+            "first": "2023-12-01",
+            "last": "2026-10-30"
+          }
+        },
+        "requests.jsonl": {
+          "files": 1,
+          "bytes": 1027585,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        }
+      },
+      "manifest_values": {
+        "checks": {
+          "daily_contract_count_issues": [],
+          "minute_count_issues": [],
+          "expired_front": [],
+          "dominant_comparisons": [
+            {
+              "date": "2024-01-02",
+              "codes": [
+                "IC2401",
+                "IF2401",
+                "IH2401",
+                "IM2401"
+              ],
+              "rows": 960,
+              "equal": true,
+              "method": "same-source six-field reuse assembly; no independent provider re-download"
+            },
+            {
+              "date": "2025-06-30",
+              "codes": [
+                "IC2507",
+                "IF2507",
+                "IH2507",
+                "IM2507"
+              ],
+              "rows": 960,
+              "equal": true,
+              "method": "same-source six-field reuse assembly; no independent provider re-download"
+            },
+            {
+              "date": "2026-10-30",
+              "codes": [
+                "IC2611",
+                "IF2611",
+                "IH2611",
+                "IM2611"
+              ],
+              "rows": 960,
+              "equal": true,
+              "method": "same-source six-field reuse assembly; no independent provider re-download"
+            }
+          ],
+          "contract_count": 156,
+          "daily_contract_days": 11264,
+          "minute_contract_days": 5632,
+          "minute_rows": 1351680,
+          "open_interest_rows": 1351680,
+          "reused_contract_days": 2732
+        },
+        "symbols": [
+          "IF",
+          "IH",
+          "IC",
+          "IM"
+        ]
+      }
+    },
+    {
+      "name": "industry_reference",
+      "status": "signed_metadata_verified",
+      "root": "/home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-batch1a-rq-20261102-r01",
+      "manifest_sha256": "1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db",
+      "transfer_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+      "import_marker": {
+        "git_revision": "16f743a473ceb27f6ed114e6d5185de4e99520ff",
+        "manifest_sha256": "eb361c5b593d7d32b6855c194a6e83222098d5244edc12b436d06b4443cf58cb",
+        "producer": "wenjie",
+        "producer_host": "dataserver-1",
+        "run_id": "fc-batch1a-rq-20261102-r01",
+        "schema_version": 1,
+        "verified_at_utc": "2026-11-02T02:08:17.393663Z"
+      },
+      "fields": [
+        "schema",
+        "complete",
+        "account",
+        "revision",
+        "rqdatac_version",
+        "started_at",
+        "warmup_start",
+        "cutoff",
+        "cutoff_scope",
+        "cutoff_source",
+        "industry_rule",
+        "old_industry_source",
+        "files",
+        "storage",
+        "quota_before",
+        "execution_revisions",
+        "completed_at",
+        "quota_after",
+        "network",
+        "total_value_bytes",
+        "calendar_sha256",
+        "request_log_sha256"
+      ],
+      "scalar": {
+        "schema": "factor-candidates-rq-reference-v1",
+        "complete": true,
+        "account": "wenjie",
+        "revision": "7d2baa0dd9a200c36cd274898a72f9a6d8dd33eb",
+        "rqdatac_version": "3.5.3.1",
+        "started_at": "2026-11-02T09:53:12.467639+08:00",
+        "warmup_start": "2023-08-31",
+        "cutoff": "2026-10-30",
+        "cutoff_scope": "RQData reference coverage only; Doris not queried",
+        "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填",
+        "completed_at": "2026-11-02T10:06:13.243915+08:00",
+        "total_value_bytes": 1298478,
+        "calendar_sha256": "c95fb30b60fe739547bad8f2c763100ddb67d834b5dc30b36a136655502f6627",
+        "request_log_sha256": "84c4da2f2253d4cb86dc825a71b4d7f2f5cdffe04e58493b4cb1d8607d9687e9"
+      },
+      "calendar_summary": {
+        "count": 0,
+        "first": null,
+        "last": null
+      },
+      "file_groups": {
+        "industry": {
+          "files": 39,
+          "bytes": 1281862,
+          "dates": {
+            "count": 39,
+            "first": "2023-07-31",
+            "last": "2026-09-30"
+          }
+        },
+        "index_daily": {
+          "files": 1,
+          "bytes": 16616,
+          "dates": {
+            "count": 0,
+            "first": null,
+            "last": null
+          }
+        }
+      },
+      "manifest_values": {
+        "industry_rule": "D日使用D-1之前最近一个历史月末快照；无latest回填"
+      }
+    }
+  ],
+  "metadata_sha256": "9141912dbb5ea3bb18838db60c43d6bbd72b53abba032360643f1213ad2024aa",
+  "metadata_scope": "native manifest, transfer manifest and import marker only; no full payload rescan"
+}
