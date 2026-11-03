@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +16,32 @@ from diagnose_sse_stock_memory import MemoryStages,PreparedF40,prepare_f40_input
 from algobench import formal_sse_production
 from algobench.formal_f40_execution import F40Execution,f40_execution
 from algobench.formal_pair_shard_execution import PairShardExecution,pair_shard_execution
+from algobench import formal_f40_stages
+from algobench.formal_artifact_graph import Artifact
+
+
+def prepare_public_input(engine,public,*,day,code):
+    engine=engine.bind_stock_day_kernels(day,code);config=engine.config
+    artifacts=admission.build_shared_artifacts(public.events,factor_input=public,
+        prestate_top_n=config.prestate_top_n,trade_lookback_ms=config.trade_lookback_ms,
+        event_replay_mode=config.event_replay_mode,replay_options=config.replay_options,
+        pair_candidate_window_seconds=config.pair_candidate_window_seconds,
+        pair_candidate_window_events=config.pair_candidate_window_events,
+        quantity_gate_fraction=config.quantity_gate_fraction,limit_price_gate_ticks=config.limit_price_gate_ticks,
+        response_lookback_seconds=config.response_lookback_seconds,window_spec=config.window_spec,
+        required_artifacts=(Artifact.LIFECYCLE,),capture_exactness_evidence=False)
+    try:
+        specification=next(spec for spec in engine.specifications
+            if spec.base_logic=='iceberg_like_replenishment')
+        params=admission.ScoreParameters.from_mapping(specification.parameters,
+            registered_scale=specification.scale,registered_sequence=specification.sequence,
+            registered_matching=specification.matching,registered_calibration=specification.calibration,
+            registered_logic=specification.logic)
+        params=admission.parameters_for_input(params,specification.base_logic,public.options)
+        from algobench.formal_scorers import _score_f40_staged_paths
+        return _score_f40_staged_paths(replace(artifacts,structural_parameters=engine.structural_parameters),params)
+    finally:
+        if artifacts.pair_candidates is not None:artifacts.pair_candidates.close()
 
 
 def prepare(args,preflight):
@@ -28,7 +55,8 @@ def prepare(args,preflight):
     settings=F40Execution(stock=args.date[0]+'/'+args.code[0],
         candidate_memory_bytes=preflight['resources']['f40_candidate_memory_mib']*1024**2)
     with patch.object(formal_sse_production,'_score_stock',admission.describe_stock), \
-            patch.object(admission,'count_f40_candidates',capture), \
+            patch.object(admission,'describe_public_input',prepare_public_input), \
+            patch.object(formal_f40_stages,'match_f40_sources',capture), \
             patch.object(production,'score_stock',measured), \
             pair_shard_execution(PairShardExecution(enabled=False)),f40_execution(settings):
         try:production.stock_probe(args,preflight)

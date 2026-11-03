@@ -20,8 +20,9 @@ def test_preparation_uses_complete_candidate_inputs_and_original_publisher(monke
         calls.append('published');raise prepared.PreparedF40()
     def probe(actual,pre):
         assert prepared.formal_sse_production._score_stock is prepared.admission.describe_stock
+        assert prepared.admission.describe_public_input is prepared.prepare_public_input
         assert current_pair_shard_execution().enabled is False
-        prepared.admission.count_f40_candidates(episodes,orders,parameters,raw_units_per_tick=100)
+        prepared.formal_f40_stages.match_f40_sources(episodes,orders,parameters,raw_units_per_tick=100)
     monkeypatch.setattr(prepared,'prepare_f40_inputs',capture)
     monkeypatch.setattr(prepared.production,'stock_probe',probe)
     assert prepared.prepare(args,preflight)==dict(prepared=True,factor_production_accepted=False)
