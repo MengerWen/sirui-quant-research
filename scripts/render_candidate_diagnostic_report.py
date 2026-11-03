@@ -54,6 +54,9 @@ def render(evidence, output):
         '## 覆盖和信号方向']
     coverage = Counter(('market' if v['metadata']['scope']=='market' else v['metadata']['role']) for v in variants)
     table(lines,['角色','列数'],[(k,coverage[k]) for k in ('predictor','conditioner','control','market')])
+    table(lines,['变体','行数','已知值','缺失','未知','非缺失唯一值数'],
+          [(identity,*[c[k] for k in ('rows','known','missing','unknown','distinct_nonmissing_values')])
+           for identity,c in run['coverage'].items()])
     table(lines,['信号','10m 的 s','lunch 的 s','close 的 s'],
           [(signal,*[number(s,2) for s in summary['signal_signs'][j]]) for j,signal in enumerate(signals)])
     lines.extend(['', 's 为该信号在 Development 全段日均 Rank IC 的符号，强度为逐日 Rank IC × s。净信号分别为同分母下 f54 买减卖、f133 买减卖。', '',

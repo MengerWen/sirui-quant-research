@@ -175,6 +175,8 @@ def test_daily_pipeline_and_predictor_summary_share_row_order(tmp_path, monkeypa
     assert len(summary['variants']) == 4 and len(rows) == 4*6*3
     assert summary['variants'][0]['predictor']['10m']['distribution']['pairs'] == n*len(days)
     assert len(json.dumps(runner.json_safe(summary),allow_nan=False)) > 100
+    coverage=runner.candidate_coverage(records+[market_record],stock,pd.DataFrame(dict(date=days,m=[1.,np.nan])))
+    assert coverage['p']['rows'] == n*2 and coverage['m']['missing'] == 1
     runner.STATE.update(stock=pd.DataFrame(),stock_records=[])
     market_daily = runner.day_worker(days[0])
     assert market_daily['rows'] == n and market_daily['variants'] == {}

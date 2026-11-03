@@ -243,6 +243,24 @@ def signal_columns(collection):
     return result
 
 
+def candidate_coverage(records, stock, market_frame):
+    result = {}
+    for record in records:
+        identity = record['variant_id']
+        values = (market_frame if record['scope'] == 'market' else stock)[identity]
+        if record['categorical']:
+            missing = values.isna() | values.eq('缺失')
+            unknown = values.eq('未知').fillna(False)
+            unique = int(values.loc[~missing].nunique())
+        else:
+            missing = ~np.isfinite(values.to_numpy(float))
+            unknown = np.zeros(len(values), bool)
+            unique = int(values.loc[~missing].nunique())
+        result[identity] = dict(rows=len(values), known=int((~missing & ~unknown).sum()),
+                                missing=int(missing.sum()), unknown=int(unknown.sum()), distinct_nonmissing_values=unique)
+    return result
+
+
 def label_rows(root, dates):
     manifest_path = root / 'labels.json'
     if sha(manifest_path.read_bytes()) != LABEL_SHA:
@@ -453,6 +471,7 @@ def run(args):
     collection = load_collection(args.collection, hot_root=args.scratch/'collection-hot')
     dates = bounded_dates(collection.dates, args.start, args.end, args.authorization_end)
     stock, market_frame, evidence = load_candidates(records, sources, dates, args.market)
+    coverage = candidate_coverage(records, stock, market_frame)
     check_resources(started)
     stock_records = [r for r in records if r['scope'] == 'stock']
     predictors = [r for r in stock_records if r['role'] == 'predictor']
@@ -555,6 +574,7 @@ def run(args):
         code_sha=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(), argv=sys.argv,
         interpreter=sys.executable, versions=dict(numpy=np.__version__, pandas=pd.__version__, arrow=pa.__version__),
         dates=dates, variant_count=len(records), stock_days=sum(r['rows'] for r in daily),
+        coverage=coverage,
         signal_columns=STATE['signal_columns'],
         collection_sha256=COLLECTION_SHA, labels_sha256=LABEL_SHA, label_contract=CONTRACT,
         inputs=evidence, label_files=[dict(date=d, sha256=labels[d]['sha256']) for d in dates],
