@@ -51,12 +51,26 @@ def test_candidate_contract_change_stops_before_new_admission():
         readmission.readmit_stock(item,phase,old,describe=changed)
 
 
-def test_exact_ordered_reference_is_reused_without_changing_its_row_order():
+def test_verified_input_seals_canonical_sequence_order_without_recomputing_candidates():
     item,phase,old=fixture()
     row=readmission.readmit_stock(item,phase,old,describe=lambda *a:pytest.fail('精确匹配输入不应重描述'))
-    assert row['input_sha256']==old['input_sha256']
+    assert row['input_sha256']==readmission.production.stock_input_identity(item,phase)
+    assert row['input_sha256']!=old['input_sha256']
+    assert row['input_order_normalization']['verified_input_sha256']==old['input_sha256']
     assert row['input_revalidation_refreshed'] is False
-    assert item.order.seq.tolist()==[2,1]
+    assert row['input_revalidation_normalized'] is True
+    assert item.order.seq.tolist()==[1,2]
+
+
+def test_readmission_and_production_accept_different_arrival_orders_of_identical_rows():
+    item,phase,old=fixture()
+    row=readmission.readmit_stock(item,phase,old,describe=lambda *a:pytest.fail('复用完整候选'))
+    for name in readmission.production.FIELDS:
+        frame=getattr(item,name)
+        frame.iloc[:]=frame.iloc[::-1].to_numpy()
+    readmission.validate_stock(item,phase,row)
+    assert readmission.production.stock_input_identity(item,phase)==row['input_sha256']
+    assert item.order.seq.tolist()==[1,2]
 
 
 def test_refreshed_descriptor_is_sealed_before_native_content_validation():

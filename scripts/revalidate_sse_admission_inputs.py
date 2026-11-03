@@ -45,10 +45,19 @@ def readmit_stock(item,phase,old,*,describe=describe_stock,on_phase=None):
             current_input_sha256=row['input_sha256'],candidate_contract_verified=True,
             historical_raw_multiset_equivalence_verified=False)
         refreshed=True
+    verified_sha=row['input_sha256']
+    for name in production.FIELDS:
+        getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
+    canonical_sha=production.stock_input_identity(item,phase)
+    if canonical_sha!=verified_sha:
+        row['input_order_normalization']=dict(verified_input_sha256=verified_sha,
+            canonical_input_sha256=canonical_sha,raw_values_dtypes_nulls_and_multiplicity_preserved=True)
+        row['input_sha256']=canonical_sha
     row['current_raw_multiset_sha256']=production.content_hash(dict(date=item.date,code=item.code,
         phase=asdict(phase),frames={name:frame_input_identities(getattr(item,name))['multiset']
             for name in production.FIELDS}))
     row['input_revalidation_refreshed']=refreshed
+    row['input_revalidation_normalized']=canonical_sha!=verified_sha
     return row
 
 
