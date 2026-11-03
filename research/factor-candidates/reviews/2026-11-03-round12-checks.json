@@ -1,0 +1,107 @@
+{
+  "task": "round12-a",
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "review_commit": "dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15",
+  "B": {
+    "status": "passed",
+    "batch1c": "complete",
+    "ruleset03_recomputed": false,
+    "retained_run": "r01",
+    "official_rules": [
+      {
+        "name": "sse-main-2024",
+        "document": {
+          "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10785259/files/50bc3d26529d44679cc3e8c94118db0e.docx",
+          "title": "1.上海证券交易所股票上市规则（2024年4月修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\sse-main-2024.docx",
+          "bytes": 152329,
+          "sha256": "258f8d39ef06ff4c0881a071cb7b36458116f40329fd2d9e42776553868926d7"
+        },
+        "notification": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20240430_10785259.shtml",
+        "status": "saved"
+      },
+      {
+        "name": "sse-main-2025",
+        "document": {
+          "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/10816590/files/4c610ded661a4f0aa5d29ccf614a0d82.docx",
+          "title": "上海证券交易所股票上市规则（2025年4月修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\sse-main-2025.docx",
+          "bytes": 147104,
+          "sha256": "0cae84ac62ac72c1f935f0ba3c4b23a3f763d444f5706dfb59c37765576e0155"
+        },
+        "notification": "https://www.sse.com.cn/lawandrules/sselawsrules2025/repeal/rules/c/c_20250515_10816590.shtml",
+        "status": "saved"
+      },
+      {
+        "name": "sse-main-2026",
+        "document": {
+          "url": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/mainipo/c/10816589/files/3bd33cd0e271469e9fc311c81f1b02d8.docx",
+          "title": "上海证券交易所股票上市规则（2026年4月修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\sse-main-2026.docx",
+          "bytes": 175143,
+          "sha256": "988941c6c98214908aa9438e3ea359881022d192fc3b48aa49fff95523dce627"
+        },
+        "notification": "https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/mainipo/c/c_20260424_10816589.shtml",
+        "status": "saved"
+      },
+      {
+        "name": "szse-main-2023",
+        "document": {
+          "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020230804625303228188.pdf",
+          "title": "深圳证券交易所股票上市规则（2023年8月修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\szse-main-2023.pdf",
+          "bytes": 724269,
+          "sha256": "b858a84f8897bb25087062c0f464ee2bf7e47da4d3cfa54b4f0d13cec8274d1d"
+        },
+        "notification": "https://www.szse.cn/lawrules/rule/repeal/rules/t20230804_602477.html",
+        "status": "saved"
+      },
+      {
+        "name": "szse-main-2024",
+        "document": {
+          "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020240430677262007864.pdf",
+          "title": "深圳证券交易所股票上市规则（2024年修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\szse-main-2024.pdf",
+          "bytes": 746755,
+          "sha256": "df0ea12983df0d577fd1f0154d3bf1a1aea2378b0631d6ef2d4c04b0a96bfeea"
+        },
+        "notification": "https://www.szse.cn/lawrules/rule/repeal/rules/t20240430_607069.html",
+        "status": "saved"
+      },
+      {
+        "name": "szse-main-2025",
+        "document": {
+          "url": "https://docs.static.szse.cn/www/lawrules/rule/repeal/rules/W020250425730780478873.pdf",
+          "title": "深圳证券交易所股票上市规则（2025年修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\szse-main-2025.pdf",
+          "bytes": 721310,
+          "sha256": "3914b18a7fc4b27979571c7ff3fee3a8aa859596c8d3cab76551d5b4113faac7"
+        },
+        "notification": "https://www.szse.cn/lawrules/rule/repeal/rules/t20250425_613256.html",
+        "status": "saved"
+      },
+      {
+        "name": "szse-main-2026",
+        "document": {
+          "url": "https://docs.static.szse.cn/www/lawrules/rule/stock/W020260424747613955674.pdf",
+          "title": "深圳证券交易所股票上市规则（2026年修订）",
+          "path": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round11-20261103-01a19d0e\\szse-main-2026.pdf",
+          "bytes": 730466,
+          "sha256": "958a07598a1919fe7fed7695c9e778dd029d72a38cf48faeba54cfefdb7c581c"
+        },
+        "notification": "https://www.szse.cn/www/lawrules/rule/stock/t20260424_620193.html",
+        "status": "saved"
+      }
+    ],
+    "missing_original": "SSE listing rules 2023-08; applicable 2024-01-02 through 2024-04-29"
+  },
+  "local_artifacts": {
+    "root": "D:\\MG\\_TaskRuntime\\sirui\\factor-candidates-round12-a-20261103-01a1a09a",
+    "consumers": "round12 review and bounded tests",
+    "budget_bytes": 67108864,
+    "file_limit": 3000,
+    "review_date": "2026-11-04",
+    "unique_source": "official originals stay in verified round11 root; code and reports in Git"
+  }
+}

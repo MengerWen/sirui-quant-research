@@ -107,6 +107,7 @@ computed_forms_note: |-
   第6轮审核后的有效1c变体为02、03、04、06；其余保留ID与dropped_reason，不进入预注册或计算。
   规则依据：交易时段/申报为沪2.4.2、3.3.1、深2.3.2、3.3.1；涨跌幅、停复牌及有效申报价格范围的版本条款见docs/trading-rules.md第3、4、9节，历史按当时版本。
   第8轮RULESET-06：上市日龄01为1–5的股票日记“无涨跌幅限制”（沪3.3.13第1项、6.6第1项；深3.3.15第1项，2023/2026版相同）。其余按实际涨跌停价分类。r02已验收，r01和冻结预注册保留。
+  实施或撤销风险警示前的全天停牌日，`is_st` 可能已是新状态，涨跌停价仍按旧状态（2023 版主板 76 例均如此）；这一天不能交易，不进模型样本。有成交的变化日，当天的 `is_st` 与涨跌停价一致（2023 版主板 280 例，无冲突）。2026-07-06 以后主板风险警示股票的涨跌幅也是 10%，无法用涨跌停价核对。（第 11 轮审核，用户 2026-11-03 确认）
 overlap:
   nearest_existing: dm03_price_room；dm04_price_cap；dm05_lot_floor；f27_childseq_c；f109_taker_child_execution；f72_algo_aggressive
   nearest_family: FAM-VOL-LIMITROOM-001
@@ -188,6 +189,12 @@ review:
   verdict: pass
   commit: 6bbc82033fd0901a8e00ba7022b805ffa474e477
   comments: 第8轮B验收通过：RULESET-06共1,397个上市第1–5交易日由未知改为无涨跌幅限制；其余3,927,105个股票日逐值相同，无非未知例外。04按用户决定保留ID并dropped_reason；不进模型。
+- round: 11
+  reviewer: Claude
+  date: '2026-11-03'
+  verdict: pass
+  comments: 第2.4节收尾：停牌日状态时点备注和有成交变化日核对已记录；RULESET-03不重算，r01保留，1c批结束。
+  commit: dbd17402e1b2bf1fbdf2a5ba9e4dc4e2ecfb8c15
 status: computed
 variants:
 - variant_id: VAR-REGIME-RULESET-001-01
