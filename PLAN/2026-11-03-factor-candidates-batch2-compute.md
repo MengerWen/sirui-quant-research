@@ -14,6 +14,7 @@
 |factor_candidates_batch1a.history_z / industry_relative|直接复用 60/40、样本标准差、剔除本股精确中位数；本批补至少 5 个其他有效成员|已有 1a/1c 测试，行业映射严格 snapshot_date < D−1|
 |factor_candidates_round10_support.identity / scopes / require_admission|复用账户、代码、交易窗口和 scope 复核；E 使用本批完整包络作专用准入|旧 preflight 的 464 MiB 仅适合 C，不用于本批容量假设|
 |ObjectPublication.stage_verified / durable_json / native_readback|直接复用有界暂存、原子控制和持久完整回读|原始逐笔不落盘；分钟源仅保留唯一签收源，不另做全量副本|
+|prepare_szse344_model_inputs.capacity / measure_szse344_search_design.CAPACITY_SNAPSHOT|复用已发布完整清单的 own_snapshot 路径，快照 SHA 及当前账户、516 个退役对象缺失重新核对；本任务热根保存容量收据|保留模型线原 10 GiB 包络和其他待写、故障预留，再加本任务 2 GiB 加 64 MiB；不改模型线控制文件，不以较低账户摘要重置生产基数|
 
 CPU 重阶段按日独立，采用有界进程池；每个进程原生线程、Arrow 解码和压缩线程均为 1。父进程汇总与 worker 不同时占满 16 核；实际 guard CPU 秒、有效墙钟、平均有效核、峰值内存和吞吐入报告。先复用既有性能证据，预计剩余正式计算不超过 30 分钟时不另做速度门；实测首月超过此包络时按正式运行前验收补齐，不能凭短样本声称全期稳定。
 

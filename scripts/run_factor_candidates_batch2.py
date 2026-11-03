@@ -92,8 +92,17 @@ def preflight(args):
     previous_control = signed_sources.CONTROL
     try:
         # Keep the shared capacity calculation's receipt in this task's namespace.
-        signed_sources.CONTROL = args.root/'runs'/args.attempt/'capacity'
-        storage = signed_sources.capacity()
+        from measure_szse344_search_design import CAPACITY_SNAPSHOT, CAPACITY_SHA
+        origin = previous_control/CAPACITY_SNAPSHOT
+        signed_sources.CONTROL = args.hot/'capacity'
+        signed_sources.CONTROL.mkdir(parents=True, exist_ok=True)
+        snapshot = signed_sources.CONTROL/CAPACITY_SNAPSHOT
+        from algobench.artifact_io import ObjectPublication
+        ObjectPublication.for_path(origin).stage_verified(origin, snapshot,
+            expected_sha256=CAPACITY_SHA, maximum_bytes=1 << 20)
+        storage = signed_sources.capacity(own_snapshot=(snapshot, CAPACITY_SHA))
+        storage['source_snapshot'] = dict(path=str(origin), sha256=CAPACITY_SHA,
+            basis='published model capacity inventory; original 10 GiB model envelope retained in full')
     finally:
         signed_sources.CONTROL = previous_control
     extra_peak = (64 << 20) if completed else (2 << 30)+(64 << 20)
