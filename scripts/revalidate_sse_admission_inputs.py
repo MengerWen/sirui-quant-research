@@ -64,6 +64,11 @@ def initialize(stocks,trace,*arguments):
     formal_sse_production._score_stock=worker
 
 
+def seal_descriptor(value,identity,codes):
+    value['content_sha256']=production.content_hash({k:v for k,v in value.items() if k!='content_sha256'})
+    return checked_descriptor(value,identity,codes)
+
+
 def revalidate(args):
     production.revision(args.expected_revision)
     raw=subprocess.check_output(['git','show',args.helper_revision+':scripts/revalidate_sse_admission_inputs.py'],
@@ -121,7 +126,7 @@ def revalidate(args):
         for result in pipeline.map(days,collect):
             if result.error is not None:raise result.error
             value=result.value;day=value['date']
-            checked_descriptor(value,day_identity(args,pre,day),pre['members'][day])
+            seal_descriptor(value,day_identity(args,pre,day),pre['members'][day])
             refs_args=SimpleNamespace(output=args.bank_output/'admission-revisions'/args.attempt,
                 control=args.control,hot=args.hot)
             references[day]=write_descriptor(refs_args,day,value)

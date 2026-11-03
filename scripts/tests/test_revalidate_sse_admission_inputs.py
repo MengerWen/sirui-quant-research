@@ -47,3 +47,13 @@ def test_candidate_contract_change_stops_before_new_admission():
         return dict(old,input_sha256=readmission.production.stock_input_identity(current,status),candidate_edges=6)
     with pytest.raises(ValueError,match='候选契约改变'):
         readmission.readmit_stock(item,phase,old,describe=changed)
+
+
+def test_refreshed_descriptor_is_sealed_before_native_content_validation():
+    item,phase,row=fixture();identity=dict(execution_revision='a'*40,date=item.date)
+    value=dict(schema_version='sse-input-admission-day-v1',identity=identity,date=item.date,stocks=[row],
+        factor_production_accepted=False,parameters_reestimated=False,raw_three_tables_persisted=False,
+        content_sha256='prior-content')
+    assert readmission.seal_descriptor(value,identity,[item.code]) is value
+    assert value['content_sha256']==readmission.production.content_hash(
+        {k:v for k,v in value.items() if k!='content_sha256'})
