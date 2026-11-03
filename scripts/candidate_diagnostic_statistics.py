@@ -11,8 +11,48 @@ from scipy.stats import spearmanr
 from algobench.formal_raw_bank_evaluation import quantile_groups
 from algobench.interday_count_comparison import daily_cross_sectional_ics
 from evaluate_szse_model328_factors import statistics
+from algobench.depth_match_run import json_safe
 
 STAT_FIELDS = ['mean', 'se', 'nw_se', 'nw_t', 'n', 'icir', 'positive_fraction']
+
+
+def compact_summary(summary):
+    """Store control IC operands once; their exact daily differences are derived."""
+    if 'storage_contract' in summary:
+        raise ValueError('summary is already encoded')
+    identities = []
+    for variant in summary['variants']:
+        meta = variant['metadata']
+        if meta['scope'] != 'stock' or meta['role'] != 'control':
+            continue
+        expected = np.asarray(variant['daily_difference'], float)
+        derived = np.asarray(variant['daily_residual'], float)-np.asarray(variant['daily_raw'], float)
+        np.testing.assert_array_equal(derived, expected)
+        del variant['daily_difference']
+        identities.append(meta['variant_id'])
+    summary['storage_contract'] = dict(schema='candidate-diagnostics-derived-series-v1',
+        daily_difference=identities, rule='daily_residual - daily_raw',
+        reader='candidate_diagnostic_statistics.restore_summary')
+    return summary
+
+
+def restore_summary(summary):
+    """Restore the full diagnostic schema, including every daily difference."""
+    contract = summary.pop('storage_contract', None)
+    if contract is None:
+        return summary
+    if (contract['schema'] != 'candidate-diagnostics-derived-series-v1'
+            or contract['rule'] != 'daily_residual - daily_raw'):
+        raise ValueError('unknown summary storage contract')
+    variants = {v['metadata']['variant_id']: v for v in summary['variants']}
+    for identity in contract['daily_difference']:
+        variant = variants[identity]
+        if (variant['metadata']['scope'] != 'stock' or variant['metadata']['role'] != 'control'
+                or 'daily_difference' in variant):
+            raise ValueError('derived summary identity differs')
+        difference = np.asarray(variant['daily_residual'], float)-np.asarray(variant['daily_raw'], float)
+        variant['daily_difference'] = json_safe(difference.tolist())
+    return summary
 
 
 def stats(values):

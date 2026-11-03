@@ -11,7 +11,8 @@ from scipy.stats import spearmanr
 
 import evaluate_candidate_diagnostics as runner
 from candidate_diagnostic_statistics import (conditioner_day, residual_ic, control_day,
-    group_ids, independent_check, market_summary, signal_signs, direction_comparison)
+    group_ids, independent_check, market_summary, signal_signs, direction_comparison,
+    compact_summary, restore_summary)
 from algobench.formal_raw_bank_evaluation import quantile_groups
 
 
@@ -159,6 +160,20 @@ def test_direction_unknown_and_none_are_not_signed_conclusions():
     assert direction_comparison(.1, dict(target='return',sign='negative')) == 'opposite'
     assert direction_comparison(.1, dict(target='none',sign='unknown')) == 'not_applicable'
     assert direction_comparison(.1, dict(target='algo_signal_strength',sign='unknown')) == 'shape_only'
+
+
+def test_summary_encoding_restores_every_daily_value_exactly():
+    import copy,json
+    summary=dict(variants=[dict(metadata=dict(variant_id='x',scope='stock',role='control'),
+        daily_raw=[[[.25,None]]],daily_residual=[[[.5,None]]],daily_difference=[[[.25,None]]],
+        periods=[dict(mean=.25)])])
+    before=copy.deepcopy(summary)
+    compact_summary(summary)
+    assert 'daily_difference' not in summary['variants'][0]
+    restored=restore_summary(json.loads(json.dumps(summary)))
+    assert restored==before
+    restored['variants'][0]['daily_difference'][0][0][0]=.3
+    with pytest.raises(AssertionError):compact_summary(restored)
 
 
 def test_daily_pipeline_and_predictor_summary_share_row_order(tmp_path, monkeypatch):

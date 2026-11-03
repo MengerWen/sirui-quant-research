@@ -27,7 +27,7 @@ from szse683_atlas_prices import CONTRACT, HORIZONS, accepted_day
 from run_factor_candidates_batch1a import read_checked
 from algobench.depth_match_run import json_safe as scalar_json_safe
 from candidate_diagnostic_statistics import (correlations, conditioner_day, control_day,
-    signal_signs, market_summary, stats, independent_check, direction_comparison)
+    signal_signs, market_summary, stats, independent_check, direction_comparison, compact_summary)
 
 ROOT = Path(__file__).resolve().parents[1]
 LABEL_SHA = '36b6c082cc96eb2e8d45b4d516ba8d08e4fde5173d5805775f8445f5b282ec31'
@@ -562,6 +562,7 @@ def run(args):
             expected = x.mean() if len(x) else np.nan
             np.testing.assert_allclose(actual['groups'][g][0][0]['mean'], expected, atol=1e-10, rtol=0, equal_nan=True)
         checks.append(dict(role='market', variant=record['variant_id'], passed=True, days=len(values)))
+    compact_summary(summary)
     summary_raw = json.dumps(json_safe(summary), ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
     path = args.output/'summary.json.gz'
     path.write_bytes(gzip.compress(summary_raw, mtime=0))

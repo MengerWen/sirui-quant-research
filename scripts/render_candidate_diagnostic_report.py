@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 import pandas as pd
+from candidate_diagnostic_statistics import restore_summary
 
 
 def number(value, precision=6):
@@ -35,7 +36,7 @@ def render(evidence, output):
     csv_raw = (evidence/'variants.csv').read_bytes()
     if hashlib.sha256(csv_raw).hexdigest() != run['output_sha256']['variants']:
         raise ValueError('flat results SHA differs from run identity')
-    summary = json.loads(gzip.decompress(raw))
+    summary = restore_summary(json.loads(gzip.decompress(raw)))
     if not run['passed'] or any(day > '2025-09-30' or day < '2024-01-02' for day in summary['dates']):
         raise ValueError('report requires passed Development-only results')
     guard_path = evidence/'guard.json'
@@ -157,6 +158,9 @@ def render(evidence, output):
             rows.append((v['metadata']['variant_id'],h,number(c['spearman']),c['n']))
     table(lines,['变体','周期','Spearman','日数'],rows)
     lines.extend(['','## 运行、资源与容量','',f"入口墙钟 {number(run['wall_seconds'])} 秒，累计 CPU {number(run['cpu_seconds'])} 秒；逐日计算墙钟 {number(run['compute_wall_seconds'])} 秒，CPU {number(run['day_cpu_seconds'])} 秒，平均有效核 {number(run['average_compute_cores'])}，吞吐 {number(run['stock_days_per_second'])} 股票日/秒。进程数 {run['workers']}，进程内原生线程 {run['native_threads']}。"])
+    if run.get('postprocessing'):
+        p=run['postprocessing']
+        lines.extend(['',f"计算 guard 退出码为 {p['source_guard_exit_code']}，触发项为 30 MB 证据体积检查。控制项逐日差值通过原 IC 和残差 IC 精确重建，全部统计量及逐日序列的规范内容 SHA 为 `{p['scientific_content_sha256']}`。使用 `candidate_diagnostic_statistics.restore_summary` 读取完整结构；没有重跑诊断计算。"])
     if guard is not None:
         lines.extend(['','guard 实际资源记录：','', '```json',json.dumps(guard.get('resource_usage',guard.get('command_resource_usage',{})),ensure_ascii=False,indent=2),'```'])
     lines.extend(['','容量记录：','','```json',json.dumps(run['capacity'],ensure_ascii=False,indent=2),'```','',
