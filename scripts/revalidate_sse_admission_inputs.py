@@ -30,21 +30,42 @@ CONTRACT=('code','status','reason','input_rows','candidate_edges','f40_maximum_s
     'f40_retained_candidates','f40_sides','events','orders')
 
 
+def raw_multiset_identity(item,phase):
+    return production.content_hash(dict(date=item.date,code=item.code,
+        phase=asdict(phase),frames={name:frame_input_identities(getattr(item,name))['multiset']
+            for name in production.FIELDS}))
+
+
 def readmit_stock(item,phase,old,*,describe=describe_stock,on_phase=None):
+    multiset=None;reused_multiset=False
     try:
         validate_stock(item,phase,old)
         row=dict(old);refreshed=False
     except ValueError as mismatch:
-        for name in production.FIELDS:
-            getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
-        row=describe(item,phase,**({'on_phase':on_phase} if on_phase else {}))
-        if any(row.get(key)!=old.get(key) for key in CONTRACT):
-            raise ValueError('当前输入的完整候选契约改变，停止重新准入：'+item.date+'/'+item.code) from mismatch
-        row={key:row[key] for key in (*CONTRACT,'input_sha256') if key in row}
-        row['input_readmission']=dict(prior_input_sha256=old['input_sha256'],
-            current_input_sha256=row['input_sha256'],candidate_contract_verified=True,
-            historical_raw_multiset_equivalence_verified=False)
-        refreshed=True
+        unique_order=all('seq' in getattr(item,name)
+            and getattr(item,name)['seq'].is_unique and getattr(item,name)['seq'].notna().all()
+            for name in production.FIELDS)
+        if (old.get('current_raw_multiset_sha256') and old['code']==item.code
+                and old['input_rows']==item.input_rows and unique_order):
+            multiset=raw_multiset_identity(item,phase)
+            reused_multiset=multiset==old['current_raw_multiset_sha256']
+        if reused_multiset:
+            row=dict(old,input_sha256=production.stock_input_identity(item,phase));refreshed=False
+            row['input_readmission']=dict(prior_input_sha256=old['input_sha256'],
+                current_input_sha256=row['input_sha256'],candidate_contract_reused=True,
+                historical_raw_multiset_equivalence_verified=True,unique_sequence_order_verified=True)
+        else:
+            multiset=None
+            for name in production.FIELDS:
+                getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
+            row=describe(item,phase,**({'on_phase':on_phase} if on_phase else {}))
+            if any(row.get(key)!=old.get(key) for key in CONTRACT):
+                raise ValueError('当前输入的完整候选契约改变，停止重新准入：'+item.date+'/'+item.code) from mismatch
+            row={key:row[key] for key in (*CONTRACT,'input_sha256') if key in row}
+            row['input_readmission']=dict(prior_input_sha256=old['input_sha256'],
+                current_input_sha256=row['input_sha256'],candidate_contract_verified=True,
+                historical_raw_multiset_equivalence_verified=False)
+            refreshed=True
     verified_sha=row['input_sha256']
     for name in production.FIELDS:
         getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
@@ -53,9 +74,8 @@ def readmit_stock(item,phase,old,*,describe=describe_stock,on_phase=None):
         row['input_order_normalization']=dict(verified_input_sha256=verified_sha,
             canonical_input_sha256=canonical_sha,raw_values_dtypes_nulls_and_multiplicity_preserved=True)
         row['input_sha256']=canonical_sha
-    row['current_raw_multiset_sha256']=production.content_hash(dict(date=item.date,code=item.code,
-        phase=asdict(phase),frames={name:frame_input_identities(getattr(item,name))['multiset']
-            for name in production.FIELDS}))
+    row['current_raw_multiset_sha256']=multiset or raw_multiset_identity(item,phase)
+    row['input_revalidation_raw_multiset_reused']=reused_multiset
     row['input_revalidation_refreshed']=refreshed
     row['input_revalidation_normalized']=canonical_sha!=verified_sha
     return row
