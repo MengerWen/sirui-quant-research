@@ -43,6 +43,22 @@ def test_cost_inventory_requires_the_complete_formal_input(tmp_path,monkeypatch)
     with pytest.raises(design.ContractError,match='正式输入不同'):design.cost_capacity()
 
 
+def test_native_uniform_weight_rebind_matches_fresh_model(tmp_path):
+    lgb=pytest.importorskip('lightgbm')
+    rng=np.random.default_rng(207);x=rng.normal(size=(300,6));y=x[:,0]+rng.normal(size=300)*.2
+    params=dict(num_threads=1,verbosity=-1,num_leaves=7,min_data_in_leaf=5,max_bin=63,
+        feature_pre_filter=False,deterministic=True,seed=20260918)
+    source=lgb.Dataset(x,label=-y,weight=np.linspace(.1,3.,len(y)),params=params).construct()
+    binary=tmp_path/'weighted.bin';source.save_binary(str(binary))
+    ones=np.ones(len(y));training=dict(target=y,weight=ones,group=None)
+    recovered=lgb.Dataset(str(binary),label=y,weight=ones,params=params).construct()
+    design.restore_current_weights(recovered,training,dict(rows=len(y),columns=x.shape[1]))
+    baseline=lgb.Dataset(x,label=y,weight=ones,params=params)
+    actual=lgb.train(params,recovered,num_boost_round=25);expected=lgb.train(params,baseline,num_boost_round=25)
+    assert actual.model_to_string()==expected.model_to_string()
+    np.testing.assert_array_equal(actual.predict(x,num_threads=1),expected.predict(x,num_threads=1))
+
+
 def test_twelve_trees_are_deterministic_existing_pairwise_rows_with_honest_coverage():
     contract=load_contract();first=design.design_catalog(contract)
     assert first==design.design_catalog(contract)
@@ -86,6 +102,16 @@ def test_resume_accepts_only_completed_measurements_before_external_detection_in
     os.utime(path,(stamp-7,stamp-7))
     changed=dict(id='probe',horizon='different')
     with pytest.raises(design.ContractError,match='身份不同'):design.reusable_measurement(changed,2)
+    (control/'b5-suite-r01-invalidation.json').unlink()
+    (control/'b5-suite-r01-exit.json').write_text(json.dumps(dict(exit_codes=[1],
+        utc=datetime.fromtimestamp(stamp+30,timezone.utc).isoformat())))
+    value=json.loads(path.read_text());value.update(cpu_seconds=2.,wall_seconds=1.);path.write_text(json.dumps(value))
+    os.utime(path,(stamp-7,stamp-7))
+    event=dict(event='measurement_complete',case='probe',status='time_limit',cpu=2.,wall=1.)
+    log=control/'b5-suite-r01-guard.log';log.write_text(json.dumps(event)+'\n')
+    assert design.reusable_measurement(case,2)[0]==path
+    event['cpu']=3.;log.write_text(json.dumps(event)+'\n')
+    assert design.reusable_measurement(case,2) is None
 
 
 def test_m10_cost_uses_current_source_rounds_without_training_or_selection(monkeypatch):

@@ -24,6 +24,7 @@ from algobench.ml.open5m_330_candidates import (AXIS_ORDER,build_formal_candidat
 from algobench.ml.szse344_contract import load_contract, immutable_json
 from algobench.ml.szse344_evaluation import evaluate_checkpoint
 from algobench.ml.szse344_inputs import PreparedInputs
+from algobench.ml.szse344_dataset_cache import DatasetCache
 from algobench.ml.szse344_runtime import NativePath,run_cohort,sha256
 from algobench.ml.szse344_search import tree_catalog,training_units
 from benchmark_szse344 import coordination_lock,create_dataset_cache,TimeLimit
@@ -35,6 +36,12 @@ FAST='t330-a128af1774384992'
 CAPACITY_SNAPSHOT='capacity-20261103T000527491019.json'
 CAPACITY_SHA='8d2f9d7c2f1ee1a1d36ddaf376d405b4e8c2e59211dbac5c2be4c1818d8ec409'
 INPUT_SHA='58d62d684e50c19cef59b1a6bb043905b081196842b56f075fefdcc1ca0a0b2c'
+
+
+def restore_current_weights(dataset,training,binding):
+    """二进制可能含非均匀权重；显式绑定全1也必须写入原生字段。"""
+    dataset.set_field('weight',np.asarray(training['weight'],np.float32))
+    DatasetCache.check_fields(dataset,training,binding)
 
 
 def cost_capacity():
@@ -133,7 +140,20 @@ def reusable_measurement(case,attempt):
             event=json.loads(invalid.read_text())
             safe_before=datetime.fromisoformat(event['utc']).timestamp()-event['interval']-1
             if path.stat().st_mtime>safe_before:continue
-        elif not exited.exists() or json.loads(exited.read_text())['exit_codes']!=[0]:continue
+        elif not exited.exists():continue
+        elif json.loads(exited.read_text())['exit_codes']!=[0]:
+            log=inputs.CONTROL/f'b5-suite-r{prior:02}-guard.log'
+            events=[]
+            if log.exists():
+                for line in log.read_text().splitlines():
+                    if not line.startswith('{'):continue
+                    try:events.append(json.loads(line))
+                    except json.JSONDecodeError:continue
+            signed=any(e.get('event')=='measurement_complete' and e.get('case')==case['id']
+                and e.get('status')==value.get('status') and e.get('cpu')==value.get('cpu_seconds')
+                and e.get('wall')==value.get('wall_seconds') for e in events)
+            exited_at=datetime.fromisoformat(json.loads(exited.read_text())['utc']).timestamp()
+            if not signed or path.stat().st_mtime>exited_at-6:continue
         identity=json.loads((inputs.HOT/'inputs.json').read_text())
         if (value['case']!=case or value.get('purpose')!=PURPOSE
                 or value['input_hash']!=identity['input_hash'] or value['contract_hash']!=identity['contract_hash']):
@@ -220,6 +240,7 @@ def measure(case,output,*,deadline,max_seconds=1800):
         return path
     cache=create_dataset_cache(inputs.HOT/'inputs.json',inputs.HOT/'b5-bins',16,
         input_identity=data.document['input_hash'],temporary_root=inputs.HOT)
+    cache.check_fields=restore_current_weights
     record=dict(purpose=PURPOSE,case=case,input_hash=data.document['input_hash'],contract_hash=contract.contract_hash(),
         model_threads=1,workers=16,bin_threads=16,approved_search=False,max_seconds=max_seconds,
         folds=[dict(id=f.fold_id,train_start=str(f.train_dates[0]),train_end=str(f.train_dates[-1]),
@@ -268,7 +289,7 @@ def main():
     parser.add_argument('--max-seconds',type=int,default=1800)
     parser.add_argument('--capacity-proof',nargs=2)
     parser.add_argument('--attempt',type=int,default=1);args=parser.parse_args()
-    if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=9:raise ContractError('只能在wangly受限运行实测')
+    if os.name!='posix' or os.getuid()!=1007 or not 1<=args.attempt<=32:raise ContractError('只能在wangly受限运行实测')
     if not 60<=args.max_seconds<=1800:raise ContractError('单项测量必须在60至1800秒内')
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=inputs.REPO,text=True).strip()!=args.revision:
         raise ContractError('执行版本不同')
