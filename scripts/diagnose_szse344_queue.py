@@ -5,6 +5,7 @@ import argparse
 from collections import defaultdict
 import faulthandler
 import json
+import os
 from pathlib import Path
 import subprocess
 import threading
@@ -65,6 +66,9 @@ def main():
     parser.add_argument('--seconds', type=int, required=True)
     parser.add_argument('--revision', required=True)
     args = parser.parse_args()
+    if os.name!='posix' or os.getuid()!=1007:
+        raise ValueError('U7只在wangly运行')
+    trial.pa.set_cpu_count(1);trial.pa.set_io_thread_count(1)
     actual = subprocess.check_output(['git','rev-parse','HEAD'],cwd=trial.design.inputs.REPO,text=True).strip()
     if actual != args.revision:
         raise ValueError('U7执行SHA必须等于服务器实际完整SHA')
