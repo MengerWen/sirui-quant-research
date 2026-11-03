@@ -99,10 +99,10 @@ def controls():
     return original,pd.concat(parts,ignore_index=True)
 
 
-def references(original):
+def references(original, *, daily_columns=()):
     import pandas as pd
     result=[]
-    for root,expected,columns in [(RAW,original['source_manifest_sha256'],['date','code','is_st','prev_close','limit_up','limit_down']),
+    for root,expected,columns in [(RAW,original['source_manifest_sha256'],list(dict.fromkeys(['date','code','is_st','prev_close','limit_up','limit_down',*daily_columns]))),
                                   (R01,original['input_manifest_sha256'],['date','code','special_type'])]:
         path=root/'inputs/manifest.json'
         if _sha256_file(path)!=expected:raise ValueError('signed monthly manifest differs')
