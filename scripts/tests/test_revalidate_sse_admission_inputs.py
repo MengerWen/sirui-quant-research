@@ -19,6 +19,7 @@ def fixture():
 
 def test_complete_current_description_binds_new_canonical_input_and_retains_prior_identity():
     item,phase,old=fixture();before=deepcopy(old);calls=[]
+    for name in readmission.production.FIELDS:getattr(item,name).sort_values('seq',inplace=True,ignore_index=True)
     def describe(current,status):
         calls.append(current.code)
         return dict(old,input_sha256=readmission.production.stock_input_identity(current,status))
@@ -43,10 +44,19 @@ def test_matching_input_reuses_candidate_description():
 
 def test_candidate_contract_change_stops_before_new_admission():
     item,phase,old=fixture()
+    for name in readmission.production.FIELDS:getattr(item,name).sort_values('seq',inplace=True,ignore_index=True)
     def changed(current,status):
         return dict(old,input_sha256=readmission.production.stock_input_identity(current,status),candidate_edges=6)
     with pytest.raises(ValueError,match='候选契约改变'):
         readmission.readmit_stock(item,phase,old,describe=changed)
+
+
+def test_exact_ordered_reference_is_reused_without_changing_its_row_order():
+    item,phase,old=fixture()
+    row=readmission.readmit_stock(item,phase,old,describe=lambda *a:pytest.fail('精确匹配输入不应重描述'))
+    assert row['input_sha256']==old['input_sha256']
+    assert row['input_revalidation_refreshed'] is False
+    assert item.order.seq.tolist()==[2,1]
 
 
 def test_refreshed_descriptor_is_sealed_before_native_content_validation():

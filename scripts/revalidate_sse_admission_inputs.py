@@ -31,12 +31,12 @@ CONTRACT=('code','status','reason','input_rows','candidate_edges','f40_maximum_s
 
 
 def readmit_stock(item,phase,old,*,describe=describe_stock,on_phase=None):
-    for name in production.FIELDS:
-        getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
     try:
         validate_stock(item,phase,old)
         row=dict(old);refreshed=False
     except ValueError as mismatch:
+        for name in production.FIELDS:
+            getattr(item,name).sort_values('seq',kind='stable',inplace=True,ignore_index=True)
         row=describe(item,phase,**({'on_phase':on_phase} if on_phase else {}))
         if any(row.get(key)!=old.get(key) for key in CONTRACT):
             raise ValueError('当前输入的完整候选契约改变，停止重新准入：'+item.date+'/'+item.code) from mismatch
