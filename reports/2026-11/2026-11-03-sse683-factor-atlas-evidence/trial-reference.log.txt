@@ -1,0 +1,2 @@
+Running as unit: guard-sse683-trial-reference-01a1a07e-db7874e3.scope; invocation ID: 8d2c69b6aeb84a63b134b5667c4f7553
+{"dates": 10, "columns": 340, "copied_panel_bytes": 0}

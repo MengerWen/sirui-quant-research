@@ -1,0 +1,51 @@
+{
+  "stage": "A_labels_preflight",
+  "dashboard_revision": "8f930b88ab637279c2966754ec004bcf9cb4c8ad",
+  "capacity": {
+    "account_summary_bytes": 234159621573,
+    "fixed_base_bytes": 447580137715,
+    "direction_envelope_bytes": 12000000000,
+    "additional_account_reserve_bytes": 110000000000,
+    "shared_allocation_bytes": 23364649103,
+    "migration_peak_bytes": 9663676416,
+    "fault_reserve_bytes": 64000000000,
+    "quota_bytes": 644245094400,
+    "projected_bytes": 643243814131,
+    "passed": true
+  },
+  "resource_policy": {
+    "concurrency": "允许与普通续算并行；活动scope本身不构成独占条件。独占恢复或明确让出时立即停止4b自有scope，保留已签收标签。",
+    "nice": 19,
+    "io_class": 3,
+    "label_workers": 2,
+    "label_memory_max_bytes": 8589934592,
+    "swap_max_bytes": 0,
+    "account_memory_bytes": 137438953472,
+    "account_cpu_cores": 16,
+    "trial_workers_max": 4
+  },
+  "scientific_checks": {
+    "shared_price_formula": "14项后端及深市回归通过",
+    "minute_source": "封存manifest、683日覆盖索引及旧176日manifest按SHA绑定；逐日来源读取时校验完整SHA",
+    "scope_columns": 340,
+    "contract_sha256_unchanged": "bf6acdbeff11d6b589f8520c08858e623e9a681da842417a2df762f9b8ee8c74"
+  },
+  "unverified": [
+    "683日沪市标签实际覆盖、连续运行与资源",
+    "601日因子键两类缺失逐日核对",
+    "公司数据10日矩阵/评价/打包/页面贯通",
+    "全量沪市资产外推",
+    "最终683日引用集合及凭证"
+  ],
+  "storage": {
+    "result_root": "/home/wenjie/hdd-store/outputs/sirui/published/sse683-atlas-20261104",
+    "prices_budget_bytes": 157286400,
+    "checkout": "/tmp/wenjie-sse683-atlas-01a1a07e",
+    "tmp_budget_bytes": 12884901888,
+    "system_control_budget_bytes": 104857600,
+    "review_after": "2026-11-09"
+  },
+  "planning_server_revision": "2a16becc7e3a3c3d23745a6105b761e98d7e1d33",
+  "executed_server_revision": "3e77416d2d5d6af7270966652c7efa0aef295607",
+  "execution_binding_record": "labels-launch.json及labels-guard.json"
+}

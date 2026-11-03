@@ -1,0 +1,15 @@
+Running as unit: guard-sse683-trial-matrix-01a1a07e-d15fd4a1.scope; invocation ID: 8e00d4014c2346ad8f1fdf4cbebae6fb
+Traceback (most recent call last):
+  File "/tmp/wenjie-sse683-atlas-01a1a07e/scripts/evaluate_szse683_atlas.py", line 20, in <module>
+    from algobench.formal_model328_sources import source_panel_frame
+  File "/tmp/wenjie-sse683-atlas-01a1a07e/因子/algobench/src/algobench/formal_model328_sources.py", line 24, in <module>
+    from .replay_options import DEFAULT_REPLAY_OPTIONS, ReplayOptions
+  File "/tmp/wenjie-sse683-atlas-01a1a07e/因子/algobench/src/algobench/replay_options.py", line 4, in <module>
+    ensure_reuse_paths()
+    ~~~~~~~~~~~~~~~~~~^^
+  File "/tmp/wenjie-sse683-atlas-01a1a07e/因子/algobench/src/algobench/paths.py", line 67, in ensure_reuse_paths
+    ensure_on_path(lowlat_src or DEFAULT_LOWLAT_SRC, prefer=prefer)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/wenjie-sse683-atlas-01a1a07e/因子/algobench/src/algobench/paths.py", line 56, in ensure_on_path
+    raise FileNotFoundError(resolved)
+FileNotFoundError: /tmp/wenjie-sse683-atlas-01a1a07e/因子/lowlat/src

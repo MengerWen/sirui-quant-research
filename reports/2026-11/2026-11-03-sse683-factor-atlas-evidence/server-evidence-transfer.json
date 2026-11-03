@@ -1,0 +1,126 @@
+{
+  "method": "SSH stdout transfer; each file size and SHA256 verified",
+  "files": [
+    {
+      "path": "control/prices-package-run.json",
+      "bytes": 1408,
+      "sha256": "d575acf12155339483ba6241f0fc9aa60b664d6ee0ee6519dbc9d533ff049b6d"
+    },
+    {
+      "path": "control/trial-reference-run.json",
+      "bytes": 1272,
+      "sha256": "c941e034c83bf5b9dda54ea6a77ad6a0579c5200258d4c09c809e3b038232f78"
+    },
+    {
+      "path": "control/trial-matrix-guard-pointer.txt",
+      "bytes": 145,
+      "sha256": "0d6ae34bdc79c62a6f6c14bb35cec7b9d32a85ddb7dd63e06b93c185c28e9a68"
+    },
+    {
+      "path": "control/prices-package.log",
+      "bytes": 2103,
+      "sha256": "df6fe4c0a70a6af404c8e7a2e7e403d8dada3098d6ec501222d16036e77fe8d8"
+    },
+    {
+      "path": "control/trial-matrix.log",
+      "bytes": 1146,
+      "sha256": "560ef4cfc806fd9e2c0c801de712f581209b045cabb8d9caf96f14721cedcdd2"
+    },
+    {
+      "path": "control/labels-business.log",
+      "bytes": 81601,
+      "sha256": "20e5bb8e4181d1af5fe4e1fdbf83a87cb8044fd8ab6bcf41b8200b5262d8dbb5"
+    },
+    {
+      "path": "control/base-coverage.log",
+      "bytes": 3082,
+      "sha256": "9d3b4f42d2285d3975fb7172b9540fa94f88e3ac03ace8bae4df43276e6eb24d"
+    },
+    {
+      "path": "control/prices-package-guard-pointer.txt",
+      "bytes": 147,
+      "sha256": "7022ef549f1dd121ecbfead9463abad3a80e30ba691c18d1da590aec8af278bc"
+    },
+    {
+      "path": "control/trial-matrix-run.json",
+      "bytes": 1514,
+      "sha256": "b06730ce30f639f809ba8f12e119ea9d7c404590f41918847e5c52f87d279c90"
+    },
+    {
+      "path": "control/trial-reference-guard-pointer.txt",
+      "bytes": 148,
+      "sha256": "496bd11e1670022f0e5c5a061a731b6f404d684cbb4fe4ad98d60387e6a15684"
+    },
+    {
+      "path": "control/labels-launch.log",
+      "bytes": 81755,
+      "sha256": "f35f13e2b4e718034222929fa6293ac3f92130a5b97d759fc1570c8b355c51b6"
+    },
+    {
+      "path": "control/base-reference-request.json",
+      "bytes": 15148,
+      "sha256": "bd678738b02d77b336f043a44af7876da891fad04372a1b9a30c98f5f3633af8"
+    },
+    {
+      "path": "control/labels-launch.json",
+      "bytes": 1786,
+      "sha256": "9657085b52b2893aabbe07a57c09e86183174df4ac4f5092df0fe6ff9d58f122"
+    },
+    {
+      "path": "control/base-coverage-guard-pointer.txt",
+      "bytes": 146,
+      "sha256": "cc86cab3b9b0018c3373d7dc1eb498a2a75d373394012abfe9531207331f1c59"
+    },
+    {
+      "path": "control/labels-guard-pointer.txt",
+      "bytes": 139,
+      "sha256": "727bfee025996aeb607774d4421313df7df222b19e533af1484227a6364d2aed"
+    },
+    {
+      "path": "control/base-coverage-run.json",
+      "bytes": 1637,
+      "sha256": "8cd2de73fc8e61c3ea61613f08d6480ca19c8996dce00b349e27e2e63f6b461d"
+    },
+    {
+      "path": "control/trial-reference.log",
+      "bytes": 174,
+      "sha256": "6de95a70d61a96628b7dbded9e680fe68cc65285a9dfcaaf2d280af54d967492"
+    },
+    {
+      "path": "control/base-coverage.json",
+      "bytes": 277654,
+      "sha256": "68ca570a68f512173f2dbca46e0d488627b7cb5b20ede5d7802e73a8950d66d2"
+    },
+    {
+      "path": "guards/labels.json",
+      "bytes": 6875,
+      "sha256": "4c304c93fe35907455afcc865232642ecb37f0e5c436c53d456643e10d94ea28"
+    },
+    {
+      "path": "guards/prices-package.json",
+      "bytes": 7077,
+      "sha256": "a6767c7d3f87065f2d89bd5244a2a977f6b9546c86809ef8b72bbfea53a52e61"
+    },
+    {
+      "path": "guards/base-coverage.json",
+      "bytes": 7528,
+      "sha256": "974609fef411ca0f6d508030304921cf7cb7f9ede0198f5cf215229bfe90439e"
+    },
+    {
+      "path": "guards/trial-reference.json",
+      "bytes": 6799,
+      "sha256": "26f4d0f0ae56aeed69f96ff1a404bb7ac54c75f407b5acbbb74114ccbed802b0"
+    },
+    {
+      "path": "guards/trial-matrix.json",
+      "bytes": 7333,
+      "sha256": "c96c0989e8575e6ee3254433a1d2d64a8b818cf701ef61e77bed5fd1d4b65cd1"
+    },
+    {
+      "path": "prices-archive-receipt.json",
+      "bytes": 175,
+      "sha256": "6ad20199a2fc93f450516394ff48b4cfe895ddf1f8bf318ab38f3ad8b36e49d6"
+    }
+  ],
+  "passed": true
+}

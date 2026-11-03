@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-11-03T16:34:52.938288+00:00",
+  "scopes": {
+    "guard-sse683-incremental-a-w031-run-000-tk12-c022e5be.scope": {
+      "ActiveState": "active",
+      "SubState": "running",
+      "ControlGroup": "/user.slice/user-1005.slice/user@1005.service/app.slice/guard-sse683-incremental-a-w031-run-000-tk12-c022e5be.scope",
+      "MemoryCurrent": "23416827904",
+      "MemoryPeak": "29604605952",
+      "CPUUsageNSec": "2098953124000",
+      "TasksCurrent": "53",
+      "sample_effective_cores": 12.280922394159768
+    }
+  },
+  "sample_seconds": 3.0000733509659767,
+  "production_revision": "154e2b8fa949deb7b25ce78373b2e8dfc1c05ce6",
+  "production_status": "",
+  "atlas_server_checkout_created": false,
+  "atlas_server_runtime_started": false,
+  "observation_scope": "标签启动前的普通续算资源快照；活动scope本身不构成独占条件"
+}

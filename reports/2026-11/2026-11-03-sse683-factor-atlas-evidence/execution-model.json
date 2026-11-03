@@ -1,0 +1,8 @@
+{
+  "model": "gpt-6.1-sol",
+  "reasoning_effort": "xhigh",
+  "session_turn_context_timestamp": "2026-11-03T16:26:34.267Z",
+  "session_source": "C:\\Users\\19927\\.codex\\sessions\\2026\\11\\03\\rollout-2026-11-03T16-19-43-01a1a07e-22b3-7e52-b97d-66b45336879c.jsonl",
+  "config_source": "C:\\Users\\19927\\.codex\\config.toml",
+  "additional_model_or_subagent_calls": 0
+}

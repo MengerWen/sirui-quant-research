@@ -1,0 +1,22 @@
+{"console_isolated": true, "console_pids": [27104], "pid": 27104, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research
+collecting ... collected 13 items
+
+scripts/tests/test_sse683_atlas.py::test_market_binding_preserves_signed_szse_contract PASSED [  7%]
+scripts/tests/test_sse683_atlas.py::test_sse_metadata_follows_frozen_scope_and_shared_szse_metadata PASSED [ 15%]
+scripts/tests/test_sse683_atlas.py::test_sealed_coverage_selects_market_and_validates_origin PASSED [ 23%]
+scripts/tests/test_sse683_atlas.py::test_minute_absence_and_invalid_marks_remain_separate PASSED [ 30%]
+scripts/tests/test_evaluate_szse683_atlas.py::test_current_registry_and_segment_periods PASSED [ 38%]
+scripts/tests/test_evaluate_szse683_atlas.py::test_segment_scatter_and_distribution_use_same_rows PASSED [ 46%]
+scripts/tests/test_evaluate_szse683_atlas.py::test_daily_correlation_export_keeps_missing_pairs PASSED [ 53%]
+scripts/tests/test_szse683_atlas_prices.py::test_three_returns_use_exact_end_minutes_and_close_price PASSED [ 61%]
+scripts/tests/test_szse683_atlas_prices.py::test_wrong_date_and_duplicate_minute_rejected PASSED [ 69%]
+scripts/tests/test_szse683_atlas_prices.py::test_sparse_requests_keep_one_date_one_minute_and_bounded_codes PASSED [ 76%]
+scripts/tests/test_szse683_atlas_prices.py::test_resume_requires_same_bytes_and_contract PASSED [ 84%]
+scripts/tests/test_szse683_atlas_prices.py::test_partial_full_history_day_waits_for_all_parts PASSED [ 92%]
+scripts/tests/test_szse683_atlas_prices.py::test_complete_minute_source_retained_before_mark_selection PASSED [100%]
+
+============================= 13 passed in 9.18s ==============================

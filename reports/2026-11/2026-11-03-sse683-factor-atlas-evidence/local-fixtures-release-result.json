@@ -1,0 +1,44 @@
+{
+  "deleted_files": 4171,
+  "deleted_logical_bytes": 37892094,
+  "targets": [
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-pytest",
+      "files": 5,
+      "bytes": 831,
+      "consumer": "已退出的Windows pytest",
+      "retained_source": "main上的测试源码及本任务已转存日志",
+      "ready": true,
+      "exists_after": false
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\backend-r02-pytest",
+      "files": 8,
+      "bytes": 2901,
+      "consumer": "已退出的Windows pytest",
+      "retained_source": "main上的测试源码及本任务已转存日志",
+      "ready": true,
+      "exists_after": false
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\dashboard-pytest",
+      "files": 2079,
+      "bytes": 18944094,
+      "consumer": "已退出的Windows pytest",
+      "retained_source": "main上的测试源码及本任务已转存日志",
+      "ready": true,
+      "exists_after": false
+    },
+    {
+      "path": "D:\\MG\\_TaskRuntime\\sirui\\sse683-atlas-20261104-01a1a07e\\dashboard-r02-pytest",
+      "files": 2079,
+      "bytes": 18944268,
+      "consumer": "已退出的Windows pytest",
+      "retained_source": "main上的测试源码及本任务已转存日志",
+      "ready": true,
+      "exists_after": false
+    }
+  ],
+  "remaining_test_fixtures": "backend-r04-pytest及coverage-code-pytest待最终核对",
+  "retained": "日志和runner JSON已转存；投影脚本与字节profile留待10日资产计量"
+}

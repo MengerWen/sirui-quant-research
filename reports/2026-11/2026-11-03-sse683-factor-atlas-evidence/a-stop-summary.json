@@ -1,0 +1,45 @@
+{
+  "schema": "sse683-atlas-A-stop-v1",
+  "stage": "A5_matrix_import",
+  "part_A_complete": false,
+  "stop_reason": "临时稀疏检出未包含因子/lowlat/src；evaluate_szse683_atlas导入source_panel_frame时ensure_reuse_paths失败",
+  "matrix_business_started": false,
+  "evaluation_started": false,
+  "trial_packaging_started": false,
+  "trial_page_built": false,
+  "sse_assets_projection": null,
+  "retry_attempted": false,
+  "retained_prices": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/published/sse683-atlas-20261104/prices",
+    "manifest_sha256": "94389dab41086c6bfbf6920f6b647699efd3049189baee274ebeb7e292dfeecf",
+    "bytes": 100308679
+  },
+  "trial_reference": {
+    "path": "/tmp/wenjie-sse683-atlas-01a1a07e-trial/collection.json",
+    "sha256": "06e8c6e7838b7c566e92fda0d4487013def1e45cbe62fcfd5bc3691d222cf815",
+    "dates": 10,
+    "columns": 340,
+    "stock_days": 22837,
+    "copied_panel_bytes": 0
+  },
+  "resume_requirements": [
+    "按PLAN停止，未重跑。继续时先补齐同一已推送SHA的lowlat复用源码，核对入口导入依赖、检出与环境。",
+    "沿用已签收价格及10日引用；矩阵尚无数据可恢复，使用新的guard记录执行相同10日。",
+    "评价、打包、本机临时构建及800MB资产外推仍须实际执行；B仍受全683日最终交付及无生产scope约束。"
+  ],
+  "code_commits": {
+    "sirui": [
+      "86d1046349c4121b1bc7d6d40bb294d731f1ab35",
+      "cad80a3b25946fea86ab4eca1d8595c346cfaa32",
+      "d7d2bc27346fbfbcea0d9511c92b936519664b4b",
+      "2a16becc7e3a3c3d23745a6105b761e98d7e1d33",
+      "3e77416d2d5d6af7270966652c7efa0aef295607",
+      "d0351bedda454632ff5fa9848841faaedff45bb7"
+    ],
+    "dashboard": [
+      "8f930b88ab637279c2966754ec004bcf9cb4c8ad",
+      "0b739fcf1b679fde7d7011d2df8f55d540b7af73"
+    ]
+  },
+  "review_after": "2026-11-09"
+}
