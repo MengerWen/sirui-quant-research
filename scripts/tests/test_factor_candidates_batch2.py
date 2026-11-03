@@ -10,6 +10,32 @@ import factor_candidates_batch2 as f
 import verify_factor_candidates_batch2 as oracle
 
 
+def test_capacity_snapshot_is_local_and_shared_control_is_restored(tmp_path, monkeypatch):
+    import hashlib
+    import run_factor_candidates_batch2 as runner
+    import measure_szse344_search_design as published
+    original = tmp_path/'source'
+    original.mkdir()
+    payload = b'{"signed":true}\n'
+    (original/'snapshot.json').write_bytes(payload)
+    digest = hashlib.sha256(payload).hexdigest()
+    monkeypatch.setattr(published, 'CAPACITY_SNAPSHOT', 'snapshot.json')
+    monkeypatch.setattr(published, 'CAPACITY_SHA', digest)
+    monkeypatch.setattr(runner.signed_sources, 'CONTROL', original)
+    def capacity(*, own_snapshot):
+        path, expected = own_snapshot
+        assert path.parent == tmp_path/'hot/capacity'
+        assert path.read_bytes() == payload and expected == digest
+        return {'projected_bytes': 10}
+    monkeypatch.setattr(runner.signed_sources, 'capacity', capacity)
+    proof = runner.capacity_admission(tmp_path/'hot')
+    assert proof['source_snapshot']['path'] == str(original/'snapshot.json')
+    assert runner.signed_sources.CONTROL == original
+    (original/'snapshot.json').write_bytes(b'changed')
+    with pytest.raises(ValueError, match='signed capacity'):
+        runner.capacity_admission(tmp_path/'hot')
+
+
 def bars(day='2024-03-15', code='000001.XSHE'):
     clocks = list(pd.date_range(day+' 09:31', day+' 11:30', freq='min'))+list(pd.date_range(day+' 13:01', day+' 15:00', freq='min'))
     return pd.DataFrame(dict(rq_code=code, timestamp=clocks, open=10., close=10., volume=100., total_turnover=1000.))

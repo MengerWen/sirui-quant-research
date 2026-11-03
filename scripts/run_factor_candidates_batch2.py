@@ -79,6 +79,30 @@ def source_admission(hot):
         reason='signed minute timestamp is the end label; original last-trade event time is not signed; the 60-second freshness condition cannot be verified')
 
 
+def capacity_admission(hot):
+    from measure_szse344_search_design import CAPACITY_SNAPSHOT, CAPACITY_SHA
+    previous_control = signed_sources.CONTROL
+    origin = previous_control/CAPACITY_SNAPSHOT
+    payload = origin.read_bytes()
+    if len(payload) > 1 << 20 or hashlib.sha256(payload).hexdigest() != CAPACITY_SHA:
+        raise ValueError('signed capacity snapshot differs')
+    try:
+        # The original capacity snapshot is a local control file, not an S3 object.
+        signed_sources.CONTROL = hot/'capacity'
+        signed_sources.CONTROL.mkdir(parents=True, exist_ok=True)
+        snapshot = signed_sources.CONTROL/CAPACITY_SNAPSHOT
+        if snapshot.exists() and snapshot.read_bytes() != payload:
+            raise ValueError('task capacity snapshot differs')
+        if not snapshot.exists():
+            snapshot.write_bytes(payload)
+        storage = signed_sources.capacity(own_snapshot=(snapshot, CAPACITY_SHA))
+        storage['source_snapshot'] = dict(path=str(origin), sha256=CAPACITY_SHA,
+            basis='published model capacity inventory; original 10 GiB model envelope retained in full')
+        return storage
+    finally:
+        signed_sources.CONTROL = previous_control
+
+
 def preflight(args):
     guard.identity(args.revision)
     peers = guard.scopes()
@@ -89,22 +113,7 @@ def preflight(args):
     metadata = batch2_metadata()
     if any(r['status'] != 'signed_metadata_verified' for r in metadata):
         raise ValueError('signed input roots did not pass identity checks')
-    previous_control = signed_sources.CONTROL
-    try:
-        # Keep the shared capacity calculation's receipt in this task's namespace.
-        from measure_szse344_search_design import CAPACITY_SNAPSHOT, CAPACITY_SHA
-        origin = previous_control/CAPACITY_SNAPSHOT
-        signed_sources.CONTROL = args.hot/'capacity'
-        signed_sources.CONTROL.mkdir(parents=True, exist_ok=True)
-        snapshot = signed_sources.CONTROL/CAPACITY_SNAPSHOT
-        from algobench.artifact_io import ObjectPublication
-        ObjectPublication.for_path(origin).stage_verified(origin, snapshot,
-            expected_sha256=CAPACITY_SHA, maximum_bytes=1 << 20)
-        storage = signed_sources.capacity(own_snapshot=(snapshot, CAPACITY_SHA))
-        storage['source_snapshot'] = dict(path=str(origin), sha256=CAPACITY_SHA,
-            basis='published model capacity inventory; original 10 GiB model envelope retained in full')
-    finally:
-        signed_sources.CONTROL = previous_control
+    storage = capacity_admission(args.hot)
     extra_peak = (64 << 20) if completed else (2 << 30)+(64 << 20)
     if storage['projected_bytes']+extra_peak > int(storage['account']['details']['quota']['quota']):
         raise ValueError('batch 2 S3 peak exceeds account quota')
