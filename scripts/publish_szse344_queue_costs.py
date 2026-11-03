@@ -56,7 +56,10 @@ def main():
         raise ContractError('U7成本发布只在wangly执行')
     if subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()!=args.revision:
         raise ContractError('发布执行SHA不同')
-    root=diagnostic.ROOT;measured=json.loads((root/'retest/measurement.json').read_text())
+    root=diagnostic.ROOT
+    if json.loads((root/'retest/exit.json').read_text())['exit_codes']!=[0]:
+        raise ContractError('U7复测guard尚未成功退出')
+    measured=json.loads((root/'retest/measurement.json').read_text())
     if (measured['elapsed_seconds']>7200 or len(measured['measurements'])!=30 or
             measured['model_artifacts_created']!=0 or measured['execution_evaluation_workers']!=8 or
             (root/'retest/invalidation.json').exists() or
@@ -78,6 +81,12 @@ def main():
     immutable_json(root/'publication-capacity.json',capacity)
     output=trial.design.inputs.PARENT/'u7-20261103'
     publication=ObjectPublication.for_path(output);objects=trial.design.inputs.client('wangly')
+    guards=[]
+    for stage in ('baseline','baseline-warm-r02','verification','retest'):
+        path=Path((root/stage/'guard.path').read_text().strip())
+        if not path.name.startswith('szse344-u7-'):
+            raise ContractError('U7 guard身份不同')
+        guards.append(dict(path=str(path),sha256=publication.readback_sha256(path),bytes=publication.object_size(path)))
     manifests=[]
     names=('admission.json','budget.json','measurement.json','minute.jsonl','operator-minute.jsonl',
            'units.jsonl','halfhour.jsonl','phase-totals.json','idle.json','request.json','launch.json','exit.json')
@@ -100,7 +109,7 @@ def main():
         if publication.readback_sha256(target)!=digest:raise ContractError('U7发布证据回读不同')
         manifests.append(dict(path=str(target),relative=relative.as_posix(),sha256=digest,
             bytes=source.stat().st_size,**identity))
-    receipt=dict(files=manifests,bytes=total,execution_revision=args.revision,
+    receipt=dict(files=manifests,bytes=total,guards=guards,execution_revision=args.revision,
         scope='调度、资源、停止、删失和逐位一致证据；无收益、排名或筛选结果')
     immutable_json(root/'publication.json',receipt)
     target=output/'publication.json'
