@@ -320,6 +320,13 @@ def check_storage(args):
     raise ValueError('沪市有界验收对象数超过预期')
 
 
+def admission_calendar(catalog,selected,document):
+    accepted=dates(document['dates'],formal=True)
+    if not set(selected)<=set(accepted) or not set(accepted)<=set(catalog['days']):
+        raise ValueError('候选准入日历未覆盖所选日期或越出已封存阶段输入')
+    return dict(dates=list(accepted),members={day:catalog['days'][day]['requested_codes'] for day in accepted})
+
+
 def prepare(args):
     revision(args.expected_revision)
     selected = selected_dates(args)
@@ -436,8 +443,7 @@ def prepare(args):
     if admission is not None:
         from build_sse_admission_inventory import validate_inventory
         document,digest=pub.read_json(admission,with_sha256=True)
-        all_members={day:entry['requested_codes'] for day,entry in catalog['days'].items()}
-        validate_inventory(document,dict(value,dates=sorted(all_members),members=all_members))
+        validate_inventory(document,dict(value,**admission_calendar(catalog,selected,document)))
         value['admission_inventory']=dict(path=str(admission),sha256=digest,
             day_references={day:document['day_references'][day] for day in selected})
     compatibility=getattr(args,'execution_compatibility',None)

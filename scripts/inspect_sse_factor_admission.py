@@ -192,7 +192,7 @@ def _descriptor_execution_compatible(source_revision,target_revision):
             'PLAN/factor_preregister_intraday_open5m_raw_bank_v7.yaml'],cwd=production.ROOT,text=True,encoding='utf-8').splitlines()
         # 取数分片不改变评分；生产仍逐股核对描述符中原始输入的完整SHA。
         if set(changed)!={'lv2_snapshot_workspace/src/snapshot/bounded_page_io.py'}:return False
-    paths=['因子/lowlat/src','scripts/run_sse_public340_factor_production.py',
+    paths=['因子/lowlat/src',
         '因子/algobench/configs/sse_quote_tick_rules_v1.yaml']
     if subprocess.check_output(['git','diff','--name-only',source_revision,target_revision,'--',*paths],
             cwd=production.ROOT,text=True):return False
@@ -202,7 +202,13 @@ def _descriptor_execution_compatible(source_revision,target_revision):
         controls={'checked_descriptor','descriptor_execution_compatible','_descriptor_execution_compatible'}
         tree.body=[node for node in tree.body if not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef)) or node.name not in controls]
         return ast.dump(tree,include_attributes=False)
-    return calculation_tree(source_revision)==calculation_tree(target_revision)
+    def entry_tree(revision):
+        raw=subprocess.check_output(['git','show',revision+':scripts/run_sse_public340_factor_production.py'],cwd=production.ROOT)
+        tree=ast.parse(raw)
+        tree.body=[node for node in tree.body if not isinstance(node,ast.FunctionDef) or node.name not in {'prepare','admission_calendar'}]
+        return ast.dump(tree,include_attributes=False)
+    return (calculation_tree(source_revision)==calculation_tree(target_revision)
+        and entry_tree(source_revision)==entry_tree(target_revision))
 
 
 def restore_clock(args,day,reference):

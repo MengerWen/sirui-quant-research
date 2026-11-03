@@ -65,6 +65,13 @@ def test_normal_production_uses_full_canonical_prepare_and_two_day_processes(tmp
     assert produced==value.days
 
 
+def test_campaign_forwards_the_explicit_raw_stock_resource_profile(tmp_path):
+    value=fake_campaign(tmp_path);value.args.resource_config=tmp_path/'resources.json'
+    command=value.normal()
+    parsed=campaign.production.parser().parse_args(['prepare',*command])
+    assert parsed.resource_config==value.args.resource_config
+
+
 @pytest.mark.parametrize('change',['valid','source','coverage','float','guard','sha'])
 def test_bulk_dispatch_requires_accepted_same_input_qualification(change):
     inputs={'path':'inputs','sha256':'a'*64};inventory={'qualification_dates':['2026-07-01']}

@@ -171,6 +171,7 @@ def main():
     p.add_argument('--expected-parent-sha256',required=True)
     p.add_argument('--execution-compatibility',type=Path)
     p.add_argument('--source-deferrals',type=Path)
+    p.add_argument('--resource-config',type=Path)
     p.add_argument('--f40-cache-root',type=Path,action='append')
     p.add_argument('--stock-result-root',type=Path,action='append')
     args=p.parse_args();campaign=Campaign(args)

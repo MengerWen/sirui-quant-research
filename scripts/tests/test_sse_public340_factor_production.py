@@ -491,6 +491,15 @@ def test_stock_and_run_share_one_explicit_resource_and_identity_contract():
     assert args.output.is_relative_to(Path('/home/wenjie/hdd-store/outputs/sirui'))
 
 
+def test_admission_calendar_selects_the_complete_ready_subset_without_losing_source_identity():
+    catalog=dict(days={day:dict(requested_codes=['600000']) for day in ('2026-07-10','2026-07-13','2026-07-15')})
+    document=dict(dates=['2026-07-10','2026-07-15'])
+    actual=entry.admission_calendar(catalog,['2026-07-15'],document)
+    assert actual['dates']==document['dates'] and set(actual['members'])==set(document['dates'])
+    with pytest.raises(ValueError):entry.admission_calendar(catalog,['2026-07-13'],document)
+    with pytest.raises(ValueError):entry.admission_calendar(catalog,['2026-07-15'],dict(dates=['2026-07-16']))
+
+
 @pytest.mark.parametrize('measured',[True,False])
 def test_bbo_diagnostic_cannot_publish_a_factor_stock_result(tmp_path,monkeypatch,measured):
     from types import SimpleNamespace
