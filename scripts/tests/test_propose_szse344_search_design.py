@@ -1,0 +1,66 @@
+"""成本删失、减半计数与压力情景的纯函数边界。"""
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from propose_szse344_search_design import progress_profile,profile_cpu,halving_work,ContractError
+
+
+def test_censored_measurement_uses_round_ceiling_without_claiming_m10_stop():
+    record=dict(cpu_seconds=100.,path_timings=[dict(rounds=100,assemble=10.,binning=5.)],
+        status='completed',result=dict(stopped_iteration=100))
+    tree=dict(learning_rate=.1,max_boost_round=1000)
+    completed=progress_profile(record,tree)
+    assert profile_cpu(completed,completed['stop_progress'])==pytest.approx(100)
+    record['status']='time_limit';record.pop('result')
+    censored=progress_profile(record,tree)
+    assert censored['censored'] and censored['stop_progress']==100
+    assert profile_cpu(censored,censored['stop_progress'])==pytest.approx(865)
+    record['path_timings'][0]['rounds']=0
+    with pytest.raises(ContractError,match='训练轨迹'):progress_profile(record,tree)
+
+
+def test_halving_keeps_ceiling_half_and_charges_initialization_for_every_tree():
+    profiles=[dict(fixed_cpu=1.,cpu_per_progress=1.,stop_progress=40.,ceiling_progress=100.) for _ in range(4)]
+    actual=halving_work(profiles)
+    assert [r['tree_count'] for r in actual['stages']]==[4,2,1,1]
+    assert actual['cpu_seconds']==64
+    twelve=halving_work(profiles*3)
+    assert [r['tree_count'] for r in twelve['stages']]==[12,6,3,2]
+
+
+def test_slow_survivors_and_round_ceiling_do_not_understate_point_cost():
+    profiles=[dict(fixed_cpu=1.,cpu_per_progress=float(i),stop_progress=30.,ceiling_progress=100.) for i in range(1,13)]
+    point=halving_work(profiles)
+    slow=halving_work(profiles,slow_survivors=True)
+    stress=halving_work(profiles,slow_survivors=True,ceiling=True)
+    assert point['cpu_seconds']<=slow['cpu_seconds']<=stress['cpu_seconds']
+
+
+def test_proposal_routes_all_registered_cases_without_approving_or_choosing_methods(monkeypatch):
+    from datetime import date
+    from types import SimpleNamespace
+    import pandas as pd
+    import propose_szse344_search_design as proposal
+    from measure_szse344_search_design import cases
+    contract=proposal.load_contract();days=(date(2024,1,2),date(2024,1,3))
+    fake=SimpleNamespace(science=contract.science,folds=lambda dates:[SimpleNamespace(train_dates=days)]*15)
+    monkeypatch.setattr(proposal,'load_contract',lambda:fake)
+    registered=cases(contract)
+    measurements=[dict(case=c,status='completed',cpu_seconds=100.,wall_seconds=30.,
+        input_hash='input',contract_hash='native',valid_cost_sample=True,
+        path_timings=[dict(rounds=100,assemble=2.,binning=3.)]*len(c['fold_indices']),
+        result=dict(stopped_iteration=100),m10_supplement=dict(wall_seconds=1.)) for c in registered]
+    audit=pd.DataFrame([dict(date=str(d),horizon=h,valid=1000) for d in days for h in ('m10','morning','close')])
+    summary=dict(measurements=measurements,input_hash='input',contract_hash='native')
+    result=proposal.run(summary,audit)
+    options={r['id']:r for r in result['options']}
+    assert not result['approved'] and not result['censored_cases']
+    assert all(r['first_stage_methods']==105 and not r['approved'] for r in options.values())
+    assert options['B']['first_stage_wall_hours']<options['D']['first_stage_wall_hours']
+    assert options['B']['m10_supplement_wall_hours']>0 and options['D']['m10_supplement_wall_hours']==0
+    assert all(r['second_stage_ranking_slots_per_horizon']==0 for r in options.values())
+    measurements[0]['valid_cost_sample']=False
+    with pytest.raises(ContractError,match='有效性'):proposal.run(summary,audit)
