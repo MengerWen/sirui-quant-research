@@ -1,0 +1,1590 @@
+schema_version: factor_preregister_v1
+registry_version: factor_candidates_batch3a_v1_20261104
+mutation_policy: versioned_frozen_contract
+review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+decision_time: 09:35
+counts:
+  total: 39
+  stock: 23
+  market: 14
+  industry: 2
+  categorical: 0
+research_scope:
+  first: '2023-08-31'
+  last: '2026-10-30'
+  warmup_days: 81
+  total_days: 764
+  formal_first: '2024-01-02'
+  expected_days: 683
+  expected_rows: 3517578
+  close_first_previous_date: '2023-08-30'
+  universe: 已签收1a/1c逐日PIT池；热身仅历史窗口，不进入正式面板
+scope_identities:
+  szse:
+    path: 因子/algobench/configs/open5m_corrected_344_scope_v3.json
+    file_sha256: 3801a197d562e7e83ba585566820d10a0dab9116ed28315757d790752a3ce821
+    content_sha256: 6614fc78927452ea9f45ab6fc7d15f7d9515cef41270a5ab6db3d1d8f9a7b784
+  sse:
+    path: 因子/algobench/configs/sse_public_340_scope_v3.json
+    file_sha256: a107b4dc945a2594a3f827d52ae2597efaa867d0d5054f877bf46667e179691a
+    content_sha256: 4137a50de897f42939892ad814bd4417e8791823d0fea34eb19db5f1221a6666
+input_versions:
+  daily:
+    source: DorisL1 l1.daily_bar；优先复用1a已签收月片
+    fields:
+    - prev_close
+    - close
+    - volume
+    - limit_up
+    - limit_down
+    latest: close/volume等完整日字段最晚T−1；T日仅盘前已生效的prev_close与真实涨跌幅限制价格
+    identity: 只读1a已签收输入，manifest SHA=ce23363e5c81c91199224cc16feebacb5229064925168197ccb27dacbe654e4a；实际消费月片SHA绑定运行manifest，不补取。
+  shares:
+    source: DorisL1 l1.share_structure；必要投影扩展沿公共单日网关
+    fields:
+    - circulation_a
+    - total_a
+    latest: 截至T−1已知且已生效，稀疏as-of只向前延用，有合法历史锚；单位股
+    identity: 复用1a已签收circulation_a；不增加投影、不补取。
+  instruments:
+    source: DorisL1 l1.instrument_daily
+    fields:
+    - listed_date
+    - de_listed_date
+    - board_type
+    - special_type
+    - status
+    latest: 证券当日开盘前已知且生效的参考属性，不能把当日收盘结果作09:35状态
+    identity: 保留原始类别/未知，名称和上市区间不以最新快照回填；退市整理状态须有明确语义
+  industry:
+    source: RQData get_instrument_industry 申万一级历史月末快照
+    fields:
+    - industry_name
+    - industry_code
+    - snapshot_date
+    source_code: 因子/algobench/src/algobench/anchors/rqdata_industry_dataset.py
+    latest: D-1之前最近一个月末；严格snapshot_date < D-1，不用latest回填
+    dataset_identity: 两市39个月末历史快照，1a参考源manifest SHA=1abaae96ad2a2d604b84801a0468b77ceade80d0e4df2ce559534137ebdcc0db；逐对象SHA及严格snapshot_date<D−1绑定运行manifest
+    source_code_sha256: 0f496b28ad34594daa1909bb2ae850de2326563c4f06ff090bbbe629b2e242df
+    contract_version: round4-user-approved-20261031@8885b1986a0235dd56831899edb2a76b6ebd6076
+  calendar:
+    source: 第7轮B3同一米筐连接一次取得公共交易日历
+    latest: T日前公布的交易所交易日历
+    first: '1990-12-19'
+    last: '2026-10-30'
+    count: 8753
+    sha256: 0c589f6cd9036f9d3f82389520f4ba5867366ebfbe28c0776ff118ca4b235066
+    evidence: research/factor-candidates/reviews/2026-11-02-round7-checks.json#B3.calendar
+  minutes:
+    root: /home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-full-20261031-r01
+    manifest_sha256: 213a273157b8a35dbc218afc474958fb69e532d6d80a2c1536a8faf8509902ed
+    transfer_manifest_sha256: 1fdbbf7df987e24e99b07b9eafec37125f2d88bdb9a4aa518232fe56ccc8bc4f
+    identity: 逐片校验原生SHA；只读现有签收源，不新增米筐下载。
+    fields:
+    - rq_code
+    - timestamp
+    - open
+    - close
+    - volume
+    - total_turnover
+    latest: T日最晚09:35标签；历史特征最晚T−1；按coverage_index唯一定位。结束标签不能证明最后成交原事件时刻，TPLUSONE逐股票日60秒新鲜度须独立满足。
+  prior_minutes:
+    root: /home/wangly/hdd-store/outputs/sirui/imported/wenjie/rqdata-1m/rq1m-szse-signal-20261029-r01
+    transfer_manifest_sha256: 51bea75412779bda89d2752ceeaae7729a0a20969da188b45845f6939c7da3d2
+    identity: 仅消费full.coverage_index指向的prior分片，逐片SHA，不重复股票日。
+  suspensions:
+    root: /home/wangly/hdd-store/outputs/sirui/imported/wenjie/factor-candidates-reference/fc-round8-suspensions-20261102-r01
+    identity: 复用load_states签收的独立全天停牌历史；仅用于T−1及以前和验收样本，不以全天成交结果判断T日09:35状态。
+  snapshots:
+    source: Doris l2.snapshot，单日code范围分页，研究网关
+    fields:
+    - code
+    - source_event_time
+    - source_time_basis
+    - run_id
+    - open_price
+    - last_price
+    - total_volume
+    - num_trades
+    - bid_price_1
+    - bid_price_2
+    - bid_price_3
+    - bid_price_4
+    - bid_price_5
+    - bid_qty_1
+    - bid_qty_2
+    - bid_qty_3
+    - bid_qty_4
+    - bid_qty_5
+    - ask_price_1
+    - ask_price_2
+    - ask_price_3
+    - ask_price_4
+    - ask_price_5
+    - ask_qty_1
+    - ask_qty_2
+    - ask_qty_3
+    - ask_qty_4
+    - ask_qty_5
+    latest: T日[09:15,09:35)，T−1[15:00,15:05)；原始快照不持久化；拍点严格使用之前的状态
+    clock_map:
+      path: /home/wangly/hdd-store/outputs/sirui/factor-candidates/batch1a/fc-batch1a-20261102-r02/coverage/clock-map.json
+      sha256: c3a6769982316c6ea8b5326acf013beb2080de96712174a875afa6f5fe4258c7
+    identity: 按source_time_basis与run_id恢复事件钟，未知批次复用verify_page_clocks有界探针；不能对所有行统一减8小时
+deferred_variants: []
+records:
+- record_id: VAR-AUCTION-IMBALANCE-001-01
+  variant_id: VAR-AUCTION-IMBALANCE-001-01
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_01__mkt_szse
+    sse: fc__auction_imbalance_001_01__mkt_sse
+  shared_market_column: null
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-02
+  variant_id: VAR-AUCTION-IMBALANCE-001-02
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_02__mkt_szse
+    sse: fc__auction_imbalance_001_02__mkt_sse
+  shared_market_column: null
+  definition: 同一末帧U×末帧参考价格÷截至T−1前20个交易日的日均成交额，至少15个有效日；金额比金额，保留符号，不取对数。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ratio_to_adv
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T−20至T−1同口径日成交量额及必要参考价格
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-03
+  variant_id: VAR-AUCTION-IMBALANCE-001-03
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_03__mkt_szse
+    sse: fc__auction_imbalance_001_03__mkt_sse
+  shared_market_column: null
+  definition: 同一末帧U÷09:35前已知并生效的流通股本；股数比股数，分母非正或版本不明时缺失，保留符号，不取对数。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ratio_to_float_cap
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T日09:35前已知的流通股本/流通市值与公司行动参考
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-04
+  variant_id: VAR-AUCTION-IMBALANCE-001-04
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_04__mkt_szse
+    sse: fc__auction_imbalance_001_04__mkt_sse
+  shared_market_column: null
+  definition: 同一末帧U÷T日[09:30,09:35)有效3秒网格双边前五档挂单股数之和的时间中位数；网格及有效规则同LIQUIDITY-COMMON主量，深度为0或无效时缺失。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ratio_to_depth
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 09:35前已知的参考盘口；交易日、窗口、侧别和档位均待P02，不先绑定为T日盘口
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-05
+  variant_id: VAR-AUCTION-IMBALANCE-001-05
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_05__mkt_szse
+    sse: fc__auction_imbalance_001_05__mkt_sse
+  shared_market_column: null
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再计算当日行业相对值。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 严格滞后的月末申万一级映射
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-06
+  variant_id: VAR-AUCTION-IMBALANCE-001-06
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_06__mkt_szse
+    sse: fc__auction_imbalance_001_06__mkt_sse
+  shared_market_column: null
+  definition: T日09:25撮合前最后可见状态的U/(M+abs(U))，买正卖负；分母0缺失，M>0且买二卖二均0时为0。 再按同口径历史标准化。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-IMBALANCE-001-07
+  variant_id: VAR-AUCTION-IMBALANCE-001-07
+  family_id: FAM-AUCTION-IMBALANCE-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_imbalance_001_07__mkt_szse
+    sse: fc__auction_imbalance_001_07__mkt_sse
+  shared_market_column: null
+  definition: U除以实际开盘集合竞价最终匹配量；后者取09:25开盘集合竞价成交的合计，不取末帧M。最终匹配量为0、无可识别竞价成交或字段未签收时缺失；不把主量改成最终残余。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: other
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - Doris l2.trade T日开盘集合竞价实际成交合计；沪市发布时戳可能晚于09:25:00，不用过窄一秒窗口
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml
+    sha256: 572087f91665425168cf241dd700294cde9ff49cd83c6736ba37e04a27c7eee0
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-IMBALANCE-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-INSTABILITY-001-01
+  variant_id: VAR-AUCTION-INSTABILITY-001-01
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_01__mkt_szse
+    sse: fc__auction_instability_001_01__mkt_sse
+  shared_market_column: null
+  definition: 将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。
+    开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-INSTABILITY-001-02
+  variant_id: VAR-AUCTION-INSTABILITY-001-02
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_02__mkt_szse
+    sse: fc__auction_instability_001_02__mkt_sse
+  shared_market_column: null
+  definition: 将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。
+    对主量作行业相对。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验
+  - 严格滞后的月末申万一级映射
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-INSTABILITY-001-03
+  variant_id: VAR-AUCTION-INSTABILITY-001-03
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_03__mkt_szse
+    sse: fc__auction_instability_001_03__mkt_sse
+  shared_market_column: null
+  definition: 将T日09:20至09:25之前有效参考价格按5秒网格向后对齐，网格只用其之前且不陈旧于15秒的报价；相邻价变绝对值之和减首尾净变绝对值，以起始参考价换算bp，再除以此前20个有效交易日同窗、各自以起始参考价换算的总绝对价变中位数。覆盖<80%、中间缺口>15秒、历史分母0时缺失；实际竞价成交价不重复采样；单边平稳变化为0。
+    对主量作自身历史标准化；该比率不是正规模金额，不先取对数。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-INSTABILITY-001-04
+  variant_id: VAR-AUCTION-INSTABILITY-001-04
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_04__mkt_szse
+    sse: fc__auction_instability_001_04__mkt_sse
+  shared_market_column: null
+  definition: 用主量的5秒网格[09:20,09:25)，取相邻参考价格变化，去掉零变化，数相邻非零变化之间的符号改变次数；非零变化少于2个时为0；覆盖率和缺口规则同主量。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: other
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-INSTABILITY-001-05
+  variant_id: VAR-AUCTION-INSTABILITY-001-05
+  family_id: FAM-AUCTION-INSTABILITY-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_instability_001_05__mkt_szse
+    sse: fc__auction_instability_001_05__mkt_sse
+  shared_market_column: null
+  definition: 尾段取[09:24:00,09:25:00)的12个5秒网格点，统计量为10000×网格点对数参考价格的样本标准差；少于10个有效点时缺失。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: other
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - 截至T−1过去20个有效交易日09:20至09:25之前的同窗参考价格；实际开盘价只作独立终点核验
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml
+    sha256: 0584dc8b0d995c2a0d3fa303d7d3525ccae7c39a283c850b27a2c666c6cf7598
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-INSTABILITY-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-REVISION-001-01
+  variant_id: VAR-AUCTION-REVISION-001-01
+  family_id: FAM-AUCTION-REVISION-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_revision_001_01__mkt_szse
+    sse: fc__auction_revision_001_01__mkt_sse
+  shared_market_column: null
+  definition: 以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml
+    sha256: bb9bf2f0edeb8665ca1ef9e07669ea13857fadf2181d48e46570afe2c839dabb
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-REVISION-001-02
+  variant_id: VAR-AUCTION-REVISION-001-02
+  family_id: FAM-AUCTION-REVISION-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_revision_001_02__mkt_szse
+    sse: fc__auction_revision_001_02__mkt_sse
+  shared_market_column: null
+  definition: 以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 对主量作行业相对。
+    开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00
+  - 严格滞后的月末申万一级映射
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml
+    sha256: bb9bf2f0edeb8665ca1ef9e07669ea13857fadf2181d48e46570afe2c839dabb
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-REVISION-001-03
+  variant_id: VAR-AUCTION-REVISION-001-03
+  family_id: FAM-AUCTION-REVISION-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_revision_001_03__mkt_szse
+    sse: fc__auction_revision_001_03__mkt_sse
+  shared_market_column: null
+  definition: 以T日09:20之后30秒内第一帧有效参考价格P0为起点，以已确认09:25开盘集合竞价成交价Popen为终点，计算10000*(Popen/P0−1)，向上为正；无有效起点、无实际竞价成交或字段语义不明则缺失，不用最终价相对前收替代。 截至T−1同口径序列标准化。
+    开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml
+    sha256: bb9bf2f0edeb8665ca1ef9e07669ea13857fadf2181d48e46570afe2c839dabb
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-REVISION-001-04
+  variant_id: VAR-AUCTION-REVISION-001-04
+  family_id: FAM-AUCTION-REVISION-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_revision_001_04__mkt_szse
+    sse: fc__auction_revision_001_04__mkt_sse
+  shared_market_column: null
+  definition: REVISION-04为(末网格参考价−首网格参考价)÷相邻变化绝对值之和，网格为[09:20,09:25)的5秒网格，覆盖和缺口规则同INSTABILITY主量；取值[−1,1]，分母0时为0。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: other
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml
+    sha256: bb9bf2f0edeb8665ca1ef9e07669ea13857fadf2181d48e46570afe2c839dabb
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-AUCTION-REVISION-001-05
+  variant_id: VAR-AUCTION-REVISION-001-05
+  family_id: FAM-AUCTION-REVISION-001
+  batch: 3a
+  market_columns:
+    szse: fc__auction_revision_001_05__mkt_szse
+    sse: fc__auction_revision_001_05__mkt_sse
+  shared_market_column: null
+  definition: 10000×ln(实际开盘集合竞价成交价÷[09:24,09:25)网格参考价格中位数)，向上为正；少于10个有效网格点或没有开盘集合竞价成交时缺失。（第 12 轮审核，用户 2026-11-04 确认） 开盘集合竞价9:15–9:20接受申报和撤单，9:20–9:25接受申报、不接受撤单，9:25一次撮合，9:25–9:30不接受申报。沪市称集合竞价虚拟参考价格、虚拟匹配量、虚拟未匹配量（沪5.2.1）；深市称集合竞价参考价、匹配量、未匹配量（深5.2.1）。一档同价同量为参考价格和匹配量M，买二量减卖二量为带符号未匹配量U；二档两侧均零表示U=0，不把空值当零。撮合前最后一张快照只称撮合前最后可见状态，不当最终撮合结果。依据沪2.4.2、3.3.1、深2.3.2、3.3.1及两所5.2.1；实际开盘价另按沪4.1.1–4.1.2、3.5.2和深4.2.1–4.2.2、3.4.3。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: other
+  scope: stock
+  inputs:
+  - Doris l2.snapshot T日[09:15,09:25)事件时刻和来源身份、bid_price_1/ask_price_1、bid_qty_1/ask_qty_1、bid_qty_2/ask_qty_2
+  - 历史同窗快照：只用T−1及以前；原始钟按已核source_time_basis与run_id恢复
+  - T日09:20后30秒内首个有效参考价格及09:25实际开盘集合竞价成交价，均事件时刻<09:35:00
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml
+    sha256: bb9bf2f0edeb8665ca1ef9e07669ea13857fadf2181d48e46570afe2c839dabb
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-AUCTION-REVISION-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-01
+  variant_id: VAR-BREADTH-CONSTRAINT-001-01
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_01__mkt_szse
+    sse: fc__breadth_constraint_001_01__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_01__shared_market
+  definition: 对T−1已确定沪深A股池，在T日[09:34:00,09:35:00)固定3秒网格，计算卖一价=当日真实跌停价、卖一量>0且买侧无可成交报价的股票数/同网格行情有效且存在价格下限的可交易股票数，再取网格均值。真实空买侧须能和缺报区分；停牌、无价格下限、缺报不记未跌停；有效覆盖不足90%则缺失，保存有效股票数和网格覆盖率。
+    连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-02
+  variant_id: VAR-BREADTH-CONSTRAINT-001-02
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_02__mkt_szse
+    sse: fc__breadth_constraint_001_02__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_02__shared_market
+  definition: 对T−1已确定沪深A股池，在T日[09:34:00,09:35:00)固定3秒网格，计算卖一价=当日真实跌停价、卖一量>0且买侧无可成交报价的股票数/同网格行情有效且存在价格下限的可交易股票数，再取网格均值。真实空买侧须能和缺报区分；停牌、无价格下限、缺报不记未跌停；有效覆盖不足90%则缺失，保存有效股票数和网格覆盖率。
+    对比例作自身历史标准化；市场层每天全沪深A股同值，不作截面标准化。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-03
+  variant_id: VAR-BREADTH-CONSTRAINT-001-03
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_03__mkt_szse
+    sse: fc__breadth_constraint_001_03__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_03__shared_market
+  definition: 触及涨停的股票数÷有效集股票数。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-04
+  variant_id: VAR-BREADTH-CONSTRAINT-001-04
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_04__mkt_szse
+    sse: fc__breadth_constraint_001_04__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_04__shared_market
+  definition: 触及跌停的股票数÷有效集股票数。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-05
+  variant_id: VAR-BREADTH-CONSTRAINT-001-05
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_05__mkt_szse
+    sse: fc__breadth_constraint_001_05__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_05__shared_market
+  definition: 上涨触板率减下跌触板率。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-06
+  variant_id: VAR-BREADTH-CONSTRAINT-001-06
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_06__mkt_szse
+    sse: fc__breadth_constraint_001_06__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_06__shared_market
+  definition: 上涨触板率加下跌触板率。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-07
+  variant_id: VAR-BREADTH-CONSTRAINT-001-07
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_07__mkt_szse
+    sse: fc__breadth_constraint_001_07__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_07__shared_market
+  definition: 上限阻塞股票比例，按主量同一网格和有效集计算。上限阻塞与下限主量对称：买一价等于涨停价、买一量为正、卖侧没有可成交报价；网格、有效集以及真实空侧与缺报的区分同主量。（第 12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-08
+  variant_id: VAR-BREADTH-CONSTRAINT-001-08
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_08__mkt_szse
+    sse: fc__breadth_constraint_001_08__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_08__shared_market
+  definition: 触及涨停但09:35前最后网格不处于上限阻塞的股票数÷有效集股票数。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。上限阻塞与下限主量对称：买一价等于涨停价、买一量为正、卖侧没有可成交报价；网格、有效集以及真实空侧与缺报的区分同主量。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-BREADTH-CONSTRAINT-001-09
+  variant_id: VAR-BREADTH-CONSTRAINT-001-09
+  family_id: FAM-BREADTH-CONSTRAINT-001
+  batch: 3a
+  market_columns:
+    szse: fc__breadth_constraint_001_09__mkt_szse
+    sse: fc__breadth_constraint_001_09__mkt_sse
+  shared_market_column: fc__breadth_constraint_001_09__shared_market
+  definition: 触及跌停但09:35前最后网格不处于下限阻塞的股票数÷有效集股票数。触板取09:35:00前最后一张有效快照的当日最高、最低价；最高价不低于真实涨停价记触及涨停，最低价不高于真实跌停价记触及跌停，包含9:25开盘集合竞价成交；有效集同主量，两边都触及则两边都计。快照没有最高、最低字段时，用[09:30,09:35)网格最新价加开盘集合竞价成交价判断，验收报告注明来源。上限阻塞与下限主量对称：买一价等于涨停价、买一量为正、卖侧没有可成交报价；网格、有效集以及真实空侧与缺报的区分同主量。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml
+    sha256: fe483652d9ca8c96951ca01d4d163aacce468887a8f230c645c4cded3e383cb3
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-BREADTH-CONSTRAINT-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQUIDITY-COMMON-001-01
+  variant_id: VAR-LIQUIDITY-COMMON-001-01
+  family_id: FAM-LIQUIDITY-COMMON-001
+  batch: 3a
+  market_columns:
+    szse: fc__liquidity_common_001_01__mkt_szse
+    sse: fc__liquidity_common_001_01__mkt_sse
+  shared_market_column: fc__liquidity_common_001_01__shared_market
+  definition: 每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。
+    连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml
+    sha256: 506d0706645e2a57ce278ed7f8ec72cca1e6e7daa5a44efa9dafadc3903310a7
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQUIDITY-COMMON-001-02
+  variant_id: VAR-LIQUIDITY-COMMON-001-02
+  family_id: FAM-LIQUIDITY-COMMON-001
+  batch: 3a
+  market_columns:
+    szse: fc__liquidity_common_001_02__mkt_szse
+    sse: fc__liquidity_common_001_02__mkt_sse
+  shared_market_column: fc__liquidity_common_001_02__shared_market
+  definition: 每股T日[09:30,09:35)有效3秒网格的双边前五档挂单金额之和取时间中位数；与截至T−1前20交易日、至少15有效日同窗深度的线性插值10%分位比较，低于阈值记收缩；主量=收缩股票数/行情有效、非封板、历史足够股票数。覆盖至少90%，不与价差异常作AND或乘积。
+    对每日共同值作自身历史标准化；比例不取规模对数，不作截面标准化。 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml
+    sha256: 506d0706645e2a57ce278ed7f8ec72cca1e6e7daa5a44efa9dafadc3903310a7
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQUIDITY-COMMON-001-03
+  variant_id: VAR-LIQUIDITY-COMMON-001-03
+  family_id: FAM-LIQUIDITY-COMMON-001
+  batch: 3a
+  market_columns:
+    szse: fc__liquidity_common_001_03__mkt_szse
+    sse: fc__liquidity_common_001_03__mkt_sse
+  shared_market_column: fc__liquidity_common_001_03__shared_market
+  definition: 每股相对价差=(卖一价−买一价)÷两者均值×10000，要求双边报价且不交叉；日值取[09:30,09:35)有效3秒网格时间中位数，有效规则同主量。当日值高于前20交易日（至少15个有效日）同窗日值的90%线性分位时记异常；取有效、非封板、历史足够股票中异常比例。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml
+    sha256: 506d0706645e2a57ce278ed7f8ec72cca1e6e7daa5a44efa9dafadc3903310a7
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQUIDITY-COMMON-001-04
+  variant_id: VAR-LIQUIDITY-COMMON-001-04
+  family_id: FAM-LIQUIDITY-COMMON-001
+  batch: 3a
+  market_columns:
+    szse: fc__liquidity_common_001_04__mkt_szse
+    sse: fc__liquidity_common_001_04__mkt_sse
+  shared_market_column: fc__liquidity_common_001_04__shared_market
+  definition: 每股相对价差=(卖一价−买一价)÷两者均值×10000，双边报价且不交叉，取[09:30,09:35)有效3秒网格时间中位数；计算ln(当日价差÷截至T−1前20交易日同窗日值中位数)，至少15个有效日，再取全沪深有效集截面中位数。（第 12 轮审核，用户
+    2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml
+    sha256: 506d0706645e2a57ce278ed7f8ec72cca1e6e7daa5a44efa9dafadc3903310a7
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQUIDITY-COMMON-001-05
+  variant_id: VAR-LIQUIDITY-COMMON-001-05
+  family_id: FAM-LIQUIDITY-COMMON-001
+  batch: 3a
+  market_columns:
+    szse: fc__liquidity_common_001_05__mkt_szse
+    sse: fc__liquidity_common_001_05__mkt_sse
+  shared_market_column: fc__liquidity_common_001_05__shared_market
+  definition: 每股[09:30,09:35)有效3秒网格双边前五档挂单金额和的时间中位数，计算ln(当日深度÷截至T−1前20交易日同窗日值中位数)，至少15个有效日，再取全沪深有效集截面中位数；不与价差比合成。（第 12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: market
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml
+    sha256: 506d0706645e2a57ce278ed7f8ec72cca1e6e7daa5a44efa9dafadc3903310a7
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQUIDITY-COMMON-001.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQCOMMON-INDUSTRY-002-01
+  variant_id: VAR-LIQCOMMON-INDUSTRY-002-01
+  family_id: FAM-LIQCOMMON-INDUSTRY-002
+  batch: 3a
+  market_columns:
+    szse: fc__liqcommon_industry_002_01__mkt_szse
+    sse: fc__liqcommon_industry_002_01__mkt_sse
+  shared_market_column: fc__liqcommon_industry_002_01__shared_industry
+  definition: 单股先计算ln(价差)的60观测/至少40有效值自身历史标准化，以及ln(深度)自身历史标准化的相反数，均使用此前历史与样本标准差；两项等权平均，缺一项则无效，越大表示流动性越差。价差及深度日值取T日[09:30,09:35)有效3秒网格时间中位数，定义及有效规则同LIQUIDITY-COMMON。每个申万一级行业取成员该合成量中位数，再减全市场该合成量中位数；每行业每日一个共同值。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: raw
+  scope: industry
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  - 快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml
+    sha256: 62c9993c8698c244d0c462dd69d83ffaf0f14415df69cf664ded00bc65859e64
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-LIQCOMMON-INDUSTRY-002-02
+  variant_id: VAR-LIQCOMMON-INDUSTRY-002-02
+  family_id: FAM-LIQCOMMON-INDUSTRY-002
+  batch: 3a
+  market_columns:
+    szse: fc__liqcommon_industry_002_02__mkt_szse
+    sse: fc__liqcommon_industry_002_02__mkt_sse
+  shared_market_column: fc__liqcommon_industry_002_02__shared_industry
+  definition: 单股先计算ln(价差)的60观测/至少40有效值自身历史标准化，以及ln(深度)自身历史标准化的相反数，均使用此前历史与样本标准差；两项等权平均，缺一项则无效，越大表示流动性越差。价差及深度日值取T日[09:30,09:35)有效3秒网格时间中位数，定义及有效规则同LIQUIDITY-COMMON。每个申万一级行业取成员该合成量中位数，再减全市场该合成量中位数；每行业每日一个共同值。对所得行业共同值再作60/40自身历史标准化，不做industry_relative。（第
+    12 轮审核，用户 2026-11-04 确认） 连续竞价使用固定3秒网格，最多前填两个正常发布间隔；市场/行业聚合有效覆盖至少90%，停牌、封板、无涨跌幅限制及缺报按本量的有效集分别处理，缺报不当正常行情。 行业用快照日期早于D−1的最近月末申万一级映射；行业相对减去剔除本股后至少5个其他有效成员的中位数；industry层不做industry_relative。
+    股票连续竞价时段按沪2.4.2、3.3.1、深2.3.2、3.3.1；BBO与五档行情按两所5.2.2。研究中的[09:30:00,09:35:00)是连续竞价的一段，不另起交易阶段名称。 自身历史标准化对当前主量，使用此前60个同口径观测、至少40个有效值和样本标准差；标准差为零则缺失。有符号量和比例不取对数；正的金额、深度等规模量先取自然对数。
+    T日仅用事件时刻严格早于09:35:00的信息；不把数据到达或计算延迟变成提前截短规则。
+  computed_form: ts_zscore_own_history
+  scope: industry
+  inputs:
+  - Doris l2.snapshot股票[09:30,09:35)事件时刻、来源身份、有效双边/空侧状态及一至五档价量；历史同窗止于T−1
+  - T−1确定的沪深A股池；T日09:35前已知交易状态、板块及真实涨跌幅限制价格；不以T日全天成交量推定当时状态
+  - 快照日期<D−1的最近月末申万一级映射；至少90%行业及全市场有效成员覆盖
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml
+    sha256: 62c9993c8698c244d0c462dd69d83ffaf0f14415df69cf664ded00bc65859e64
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: research/factor-candidates/families/FAM-LIQCOMMON-INDUSTRY-002.yaml#logic.observation；computed_forms；computed_forms_note；第12轮PLAN F1–F2；第11轮PLAN
+    D2/第3轮审核2.1通用规则
+- record_id: VAR-CLOSEAUC-RESID-002-01
+  variant_id: VAR-CLOSEAUC-RESID-002-01
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_01__mkt_szse
+    sse: fc__closeauc_resid_002_01__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ 主量按上述定义。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: raw
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+- record_id: VAR-CLOSEAUC-RESID-002-02
+  variant_id: VAR-CLOSEAUC-RESID-002-02
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_02__mkt_szse
+    sse: fc__closeauc_resid_002_02__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ 分子为T−1合格末帧(买一量−卖一量)×T−1收盘价，除以截至T−1前20个交易日的日均成交额，至少15个有效日。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: ratio_to_adv
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+- record_id: VAR-CLOSEAUC-RESID-002-03
+  variant_id: VAR-CLOSEAUC-RESID-002-03
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_03__mkt_szse
+    sse: fc__closeauc_resid_002_03__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ T−1合格末帧(买一量−卖一量)÷09:35前已知生效的流通股本，分母非正或版本不明则缺失。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: ratio_to_float_cap
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+- record_id: VAR-CLOSEAUC-RESID-002-04
+  variant_id: VAR-CLOSEAUC-RESID-002-04
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_04__mkt_szse
+    sse: fc__closeauc_resid_002_04__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ 主量减去同日同行业剔除本股后的中位数，至少5个其他有效成员；行业快照日期严格早于D−1。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: industry_relative
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+- record_id: VAR-CLOSEAUC-RESID-002-05
+  variant_id: VAR-CLOSEAUC-RESID-002-05
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_05__mkt_szse
+    sse: fc__closeauc_resid_002_05__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ 以T−1主量减去截至T−2前60个同口径观测的均值并除样本标准差，至少40有效值；零标准差缺失。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: ts_zscore_own_history
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
+- record_id: VAR-CLOSEAUC-RESID-002-06
+  variant_id: VAR-CLOSEAUC-RESID-002-06
+  family_id: FAM-CLOSEAUC-RESID-002
+  batch: 3a
+  market_columns:
+    szse: fc__closeauc_resid_002_06__mkt_szse
+    sse: fc__closeauc_resid_002_06__mkt_sse
+  shared_market_column: null
+  definition: "用T−1 15:00撮合后最后一张合格快照的买一量减卖一量，除以收盘集合竞价成交量，买正卖负。在[15:00,15:05)内取最新价按人民币整数分钱等于收盘价、累计成交量等于240根分钟线成交量之和、买卖价不交叉（允许一侧无报价）的最后一张快照；不能确认时缺失。申报当日有效（沪3.3.18、深3.3.21），当日未成交申报不会跨日保留，因此本量是昨日未完成需求的代理。盘后固定价格交易须另行提交申报，沪市称收盘定价申报、深市称盘后固定价格申报；普通竞价申报不会自动转入（沪3.7.3、深3.6.3）；一部分未完成需求可能在15:05–15:30成交。[15:00,15:05)即时行情不含盘后申报，取帧窗口保持不变。\
+    \ P1a审核2.5及第3轮统一规则：历史窗口20日且至少15个有效日，自身历史zscore为60个同口径观测且至少40个有效值、样本标准差；正规模量先取对数，有符号量不取对数；线性分位数插值，cs_rank并列平均名次映射[0,1]，3秒网格最多前填2个正常发布间隔，市场/行业聚合覆盖至少90%，industry_relative剔除本股后至少5个其他成员。行业用快照日期早于D−1的最近月末申万一级映射。不得对market做截面标准化，industry不做industry_relative；类别原生输入。\n\
+    \ 封板子集：T−1收盘价按整数分钱等于真实涨停价或跌停价时取主量，其余股票缺失；JSON分别计不适用缺失与数据缺失。（第 12 轮审核，用户 2026-11-04 确认）"
+  computed_form: other
+  scope: stock
+  inputs:
+  - T−1[15:00,15:05)快照、真实收盘价和限制价；T−1已签收240根分钟成交量及收盘集合竞价成交量
+  - 已签收1a/1c股本、日线成交额和严格早于D−1的历史行业；不补下载米筐分钟线
+  input_contracts:
+  - snapshots
+  - daily
+  - shares
+  - instruments
+  - industry
+  - calendar
+  - suspensions
+  - minutes
+  - prior_minutes
+  latest_time: 09:35 Asia/Shanghai
+  missing_rules:
+  - 逐项definition优先；未知不填0；行情真实空侧与缺报分开。
+  - 历史标准化60观测/至少40有效、样本标准差；行业快照严格早于D−1，剔除本股后至少5个其他有效成员。
+  - market和industry按日及其作用域共享；market缺失以日期、industry以日期行业为分母，广播权重另报。
+  - 来源整项未签收则停该列；不以全缺失占位宣称计算完成。
+  source_family:
+    path: research/factor-candidates/families/FAM-CLOSEAUC-RESID-002.yaml
+    sha256: 6386964aa20a319fc71478cba92fd94e3f0f754cca25197c8f0b462379cde5da
+    hash_scope: Git blob bytes (LF)
+  review_commit: 240d7d849bbc6fdb82b2ffe9cf5c0a180c2a02a6
+  basis: 族logic.observation、computed_forms和computed_forms_note；第12轮审核3.1、3.2，用户2026-11-04确认。
